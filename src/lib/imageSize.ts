@@ -1,9 +1,9 @@
 /**
  * Longest side, in pixels, of an uploaded image. The largest view shows
- * images at about 512 CSS pixels; 1280 keeps them sharp on 2x-3x screens
+ * images at about 512 CSS pixels; 1600 keeps them sharp up to 3x screens
  * while a full phone photo (4032 px) would make the save request too large.
  */
-export const MAX_IMAGE_SIDE = 1280
+export const MAX_IMAGE_SIDE = 1600
 
 /** JPEG quality for uploaded images (the browser default is 0.92) */
 export const IMAGE_QUALITY = 0.85

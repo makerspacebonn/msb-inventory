@@ -6,15 +6,15 @@ describe("fitWithin", () => {
     // a full iPhone photo, cropped square
     [
       { width: 3024, height: 3024 },
-      { width: 1280, height: 1280 },
+      { width: 1600, height: 1600 },
     ],
     [
       { width: 4032, height: 3024 },
-      { width: 1280, height: 960 },
+      { width: 1600, height: 1200 },
     ],
     [
       { width: 3024, height: 4032 },
-      { width: 960, height: 1280 },
+      { width: 1200, height: 1600 },
     ],
     // already small enough: unchanged, never scaled up
     [
