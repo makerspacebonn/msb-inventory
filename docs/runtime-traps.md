@@ -69,3 +69,10 @@ const getAuthContext = createServerFn().handler(async () => {
 | select from cached data (e.g. recent locations) | validate the entry still exists (`fetchLocationById`); if not, drop it from the cache and show a toast | UX-002 | 2026-02-05 |
 | cache a location path | compute it at save time: `locationPath.map(l => l.name).join(" → ")` | UX-002 | 2026-02-05 |
 | add a prop to a shared component | make it optional with a default (`showRecentLocations = false`) so existing callers keep working | UX-002 | 2026-02-05 |
+
+## Docker image and uploads
+
+| When you… | Check… | Why / source | Version · date |
+|---|---|---|---|
+| build the amd64 image on an Apple Silicon Mac (`build.sh`) | stages that run Bun (`bun install`, `vite build`) keep `FROM --platform=$BUILDPLATFORM`; only the production stage is amd64 | Bun aborts under QEMU emulation (`qemu: uncaught target signal 6`, SIGABRT), the build hangs or fails | Bun 1.4.4 · 2026-11-15 |
+| upload an image (cropped data URL in a server-function POST) | shrink it on the client (`fitWithin` in `src/lib/imageSize.ts`) | full-size phone photos made the request too large: the production proxy answered 413, so saving failed on iOS | 2026-11-15 |
