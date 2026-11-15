@@ -1,4 +1,5 @@
 import type { Area } from "react-easy-crop"
+import { fitWithin, IMAGE_QUALITY } from "@/src/lib/imageSize"
 
 export const createImage = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -76,11 +77,13 @@ export async function getCroppedImg(
     return null
   }
 
-  // Set the size of the cropped canvas
-  croppedCanvas.width = pixelCrop.width
-  croppedCanvas.height = pixelCrop.height
+  // Shrink a full-size phone photo, or the save request gets too large (413)
+  const output = fitWithin(pixelCrop)
+  croppedCanvas.width = output.width
+  croppedCanvas.height = output.height
+  croppedCtx.imageSmoothingQuality = "high"
 
-  // Draw the cropped image onto the new canvas
+  // Draw the cropped (and scaled) image onto the new canvas
   croppedCtx.drawImage(
     canvas,
     pixelCrop.x,
@@ -89,9 +92,9 @@ export async function getCroppedImg(
     pixelCrop.height,
     0,
     0,
-    pixelCrop.width,
-    pixelCrop.height,
+    output.width,
+    output.height,
   )
 
-  return croppedCanvas.toDataURL("image/jpeg")
+  return croppedCanvas.toDataURL("image/jpeg", IMAGE_QUALITY)
 }
