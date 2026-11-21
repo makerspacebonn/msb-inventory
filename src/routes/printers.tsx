@@ -194,7 +194,7 @@ function PrinterCard({
                   className="flex items-center gap-2"
                 >
                   {result.success ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-600" />
+                    <CheckCircle2 className="w-4 h-4 text-success" />
                   ) : (
                     <XCircle className="w-4 h-4 text-destructive" />
                   )}

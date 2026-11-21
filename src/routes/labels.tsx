@@ -324,9 +324,9 @@ function StartLabelGrid({
                 used
                   ? "bg-muted text-muted-foreground/50 border-dashed"
                   : printed
-                    ? "bg-brand text-white border-brand"
+                    ? "bg-brand text-brand-foreground border-brand"
                     : "bg-background hover:border-brand"
-              } ${index === start ? "ring-2 ring-brand-text" : ""}`}
+              } ${index === start ? "ring-2 ring-ring" : ""}`}
               style={{
                 aspectRatio: `${template.labelWidth} / ${template.labelHeight}`,
               }}
@@ -424,7 +424,7 @@ function CollectingToggle() {
   const sheet = useLabelSheet()
   if (sheet.collecting) {
     return (
-      <div className="flex flex-wrap items-center gap-3 rounded-md border border-brand/60 bg-brand/15 p-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3 rounded-md border border-brand bg-brand-surface p-3 text-sm">
         <TagIcon className="w-4 h-4 shrink-0" />
         <p className="flex-1 min-w-48">
           Sammeln ist aktiv: Auf Item- und Ortsseiten gibt es jetzt „Auf den

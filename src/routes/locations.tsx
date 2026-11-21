@@ -310,8 +310,8 @@ function RouteComponent() {
                           className="w-full aspect-square object-cover rounded-lg"
                         />
                       ) : (
-                        <div className="w-full aspect-square rounded-2xl bg-gray-700 border-2 border-dashed border-gray-500 flex items-center justify-center">
-                          <PackageIcon className="w-12 h-12 text-gray-400" />
+                        <div className="w-full aspect-square rounded-2xl bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center">
+                          <PackageIcon className="w-12 h-12 text-muted-foreground" />
                         </div>
                       )}
                       <span className="text-sm font-medium text-center">

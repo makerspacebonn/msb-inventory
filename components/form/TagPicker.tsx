@@ -34,12 +34,12 @@ export function TagPicker({ id, tags, onChange }: TagPickerProps) {
           {tags.map((tag) => (
             <li
               key={tag}
-              className="inline-flex items-center gap-1 rounded-full bg-emerald-950 py-1 pl-3 pr-1 text-sm text-emerald-100"
+              className="inline-flex items-center gap-1 rounded-full bg-brand-surface py-1 pl-3 pr-1 text-sm text-foreground"
             >
               {tag}
               <button
                 type="button"
-                className="rounded-full p-1 text-emerald-300 hover:bg-emerald-900 hover:text-white"
+                className="rounded-full p-1 text-brand-text hover:bg-brand hover:text-brand-foreground"
                 aria-label={`Tag ${tag} entfernen`}
                 onClick={() => onChange(tags.filter((t) => t !== tag))}
               >

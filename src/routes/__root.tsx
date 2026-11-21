@@ -45,8 +45,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         title: "MSB Inventar",
       },
       {
+        // Browser bar in the header colour (styleguide: Tannenschwarz)
         name: "theme-color",
-        content: "#0a0a0a",
+        content: "#13201a",
       },
     ],
     links: [
@@ -57,7 +58,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       {
         rel: "icon",
         type: "image/png",
-        href: "/img/makerspace-bonn-signet.png",
+        href: "/img/msb-favicon.png",
       },
     ],
   }),
@@ -144,13 +145,18 @@ function AuthButtons({ onAction }: { onAction?: () => void }) {
   )
 }
 
+// Styleguide app bar: hover on "Leiste Hover", the current page as a full
+// Markengrün fill with bold Tinte text
+const mainLinkClass =
+  "rounded-md px-3 py-1.5 transition-colors [&:not([data-status=active])]:hover:bg-sidebar-accent data-[status=active]:bg-sidebar-primary data-[status=active]:text-sidebar-primary-foreground data-[status=active]:font-bold"
+
 function MainLinks() {
   return (
     <>
-      <Link to="/items" className="hover:text-gray-300 transition-colors">
+      <Link to="/items" className={mainLinkClass}>
         Items
       </Link>
-      <Link to="/locations" className="hover:text-gray-300 transition-colors">
+      <Link to="/locations" className={mainLinkClass}>
         Locations
       </Link>
     </>
@@ -204,17 +210,26 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
           {/* Stays on top while scrolling. Solid background, no backdrop
               blur: a filter would pin the search results (position: fixed
               on phones) to the header instead of the screen */}
-          <header className="sticky top-0 z-40 bg-background py-2 px-4 shadow border-b border-gray-800">
+          {/* The styleguide's app bar ("Leiste", Tannenschwarz in both
+              modes), so the logo is always the negative version. Phones
+              show only the cube; the full logo is then in the footer */}
+          <header className="sticky top-0 z-40 bg-sidebar text-sidebar-foreground py-2 px-4 border-b border-sidebar-border">
             <div className="flex flex-row items-center gap-2 md:gap-4">
-              <Link to="/" className="w-10 flex-shrink-0">
+              <Link to="/" className="flex-shrink-0">
                 <img
-                  src="/img/makerspace-bonn-signet.png"
-                  alt="MakerSpace Bonn e.V."
+                  src="/img/msb-cube.png"
+                  alt="MakerSpace Bonn"
+                  className="h-8 w-auto md:hidden"
+                />
+                <img
+                  src="/img/msb-logo-negativ.png"
+                  alt="MakerSpace Bonn"
+                  className="hidden h-6 w-auto md:block"
                 />
               </Link>
               <nav
                 aria-label="Hauptnavigation"
-                className="hidden md:flex items-center gap-6"
+                className="hidden md:flex items-center gap-2"
               >
                 <MainLinks />
               </nav>
@@ -234,8 +249,19 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
             </div>
           </header>
           <main className="flex-grow p-4">{children}</main>
-          <footer className="py-4 px-4 border-t border-gray-800 text-center text-xs text-gray-500">
-            MSB Inventar v{__APP_VERSION__}
+          <footer className="flex flex-col items-center gap-3 py-6 px-4 border-t border-border text-sm text-muted-foreground">
+            {/* Colour logo on light, negative on dark (styleguide) */}
+            <img
+              src="/img/msb-logo-farbe.png"
+              alt="MakerSpace Bonn"
+              className="h-5 w-auto dark:hidden"
+            />
+            <img
+              src="/img/msb-logo-negativ.png"
+              alt="MakerSpace Bonn"
+              className="hidden h-5 w-auto dark:block"
+            />
+            <span>MSB Inventar v{__APP_VERSION__}</span>
           </footer>
         </div>
         <Scripts />

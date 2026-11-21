@@ -31,7 +31,7 @@ export const ItemDetail = ({
       <div className="mb-4">{item.description}</div>
       <AdditionalInfo item={item} />
       <Tags tags={item.tags} />
-      <h3 className="text-xl font-bold p-2 border-2 rounded-2xl bg-brand flex items-center justify-between">
+      <h3 className="text-xl font-bold p-2 border-2 border-brand-dark rounded-2xl bg-brand-dark text-brand-dark-foreground flex items-center justify-between">
         <span>Wo finde ich es?</span>{" "}
         {canEdit && (
           <div className="flex items-center gap-1">

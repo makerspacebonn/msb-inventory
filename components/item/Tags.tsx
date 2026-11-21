@@ -9,7 +9,7 @@ export function Tags(props: { tags: string[] | null }) {
     <>
       {props.tags && props.tags.length > 0 && (
         <>
-          <h3 className="my-5 font-bold text-green-900">Schlagworte</h3>
+          <h3 className="my-5 font-bold text-brand-text">Schlagworte</h3>
           <div className="flex flex-wrap gap-2 mb-4">
             {props.tags.map((tag) => (
               <Link
@@ -21,7 +21,7 @@ export function Tags(props: { tags: string[] | null }) {
                 onClick={() => void countSearch()}
                 className={cn(
                   badgeVariants({ variant: "outline" }),
-                  "text-gray-600 hover:border-brand hover:bg-brand hover:text-white",
+                  "text-muted-foreground hover:border-brand hover:bg-brand hover:text-brand-foreground",
                 )}
               >
                 {tag}

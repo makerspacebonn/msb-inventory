@@ -314,7 +314,6 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                       type="button"
                       onClick={handleAiAnalysis}
                       disabled={aiLoading}
-                      className="bg-gradient-to-r from-emerald-600 to-emerald-500 hover:from-emerald-500 hover:to-emerald-400 text-white shadow-lg shadow-emerald-500/25"
                     >
                       {aiLoading ? (
                         <>
@@ -591,9 +590,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 {aiData?.bedienungsanleitungen &&
                   aiData.bedienungsanleitungen.length > 0 &&
                   !dismissedSuggestions.has("links") && (
-                    <div className="mt-1.5 pl-3 border-l-2 border-emerald-500/40">
+                    <div className="mt-1.5 pl-3 border-l-2 border-brand">
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-                        <SparklesIcon className="w-3 h-3 text-emerald-500" />
+                        <SparklesIcon className="w-3 h-3 text-brand" />
                         <span>KI-Vorschlag</span>
                       </div>
                       <div className="space-y-1 mb-2">
@@ -612,7 +611,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                       <div className="flex gap-2">
                         <button
                           type="button"
-                          className="text-xs text-emerald-600 hover:text-emerald-500 font-medium flex items-center gap-1"
+                          className="text-xs text-brand-text hover:underline font-medium flex items-center gap-1"
                           onClick={() => {
                             const newLinks = aiData.bedienungsanleitungen.map(
                               (url) => ({
@@ -711,16 +710,16 @@ function InlineSuggestion({
   onDismiss: () => void
 }) {
   return (
-    <div className="mt-1.5 pl-3 border-l-2 border-emerald-500/40">
+    <div className="mt-1.5 pl-3 border-l-2 border-brand">
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-        <SparklesIcon className="w-3 h-3 text-emerald-500" />
+        <SparklesIcon className="w-3 h-3 text-brand" />
         <span>KI-Vorschlag</span>
       </div>
       <p className="text-sm text-foreground/80 mb-2">{value}</p>
       <div className="flex gap-2">
         <button
           type="button"
-          className="text-xs text-emerald-600 hover:text-emerald-500 font-medium flex items-center gap-1"
+          className="text-xs text-brand-text hover:underline font-medium flex items-center gap-1"
           onClick={onUse}
         >
           <CheckIcon className="w-3 h-3" />
@@ -751,10 +750,10 @@ function InlineTagsSuggestion({
   return (
     <fieldset
       aria-label="KI-Vorschlag für Tags"
-      className="mt-1.5 min-w-0 pl-3 border-l-2 border-emerald-500/40"
+      className="mt-1.5 min-w-0 pl-3 border-l-2 border-brand"
     >
       <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
-        <SparklesIcon className="w-3 h-3 text-emerald-500" />
+        <SparklesIcon className="w-3 h-3 text-brand" />
         <span>KI-Vorschlag</span>
       </div>
       <div className="flex flex-wrap gap-1 mb-2">
@@ -767,7 +766,7 @@ function InlineTagsSuggestion({
       <div className="flex gap-2">
         <button
           type="button"
-          className="text-xs text-emerald-600 hover:text-emerald-500 font-medium flex items-center gap-1"
+          className="text-xs text-brand-text hover:underline font-medium flex items-center gap-1"
           onClick={onUse}
         >
           <CheckIcon className="w-3 h-3" />

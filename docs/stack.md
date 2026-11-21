@@ -7,6 +7,7 @@ Last reviewed: 2026-11-12
 |---|---|---|---|---|
 | runtime / package manager | Bun (`oven/bun:*-alpine`, digest-pinned) | npm, npx, pnpm, yarn | one tool; lockfile parity with Docker | |
 | app framework | TanStack Start (React 19, file routes, `createServerFn`), Vite | bun-react-tailwind / Elysia (the starting point) | type-safe RPC, SSR | |
+| fonts | IBM Plex Sans + IBM Plex Mono via `@fontsource/*`, imported in `src/styles.css` (SIL OFL 1.1) | Google Fonts CDN, system fonts | MakerSpace Bonn styleguide font; self-hosted so no third-party request ([Datenschutz](Datenschutz.md)) | 2026-11-21 |
 | forms | @tanstack/react-form | | | |
 | UI | Tailwind v4, shadcn/ui (Radix), lucide-react, sonner (toasts), next-themes | | shadcn MCP in `.mcp.json` | |
 | DB | PostgreSQL + Drizzle ORM / drizzle-kit, `pg` driver | | | |

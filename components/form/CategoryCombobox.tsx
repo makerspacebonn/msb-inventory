@@ -98,7 +98,7 @@ export function CategoryCombobox({
               aria-selected={index === highlighted}
               className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${
                 index === highlighted ? "bg-muted" : ""
-              } ${option.isNew ? "text-emerald-600" : ""}`}
+              } ${option.isNew ? "text-brand-text" : ""}`}
               // mousedown instead of click: runs before the input's blur
               onMouseDown={(e) => {
                 e.preventDefault()

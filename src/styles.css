@@ -1,89 +1,164 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* IBM Plex (SIL OFL 1.1), self-hosted from node_modules: no font CDN */
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-sans/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Colours follow the MakerSpace Bonn styleguide, revision 2026-11
+ * (msb-styleguide, section 7 "Hell & Dunkel"; values from MODI/KONSTANT in
+ * src/build.py, where every text/background role is WCAG-AA checked).
+ * Two layers: styleguide roles (German names, as in the styleguide), then
+ * the shadcn/ui variables point at roles (the styleguide's shadcn mapping).
+ * Change colours in the role blocks only.
+ */
+
+/* Same in both modes */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-  /* MakerSpace green: fills like the "Wo finde ich es?" banner */
-  --brand: var(--color-green-900);
-  /* The same green as readable text (links) */
-  --brand-text: var(--color-green-800);
+  --marke: #5eb130; /* Markengrün: logo, fills, deco icons. Text on it: Tinte */
+  --tinte: #1e1c19; /* text on Markengrün, yellow, orange */
+  --kreide: #ede8de; /* text on Grün 800/900 */
+  --gruen-800: #325725; /* brand surfaces: head, foot, signs */
+  --rot: #c62828; /* Sicherheitsrot: warning fills with white text */
 }
 
+/* Light (Hell) roles */
+:root {
+  --hintergrund: #fbf8f2; /* Papier: level 0, page */
+  --flaeche: #ffffff; /* level 1: cards, tables */
+  --fond: #faf2e4; /* Creme: level 2, hover, secondary buttons */
+  --linie: #e4dccb; /* borders of cards and tables */
+  --text: #1e1c19; /* Tinte */
+  --text-leise: #5f5850; /* Stein: metadata */
+  --text-gruen: #33791a; /* Grün 600: links, status OK */
+  --fokus: #33791a;
+  --button: #33791a;
+  --button-hover: #325725;
+  --button-text: #ffffff;
+  --fond-gruen: #f0f7ea; /* Grün 50: status OK, selection, tags */
+  --fond-gelb: #fdf3d7;
+  --text-gelb: #8a5a00; /* Ocker */
+  --fond-rot: #fcebe9;
+  --text-rot: #c62828;
+  --feld: #ffffff;
+  --feld-rand: #948d81; /* Kiesel: 3:1 against surfaces */
+  --leiste: #13201a; /* Tannenschwarz: app bar, same in both modes */
+  --leiste-text: #d6e0da; /* Nebel */
+  --leiste-hover: #213129;
+  --leiste-linie: #2a3c33;
+  --leiste-aktiv: #5eb130;
+  --leiste-aktiv-text: #1e1c19;
+  --leiste-fokus: #5eb130;
+  /* Charts: no chart palette in the styleguide; text-safe accents */
+  --diagramm-1: #33791a; /* Grün 600 */
+  --diagramm-2: #0070a8; /* Textblau */
+  --diagramm-3: #6d3e91; /* MINT-Violett */
+  --diagramm-4: #8a5a00; /* Ocker */
+  --diagramm-5: #c62828; /* Sicherheitsrot */
+}
+
+/* Dark (Dunkel) roles: the app renders in this mode (body.dark) */
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.145 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.145 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.396 0.541 25.723);
-  --destructive-foreground: oklch(0.637 0.237 25.331);
-  --border: oklch(0.269 0 0);
-  --input: oklch(0.269 0 0);
-  --ring: oklch(0.439 0 0);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.269 0 0);
-  --sidebar-ring: oklch(0.439 0 0);
-  --brand: var(--color-green-900);
-  /* Lighter and calmer than green-500, readable on the dark background */
-  --brand-text: oklch(72% 0.12 152.5);
+  --hintergrund: #0c1511; /* Tannennacht */
+  --flaeche: #13201a; /* Tannenschwarz */
+  --fond: #213129; /* Tanne hell */
+  --linie: #2a3c33; /* Tanne Linie */
+  --text: #ede8de; /* Kreide */
+  --text-leise: #9ba6a0; /* Salbei */
+  --text-gruen: #9cd27d; /* Grün 300 */
+  --fokus: #9cd27d;
+  --button: #5eb130;
+  --button-hover: #9cd27d;
+  --button-text: #1e1c19;
+  --fond-gruen: #1b3714; /* Grün 900 */
+  --fond-gelb: #33280f;
+  --text-gelb: #fcbd30;
+  --fond-rot: #3b1a17;
+  --text-rot: #ff7b7b;
+  --feld: #13201a;
+  --feld-rand: #606e67; /* Flechte */
+  --diagramm-1: #9cd27d; /* Grün 300 */
+  --diagramm-2: #009fe3; /* MINT-Blau */
+  --diagramm-3: #bc94db; /* Violett hell */
+  --diagramm-4: #fcbd30; /* Mitglieder-Gelb */
+  --diagramm-5: #ff7b7b; /* Rot hell */
+}
+
+/* shadcn/ui variables -> styleguide roles (valid in both modes) */
+:root,
+.dark {
+  --background: var(--hintergrund);
+  --foreground: var(--text);
+  --card: var(--flaeche);
+  --card-foreground: var(--text);
+  --popover: var(--flaeche);
+  --popover-foreground: var(--text);
+  --primary: var(--button);
+  --primary-foreground: var(--button-text);
+  --primary-hover: var(--button-hover);
+  --secondary: var(--fond);
+  --secondary-foreground: var(--text);
+  --muted: var(--fond);
+  --muted-foreground: var(--text-leise);
+  --accent: var(--fond);
+  --accent-foreground: var(--text);
+  /* Error text and icons; filled warning buttons use --destructive-strong */
+  --destructive: var(--text-rot);
+  --destructive-foreground: var(--text-rot);
+  --destructive-strong: var(--rot);
+  --destructive-surface: var(--fond-rot);
+  --success: var(--text-gruen);
+  --success-surface: var(--fond-gruen);
+  --warning: var(--text-gelb);
+  --warning-surface: var(--fond-gelb);
+  --border: var(--linie);
+  --input: var(--feld-rand);
+  --field: var(--feld);
+  --ring: var(--fokus);
+  --chart-1: var(--diagramm-1);
+  --chart-2: var(--diagramm-2);
+  --chart-3: var(--diagramm-3);
+  --chart-4: var(--diagramm-4);
+  --chart-5: var(--diagramm-5);
+  /* 8px cards, 6px buttons and fields, as in the styleguide */
+  --radius: 0.5rem;
+  --sidebar: var(--leiste);
+  --sidebar-foreground: var(--leiste-text);
+  --sidebar-primary: var(--leiste-aktiv);
+  --sidebar-primary-foreground: var(--leiste-aktiv-text);
+  --sidebar-accent: var(--leiste-hover);
+  --sidebar-accent-foreground: var(--leiste-text);
+  --sidebar-border: var(--leiste-linie);
+  --sidebar-ring: var(--leiste-fokus);
+  /* Markengrün fill (text on it: --brand-foreground, never white) */
+  --brand: var(--marke);
+  --brand-foreground: var(--tinte);
+  /* Green as readable text (links, icons with meaning) */
+  --brand-text: var(--text-gruen);
+  /* Calm green background: tags, selection, status OK */
+  --brand-surface: var(--fond-gruen);
+  /* Dark brand surface like a sign, same in both modes */
+  --brand-dark: var(--gruen-800);
+  --brand-dark-foreground: var(--kreide);
 }
 
 @theme inline {
+  --font-sans:
+    "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-brand-text: var(--brand-text);
+  --color-brand-surface: var(--brand-surface);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-dark-foreground: var(--brand-dark-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -92,6 +167,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -100,9 +176,16 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-strong: var(--destructive-strong);
+  --color-destructive-surface: var(--destructive-surface);
+  --color-success: var(--success);
+  --color-success-surface: var(--success-surface);
+  --color-warning: var(--warning);
+  --color-warning-surface: var(--warning-surface);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-border-input: var(--input);
+  --color-field: var(--field);
   --color-ring: var(--ring);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -125,22 +208,17 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    /* Fließtext: Regular, 16px, line height 1.5 */
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-}
-
-body {
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen", "Ubuntu",
-    "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-code {
-  font-family:
-    source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+  /* Links are always underlined: green text alone is not enough */
+  a.text-brand-text {
+    @apply underline underline-offset-2;
+  }
 }

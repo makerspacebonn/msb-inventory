@@ -11,7 +11,7 @@ import { MenuIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
 
-const linkClass = "py-1 hover:text-gray-300 transition-colors"
+const linkClass = "py-1 transition-colors hover:text-brand-text"
 
 // Menu behind the hamburger icon, on every screen size. Holds the rarely
 // used pages; on small screens also the main pages and the account, which
@@ -78,7 +78,7 @@ export function SiteMenu({
             </Link>
           )}
         </nav>
-        <div className="md:hidden pt-4 mt-2 border-t border-gray-700">
+        <div className="md:hidden pt-4 mt-2 border-t border-border">
           {account(close)}
         </div>
       </DialogContent>

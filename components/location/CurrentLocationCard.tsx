@@ -43,8 +43,8 @@ export function CurrentLocationCard({
             />
           </button>
         ) : (
-          <div className="w-16 h-16 flex-shrink-0 rounded-lg bg-gray-700 border-2 border-dashed border-gray-500 flex items-center justify-center">
-            <MapPinIcon className="w-6 h-6 text-gray-400" />
+          <div className="w-16 h-16 flex-shrink-0 rounded-lg bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center">
+            <MapPinIcon className="w-6 h-6 text-muted-foreground" />
           </div>
         )}
         <div className="flex-1 min-w-0">

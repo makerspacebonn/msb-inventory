@@ -37,7 +37,7 @@ export const LocationComponent = ({
           {marker && (
             <div className="absolute inset-0 overflow-hidden rounded-2xl">
               <CircleIcon
-                className="absolute h-8 w-8 text-green-400 shadow-2xl"
+                className="absolute h-8 w-8 text-brand shadow-2xl"
                 aria-hidden="true"
                 style={{
                   top: `calc(${marker.y}% - 1rem)`,
@@ -60,7 +60,7 @@ export const LocationComponent = ({
       ) : (
         <div className="aspect-square w-full content-center rounded-2xl border-2 border-b-gray-700">
           <MapPinIcon
-            className="mx-auto h-16 w-16 text-gray-400"
+            className="mx-auto h-16 w-16 text-muted-foreground"
             aria-hidden="true"
           />
         </div>

@@ -107,8 +107,8 @@ export function LocationBrowser({
                       className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-12 h-12 rounded-lg bg-gray-700 border-2 border-dashed border-gray-500 flex items-center justify-center flex-shrink-0">
-                      <MapPinIcon className="w-6 h-6 text-gray-400" />
+                    <div className="w-12 h-12 rounded-lg bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center flex-shrink-0">
+                      <MapPinIcon className="w-6 h-6 text-muted-foreground" />
                     </div>
                   )}
                   <div className="min-w-0">
@@ -183,8 +183,8 @@ export function LocationBrowser({
                       className="w-full aspect-square object-cover rounded-lg"
                     />
                   ) : (
-                    <div className="w-full aspect-square rounded-2xl bg-gray-700 border-2 border-dashed border-gray-500 flex items-center justify-center">
-                      <MapPinIcon className="w-12 h-12 text-gray-400" />
+                    <div className="w-full aspect-square rounded-2xl bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center">
+                      <MapPinIcon className="w-12 h-12 text-muted-foreground" />
                     </div>
                   )}
                   <span className="text-sm font-medium text-center">
