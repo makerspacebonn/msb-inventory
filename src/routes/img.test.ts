@@ -22,6 +22,22 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(tmp, "secret.txt"), "secret")
   fs.writeFileSync(path.join(tmp, "img-old", "x.jpg"), "x")
   fs.symlinkSync(path.join(tmp, "secret.txt"), path.join(root, "escape.jpg"))
+  for (const dir of ["items", "locations", "backups", ".cache/default/items"]) {
+    fs.mkdirSync(path.join(root, dir), { recursive: true })
+  }
+  fs.writeFileSync(path.join(root, "backups", "backup-1.zip"), "PK backup")
+  fs.writeFileSync(path.join(root, "items", "page.html"), "<script>x</script>")
+  fs.writeFileSync(path.join(root, "items", "logo.svg"), "<svg></svg>")
+  fs.writeFileSync(path.join(root, "items", "noext"), "x")
+  fs.writeFileSync(path.join(root, ".cache", "default", "items", "c.jpg"), "x")
+  fs.writeFileSync(path.join(root, "loose.jpg"), "x")
+  // Not decodable as an image: served as is, but still as an image
+  fs.writeFileSync(path.join(root, "items", "broken.jpg"), "<html>x</html>")
+  await sharp({
+    create: { width: 4, height: 4, channels: 3, background: "blue" },
+  })
+    .png()
+    .toFile(path.join(root, "locations", "b.PNG"))
   vi.stubEnv("SAVE_PATH", root)
   const mod = await import("./img.$")
   // biome-ignore lint/suspicious/noExplicitAny: reaching into the route's server handlers
@@ -59,16 +75,50 @@ describe("GET /img/$ path containment", () => {
       create: { width: 4, height: 4, channels: 3, background: "red" },
     })
       .jpeg()
-      .toFile(path.join(root, "a.jpg"))
-    const splat = `../../${path.basename(tmp)}/img/a.jpg`
+      .toFile(path.join(root, "items", "a.jpg"))
+    const splat = `../../${path.basename(tmp)}/img/items/a.jpg`
     const res = await GET({
       params: { _splat: splat },
       request: new Request("http://localhost/img/x"),
     })
     expect(res.status).toBe(200)
-    expect(fs.existsSync(path.join(root, ".cache", "default", "a.jpg"))).toBe(
-      true,
-    )
+    expect(
+      fs.existsSync(path.join(root, ".cache", "default", "items", "a.jpg")),
+    ).toBe(true)
     expect(fs.readdirSync(tmp).sort()).toEqual(["img", "img-old", "secret.txt"])
+  })
+})
+
+describe("GET /img/$ only serves uploaded images", () => {
+  const get = (splat: string) =>
+    GET({
+      params: { _splat: splat },
+      request: new Request(`http://localhost/img/${splat}`),
+    })
+
+  it.each([
+    ["a backup archive", "backups/backup-1.zip"],
+    ["an HTML file among the item images", "items/page.html"],
+    ["an SVG file among the item images", "items/logo.svg"],
+    ["a file without extension", "items/noext"],
+    ["the resize cache", ".cache/default/items/c.jpg"],
+    ["an image outside the image folders", "loose.jpg"],
+  ])("returns 404 for %s", async (_label, splat) => {
+    const res = await get(splat)
+    expect(res.status).toBe(404)
+  })
+
+  it("serves item and location images with their type", async () => {
+    const res = await get("locations/b.PNG")
+    expect(res.status).toBe(200)
+    expect(res.headers.get("Content-Type")).toBe("image/png")
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff")
+  })
+
+  it("serves an undecodable image as an image, never as HTML", async () => {
+    const res = await get("items/broken.jpg")
+    expect(res.status).toBe(200)
+    expect(res.headers.get("Content-Type")).toBe("image/jpeg")
+    expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff")
   })
 })

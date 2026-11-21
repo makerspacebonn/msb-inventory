@@ -15,6 +15,29 @@ const SIZE_CONFIG = {
   m: { maxSize: 600, quality: 75, cacheSubDir: "medium" },
 }
 
+/** Folders under SAVE_PATH that hold uploaded images. Everything else there
+ * (backups, the resize cache) must never be served by this public route */
+const IMAGE_FOLDERS = new Set(["items", "locations"])
+
+const IMAGE_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  gif: "image/gif",
+}
+
+/**
+ * The Content-Type for a file directly inside an image folder, or null when
+ * the path is anything else and must not be served
+ */
+function imageContentType(relativePath: string): string | null {
+  const [folder, fileName, ...rest] = relativePath.split(path.sep)
+  if (rest.length > 0 || !fileName || !IMAGE_FOLDERS.has(folder)) return null
+  const extension = path.extname(fileName).slice(1).toLowerCase()
+  return IMAGE_TYPES[extension] ?? null
+}
+
 async function getResizedImage(
   originalPath: string,
   cachePath: string,
@@ -86,6 +109,22 @@ export const Route = createFileRoute("/img/$")({
           return new Response("Not found", { status: 404 })
         }
 
+        // Built from the resolved path: a raw splat with ".." would put the
+        // cache file in a stray folder, and one image would get many entries
+        const relativePath = path.relative(
+          fs.realpathSync(imageRootPath),
+          originalPath,
+        )
+        const contentType = imageContentType(relativePath)
+        if (!contentType) {
+          return new Response("Not found", { status: 404 })
+        }
+        const headers = {
+          "Content-Type": contentType,
+          "X-Content-Type-Options": "nosniff",
+          "Cache-Control": "public, max-age=31536000",
+        }
+
         // Parse size parameter from URL
         const url = new URL(request.url)
         const sizeParam = url.searchParams.get("size")
@@ -93,13 +132,6 @@ export const Route = createFileRoute("/img/$")({
           sizeParam === "s" || sizeParam === "m"
             ? SIZE_CONFIG[sizeParam]
             : SIZE_CONFIG.default
-
-        // Built from the resolved path: a raw splat with ".." would put the
-        // cache file in a stray folder, and one image would get many entries
-        const relativePath = path.relative(
-          fs.realpathSync(imageRootPath),
-          originalPath,
-        )
         const cachePath = path.join(cacheDir, config.cacheSubDir, relativePath)
 
         try {
@@ -109,21 +141,11 @@ export const Route = createFileRoute("/img/$")({
             config.maxSize,
             config.quality,
           )
-          const mimeType = imagePath.toLowerCase().endsWith(".png")
-            ? "image/png"
-            : imagePath.toLowerCase().endsWith(".webp")
-              ? "image/webp"
-              : "image/jpeg"
-
-          return new Response(new Uint8Array(buffer), {
-            headers: {
-              "Content-Type": mimeType,
-              "Cache-Control": "public, max-age=31536000",
-            },
-          })
+          return new Response(new Uint8Array(buffer), { headers })
         } catch {
-          // Fallback to original file if processing fails
-          return new Response(Bun.file(originalPath))
+          // Not decodable: send the original, still typed as an image
+          const original = await fs.promises.readFile(originalPath)
+          return new Response(new Uint8Array(original), { headers })
         }
       },
     },
