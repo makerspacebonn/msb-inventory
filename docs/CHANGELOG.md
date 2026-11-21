@@ -4,6 +4,73 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-11-12 – 2026-11-21 (unreleased)
+
+### Added
+- **ARCH-009: One command for the quality gate** - `bun run gate` runs lint, type check, unit tests, build and e2e in order, stops at the first failure and writes a summary to `logs/gate.md`
+
+### Changed
+- Uploaded photos stay sharp up to 1600 px
+- E2E tests run with 6 workers by default (`E2E_WORKERS` overrides it); `bun dev:tests` runs the same unit tests as the gate in watch mode
+- Project docs follow the playbook: gate, runtime traps, settings
+
+### Fixed
+- Saving a cropped photo failed on iOS because the image was too large
+- Production now runs database migrations at start instead of `push --force`
+- Local amd64 Docker builds failed; JS stages now build natively
+
+---
+
+## 2026-11-02 – 2026-11-12 (release 0.3.0)
+
+### Added
+- **UX-004: Photo grid** - Items are shown as a grid with larger photos
+- **UX-012: Open locations from an item's path** - Each part of an item's location path opens that location
+- **UX-013 – UX-015: New header** - Live search with results while typing, a compact add-item button and a menu for rarely used pages
+- **UX-008 / UX-019: Search by tag and category** - Clicking a tag or category searches for it
+- **UX-009: Search by photo** - Find items by taking a photo
+- **UX-021 – UX-023: Front page** - Sticky header, fresher statistics, no subtitle
+- **UX-024: Tags on phones** - Tags are added in an overlay
+- **UX-025: Location picker on phones** - Uses the screen space better
+- **UX-026: Linked changelog** - Changelog entries open the changed item or location
+- **UX-027: Several pictures per item**
+- **UX-028: Backup page on phones**, with a confirmation dialog before a restore
+- **UX-029 / UX-030: Statistics** - Activity statistics, item views over time and a page for the most viewed items, linked in the menu
+- **UX-006: Location right after adding** - The location is chosen while adding an item
+- **LOC-001: Replace a location image** - Markers are kept and their positions recalculated on the new image
+- **LOC-002: Precise marker placement** with a loupe
+- **PRINT-002: Location labels** with a QR code
+- **PRINT-003: Label sheets as PDF** - HERMA 4265, HERMA 5029 and Niceday 980467, with the first free label selectable
+- **AI-003: Suggest new categories**
+- **ACCESS-001: Admin-only actions** - Backups and undo are restricted to admins
+- **OPS-001: Complete backups** - All inventory data is included and restored atomically
+- **PRIV-001: Privacy notice** - The personal data the app stores is documented
+- Location description when creating a location; locations can be edited and show their path as photos
+- Grouped changes are undone together
+- Dev login as a normal user
+- Regular security scan (`bun run security:scan`) and Renovate for dependency updates
+
+### Changed
+- Links and tag pills use the makerspace green
+- Errors are reported with `AppError` codes and shown consistently on the client (ARCH-002)
+- Items and locations share one undo handler (ARCH-003); server logic moved from routes into actions (ARCH-004); shared image and changelog helpers (ARCH-001, ARCH-005)
+- E2E tests fail only on broken behavior (TEST-001); scripts renamed to `test:e2e`
+- Removed: the Authentik provider, the legacy Elysia app, the projects table (OPS-003), the AI description prototype, react-query and Pico CSS
+- Packages updated and Docker images pinned
+
+### Fixed
+- Visitors saw location buttons they can't use
+- Backups were built in memory; creating one on a phone produced several (OPS-005)
+- Search and view counts included bots (STATS-001)
+- Undo could not restore deleted image files
+- Logging out failed when the app was opened via the network address
+- Backup download paths are checked to stay inside the backup folder
+- Icon-only buttons and form fields had no labels; the loupe crosshair is hidden from screen readers
+- Outdated esbuild copies and an unpatched zlib in the image
+- All type errors resolved, so the type check is reliable
+
+---
+
 ## 2026-11-01 – 2026-11-02
 
 ### Added
