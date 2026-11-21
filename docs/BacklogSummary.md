@@ -2,9 +2,9 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**32 open items**
+**37 open items**
 
-## Medium (15)
+## Medium (16)
 
 - ARCH-009: One command for the quality gate
 - UX-007: Filter items without a location
@@ -13,6 +13,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - UX-020: Suggest possible duplicates when adding an item
 - UX-031: Crop the photo for the photo search
 - UX-033: Notice when the login has ended
+- UX-034: Clear message when a photo or entry is too large
 - AI-005: Check suggested links
 - BRIEF-001: Items that require a briefing
 - INV-001: Inventory check
@@ -22,7 +23,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - PRIV-004: Check the terms for the AI service
 - OPS-002: New version with every deployment
 
-## Low (17)
+## Low (21)
 
 - ARCH-006: Provider-neutral login naming
 - ARCH-007: Single level of abstraction
@@ -32,10 +33,14 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - UX-018: Group identical items in the search
 - PRINT-004: Keep the label printer status
 - PRINT-001: Choose the label printer
+- PRINT-005: Warn when the printer battery is low
+- PRINT-006: Know the loaded label size
+- PRINT-007: Print list on every device
 - UX-032: Light mode
 - AI-004: Choose the AI provider
 - LEND-001: Lend out items
 - PROMO-001: Promote items
+- WISH-001: Submit purchase wishes
 - PRIV-005: Keep server logs only as long as needed
 - PRIV-006: Keep backups only as long as needed
 - PRIV-007: Names in the changelog

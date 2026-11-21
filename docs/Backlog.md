@@ -69,6 +69,7 @@ The server writes plain console messages from many places, in different styles a
 - [ ] The log level can be set without changing code
 - [ ] No secrets or personal data appear in the logs
 - [ ] Server code no longer writes to the console directly
+- [ ] An error a user reports can be found in the logs, with what led up to it
 
 ---
 
@@ -191,6 +192,46 @@ The app already shows the status of every label printer, but labels are always s
 
 ---
 
+### PRINT-005: Warn when the printer battery is low
+**Priority:** Low
+
+**Description:**
+A label printer with an empty battery stops printing, and it is only noticed when a label doesn't come out. Users should see early that a printer's battery is running low, so it can be charged before it is needed.
+
+**Acceptance Criteria:**
+- [ ] The printer status shows the battery level, where the printer reports it
+- [ ] A low battery is clearly marked as a warning
+- [ ] When printing on a printer with a low battery, the user sees the warning
+
+---
+
+### PRINT-006: Know the loaded label size
+**Priority:** Low
+
+**Description:**
+A label printer can be loaded with different label rolls. If the app doesn't know which size is loaded, labels can come out cut off or wrongly placed. The printer should report the loaded label size, so labels fit the roll without anyone having to set it.
+
+**Acceptance Criteria:**
+- [ ] The printer status shows the loaded label size, where the printer reports it
+- [ ] Labels are laid out for the loaded size
+- [ ] When the size is unknown or not supported, the user is told before printing
+
+---
+
+### PRINT-007: Print list on every device
+**Priority:** Low
+
+**Description:**
+The list of items and locations collected for a label sheet, and the next free label, are only kept on the device where they were collected. Someone who collects labels on the phone while walking through the space can't print them from the computer. The print list should belong to the logged-in user and be available on every device they use.
+
+**Acceptance Criteria:**
+- [ ] Items and locations collected on one device show up in the print list on another device of the same user
+- [ ] The next free label suggested for a sheet is the same on all devices
+- [ ] Clearing the list on one device clears it everywhere
+- [ ] Users only see their own print list
+
+---
+
 ### UX-031: Crop the photo for the photo search
 **Priority:** Medium
 
@@ -229,6 +270,20 @@ When the login has expired, pages that are already open still show the editing o
 - [ ] Editing options are not offered while logged out
 - [ ] Logging in again is one step away and returns to the same page
 - [ ] Input that could not be saved because of the logout is not lost
+
+---
+
+### UX-034: Clear message when a photo or entry is too large
+**Priority:** Medium
+
+**Description:**
+When a photo or other data is too large to be saved, the save fails without a message the user can understand, or without any message at all. The user doesn't know what went wrong or what to do, and may lose what they entered. A too-large upload should be stopped with a clear message.
+
+**Acceptance Criteria:**
+- [ ] When a photo or entry is too large, the user sees a message saying so and what to do
+- [ ] The rest of the input is kept, so only the too-large part has to be changed
+- [ ] The message appears on all devices, including phones
+- [ ] Where the app can make a photo smaller on its own, it does so instead of failing
 
 ---
 
@@ -360,6 +415,25 @@ Some items are worth knowing about, but members don't find them unless they look
 - [ ] Promoted items can be read through an API secured with an API key
 - [ ] Each promotion is picked up once, so the bot doesn't announce the same item again and again
 - [ ] Promotions can be withdrawn
+
+---
+
+## Purchase Wishes
+
+Collecting what members would like the space to buy.
+
+### WISH-001: Submit purchase wishes
+**Priority:** Low
+
+**Description:**
+Members have ideas for tools and materials the space should buy, but these get lost in chats and conversations. Logged-in users should be able to submit a purchase wish through a form, so wishes are collected in one place and can be reviewed. What a wish asks for (e.g. price, link, reason) will change over time, so the fields of the form should be adjustable without a new release of the app.
+
+**Acceptance Criteria:**
+- [ ] Logged-in users can submit a purchase wish through a form
+- [ ] Submitted wishes can be listed and looked at
+- [ ] The fields of the form can be changed without a new release
+- [ ] Wishes already submitted stay readable after the form has changed
+- [ ] A wish can be marked as bought or rejected
 
 ---
 
