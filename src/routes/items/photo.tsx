@@ -43,7 +43,9 @@ function PhotoSearchPage() {
       const compressed = await imageCompression(file, {
         maxSizeMB: 0.5,
         maxWidthOrHeight: 1024,
-        useWebWorker: true,
+        // The worker would load the library from a CDN; one photo is
+        // quick enough to compress on the page
+        useWebWorker: false,
       })
       const photo = await imageCompression.getDataUrlFromFile(compressed)
       setState({ status: "searching", photo })

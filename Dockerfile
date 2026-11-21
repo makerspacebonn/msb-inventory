@@ -40,6 +40,8 @@ COPY drizzle.config.ts ./
 COPY tsconfig.json ./
 COPY vite.config.ts ./
 COPY server.ts ./
+# server.ts adds the security headers to static files
+COPY src/lib/securityHeaders.ts ./src/lib/securityHeaders.ts
 COPY run.sh ./
 RUN chmod +x run.sh
 

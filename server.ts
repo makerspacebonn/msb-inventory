@@ -64,6 +64,7 @@
  */
 
 import path from "node:path"
+import { newNonce, securityHeaders } from "./src/lib/securityHeaders"
 
 // Configuration
 const SERVER_PORT = Number(process.env.PORT ?? 3000)
@@ -516,7 +517,23 @@ async function initializeServer() {
   }
 
   // Build static routes with intelligent preloading
-  const { routes } = await initializeStaticRoutes(CLIENT_DIRECTORY)
+  const { routes: staticRoutes } =
+    await initializeStaticRoutes(CLIENT_DIRECTORY)
+  // Static files get the same security headers as pages (src/server.ts adds
+  // them to everything that goes through the TanStack Start handler)
+  const routes = Object.fromEntries(
+    Object.entries(staticRoutes).map(([route, serve]) => [
+      route,
+      async (req: Request) => {
+        const response = await serve(req)
+        const headers = securityHeaders({ nonce: newNonce(), production: true })
+        for (const [name, value] of Object.entries(headers)) {
+          if (!response.headers.has(name)) response.headers.set(name, value)
+        }
+        return response
+      },
+    ]),
+  )
 
   // Create Bun server
   const server = Bun.serve({
