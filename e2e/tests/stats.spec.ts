@@ -224,7 +224,12 @@ test.describe("Activity statistics", () => {
     await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
     await expect(page).toHaveURL(/\/i\/\d+$/)
     const itemUrl = page.url()
-    // Opening it after creating is the creator's one view
+    // Opening it after creating is the creator's one view. Navigating away
+    // right after could cancel that request, so wait for one to complete
+    // (a reload by the same viewer doesn't add a view)
+    const counted = viewRequest(page)
+    await page.reload()
+    await counted
     await expect.poll(() => viewsOf(page, name)).toBe(1)
 
     // A crawler that only loads the page, and one that runs it in a browser
