@@ -20,11 +20,16 @@ The database will be stored in a volume, so it will persist even if the containe
 docker volume rm msb-inventory_postgres-data
 ```
 
-You can run the tests with:
+While developing, run the unit tests in watch mode; they restart on file changes:
 ```bash
 bun dev:tests
 ```
-They will run in watch mode, so they will restart on file changes.
+
+Before a change counts as ready, run the quality gate:
+```bash
+bun run gate
+```
+It runs lint and format (biome), the type check, the unit tests, the build and the e2e tests in that order and stops at the first failure. The summary with the result and counts of each check is written to `logs/gate.md`.
 
 To stop the app and postgres run this:
 ```bash

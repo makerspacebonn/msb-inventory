@@ -14,11 +14,11 @@ Run the fast check first; run the full gate only once it is clean. Both must pas
 # Fast check (lint + format)
 bunx biome check .
 
-# Full gate
-bun run typecheck && bun run test && bun run build && bun run test:e2e
+# Full gate: lint, typecheck, unit tests, build, e2e; stops at the first failure
+bun run gate
 ```
 
-Evidence: biome "No fixes applied", vitest and Playwright pass counts. E2E runs in Docker (`scripts/e2e-test.sh`); its report is in `e2e/playwright-report`.
+Evidence: `logs/gate.md` (result and counts per check, run time, git revision), written by every gate run. E2E runs in Docker (`scripts/e2e-test.sh`); its report is in `e2e/playwright-report`.
 
 ## Development Commands
 **Always use bun, not npm.** Use `bun run <script>` for `test` and `build`: `bun test` and `bun build` are Bun built-ins (Bun's test runner and bundler), not this project's scripts.
@@ -28,7 +28,9 @@ bun dev               # Start app + postgres in Docker with hot reload (http://l
 bun dev:stop          # Stop Docker containers
 bun dev:bg            # Restart dev server in background with logging (logs/dev.log)
 bun dev:logs          # Tail the dev server log file
+bun run gate          # Full quality gate, summary in logs/gate.md
 bun run test          # Unit tests once (vitest)
+bun dev:tests         # Same unit tests in watch mode
 bun run test:e2e      # E2E tests (Playwright in Docker)
 bun run typecheck     # tsc --noEmit
 bun run build         # Production build
