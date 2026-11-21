@@ -32,18 +32,6 @@ Some functions and components mix high-level steps with low-level details, for e
 - [ ] The app works as before
 - [ ] The principle is documented in the development rules, so new code follows it
 
-### ARCH-009: One command for the quality gate
-**Priority:** Medium
-
-**Description:**
-Checking that a change is ready means running lint, type check, unit tests, build and e2e tests one by one, and the results end up scattered across the terminal. One command should run the whole gate and leave a short summary that shows what passed, so "ready" can be shown rather than claimed. The watch-mode test command for development should run the same unit tests as the gate.
-
-**Acceptance Criteria:**
-- [ ] A single command runs every check of the gate in order and stops at the first failure
-- [ ] It leaves a summary with the result and counts of each check
-- [ ] The watch-mode test command runs the same unit tests as the gate
-- [ ] The development docs name this command as the gate
-
 ### ARCH-010: Catch problems before they are committed
 **Priority:** Low
 

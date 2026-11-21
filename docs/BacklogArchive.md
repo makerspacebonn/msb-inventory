@@ -1008,6 +1008,27 @@ The makerspace has to tell its members what personal data it processes (DSGVO). 
 
 ## Architecture Improvements
 
+### ARCH-009: One command for the quality gate ✅ COMPLETED 2026-11-21
+**Priority:** Medium
+
+**Description:**
+Checking that a change is ready means running lint, type check, unit tests, build and e2e tests one by one, and the results end up scattered across the terminal. One command should run the whole gate and leave a short summary that shows what passed, so "ready" can be shown rather than claimed. The watch-mode test command for development should run the same unit tests as the gate.
+
+**Acceptance Criteria:**
+- [x] A single command runs every check of the gate in order and stops at the first failure
+- [x] It leaves a summary with the result and counts of each check
+- [x] The watch-mode test command runs the same unit tests as the gate
+- [x] The development docs name this command as the gate
+
+**Implementation Notes:**
+- `bun run gate` (`scripts/gate.ts`) runs biome, tsc, vitest, build and e2e in order and stops at the first failure
+- Counts are parsed from each tool's output in `scripts/gateReport.ts` (unit-tested in `scripts/gateReport.test.ts`); e2e counts come from Playwright's JUnit report
+- Summary with result, counts, durations and git revision is written to `logs/gate.md`
+- `dev:tests` runs `vitest` in watch mode, the same suite as `bun run test`
+- E2E defaults to 6 workers (`E2E_WORKERS` overrides it)
+
+---
+
 ### ARCH-002: Standardize error handling ✅ COMPLETED 2026-11-05
 **Priority:** Medium
 

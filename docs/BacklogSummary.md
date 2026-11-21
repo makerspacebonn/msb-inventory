@@ -2,11 +2,10 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**37 open items**
+**36 open items**
 
-## Medium (16)
+## Medium (15)
 
-- ARCH-009: One command for the quality gate
 - UX-007: Filter items without a location
 - UX-016: Report an item as missing
 - UX-017: Report an item as used up
