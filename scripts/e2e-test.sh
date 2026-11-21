@@ -99,6 +99,7 @@ main() {
 
     docker compose -p "$E2E_PROJECT_NAME" -f "$COMPOSE_FILE" run --rm \
         -e CI=${CI:-false} \
+        -e E2E_WORKERS="${E2E_WORKERS:-6}" \
         playwright \
         bun playwright test --config=e2e/playwright.config.ts "$@"
 

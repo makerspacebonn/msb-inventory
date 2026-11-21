@@ -57,7 +57,9 @@ await expect(page.getByRole("button", { name: "Location löschen" })).toHaveCoun
 
 ### Shared data
 
-Tests run in parallel against the same database.
+Tests run in parallel against the same database: 6 workers by default
+(`E2E_WORKERS=8 bun run test:e2e` to change it; measured 2026-11-13, more than
+6 barely helps because all workers share one app and database).
 
 - Read seed data, but don't change it. A test that changes something
   creates its own data first (see `createItem` in `item-crud.spec.ts`).
