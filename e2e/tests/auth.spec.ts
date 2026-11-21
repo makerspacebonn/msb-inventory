@@ -46,3 +46,33 @@ test.describe("Session Management", () => {
     })
   })
 })
+
+test.describe("Accounts", () => {
+  // Login is only through Kanidm. An open email/password signup would let
+  // anyone log in, and could take over a member's account on their first
+  // Kanidm login (linked by email)
+  test("can't be created or used with email and password", async ({
+    request,
+    baseURL,
+  }) => {
+    const origin = new URL(baseURL ?? "").origin
+    const credentials = {
+      email: `signup-${Date.now()}-${Math.random().toString(36).slice(2)}@example.invalid`,
+      password: "a-long-enough-password",
+    }
+
+    const signUp = await request.post("/api/auth/sign-up/email", {
+      headers: { Origin: origin },
+      data: { ...credentials, name: "Signup Probe" },
+    })
+    expect(signUp.ok()).toBe(false)
+    expect(signUp.headers()["set-cookie"] ?? "").not.toContain("session_token")
+
+    const signIn = await request.post("/api/auth/sign-in/email", {
+      headers: { Origin: origin },
+      data: credentials,
+    })
+    expect(signIn.ok()).toBe(false)
+    expect(signIn.headers()["set-cookie"] ?? "").not.toContain("session_token")
+  })
+})

@@ -22,6 +22,13 @@ export const kanidmConfigured = !!(
   process.env.KANIDM_URL
 )
 
+/**
+ * One-click dev login (see devLogin.ts). Only when DEV_LOGIN=true AND
+ * NODE_ENV is not production; it is the only user of email/password login.
+ */
+export const devLoginEnabled =
+  process.env.DEV_LOGIN === "true" && process.env.NODE_ENV !== "production"
+
 // Kanidm group whose members become app admins. Kanidm must be configured to
 // emit a `groups` claim containing this value (see .env_example / CLAUDE.md).
 const KANIDM_ADMIN_GROUP = process.env.KANIDM_ADMIN_GROUP || "zeug-admin"
@@ -90,6 +97,8 @@ export const auth = betterAuth({
       // Allow linking a trusted IdP account to an existing local user even when
       // that local user's email was never verified (e.g. earlier password
       // signups). Without this, better-auth returns account_not_linked.
+      // Safe only because email/password login is off outside dev login:
+      // whoever created such a local user can't log in with its password.
       requireLocalEmailVerified: false,
     },
   },
@@ -108,8 +117,11 @@ export const auth = betterAuth({
       },
     },
   },
+  // Login is through Kanidm only. Email/password exists just for the dev
+  // login, which creates its accounts itself, so nobody can sign up
   emailAndPassword: {
-    enabled: true,
+    enabled: devLoginEnabled,
+    disableSignUp: true,
     requireEmailVerification: false,
     minPasswordLength: 8,
     maxPasswordLength: 128,

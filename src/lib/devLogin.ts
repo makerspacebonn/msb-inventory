@@ -1,5 +1,5 @@
 import crypto from "node:crypto"
-import { auth } from "@/src/lib/auth"
+import { auth, devLoginEnabled } from "@/src/lib/auth"
 import { AppError } from "./errors"
 
 /**
@@ -9,8 +9,7 @@ import { AppError } from "./errors"
  * No fixed credential exists: every login sets a fresh random password on the
  * dev account and signs in with it right away.
  */
-export const devLoginEnabled =
-  process.env.DEV_LOGIN === "true" && process.env.NODE_ENV !== "production"
+export { devLoginEnabled }
 
 export type DevRole = "admin" | "user"
 
