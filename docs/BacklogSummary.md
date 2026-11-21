@@ -2,9 +2,9 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**36 open items**
+**40 open items**
 
-## Medium (15)
+## Medium (17)
 
 - UX-007: Filter items without a location
 - UX-016: Report an item as missing
@@ -13,6 +13,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - UX-031: Crop the photo for the photo search
 - UX-033: Notice when the login has ended
 - UX-034: Clear message when a photo or entry is too large
+- UX-035: Text large enough to read
+- UX-036: Buttons and fields easy to tap
 - AI-005: Check suggested links
 - BRIEF-001: Items that require a briefing
 - INV-001: Inventory check
@@ -22,7 +24,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - PRIV-004: Check the terms for the AI service
 - OPS-002: New version with every deployment
 
-## Low (21)
+## Low (23)
 
 - ARCH-006: Provider-neutral login naming
 - ARCH-007: Single level of abstraction
@@ -36,6 +38,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - PRINT-006: Know the loaded label size
 - PRINT-007: Print list on every device
 - UX-032: Light mode
+- UX-037: Styleguide colours for changelog and statistics
+- UX-038: Finish the styleguide look
 - AI-004: Choose the AI provider
 - LEND-001: Lend out items
 - PROMO-001: Promote items

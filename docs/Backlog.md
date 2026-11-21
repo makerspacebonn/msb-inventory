@@ -275,6 +275,61 @@ When a photo or other data is too large to be saved, the save fails without a me
 
 ---
 
+### UX-035: Text large enough to read
+**Priority:** Medium
+
+**Description:**
+Much of the app's secondary text (locations, counts, dates, hints) is smaller than the MakerSpace styleguide allows, which makes it hard to read, especially on phones and for people with weaker eyesight. Text in input fields is also smaller than the styleguide asks for, and on iPhones a small field font makes the page zoom in when the field is tapped. All text should meet the styleguide's minimum sizes.
+
+**Acceptance Criteria:**
+- [ ] No text in the app is smaller than the styleguide's minimum size
+- [ ] Text in input fields has the size the styleguide asks for, and tapping a field on an iPhone doesn't zoom the page
+- [ ] Pages still fit on a 375 px wide screen without horizontal scrolling
+- [ ] Hierarchy stays clear: secondary text still looks secondary
+
+---
+
+### UX-036: Buttons and fields easy to tap
+**Priority:** Medium
+
+**Description:**
+Buttons and input fields are smaller than the touch size the MakerSpace styleguide asks for. In the workshop, often with gloves or dirty hands, small targets are easy to miss. Buttons, fields and other controls should be at least as large as the styleguide's touch size.
+
+**Acceptance Criteria:**
+- [ ] Buttons, input fields and other controls are at least the styleguide's touch size
+- [ ] Icon-only buttons have the same touch area, even if the icon is small
+- [ ] Controls placed close together can still be tapped without hitting the neighbour
+- [ ] Pages still fit on a 375 px wide screen
+
+---
+
+### UX-037: Styleguide colours for changelog and statistics
+**Priority:** Low
+
+**Description:**
+The changelog and statistics pages still use their own green, blue and red, not the colours of the MakerSpace styleguide. That scheme was chosen so that people with colour blindness can tell added, changed and deleted apart. These pages should use the styleguide's colours, while staying just as easy to tell apart.
+
+**Acceptance Criteria:**
+- [ ] Changelog and statistics use colours from the styleguide
+- [ ] Added, changed and deleted can still be told apart with the common kinds of colour blindness
+- [ ] The meaning is not shown by colour alone
+- [ ] All text meets the styleguide's contrast requirements
+
+---
+
+### UX-038: Finish the styleguide look
+**Priority:** Low
+
+**Description:**
+After the switch to the MakerSpace styleguide, a few parts still look like the old design: the search field in the header doesn't match the styleguide's app bar, and cards and menus cast soft shadows on the dark background, which the styleguide doesn't use. These details should match the styleguide so the app looks consistent.
+
+**Acceptance Criteria:**
+- [ ] The header search field looks like the styleguide's app bar field
+- [ ] Surfaces on the dark background are set apart the way the styleguide describes, not with soft shadows
+- [ ] Menus and dialogs are still clearly separated from the page behind them
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
