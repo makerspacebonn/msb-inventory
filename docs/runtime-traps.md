@@ -48,6 +48,7 @@ const getAuthContext = createServerFn().handler(async () => {
 | map OIDC claims to user fields | `mapProfileToUser` gets the full profile with custom claims; use `overrideUserInfo: true` to update on every login. To debug, temporarily log the profile (remove before commit, it contains personal data) | role mapping | better-auth ≤1.7.18 · 2026-01-18 |
 | change a role at the provider | with `session.cookieCache.enabled: true` it may take 2 logins to apply ([better-auth#5772](https://github.com/better-auth/better-auth/issues/5772)) | role mapping | better-auth ≤1.7.18 · 2026-01-18 |
 | link OAuth to existing email users | `account.accountLinking.enabled: true` and `trustedProviders: ["kanidm"]` | role mapping | better-auth ≤1.7.18 · 2026-01-18 |
+| configure `emailAndPassword` or account linking | `POST /api/auth/sign-up/email` works whenever `emailAndPassword.enabled` is true, even with no signup form in the UI; keep it `enabled: devLoginEnabled` and `disableSignUp: true` | security audit: anyone could sign up and get a session, and with `requireLocalEmailVerified: false` a pre-registered email was linked to that member's Kanidm login (and admin role) | better-auth 1.7.18 · 2026-11-21 |
 
 ## Tests
 
@@ -75,4 +76,5 @@ const getAuthContext = createServerFn().handler(async () => {
 | When you… | Check… | Why / source | Version · date |
 |---|---|---|---|
 | build the amd64 image on an Apple Silicon Mac (`build.sh`) | stages that run Bun (`bun install`, `vite build`) keep `FROM --platform=$BUILDPLATFORM`; only the production stage is amd64 | Bun aborts under QEMU emulation (`qemu: uncaught target signal 6`, SIGABRT), the build hangs or fails | Bun 1.4.4 · 2026-11-15 |
+| put files under `SAVE_PATH` (backups, caches, exports) | `/img/$` is public and serves only image files directly inside `items/` or `locations/` (`imageContentType` in `src/routes/img.$.ts`); anything else there needs its own guarded route | security audit: backups in `SAVE_PATH/backups` were downloadable without login via `/img/backups/<name>.zip`, because the route served any file in the folder and fell back to the raw file when resizing failed | 2026-11-21 |
 | upload an image (cropped data URL in a server-function POST) | shrink it on the client (`fitWithin` in `src/lib/imageSize.ts`, longest side 1600 px) | full-size phone photos made the request too large: the production proxy answered 413, so saving failed on iOS | 2026-11-15 |
