@@ -1,18 +1,22 @@
 import { Button } from "@components/ui/button"
 import { Link } from "@tanstack/react-router"
-import { errorMessage, isAppError } from "@/src/lib/errors"
+import { errorMessage, errorReport, isAppError } from "@/src/lib/errors"
 
 /**
  * Shown when a route can't load. Offers the login when that's what's
  * missing; other unexpected errors get a general message, as theirs may be
- * technical
+ * technical, plus the id they were logged under
  */
 export function ErrorPage({ error }: { error: unknown }) {
+  const report = errorReport(error)
   return (
     <div className="mx-auto max-w-md space-y-4 py-12 text-center">
       <h1 className="text-xl font-semibold">
-        {errorMessage(error, "Etwas ist schiefgelaufen.")}
+        {report
+          ? "Etwas ist schiefgelaufen."
+          : errorMessage(error, "Etwas ist schiefgelaufen.")}
       </h1>
+      {report && <p className="text-muted-foreground">{report}</p>}
       {isAppError(error, "UNAUTHORIZED") ? (
         <Button asChild>
           <Link to="/login">Anmelden</Link>

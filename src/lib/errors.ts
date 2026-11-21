@@ -22,6 +22,8 @@ const STATUS = {
   AI_RATE_LIMITED: 429,
   AI_UNAVAILABLE: 503,
   AI_FAILED: 502,
+  // A bug: the details stay in the server log (see publicError.ts)
+  INTERNAL: 500,
 } as const
 
 export type ErrorCode = keyof typeof STATUS
@@ -31,6 +33,8 @@ export type AppErrorData = {
   code: ErrorCode
   message: string
   statusCode: number
+  /** Only for INTERNAL: the id the full error is logged under */
+  errorId?: string
 }
 
 export class AppError extends Error {
@@ -40,6 +44,7 @@ export class AppError extends Error {
   constructor(
     readonly code: ErrorCode,
     message: string,
+    readonly errorId?: string,
   ) {
     super(message)
     this.statusCode = STATUS[code]
@@ -50,11 +55,12 @@ export class AppError extends Error {
       code: this.code,
       message: this.message,
       statusCode: this.statusCode,
+      ...(this.errorId ? { errorId: this.errorId } : {}),
     }
   }
 
   static fromJSON(data: AppErrorData): AppError {
-    return new AppError(data.code, data.message)
+    return new AppError(data.code, data.message, data.errorId)
   }
 }
 
@@ -68,10 +74,24 @@ export function isAppError(
 }
 
 /**
+ * For a general INTERNAL error: tells the user it was recorded and gives
+ * the id to pass on, so an admin can find it in the server log
+ */
+export function errorReport(error: unknown): string | null {
+  if (!isAppError(error, "INTERNAL") || !error.errorId) return null
+  return `Der Fehler wurde unter der ID ${error.errorId} protokolliert. Bitte gib diese ID an einen Admin weiter.`
+}
+
+/**
  * The text to show the user for a failed action: an AppError's own
  * message, otherwise the fallback, as other errors may carry technical
- * details (SQL, file paths) that are neither helpful nor meant to be public
+ * details (SQL, file paths) that are neither helpful nor meant to be public.
+ * A general INTERNAL error gets the fallback too, as it names the action,
+ * followed by the report with its error id.
  */
 export function errorMessage(error: unknown, fallback: string): string {
-  return isAppError(error) ? error.message : fallback
+  if (isAppError(error) && error.code !== "INTERNAL") return error.message
+  const report = errorReport(error)
+  if (!report) return fallback
+  return `${/[.!?]$/.test(fallback) ? fallback : `${fallback}.`} ${report}`
 }
