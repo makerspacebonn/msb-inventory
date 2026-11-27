@@ -14,6 +14,9 @@ test.describe("Backup", () => {
     const before = await rows.count()
     const create = page.getByRole("button", { name: "Neues Backup erstellen" })
 
+    // Every page also loads the user's label sheet; let that finish, so the
+    // next server function call is the one the button makes
+    await page.waitForLoadState("networkidle")
     // A GET could be repeated by the browser on a bad connection
     const request = page.waitForRequest((r) => r.url().includes("/_serverFn/"))
     await create.dblclick()

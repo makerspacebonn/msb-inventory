@@ -32,6 +32,14 @@ const TEST_USERS = [
     email: "e2e-user@example.com",
     role: "user",
   },
+  // One user per label sheet test: the sheet belongs to the user, so tests
+  // running in parallel each need their own (e2e/fixtures/auth.fixture.ts)
+  ...[1, 2, 3, 4].map((n) => ({
+    id: `e2e-labels-${n}`,
+    name: `E2E Etiketten ${n}`,
+    email: `e2e-labels-${n}@example.com`,
+    role: "user",
+  })),
 ]
 
 // Pre-created session for e2e tests - use this token in Playwright to skip login
@@ -333,6 +341,20 @@ async function seed() {
       )
     `)
     console.log(`  Inserted 1 session for e2e-admin`)
+    for (const n of [1, 2, 3, 4]) {
+      await db.execute(sql`
+        INSERT INTO sessions (id, user_id, token, expires_at, created_at, updated_at)
+        VALUES (
+          ${`e2e-labels-${n}-session-id`},
+          ${`e2e-labels-${n}`},
+          ${`e2e-labels-${n}-session-token`},
+          ${TEST_SESSION.expiresAt},
+          NOW(),
+          NOW()
+        )
+      `)
+    }
+    console.log(`  Inserted 4 sessions for the label sheet users`)
 
     // 3. Insert locations (with explicit IDs using OVERRIDING SYSTEM VALUE)
     console.log("Inserting locations...")

@@ -3,7 +3,9 @@ import { inArray } from "drizzle-orm"
 import z from "zod/v4"
 import { db } from "@/src/db"
 import { ItemTable } from "@/src/drizzle/schema"
+import { labelSheetChangeSchema } from "@/src/lib/labelSheetState"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
+import { LabelSheetRepository } from "@/src/repositories/LabelSheetRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 
 const idList = z.array(z.number().int().positive()).max(1000)
@@ -43,3 +45,24 @@ export const fetchItemsInLocation = createServerFn()
   .handler(async ({ data: locationId }) =>
     new LocationRepository().findItemsInSubtree(locationId),
   )
+
+/** The logged-in user's label sheet, the same on all their devices */
+export const fetchLabelSheet = createServerFn()
+  .middleware([authGuardMiddleware])
+  .handler(async ({ context }) =>
+    new LabelSheetRepository().find(userIdOf(context)),
+  )
+
+/** Changes the logged-in user's label sheet and returns the new one */
+export const changeLabelSheet = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(labelSheetChangeSchema)
+  .handler(async ({ context, data }) =>
+    new LabelSheetRepository().change(userIdOf(context), data),
+  )
+
+function userIdOf(context: { userId: string | null }): string {
+  // authGuardMiddleware only lets logged-in users through
+  if (!context.userId) throw new Error("Label sheet without a user")
+  return context.userId
+}

@@ -60,6 +60,8 @@ const getAuthContext = createServerFn().handler(async () => {
 | create users in e2e | use timestamped emails (`test-${Date.now()}@example.com`) so runs don't collide | E2E setup | 2026-01-17 |
 | debug the e2e app from the host | add `ports: "3001:3000"` to `docker-compose.e2e.yml` | E2E setup | 2026-01-17 |
 | check auth state in e2e | look for the user's name in the header (or the login button), not a feature button that may be missing on some pages or visible to everyone | UX-003 | 2026-02-05 |
+| wait for "the next `/_serverFn/` request" in e2e | every logged-in page loads the user's label sheet (a GET server fn) on mount, focus and tab return; filter by method/body or wait for `networkidle` first. Production builds hash server fn ids, so the URL doesn't name the function | PRINT-007: the backup test caught the label sheet load instead of the backup POST | @tanstack/react-start 1.169.4 · 2026-11-27 |
+| change data that tests share through one seeded user (e.g. the label sheet) | give each test its own seeded user (`loginAsLabelUser`), since parallel tests would see each other's changes; browser storage was per test context, the database isn't | PRINT-007 | 2026-11-27 |
 | add a UI element shown on every page | existing e2e selectors may now match twice; make them more specific (`.first()` only as a last resort, see `e2e/README.md`) | UX-003 navbar button | 2026-02-05 |
 
 ## Client state (localStorage)

@@ -1,9 +1,23 @@
 import fs from "node:fs"
-import type { Page } from "@playwright/test"
-import { expect, test } from "../fixtures/auth.fixture"
+import type { BrowserContext, Page } from "@playwright/test"
+import { expect, loginAsLabelUser, test } from "../fixtures/auth.fixture"
 
 // Seed: "Regal A" (20) holds "Fach A1" and "Fach A2"; no other test
 // changes them. Item 1 is "Bohrmaschine Makita".
+
+// The label sheet belongs to the user: each test that changes it logs in as
+// its own seeded user, so parallel tests don't share a list
+async function openAs(context: BrowserContext, n: 1 | 2 | 3 | 4) {
+  await loginAsLabelUser(context, n)
+  const page = await context.newPage()
+  await page.goto("/labels")
+  // Visitors get the login prompt instead. The header's user name can't be
+  // checked: on a phone it sits in the closed menu
+  await expect(
+    page.getByRole("heading", { name: "Etiketten drucken" }),
+  ).toBeVisible()
+  return page
+}
 
 const labelList = (page: Page) => page.getByRole("list", { name: "Etiketten" })
 
@@ -13,15 +27,15 @@ async function addFromSearch(page: Page, query: string, button: string) {
     .fill(query)
   await page
     .getByRole("list", { name: "Suchergebnisse" })
-    .getByRole("button", { name: button })
+    .getByRole("button", { name: button, exact: true })
     .click()
 }
 
 test.describe("Label sheets", () => {
   test("creates a PDF for the selected labels, from the chosen start label", async ({
-    authenticatedPage: page,
+    context,
   }) => {
-    await page.goto("/labels")
+    const page = await openAs(context, 1)
     await expect(
       page.getByRole("heading", { name: "Etiketten drucken" }),
     ).toBeVisible()
@@ -71,8 +85,9 @@ test.describe("Label sheets", () => {
   })
 
   test("collects items and locations while browsing, only when started", async ({
-    authenticatedPage: page,
+    context,
   }) => {
+    const page = await openAs(context, 2)
     const toggle = page.getByRole("button", { name: "Auf den Etikettenbogen" })
 
     // Not collecting: item pages stay as they are
@@ -129,11 +144,11 @@ test.describe("Label sheets", () => {
   })
 
   test("adds all items of a location, including its sublocations", async ({
-    authenticatedPage: page,
+    context,
   }) => {
     // "Filament PLA Schwarz" lies in Fach A1, "Schraubenset M3" in Fach A2,
     // both below Regal A; "Bohrmaschine Makita" lies elsewhere
-    await page.goto("/labels")
+    const page = await openAs(context, 3)
     await addFromSearch(page, "Regal A", "Alle Items in Regal A hinzufügen")
 
     const list = labelList(page)
@@ -148,6 +163,80 @@ test.describe("Label sheets", () => {
     ).toHaveCount(0)
     // Only items: the locations themselves aren't added
     await expect(list.getByText("Regal A", { exact: true })).toHaveCount(0)
+  })
+
+  test("is the same on every device of the user, and only theirs", async ({
+    browser,
+    authenticatedPage: someoneElse,
+  }) => {
+    const phoneContext = await browser.newContext({
+      viewport: { width: 375, height: 812 },
+    })
+    const computerContext = await browser.newContext()
+    try {
+      // Collect on the phone while walking through the space
+      const phone = await openAs(phoneContext, 4)
+      await phone.getByRole("button", { name: "Beim Stöbern sammeln" }).click()
+      await phone.goto("/i/1")
+      await phone
+        .getByRole("button", { name: "Auf den Etikettenbogen" })
+        .click()
+      await expect(
+        phone.getByRole("button", { name: "Auf dem Etikettenbogen" }),
+      ).toBeVisible()
+      await phone.goto("/labels")
+      await addFromSearch(phone, "Regal A", "Regal A hinzufügen")
+      await phone
+        .getByRole("button", { name: "Etikett 3", exact: true })
+        .click()
+      await expect(
+        phone.getByRole("button", { name: "Etikett 3", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true")
+
+      // Print on the computer: same labels, same next free label
+      const computer = await openAs(computerContext, 4)
+      const list = labelList(computer)
+      await expect(
+        list.getByText("Bohrmaschine Makita", { exact: true }),
+      ).toBeVisible()
+      await expect(list.getByText("Regal A", { exact: true })).toBeVisible()
+      await expect(
+        computer.getByRole("button", { name: "Etikett 3", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true")
+
+      // Another user doesn't see them
+      await someoneElse.goto("/labels")
+      await expect(
+        someoneElse.getByText("Noch keine Etiketten ausgewählt"),
+      ).toBeVisible()
+      await expect(
+        someoneElse.getByRole("button", { name: "Etikett 1", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true")
+
+      // Printing moves the next free label on for both
+      const download = computer.waitForEvent("download")
+      await computer.getByRole("button", { name: "PDF erstellen" }).click()
+      await download
+      await expect(
+        computer.getByRole("button", { name: "Etikett 5", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true")
+
+      // Clearing on the computer clears the phone's list too
+      await computer.getByRole("button", { name: "Liste leeren" }).click()
+      await expect(
+        computer.getByText("Noch keine Etiketten ausgewählt"),
+      ).toBeVisible()
+      await phone.reload()
+      await expect(
+        phone.getByText("Noch keine Etiketten ausgewählt"),
+      ).toBeVisible()
+      await expect(
+        phone.getByRole("button", { name: "Etikett 5", exact: true }),
+      ).toHaveAttribute("aria-pressed", "true")
+    } finally {
+      await phoneContext.close()
+      await computerContext.close()
+    }
   })
 
   test("isn't available to visitors", async ({ page }) => {

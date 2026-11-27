@@ -37,29 +37,34 @@ export const Route = createFileRoute("/labels")({
   head: () => ({ meta: [{ title: "Etiketten drucken | MSB Inventar" }] }),
 })
 
-// Per-browser settings: chosen sheet type, the next free label and the
-// printer correction for each sheet type
+// Per-device settings: the chosen sheet type and the printer correction for
+// each sheet type (each printer feeds differently). The next free label
+// belongs to the user's label sheet, so it is the same on all devices
 type SheetSettings = {
   templateId: string
-  startByTemplate: Record<string, number>
   offsetByTemplate: Record<string, { x: number; y: number }>
 }
 
 const SETTINGS_KEY = "msb-label-sheet-settings"
 const DEFAULT_SETTINGS: SheetSettings = {
   templateId: LABEL_TEMPLATES[0].id,
-  startByTemplate: {},
   offsetByTemplate: {},
 }
 
 function useSheetSettings() {
+  const sheet = useLabelSheet()
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
     try {
       const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "null")
-      if (stored) setSettings({ ...DEFAULT_SETTINGS, ...stored })
+      if (stored) {
+        setSettings({
+          templateId: stored.templateId ?? DEFAULT_SETTINGS.templateId,
+          offsetByTemplate: stored.offsetByTemplate ?? {},
+        })
+      }
     } catch {
       // Unreadable: keep the defaults
     }
@@ -78,7 +83,7 @@ function useSheetSettings() {
   const template =
     findTemplate(settings.templateId) ?? (LABEL_TEMPLATES[0] as LabelTemplate)
   const start = Math.min(
-    settings.startByTemplate[template.id] ?? 0,
+    sheet.startFor(template.id),
     labelsPerSheet(template) - 1,
   )
   const offset = settings.offsetByTemplate[template.id] ?? { x: 0, y: 0 }
@@ -89,11 +94,7 @@ function useSheetSettings() {
     offset,
     setTemplate: (templateId: string) =>
       setSettings((s) => ({ ...s, templateId })),
-    setStart: (index: number) =>
-      setSettings((s) => ({
-        ...s,
-        startByTemplate: { ...s.startByTemplate, [template.id]: index },
-      })),
+    setStart: (index: number) => sheet.setStart(template.id, index),
     setOffset: (next: { x: number; y: number }) =>
       setSettings((s) => ({
         ...s,

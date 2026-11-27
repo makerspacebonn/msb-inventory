@@ -243,3 +243,13 @@ export const ItemViewTable = pgTable(
 )
 
 export type ItemViewInsert = InferInsertModel<typeof ItemViewTable>
+
+// Each user's label sheet (src/lib/labelSheetState.ts), so the list and the
+// next free label are the same on all their devices. Removed with the user
+export const LabelSheetTable = pgTable("label_sheets", {
+  userId: varchar("user_id")
+    .primaryKey()
+    .references(() => UserTable.id, { onDelete: "cascade" }),
+  state: json("state").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+})

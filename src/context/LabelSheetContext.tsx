@@ -5,24 +5,30 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react"
+import { toast } from "sonner"
+import { changeLabelSheet, fetchLabelSheet } from "@/src/actions/labelActions"
+import { useAuth } from "@/src/context/AuthContext"
+import {
+  applyLabelSheetChange,
+  EMPTY_LABEL_SHEET,
+  type LabelEntry,
+  type LabelEntryKind,
+  type LabelSheetChange,
+  type LabelSheetState,
+} from "@/src/lib/labelSheetState"
 
-// The list of labels for the next label sheet. It's kept in the browser,
-// so it survives navigating around while collecting items and locations.
+// The list of labels for the next label sheet. It belongs to the logged-in
+// user and is stored on the server, so it is the same on every device:
+// collect on the phone while walking through the space, print on the
+// computer. Changes show right away and are sent to the server one after
+// the other; the server's answer to the last one is what counts.
 
-export type LabelEntryKind = "item" | "location"
+export type { LabelEntry, LabelEntryKind }
 
-export type LabelEntry = {
-  kind: LabelEntryKind
-  id: number
-  name: string
-  copies: number
-}
-
-type StoredState = { collecting: boolean; entries: LabelEntry[] }
-
-type LabelSheetContextValue = StoredState & {
+type LabelSheetContextValue = LabelSheetState & {
   /** Number of labels, counting copies */
   labelCount: number
   has: (kind: LabelEntryKind, id: number) => boolean
@@ -33,106 +39,99 @@ type LabelSheetContextValue = StoredState & {
   clear: () => void
   /** While collecting, item and location pages offer adding them */
   setCollecting: (collecting: boolean) => void
+  /** The next free label on a sheet type */
+  startFor: (templateId: string) => number
+  setStart: (templateId: string, start: number) => void
 }
 
-const STORAGE_KEY = "msb-label-sheet"
-const EMPTY: StoredState = { collecting: false, entries: [] }
-
-function load(): StoredState {
-  if (typeof window === "undefined") return EMPTY
-  try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null")
-    if (stored && Array.isArray(stored.entries)) {
-      return { collecting: !!stored.collecting, entries: stored.entries }
-    }
-  } catch {
-    // Unreadable storage: start with an empty list
-  }
-  return EMPTY
-}
-
-const same = (kind: LabelEntryKind, id: number) => (entry: LabelEntry) =>
-  entry.kind === kind && entry.id === id
+// Where the list and the next free labels were kept per browser before
+// PRINT-007; moved to the server once, then removed
+const OLD_LIST_KEY = "msb-label-sheet"
+const OLD_SETTINGS_KEY = "msb-label-sheet-settings"
 
 const LabelSheetContext = createContext<LabelSheetContextValue | null>(null)
 
 export function LabelSheetProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<StoredState>(EMPTY)
-  const [isLoaded, setIsLoaded] = useState(false)
+  const { isLoggedIn } = useAuth()
+  const [state, setState] = useState<LabelSheetState>(EMPTY_LABEL_SHEET)
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const pending = useRef(0)
 
-  // Loaded after the first render, so server and client render the same
-  useEffect(() => {
-    setState(load())
-    setIsLoaded(true)
+  const reload = useCallback(async () => {
+    if (pending.current > 0) return
+    try {
+      const stored = await fetchLabelSheet()
+      // A change made while loading wins; its answer brings the sheet
+      if (pending.current === 0) setState(stored)
+    } catch {
+      // Keep showing what we have; the next visit tries again
+    }
   }, [])
 
+  const change = useCallback(
+    (next: LabelSheetChange) => {
+      setState((prev) => applyLabelSheetChange(prev, next))
+      pending.current++
+      const send = async () => {
+        let failed = false
+        try {
+          const stored = await changeLabelSheet({ data: next })
+          if (pending.current === 1) setState(stored)
+        } catch {
+          failed = true
+          toast.error("Der Etikettenbogen konnte nicht gespeichert werden")
+        } finally {
+          pending.current--
+        }
+        // Show what is really stored instead of the change that failed
+        if (failed && pending.current === 0) await reload()
+      }
+      queue.current = queue.current.then(send)
+    },
+    [reload],
+  )
+
   useEffect(() => {
-    if (!isLoaded) return
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-    } catch {
-      // Storage full or blocked: the list just isn't remembered
+    if (!isLoggedIn) {
+      setState(EMPTY_LABEL_SHEET)
+      return
     }
-  }, [state, isLoaded])
+    reload().then(() => moveOldBrowserSheet(change))
+    // Show what was collected on another device when coming back
+    const onVisible = () => {
+      if (document.visibilityState === "visible") reload()
+    }
+    document.addEventListener("visibilitychange", onVisible)
+    window.addEventListener("focus", onVisible)
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible)
+      window.removeEventListener("focus", onVisible)
+    }
+  }, [isLoggedIn, reload, change])
 
   const has = useCallback(
-    (kind: LabelEntryKind, id: number) => state.entries.some(same(kind, id)),
+    (kind: LabelEntryKind, id: number) =>
+      state.entries.some((entry) => entry.kind === kind && entry.id === id),
     [state.entries],
   )
 
-  const add = useCallback((entries: Omit<LabelEntry, "copies">[]) => {
-    setState((prev) => {
-      const fresh = entries.filter(
-        (entry) => !prev.entries.some(same(entry.kind, entry.id)),
-      )
-      return {
-        ...prev,
-        entries: [
-          ...prev.entries,
-          ...fresh.map((entry) => ({ ...entry, copies: 1 })),
-        ],
-      }
-    })
-  }, [])
-
-  const remove = useCallback((kind: LabelEntryKind, id: number) => {
-    setState((prev) => ({
-      ...prev,
-      entries: prev.entries.filter((entry) => !same(kind, id)(entry)),
-    }))
-  }, [])
-
-  const setCopies = useCallback(
-    (kind: LabelEntryKind, id: number, copies: number) => {
-      const valid = Math.min(99, Math.max(1, Math.round(copies) || 1))
-      setState((prev) => ({
-        ...prev,
-        entries: prev.entries.map((entry) =>
-          same(kind, id)(entry) ? { ...entry, copies: valid } : entry,
-        ),
-      }))
-    },
-    [],
-  )
-
-  const clear = useCallback(() => setState(EMPTY), [])
-
-  const setCollecting = useCallback((collecting: boolean) => {
-    setState((prev) => ({ ...prev, collecting }))
-  }, [])
-
-  const value = useMemo(
+  const value = useMemo<LabelSheetContextValue>(
     () => ({
       ...state,
       labelCount: state.entries.reduce((sum, entry) => sum + entry.copies, 0),
       has,
-      add,
-      remove,
-      setCopies,
-      clear,
-      setCollecting,
+      add: (entries) => change({ type: "add", entries }),
+      remove: (kind, id) => change({ type: "remove", kind, id }),
+      setCopies: (kind, id, copies) =>
+        change({ type: "setCopies", kind, id, copies }),
+      clear: () => change({ type: "clear" }),
+      setCollecting: (collecting) =>
+        change({ type: "setCollecting", collecting }),
+      startFor: (templateId) => state.startByTemplate[templateId] ?? 0,
+      setStart: (templateId, start) =>
+        change({ type: "setStart", templateId, start }),
     }),
-    [state, has, add, remove, setCopies, clear, setCollecting],
+    [state, has, change],
   )
 
   return (
@@ -140,6 +139,43 @@ export function LabelSheetProvider({ children }: { children: ReactNode }) {
       {children}
     </LabelSheetContext.Provider>
   )
+}
+
+/** Moves a list and next free labels kept in this browser to the server */
+function moveOldBrowserSheet(change: (next: LabelSheetChange) => void) {
+  try {
+    const list = JSON.parse(localStorage.getItem(OLD_LIST_KEY) ?? "null")
+    if (list && Array.isArray(list.entries) && list.entries.length > 0) {
+      change({
+        type: "add",
+        entries: list.entries
+          .filter(
+            (e: Partial<LabelEntry>) =>
+              (e.kind === "item" || e.kind === "location") &&
+              Number.isInteger(e.id) &&
+              typeof e.name === "string",
+          )
+          .map(({ kind, id, name }: LabelEntry) => ({ kind, id, name })),
+      })
+    }
+    localStorage.removeItem(OLD_LIST_KEY)
+
+    const settings = JSON.parse(
+      localStorage.getItem(OLD_SETTINGS_KEY) ?? "null",
+    )
+    if (settings?.startByTemplate) {
+      for (const [templateId, start] of Object.entries(
+        settings.startByTemplate,
+      )) {
+        if (typeof start === "number" && Number.isInteger(start) && start > 0)
+          change({ type: "setStart", templateId, start })
+      }
+      delete settings.startByTemplate
+      localStorage.setItem(OLD_SETTINGS_KEY, JSON.stringify(settings))
+    }
+  } catch {
+    // Unreadable or blocked storage: nothing to move
+  }
 }
 
 export function useLabelSheet() {

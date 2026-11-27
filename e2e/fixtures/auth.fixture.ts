@@ -78,6 +78,19 @@ async function setAuthCookie(
   ])
 }
 
+/**
+ * Logs a browser context in as one of the seeded label sheet users
+ * (scripts/seed-e2e-data.ts). The label sheet belongs to the user, so each
+ * test that changes it uses its own number, and parallel tests don't see
+ * each other's labels.
+ */
+export async function loginAsLabelUser(
+  context: BrowserContext,
+  n: 1 | 2 | 3 | 4,
+): Promise<void> {
+  await setAuthCookie(context, `e2e-labels-${n}-session-token`)
+}
+
 // Counter to ensure unique emails across parallel tests (for registration tests)
 let userCounter = 0
 

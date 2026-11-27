@@ -8,6 +8,13 @@
       "when": 1794522131108,
       "tag": "0000_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795810387507,
+      "tag": "0001_wealthy_captain_universe",
+      "breakpoints": true
     }
   ]
 }
