@@ -1,6 +1,8 @@
 # Personenbezogene Daten im MSB Inventar
 
-Stand: 8. November 2026. Grundlage für die Datenschutzerklärung des MakerSpace Bonn e.V. (DSGVO): welche personenbezogenen Daten die Inventar-App speichert, wozu, wer sie sieht und wie lange sie bleiben. Abschnitt 5 nennt, was der Verein noch entscheiden oder ergänzen muss; Abschnitt 6 ist ein Textvorschlag zum Übernehmen.
+Stand: 30. November 2026 (zuerst 8. November 2026). Grundlage für die Datenschutzerklärung des MakerSpace Bonn e.V. (DSGVO): welche personenbezogenen Daten die Inventar-App speichert, wozu, wer sie sieht und wie lange sie bleiben. Abschnitt 5 nennt, was der Verein noch entscheiden oder ergänzen muss; Abschnitt 6 ist ein Textvorschlag zum Übernehmen.
+
+**Betrieb:** Die App läuft unter zeug.makerspacebonn.de auf einem privat betriebenen Server bei DigitalOcean im Rechenzentrum in Frankfurt am Main (Region FRA1, laut DigitalOceans öffentlicher IP-Zuordnung, geprüft 30.11.2026). Der Betrieb erfolgt im Auftrag des Vereins; dafür gibt es einen Auftragsverarbeitungsvertrag zwischen Verein und Betreiber. Die Daten gehören dem Verein. DigitalOcean ist ein US-Unternehmen; ein Zugriff aus den USA ist nicht ausgeschlossen. Grundlage dafür sind das EU-US Data Privacy Framework bzw. Standardvertragsklauseln (wie im Auftragsverarbeitungsvertrag beschrieben).
 
 Diese Übersicht beschreibt die App selbst. Was der Server, auf dem sie läuft, darüber hinaus protokolliert (z.B. Zugriffsprotokolle eines Reverse Proxys), ist hier nicht erfasst.
 
@@ -15,20 +17,21 @@ Diese Übersicht beschreibt die App selbst. Was der Server, auf dem sie läuft, 
 | Änderungsprotokoll: wer wann welches Item oder welche Location angelegt, geändert oder gelöscht hat, mit den Werten davor und danach | Nachvollziehen und Rückgängigmachen von Änderungen | Angemeldete Mitglieder | Unbegrenzt |
 | Statistik „Änderungen pro Person“ | Überblick, wer sich am Inventar beteiligt | Angemeldete Mitglieder | Berechnet aus dem Änderungsprotokoll, keine eigenen Daten |
 | Fotos von Items und Locations | Gegenstände und Orte wiedererkennen | Alle, die die App aufrufen | Bis sie in der App ersetzt oder gelöscht werden; auch danach bleiben die Dateien erhalten, damit Änderungen rückgängig gemacht werden können |
+| Etikettenbogen: die zum Drucken gesammelten Items und Locations, ob gerade gesammelt wird, das nächste freie Etikett je Bogenart (seit 27.11.2026) | Etiketten auf einem Gerät sammeln (z.B. Handy) und auf einem anderen drucken | Nur die Person selbst | Bis sie die Liste leert; wird mit dem Konto gelöscht. Nicht in Backups |
 | Backups: Konten, Änderungsprotokoll, Inventar, Statistik und alle Fotos als ZIP-Datei | Wiederherstellung nach Datenverlust | Admins | Bis ein Admin sie löscht |
 
 Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, können aber zufällig zu sehen sein.
 
 ## 2. Weitergabe an andere
 
-- **Google (Gemini):** Für die KI-Beschreibung eines Items und für die Suche per Foto wird das Foto an Google gesendet und dort ausgewertet. Mitgeschickt werden nur das Foto und die Liste der Kategorien und häufigen Schlagworte, keine Angaben zu Personen. Die Fotos der Suche per Foto werden von der App nicht gespeichert.
+- **Google (Gemini):** Für die KI-Beschreibung eines Items und für die Suche per Foto wird das Foto an Google gesendet und dort ausgewertet. Mitgeschickt werden nur das Foto und die Liste der Kategorien und häufigen Schlagworte, keine Angaben zu Personen. Die Fotos der Suche per Foto werden von der App nicht gespeichert. Die App nutzt einen bezahlten API-Zugang; nach den Bedingungen für bezahlte Zugänge verwendet Google die Eingaben nicht zur Verbesserung eigener Dienste. Google ist ein US-Unternehmen; die Verarbeitung kann außerhalb der EU stattfinden, Grundlage sind das EU-US Data Privacy Framework bzw. Standardvertragsklauseln.
 - **Login-Dienst des Vereins (Kanidm):** Bei der Anmeldung übermittelt er Name, E-Mail-Adresse, Profilbild und Gruppen an die App. Die Gruppen entscheiden, ob jemand Admin ist; sie werden nicht gespeichert, nur die Rolle.
 - **Etikettendrucker:** Druckaufträge enthalten Name und QR-Code eines Items oder einer Location, keine Angaben zu Personen.
 
 ## 3. Cookies und Speicher im Browser
 
 - **Anmelde-Cookies** (`better-auth.session_token` und, für 5 Minuten zwischengespeichert, `better-auth.session_data` mit Name und E-Mail-Adresse): nur nach der Anmeldung, technisch nötig, um angemeldet zu bleiben. Signiert, damit sie nicht gefälscht werden können.
-- **Lokaler Speicher des Browsers:** zuletzt benutzte Locations und die Auswahl für den Etikettendruck. Bleibt auf dem Gerät, enthält keine Angaben zu Personen.
+- **Lokaler Speicher des Browsers:** zuletzt benutzte Locations sowie Bogenart und Druckerkorrektur für den Etikettendruck (je Drucker verschieden, daher pro Gerät). Bleibt auf dem Gerät, enthält keine Angaben zu Personen. Die Auswahl der Etiketten selbst liegt seit 27.11.2026 auf dem Server (siehe Etikettenbogen in Abschnitt 1).
 - Keine Tracking- oder Werbe-Cookies, keine Analyse-Dienste, keine eingebundenen Inhalte anderer Anbieter (Schriften, Skripte, Karten).
 - Einzige Ausnahme: Das Profilbild angemeldeter Mitglieder lädt der Browser von der Adresse, die der Login-Dienst angibt (normalerweise der Login-Dienst des Vereins selbst).
 
@@ -36,7 +39,11 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 
 - **Aufrufe von Item-Seiten** werden nur als Anzahl pro Item und Tag gezählt. Damit jemand pro Stunde nur einmal zählt, merkt sich der Server eine Stunde lang im Arbeitsspeicher, wer ein Item gesehen hat: bei Angemeldeten die Konto-Kennung, sonst einen Hash aus IP-Adresse und Browser, der jeden Tag und bei jedem Neustart anders ist. Nichts davon wird in der Datenbank gespeichert; die IP-Adresse selbst wird nirgends abgelegt.
 - **Suchen** werden nur als Anzahl pro Tag gezählt, ohne Suchbegriff und ohne Person.
-- **Protokolle der App** enthalten keine Datenbankinhalte und keine Anmeldedaten. (Bis zu dieser Version wurden alle Datenbankabfragen mit ihren Werten protokolliert und bei der Anmeldung die Angaben des Login-Dienstes ausgegeben; beides ist abgeschaltet. Ältere Protokolle des Servers können diese Daten noch enthalten, siehe 5.4.)
+- **Datenbankabfragen** werden nicht protokolliert (nur wenn es zur Fehlersuche ausdrücklich eingeschaltet wird). Bis November 2026 wurden alle Abfragen mit ihren Werten protokolliert; ältere Protokolle des Servers können diese Daten noch enthalten, siehe 5.4.
+
+**Was die Protokolle der App derzeit doch enthalten** (Ausgabe des Containers auf dem Server):
+- **Gruppen bei der Anmeldung:** Bei jeder Anmeldung über den Login-Dienst wird die Liste der Gruppen der Person protokolliert, aus der die Rolle abgeleitet wird. Name oder E-Mail stehen nicht dabei, über den Zeitpunkt ist die Zeile aber einer Anmeldung zuzuordnen. Das soll entfallen (Backlog ARCH-011).
+- **Unerwartete Fehler:** Seit 21.11.2026 bekommt jeder unerwartete Fehler eine Fehler-ID, die der Person angezeigt wird; im Protokoll steht der vollständige Fehler. Bei Datenbankfehlern kann er Werte aus der betroffenen Abfrage enthalten, z.B. Namen oder Beschreibungen von Items, selten auch Kontodaten.
 
 ## 5. Offene Punkte für den Verein
 
@@ -44,8 +51,8 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 
 1. **Konten löschen (PRIV-002):** Die App hat keine Funktion, ein Konto zu löschen; das geht nur direkt in der Datenbank. Für Auskunfts- und Löschanfragen (Art. 15 und 17 DSGVO) braucht es einen Ablauf. Nach dem Löschen eines Kontos zeigt das Änderungsprotokoll „Gelöschter Benutzer“; die Änderungen selbst bleiben.
 2. **Abgelaufene Sitzungen (PRIV-003):** Sie bleiben mit IP-Adresse und Browser in der Datenbank. Sie sollten regelmäßig gelöscht werden, z.B. nach 30 Tagen.
-3. **Google Gemini (PRIV-004):** Prüfen, mit welchem Konto und zu welchen Bedingungen die App Gemini nutzt (bei kostenlosen Zugängen kann Google eingesandte Daten zur Verbesserung seiner Dienste verwenden), ob ein Auftragsverarbeitungsvertrag nötig ist, und ob die Übermittlung in Länder außerhalb der EU in der Datenschutzerklärung genannt werden muss.
-4. **Server-Protokolle (PRIV-005):** Klären, wie lange der Server die Ausgaben der App und Zugriffsprotokolle aufbewahrt. Protokolle aus der Zeit vor dieser Version sollten gelöscht werden (siehe 4).
+3. **Google Gemini (PRIV-004):** ~~Prüfen, mit welchem Konto und zu welchen Bedingungen die App Gemini nutzt.~~ Geklärt 30.11.2026: bezahlter API-Zugang, Google nutzt die Eingaben nicht für eigene Zwecke. Die mögliche Übermittlung in die USA (Google, DigitalOcean) ist in Abschnitt 2, im Abschnitt „Betrieb“ und im Textvorschlag genannt.
+4. **Server-Protokolle (PRIV-005):** Klären, wie lange der Server die Ausgaben der App und Zugriffsprotokolle aufbewahrt. Sie enthalten derzeit Gruppenlisten bei der Anmeldung und vollständige Fehler (siehe 4). Protokolle von vor November 2026 sollten gelöscht werden (siehe 4).
 5. **Backups (PRIV-006):** Festlegen, wie lange Backups aufbewahrt werden. Sie enthalten Konten und das Änderungsprotokoll; eine Löschung eines Kontos erreicht ältere Backups nicht. Wird ein älteres Backup wiederhergestellt, kommen darin enthaltene, inzwischen gelöschte Konten zurück (die Wiederherstellung fügt Konten nur hinzu) und müssten erneut gelöscht werden.
 6. **Rechtsgrundlage und Aufbewahrung des Änderungsprotokolls (PRIV-007):** Festlegen, auf welcher Grundlage die Namen im Änderungsprotokoll gespeichert und Mitgliedern gezeigt werden (z.B. berechtigtes Interesse an einem nachvollziehbaren Inventar), und ob Einträge nach einer bestimmten Zeit gelöscht werden.
 
@@ -53,11 +60,13 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 
 > **Inventar-App**
 >
-> Für die Verwaltung unseres Inventars betreiben wir eine eigene Web-App. Wer sie ohne Anmeldung nutzt, hinterlässt dort keine personenbezogenen Daten; Aufrufe und Suchen werden nur als Anzahl gezählt, ohne IP-Adresse oder Suchbegriff zu speichern.
+> Für die Verwaltung unseres Inventars betreiben wir eine eigene Web-App unter zeug.makerspacebonn.de. Sie läuft in unserem Auftrag auf einem Server bei DigitalOcean in Frankfurt am Main; mit dem Betreiber besteht ein Auftragsverarbeitungsvertrag. DigitalOcean ist ein US-Unternehmen, ein Zugriff aus den USA ist daher nicht ausgeschlossen (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln). Wer sie ohne Anmeldung nutzt, hinterlässt dort keine personenbezogenen Daten; Aufrufe und Suchen werden nur als Anzahl gezählt, ohne IP-Adresse oder Suchbegriff zu speichern.
 >
 > Mitglieder melden sich über unseren Login-Dienst an. Dabei speichern wir Name, E-Mail-Adresse, Profilbild und die Rolle in der App, außerdem für die Dauer der Anmeldung die IP-Adresse und den verwendeten Browser. Wenn Mitglieder Gegenstände oder Orte anlegen, ändern oder löschen, speichern wir, wer die Änderung wann vorgenommen hat, damit Änderungen nachvollzogen und rückgängig gemacht werden können. Diese Angaben sehen angemeldete Mitglieder.
 >
-> Fotos von Gegenständen können zur automatischen Beschreibung und für die Suche per Foto an Google (Gemini) übermittelt werden. Dabei werden keine Angaben zu Personen übermittelt.
+> Fotos von Gegenständen können zur automatischen Beschreibung und für die Suche per Foto an Google (Gemini) übermittelt werden. Dabei werden keine Angaben zu Personen übermittelt. Wir nutzen einen bezahlten Zugang, bei dem Google die Fotos nicht für eigene Zwecke verwendet; die Verarbeitung kann auch in den USA erfolgen (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln).
+>
+> Die Server-Protokolle der App können bei Fehlern Inhalte aus dem Inventar und in Einzelfällen Kontodaten enthalten; sie dienen nur der Fehlerbehebung.
 >
 > Die App setzt nur technisch notwendige Cookies für die Anmeldung, keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten.
 >
