@@ -4,7 +4,26 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 2026-11-12 – 2026-11-21 (unreleased)
+## 2026-11-21 – 2026-11-30 (release 0.3.2)
+
+### Added
+- **PRINT-007: Label sheet on every device** - The labels collected for printing and the next free label belong to the logged-in user, so labels collected on the phone can be printed from the computer. Sheet type and printer correction stay per device; a list kept in the browser is moved over once
+- **SEC-012: Weekly image scan** - The weekly security audit also scans the published image and reports security fixes that a new release would bring
+
+### Changed
+- Every image build takes the current Alpine security updates (SEC-012); development tools updated, so the dependency audit is clean
+- The privacy overview (`docs/Datenschutz.md`) describes the server, the label sheet, what the logs contain and the paid Gemini access
+
+### Security
+- **SEC-001: Errors don't reveal internals** - Unexpected errors show a short message with an error ID; the details are only logged on the server under that ID
+- **SEC-002: Security headers** - Every response carries a content security policy and other protective headers
+
+### Fixed
+- An activity statistics test failed now and then
+
+---
+
+## 2026-11-12 – 2026-11-21 (release 0.3.1)
 
 ### Added
 - **ARCH-009: One command for the quality gate** - `bun run gate` runs lint, type check, unit tests, build and e2e in order, stops at the first failure and writes a summary to `logs/gate.md`
@@ -13,11 +32,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Uploaded photos stay sharp up to 1600 px
 - E2E tests run with 6 workers by default (`E2E_WORKERS` overrides it); `bun dev:tests` runs the same unit tests as the gate in watch mode
 - Project docs follow the playbook: gate, runtime traps, settings
+- The app uses the MakerSpace Bonn styleguide (colours, fonts, components)
 
 ### Fixed
 - Saving a cropped photo failed on iOS because the image was too large
 - Production now runs database migrations at start instead of `push --force`
 - Local amd64 Docker builds failed; JS stages now build natively
+
+### Security
+- Accounts can only be created through the login service
+- The image route only serves uploaded item and location photos
 
 ---
 
