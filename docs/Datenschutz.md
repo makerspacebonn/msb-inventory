@@ -2,7 +2,7 @@
 
 Stand: 30. November 2026 (zuerst 8. November 2026). Grundlage für die Datenschutzerklärung des MakerSpace Bonn e.V. (DSGVO): welche personenbezogenen Daten die Inventar-App speichert, wozu, wer sie sieht und wie lange sie bleiben. Abschnitt 5 nennt, was der Verein noch entscheiden oder ergänzen muss; Abschnitt 6 ist ein Textvorschlag zum Übernehmen.
 
-**Betrieb:** Die App läuft unter zeug.makerspacebonn.de auf einem privat betriebenen Server bei DigitalOcean im Rechenzentrum in Frankfurt am Main (Region FRA1, laut DigitalOceans öffentlicher IP-Zuordnung, geprüft 30.11.2026). Der Betrieb erfolgt im Auftrag des Vereins; dafür gibt es einen Auftragsverarbeitungsvertrag zwischen Verein und Betreiber. Die Daten gehören dem Verein. DigitalOcean ist ein US-Unternehmen; ein Zugriff aus den USA ist nicht ausgeschlossen. Grundlage dafür sind das EU-US Data Privacy Framework bzw. Standardvertragsklauseln (wie im Auftragsverarbeitungsvertrag beschrieben).
+**Betrieb:** Die App läuft unter zeug.makerspacebonn.de auf einem privat betriebenen Server bei DigitalOcean im Rechenzentrum in Frankfurt am Main (Region FRA1, bestätigt 30.11.2026). Der Betrieb erfolgt im Auftrag des Vereins; dafür gibt es einen Auftragsverarbeitungsvertrag zwischen Verein und Betreiber. Die Daten gehören dem Verein. DigitalOcean ist ein US-Unternehmen; ein Zugriff aus den USA ist nicht ausgeschlossen. Grundlage dafür sind das EU-US Data Privacy Framework bzw. Standardvertragsklauseln (wie im Auftragsverarbeitungsvertrag beschrieben).
 
 Diese Übersicht beschreibt die App selbst. Was der Server, auf dem sie läuft, darüber hinaus protokolliert (z.B. Zugriffsprotokolle eines Reverse Proxys), ist hier nicht erfasst.
 
