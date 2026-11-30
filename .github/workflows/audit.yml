@@ -1,8 +1,13 @@
-name: Dependency Audit
+name: Security Audit
 
-# Weekly vulnerability report for bun.lock. GitHub's dependency graph only
-# reads package.json, so this is the only check that covers transitive deps.
-# Report only: fixes are applied locally with `bun audit fix`.
+# Weekly vulnerability report, so new findings are noticed without someone
+# having to look:
+# - bun audit on bun.lock (GitHub's dependency graph only reads package.json,
+#   so this is the only check that covers transitive deps)
+# - Trivy on the published image, i.e. what runs in production
+# A failed run triggers GitHub's failure email. Report only: fixes are
+# applied locally (`bun audit fix`, or a new release, which takes the
+# current Alpine updates).
 on:
   schedule:
     - cron: "0 6 * * 1" # Mondays 06:00 UTC
@@ -35,7 +40,31 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Fails the run (and triggers GitHub's failure email) on high/critical
-      # findings in what ships to production
-      - name: Fail on high or critical production findings
-        run: bun audit --production --audit-level=high
+      # Fails on high or critical findings, in production and development
+      # dependencies (development tools run on our machines and in CI)
+      - name: Fail on high or critical findings
+        run: bun audit --audit-level=high
+
+  image:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: docker.io/falkkuehnel/msb-inventory:latest
+      # Run as a container pinned by digest, not as a third-party action
+      TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+    steps:
+      # Only issues that already have a fix: those need a new release.
+      # Unfixed ones can't be acted on and would keep the run red
+      - name: Scan the published image
+        run: |
+          rc=0
+          docker run --rm "$TRIVY" image --quiet --scanners vuln \
+            --ignore-unfixed --severity MEDIUM,HIGH,CRITICAL \
+            --exit-code 1 "$IMAGE" > trivy.txt 2>&1 || rc=$?
+          cat trivy.txt
+          {
+            echo "## Trivy: $IMAGE"
+            echo '```'
+            cat trivy.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
