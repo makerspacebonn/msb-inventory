@@ -11,6 +11,7 @@ import {
   resultTopic,
   targetKey,
 } from "@/src/lib/labelPrinterTargets"
+import { printerErrorMessage } from "@/src/lib/printerErrors"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 
 const printLabelSchema = z.object({
@@ -141,7 +142,7 @@ export const printLabelFn = createServerFn({ method: "POST" })
               } else {
                 resolve({
                   success: false,
-                  error: result.error || "Druckfehler",
+                  error: printerErrorMessage(result.error),
                 })
               }
             }
