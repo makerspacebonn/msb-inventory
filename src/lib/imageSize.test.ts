@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { fitWithin, MAX_IMAGE_SIDE } from "./imageSize"
+import {
+  ENCODE_STEPS,
+  type EncodeStep,
+  encodeWithinBudget,
+  fitWithin,
+  MAX_IMAGE_DATA_URL_LENGTH,
+  MAX_IMAGE_SIDE,
+} from "./imageSize"
 
 describe("fitWithin", () => {
   it.each([
@@ -43,5 +50,54 @@ describe("fitWithin", () => {
         }
       }
     }
+  })
+})
+
+describe("encodeWithinBudget", () => {
+  // Fakes the JPEG encoder: the size grows with pixels and quality, as it
+  // does for a photo full of detail
+  const encodeBusy = ({ maxSide, quality }: EncodeStep) =>
+    "x".repeat(Math.round(maxSide * maxSide * quality * 0.6))
+
+  it("keeps the first step when the image is small enough", () => {
+    const tried: EncodeStep[] = []
+    const result = encodeWithinBudget((step) => {
+      tried.push(step)
+      return "small"
+    })
+    expect(result).toBe("small")
+    expect(tried).toEqual([ENCODE_STEPS[0]])
+  })
+
+  it("steps down until a detailed photo fits the budget", () => {
+    const result = encodeWithinBudget(encodeBusy)
+    expect(result.length).toBeLessThanOrEqual(MAX_IMAGE_DATA_URL_LENGTH)
+    // A 1600 px detailed photo doesn't fit at the first step
+    expect(encodeBusy(ENCODE_STEPS[0]).length).toBeGreaterThan(
+      MAX_IMAGE_DATA_URL_LENGTH,
+    )
+  })
+
+  it("returns the smallest step when nothing fits", () => {
+    const last = ENCODE_STEPS.at(-1)
+    const result = encodeWithinBudget(() => "x".repeat(10 ** 7))
+    expect(result).toHaveLength(10 ** 7)
+    expect(last?.maxSide).toBeLessThan(ENCODE_STEPS[0].maxSide)
+  })
+
+  it("only ever gets smaller from step to step", () => {
+    for (const [a, b] of ENCODE_STEPS.slice(1).map((s, i) => [
+      ENCODE_STEPS[i],
+      s,
+    ])) {
+      expect(b.maxSide).toBeLessThanOrEqual(a.maxSide)
+      expect(b.maxSide * b.maxSide * b.quality).toBeLessThan(
+        a.maxSide * a.maxSide * a.quality,
+      )
+    }
+  })
+
+  it("keeps a single image plus form fields under the 1 MB proxy limit", () => {
+    expect(MAX_IMAGE_DATA_URL_LENGTH).toBeLessThanOrEqual(800_000)
   })
 })

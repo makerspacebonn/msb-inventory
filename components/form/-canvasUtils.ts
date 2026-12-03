@@ -1,5 +1,5 @@
 import type { Area } from "react-easy-crop"
-import { fitWithin, IMAGE_QUALITY } from "@/src/lib/imageSize"
+import { encodeWithinBudget, fitWithin } from "@/src/lib/imageSize"
 
 export const createImage = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -77,24 +77,24 @@ export async function getCroppedImg(
     return null
   }
 
-  // Shrink a full-size phone photo, or the save request gets too large (413)
-  const output = fitWithin(pixelCrop)
-  croppedCanvas.width = output.width
-  croppedCanvas.height = output.height
-  croppedCtx.imageSmoothingQuality = "high"
-
-  // Draw the cropped (and scaled) image onto the new canvas
-  croppedCtx.drawImage(
-    canvas,
-    pixelCrop.x,
-    pixelCrop.y,
-    pixelCrop.width,
-    pixelCrop.height,
-    0,
-    0,
-    output.width,
-    output.height,
-  )
-
-  return croppedCanvas.toDataURL("image/jpeg", IMAGE_QUALITY)
+  // Shrink the photo until the save request stays under the proxy's limit
+  // (413 otherwise); detailed photos need more than a smaller size
+  return encodeWithinBudget(({ maxSide, quality }) => {
+    const output = fitWithin(pixelCrop, maxSide)
+    croppedCanvas.width = output.width
+    croppedCanvas.height = output.height
+    croppedCtx.imageSmoothingQuality = "high"
+    croppedCtx.drawImage(
+      canvas,
+      pixelCrop.x,
+      pixelCrop.y,
+      pixelCrop.width,
+      pixelCrop.height,
+      0,
+      0,
+      output.width,
+      output.height,
+    )
+    return croppedCanvas.toDataURL("image/jpeg", quality)
+  })
 }
