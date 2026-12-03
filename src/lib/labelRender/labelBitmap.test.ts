@@ -3,9 +3,11 @@ import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import { type LabelBitmap, renderLabel, wrapText } from "./labelBitmap"
 
-// Roll sizes the printers report (2026-12-03): P21 14 × 30 mm, PM270 54 × 30 mm
-// die-cut labels, and the PM270's low 11 mm strip
-const P21 = { widthPx: 96, heightPx: 240 }
+// Roll sizes the printers report (2026-12-03): P21 14 × 40 mm, and the
+// untagged 14 × 30 mm roll, for which the firmware pads 24 rows in front, so
+// it reports 216; PM270 54 × 30 mm die-cut labels and its low 11 mm strip
+const P21 = { widthPx: 96, heightPx: 320 }
+const P21_SHORT = { widthPx: 96, heightPx: 216 }
 const PM270 = { widthPx: 384, heightPx: 240 }
 const PM270_STRIP = { widthPx: 384, heightPx: 88 }
 
@@ -42,12 +44,21 @@ function blackInRows(bmp: LabelBitmap, from: number, to: number): number {
 }
 
 // Recorded from the app's renderer after checking the layout by eye.
-// The P21 layout is the firmware's: at its former 96 × 284 roll the app
-// matched LabelPrinter-esp's reference bitmap pixel for pixel (2026-12-03).
 // Regenerate a file only after checking a print of it
 describe("renderLabel golden files", () => {
+  // Rendered by the firmware itself (LabelPrinter-esp docs/reference, commit
+  // 0b37685) on its former 96 × 284 roll: the P21 layout and text sizes are
+  // the firmware's, which users know from before the app rendered labels
+  it("matches the firmware's P21 label pixel for pixel", () => {
+    const size = { widthPx: 96, heightPx: 284 }
+    expect(Buffer.from(render(size).data)).toEqual(
+      fixture("p21-firmware-96x284.b64"),
+    )
+  })
+
   it.each([
-    ["P21", P21, "p21-96x240.b64"],
+    ["P21", P21, "p21-96x320.b64"],
+    ["P21 short", P21_SHORT, "p21-96x216.b64"],
     ["PM270", PM270, "pm270-384x240.b64"],
     ["PM270 strip", PM270_STRIP, "pm270-384x88.b64"],
   ])("renders the %s label as recorded", (_, size, file) => {
@@ -57,7 +68,8 @@ describe("renderLabel golden files", () => {
 
 describe("renderLabel", () => {
   it.each([
-    ["P21", P21, 2880],
+    ["P21", P21, 3840],
+    ["P21 short", P21_SHORT, 2592],
     ["PM270", PM270, 11520],
     ["PM270 strip", PM270_STRIP, 4224],
   ])("renders a %s label as 1 bit per pixel", (_, size, bytes) => {
@@ -66,14 +78,30 @@ describe("renderLabel", () => {
     expect(bmp.data).toHaveLength(bytes)
   })
 
+  // The short P21 roll lets the logo come within 2 rows of the end: the
+  // firmware leaves about 2 mm of the label blank below the bitmap
   it.each([
-    ["P21", P21],
-    ["PM270", PM270],
-    ["PM270 strip", PM270_STRIP],
-  ])("keeps the first and last 10 rows of a %s label blank", (_, size) => {
-    const bmp = render(size, { name: "Ein sehr langer Name ".repeat(10) })
-    expect(blackInRows(bmp, 0, 10)).toBe(0)
-    expect(blackInRows(bmp, size.heightPx - 10, size.heightPx)).toBe(0)
+    ["P21", P21, 10],
+    ["P21 short", P21_SHORT, 2],
+    ["PM270", PM270, 10],
+    ["PM270 strip", PM270_STRIP, 10],
+  ])(
+    "keeps the first 10 rows of a %s label blank, and the last %i",
+    (_, size, bottom) => {
+      const bmp = render(size, { name: "Ein sehr langer Name ".repeat(10) })
+      expect(blackInRows(bmp, 0, 10)).toBe(0)
+      expect(blackInRows(bmp, size.heightPx - bottom, size.heightPx)).toBe(0)
+    },
+  )
+
+  it("fits QR code, ID, 4 name lines and the logo on the short P21 roll", () => {
+    const name = "Akkuschrauber Bosch GSR 18V mit zwei Akkus und Ladegerät"
+    const bmp = render(P21_SHORT, { name })
+    // Compact spacing: name lines start at row 123, 9 rows apart; the
+    // fourth line ends at row 157, the logo fills rows 163 to 212
+    expect(blackInRows(bmp, 150, 157)).toBeGreaterThan(0)
+    expect(blackInRows(bmp, 163, 213)).toBeGreaterThan(0)
+    expect(blackInRows(bmp, 213, 216)).toBe(0)
   })
 
   it("draws the same pixels every time", () => {

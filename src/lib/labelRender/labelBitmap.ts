@@ -187,12 +187,97 @@ const LOGO_SIZE = MSB_LOGO.length
 
 // ---- Layouts -----------------------------------------------------------------
 
-// Narrow labels (P21, 96 × 284): the firmware's layout, top to bottom
-// QR code, ID (2×), name (wrapped), logo if it fits
+// Narrow labels (P21, 96 × 216 or 96 × 320): the firmware's layout, top to
+// bottom QR code, ID (2×), name (1×, wrapped), logo. Larger text was tried
+// and dropped: too big on the 14 mm wide labels (2026-12-03)
+const PORTRAIT_MAX_NAME_LINES = 10
+const PORTRAIT_NAME_LINE_HEIGHT = 9
+
+type PortraitSpacing = {
+  /** Gaps between QR code and ID, ID and name, name and logo */
+  qrToId: number
+  idToName: number
+  nameToLogo: number
+  /** Blank rows the logo keeps from the end of the bitmap */
+  logoBottom: number
+}
+
+// The firmware's spacing
+const STANDARD_SPACING: PortraitSpacing = {
+  qrToId: 10,
+  idToName: 8,
+  nameToLogo: 10,
+  logoBottom: END_MARGIN,
+}
+
+// For the short 14 × 30 mm roll (216 rows): fits QR code, ID, 4 name lines
+// and the logo. The logo may come close to the end of the bitmap: the
+// firmware leaves about 2 mm of the label blank below it (2026-12-03)
+const COMPACT_SPACING: PortraitSpacing = {
+  qrToId: 6,
+  idToName: 6,
+  nameToLogo: 4,
+  logoBottom: 2,
+}
+const COMPACT_NAME_LINES = 4
+
+// 2×, or 1× for an ID too wide for that
+function idScaleFor(chars: number, width: number): number {
+  return textWidth(chars, 2) <= width ? 2 : 1
+}
+
+type PortraitPlan = {
+  spacing: PortraitSpacing
+  lines: string[][]
+  logo: boolean
+}
+
+// Standard spacing with the whole name and the logo if that fits; else
+// compact spacing with up to 4 name lines and the logo; else standard
+// spacing with as many name lines as fit and no logo
+function planPortrait(
+  width: number,
+  height: number,
+  qrPx: number,
+  idHeight: number,
+  name: string,
+): PortraitPlan {
+  const charsPerLine = Math.floor(width / charAdvance(1))
+  const nameY = (sp: PortraitSpacing) =>
+    END_MARGIN + qrPx + sp.qrToId + idHeight + sp.idToName
+  const logoFits = (sp: PortraitSpacing, lineCount: number) =>
+    nameY(sp) +
+      lineCount * PORTRAIT_NAME_LINE_HEIGHT +
+      sp.nameToLogo +
+      LOGO_SIZE <=
+    height - sp.logoBottom
+
+  const allLines = wrapText(name, charsPerLine, PORTRAIT_MAX_NAME_LINES)
+  if (logoFits(STANDARD_SPACING, allLines.length)) {
+    return { spacing: STANDARD_SPACING, lines: allLines, logo: true }
+  }
+  const compactLines = wrapText(name, charsPerLine, COMPACT_NAME_LINES)
+  if (logoFits(COMPACT_SPACING, compactLines.length)) {
+    return { spacing: COMPACT_SPACING, lines: compactLines, logo: true }
+  }
+  const roomForLines =
+    Math.floor(
+      (height - END_MARGIN - nameY(STANDARD_SPACING) - GLYPH_HEIGHT) /
+        PORTRAIT_NAME_LINE_HEIGHT,
+    ) + 1
+  return {
+    spacing: STANDARD_SPACING,
+    lines: wrapText(
+      name,
+      charsPerLine,
+      Math.max(1, Math.min(PORTRAIT_MAX_NAME_LINES, roomForLines)),
+    ),
+    logo: false,
+  }
+}
+
 function renderPortrait(bmp: Bitmap, qr: QrMatrix, content: LabelContent) {
   const { width, height } = bmp
-  const NAME_LINE_HEIGHT = 9
-  const MAX_NAME_LINES = 10
 
   const qrScale = Math.min(MAX_QR_SCALE, Math.floor(width / qr.size))
   const qrPx = qr.size * qrScale
@@ -200,42 +285,52 @@ function renderPortrait(bmp: Bitmap, qr: QrMatrix, content: LabelContent) {
   drawQr(bmp, qr, Math.trunc((width - qrPx) / 2), qrY, qrScale)
 
   const idChars = [...content.id]
-  const idY = qrY + qrPx + 10
-  drawText(bmp, idChars, centreX(0, width, idChars.length, 2), idY, 2)
-
-  const nameY = idY + textHeight(2) + 8
-  const roomForLines =
-    Math.floor(
-      (height - END_MARGIN - nameY - GLYPH_HEIGHT) / NAME_LINE_HEIGHT,
-    ) + 1
-  const lines = wrapText(
+  const idScale = idScaleFor(idChars.length, width)
+  const plan = planPortrait(
+    width,
+    height,
+    qrPx,
+    textHeight(idScale),
     content.name,
-    Math.floor(width / charAdvance(1)),
-    Math.min(MAX_NAME_LINES, roomForLines),
   )
-  lines.forEach((line, i) => {
+  const { spacing } = plan
+
+  const idY = qrY + qrPx + spacing.qrToId
+  drawText(
+    bmp,
+    idChars,
+    centreX(0, width, idChars.length, idScale),
+    idY,
+    idScale,
+  )
+
+  const nameY = idY + textHeight(idScale) + spacing.idToName
+  plan.lines.forEach((line, i) => {
     drawText(
       bmp,
       line,
       centreX(0, width, line.length, 1),
-      nameY + i * NAME_LINE_HEIGHT,
+      nameY + i * PORTRAIT_NAME_LINE_HEIGHT,
       1,
     )
   })
 
-  const logoY = nameY + lines.length * NAME_LINE_HEIGHT + 10
-  // The firmware only checks the label's end; keep the end margin free too
-  if (logoY + LOGO_SIZE <= height - END_MARGIN) {
+  if (plan.logo) {
+    const logoY =
+      nameY + plan.lines.length * PORTRAIT_NAME_LINE_HEIGHT + spacing.nameToLogo
     drawLogo(bmp, Math.trunc((width - LOGO_SIZE) / 2), logoY)
   }
 }
 
-// Wide labels (PM270): QR code on the left, ID and name next to it, logo on
-// the right. Sizes follow the label height: a low strip (384 × 88) gets small
-// text and the logo beside it, a tall label (384 × 240) larger text and
-// the logo in the bottom corner
+// Wide labels (PM270): QR code on the left, ID and name next to it. Sizes
+// follow the label height: a tall label (384 × 240) gets larger text and the
+// logo centred under the QR code; a low strip (384 × 88) has no room there,
+// so its logo sits on the right
 const SIDE_MARGIN = 8
 const GAP = 12
+const LOGO_GAP = 8
+// Extra gap at the top of tall wide labels, on top of END_MARGIN
+const TALL_TOP_EXTRA = 6
 const TALL_INNER_HEIGHT = 150
 
 function landscapeScales(innerHeight: number) {
@@ -249,41 +344,69 @@ function renderLandscape(bmp: Bitmap, qr: QrMatrix, content: LabelContent) {
   const scales = landscapeScales(innerHeight)
   const nameLineHeight = textHeight(scales.name) + 4
 
+  // Logo under the QR code if the QR code still gets 2 px per module. Then
+  // QR code and text start near the top, below a wider gap, since the
+  // PM270's start position varies a little (checked on paper 2026-12-03)
+  const logoUnderQr =
+    innerHeight - TALL_TOP_EXTRA - LOGO_SIZE - LOGO_GAP >= 2 * qr.size
+  const top = logoUnderQr ? END_MARGIN + TALL_TOP_EXTRA : END_MARGIN
+  const qrHeight = logoUnderQr
+    ? height - END_MARGIN - top - LOGO_SIZE - LOGO_GAP
+    : innerHeight
+
   // As large as the height allows, but at most about a third of the width
   const qrScale = Math.max(
     1,
     Math.min(
-      Math.floor(innerHeight / qr.size),
+      Math.floor(qrHeight / qr.size),
       Math.floor((width * 0.35) / qr.size),
     ),
   )
   const qrPx = qr.size * qrScale
-  drawQr(
-    bmp,
-    qr,
-    SIDE_MARGIN,
-    END_MARGIN + Math.trunc((innerHeight - qrPx) / 2),
-    qrScale,
-  )
+  const columnWidth = logoUnderQr ? Math.max(qrPx, LOGO_SIZE) : qrPx
 
-  const textX = SIDE_MARGIN + qrPx + GAP
+  if (logoUnderQr) {
+    // QR code at the top, logo at the bottom, both centred in the column
+    drawQr(
+      bmp,
+      qr,
+      SIDE_MARGIN + Math.trunc((columnWidth - qrPx) / 2),
+      top,
+      qrScale,
+    )
+    drawLogo(
+      bmp,
+      SIDE_MARGIN + Math.trunc((columnWidth - LOGO_SIZE) / 2),
+      height - END_MARGIN - LOGO_SIZE,
+    )
+  } else {
+    drawQr(
+      bmp,
+      qr,
+      SIDE_MARGIN,
+      END_MARGIN + Math.trunc((innerHeight - qrPx) / 2),
+      qrScale,
+    )
+  }
+
+  const textX = SIDE_MARGIN + columnWidth + GAP
   let textRight = width - SIDE_MARGIN
-  let textBottom = height - END_MARGIN
-  const logoX = width - SIDE_MARGIN - LOGO_SIZE
-  if (scales.tall) {
-    textBottom -= LOGO_SIZE + 6
-    drawLogo(bmp, logoX, height - END_MARGIN - LOGO_SIZE)
-  } else if (innerHeight >= LOGO_SIZE) {
+  const textBottom = height - END_MARGIN
+  if (!logoUnderQr && innerHeight >= LOGO_SIZE) {
     textRight -= LOGO_SIZE + GAP
-    drawLogo(bmp, logoX, END_MARGIN + Math.trunc((innerHeight - LOGO_SIZE) / 2))
+    drawLogo(
+      bmp,
+      width - SIDE_MARGIN - LOGO_SIZE,
+      END_MARGIN + Math.trunc((innerHeight - LOGO_SIZE) / 2),
+    )
   }
   const charsPerLine = (scale: number) =>
     Math.floor((textRight - textX + scale) / charAdvance(scale))
 
   const idChars = [...content.id].slice(0, charsPerLine(scales.id))
-  drawText(bmp, idChars, textX, END_MARGIN, scales.id)
+  drawText(bmp, idChars, textX, top, scales.id)
 
-  const nameY = END_MARGIN + textHeight(scales.id) + 2 * scales.id
+  const nameY = top + textHeight(scales.id) + 2 * scales.id
   const roomForLines =
     Math.floor(
       (textBottom - nameY - textHeight(scales.name)) / nameLineHeight,

@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from "uuid"
 import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
 import {
+  canPrint,
   listPrinterOptions,
   printTargetSchema,
   printTopic,
@@ -56,6 +57,12 @@ export const printLabelFn = createServerFn({ method: "POST" })
     }
     if (!printer.online) {
       throw new AppError("PRINTER_OFFLINE", "Dieser Labeldrucker ist offline.")
+    }
+    if (!canPrint(printer)) {
+      throw new AppError(
+        "PRINTER_OFFLINE",
+        "Dieser Labeldrucker ist nicht verbunden.",
+      )
     }
     const topic = printTopic(target)
     const resultsTopic = resultTopic(target)

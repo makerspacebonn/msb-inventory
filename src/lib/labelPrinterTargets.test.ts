@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  canPrint,
   listPrinterOptions,
   OFFLINE_AFTER_MS,
   type PrinterStatus,
@@ -163,6 +164,21 @@ describe("listPrinterOptions", () => {
   })
 })
 
+describe("canPrint", () => {
+  it.each([
+    ["online and connected", 1_000, true, true],
+    ["online, connection unknown", 1_000, undefined, true],
+    ["online but not connected", 1_000, false, false],
+    ["offline", 10 ** 9, true, false],
+  ])("%s: %s", (_, age, connected, expected) => {
+    const [option] = listPrinterOptions(
+      [aDevice("horst", aStatus({ printers: { p21: { connected } } }), age)],
+      NOW,
+    )
+    expect(canPrint(option)).toBe(expected)
+  })
+})
+
 describe("pickDefaultPrinter", () => {
   const options = listPrinterOptions(
     [aDevice("anna"), aDevice("berta"), aDevice("carl", aStatus(), 10 ** 9)],
@@ -176,6 +192,26 @@ describe("pickDefaultPrinter", () => {
     ["the first online printer if the last used is gone", "dora", "anna"],
   ])("picks %s", (_, lastUsed, expected) => {
     expect(pickDefaultPrinter(options, lastUsed)?.key).toBe(expected)
+  })
+
+  it("skips a printer that is not connected, even if last used", () => {
+    const withDisconnected = listPrinterOptions(
+      [
+        aDevice(
+          "horst",
+          aStatus({
+            printers: {
+              p21: { connected: true },
+              pm270: { connected: false },
+            },
+          }),
+        ),
+      ],
+      NOW,
+    )
+    expect(pickDefaultPrinter(withDisconnected, "horst/pm270")?.key).toBe(
+      "horst/p21",
+    )
   })
 
   it("picks nothing when no printer is online", () => {

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { fetchLabelPrinterStatus } from "@/src/actions/labelPrinterActions"
 import { errorMessage } from "@/src/lib/errors"
 import {
+  canPrint,
   listPrinterOptions,
   type PrinterOption,
   pickDefaultPrinter,
@@ -97,13 +98,13 @@ export function LabelPrinterChoice({
   }
 
   const { options } = state
-  const usable = options.filter((o) => o.online)
+  const usable = options.filter(canPrint)
   if (usable.length === 0) {
     return (
       <p className="text-sm text-destructive">
         {options.length === 0
           ? "Kein Labeldrucker gefunden."
-          : "Kein Labeldrucker ist online."}
+          : "Kein Labeldrucker ist bereit."}
       </p>
     )
   }
@@ -136,7 +137,7 @@ export function LabelPrinterChoice({
               name="label-printer"
               value={option.key}
               checked={selected?.key === option.key}
-              disabled={!option.online}
+              disabled={!canPrint(option)}
               onChange={() => onSelect(option)}
             />
             <span className="font-medium">{printerName(option, options)}</span>

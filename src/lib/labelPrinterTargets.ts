@@ -128,12 +128,19 @@ export function resultTopic(target: PrintTarget): string {
   return `${target.device}/result`
 }
 
+// A printer takes jobs only while its device reports and the printer itself
+// is connected. A disconnected printer may report a default label size, so
+// nothing is rendered for it (agreed with the firmware, 2026-12-03)
+export function canPrint(option: PrinterOption): boolean {
+  return option.online && option.connected !== false
+}
+
 // Preselect the last used printer if it can print, else the first that can
 export function pickDefaultPrinter(
   options: PrinterOption[],
   lastUsedKey: string | null,
 ): PrinterOption | null {
-  const usable = options.filter((o) => o.online)
+  const usable = options.filter(canPrint)
   return usable.find((o) => o.key === lastUsedKey) ?? usable[0] ?? null
 }
 
