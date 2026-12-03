@@ -2,7 +2,7 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**48 open items**
+**49 open items**
 
 ## Medium (20)
 
@@ -27,7 +27,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - PRIV-004: Check the terms for the AI service
 - OPS-002: New version with every deployment
 
-## Low (28)
+## Low (29)
 
 - ARCH-006: Provider-neutral login naming
 - ARCH-007: Single level of abstraction
@@ -42,6 +42,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - UX-032: Light mode
 - UX-037: Styleguide colours for changelog and statistics
 - UX-038: Finish the styleguide look
+- UX-039: Link items that belong together
 - AI-004: Choose the AI provider
 - LEND-001: Lend out items
 - PROMO-001: Promote items

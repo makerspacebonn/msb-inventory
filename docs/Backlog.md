@@ -382,6 +382,24 @@ After the switch to the MakerSpace styleguide, a few parts still look like the o
 
 ---
 
+### UX-039: Link items that belong together
+**Priority:** Low
+
+**Description:**
+Some items only make sense together: a power supply belongs to a soldering station, a lens to a camera, a charger to a drill. Today nothing in the inventory shows that. Items should be linkable, e.g. "belongs to", so whoever finds one part can see and find the others.
+
+**Acceptance Criteria:**
+- [ ] An item can be linked to another item as "belongs to"
+- [ ] Both item pages show the link, and the linked item can be opened from there with its location
+- [ ] A link can be removed again
+- [ ] Deleting an item doesn't leave broken links on other items
+
+**Open Questions:**
+- Are other kinds of links needed besides "belongs to" (e.g. "replaces", "goes well with")?
+- Should linked items show up together in the search?
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
