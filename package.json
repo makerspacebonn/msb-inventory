@@ -1,6 +1,6 @@
 {
   "name": "msb-inventory",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Inventarsystem für den Makerspace Bonn",
   "author": {
     "name": "Falk Kühnel",
