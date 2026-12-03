@@ -27,7 +27,20 @@ async function withSecurityHeaders(
   const headers = new Headers(request.headers)
   // Set here, never taken from the client
   headers.set(NONCE_HEADER, nonce)
-  const response = await handle(new Request(request, { headers }))
+  // Copy method, body and signal explicitly: in the vite dev server the
+  // request is srvx's NodeRequest, not a native Request, and
+  // `new Request(request, init)` reads it as a URL, which turns every POST
+  // into a body-less GET (server functions then answer 405)
+  const hasBody = request.method !== "GET" && request.method !== "HEAD"
+  const forwarded = new Request(request.url, {
+    method: request.method,
+    headers,
+    body: hasBody ? request.body : undefined,
+    signal: request.signal,
+    // Required by fetch for a streamed body
+    duplex: hasBody ? "half" : undefined,
+  } as RequestInit)
+  const response = await handle(forwarded)
 
   const secured = new Response(response.body, response)
   for (const [name, value] of Object.entries(
