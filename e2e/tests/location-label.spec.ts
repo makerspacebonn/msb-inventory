@@ -1,7 +1,7 @@
 import { expect, test } from "../fixtures/auth.fixture"
 
 // Seed: "Werkbank 1" has the id 10. The E2E environment has no MQTT broker,
-// so these tests stop before a print job would be sent.
+// so no printer reports and these tests stop before a job would be sent.
 test.describe("Location labels", () => {
   test("the short link from a label opens the location", async ({ page }) => {
     await page.goto("/l/10")
@@ -43,6 +43,8 @@ test.describe("Location labels", () => {
     const dialog = page.getByRole("dialog", { name: "Label drucken?" })
     await expect(dialog).toContainText('"Werkbank 1"')
     await expect(dialog).toContainText("Ort 10")
-    await expect(dialog.getByRole("button", { name: "Drucken" })).toBeVisible()
+    // Without a broker no printer reports, so printing is blocked with a reason
+    await expect(dialog).toContainText("Kein Labeldrucker gefunden.")
+    await expect(dialog.getByRole("button", { name: "Drucken" })).toBeDisabled()
   })
 })

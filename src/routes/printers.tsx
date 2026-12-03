@@ -29,9 +29,8 @@ import type {
   LabelPrinterSnapshot,
   LabelPrinterState,
 } from "@/src/lib/labelPrinterMonitor"
+import { OFFLINE_AFTER_MS } from "@/src/lib/labelPrinterTargets"
 
-// The firmware publishes status every 30s; allow 2.5 missed intervals
-const OFFLINE_AFTER_MS = 75_000
 const REFRESH_MS = 5_000
 
 export const Route = createFileRoute("/printers")({

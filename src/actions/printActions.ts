@@ -3,12 +3,20 @@ import mqtt from "mqtt"
 import { v4 as uuidv4 } from "uuid"
 import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
+import {
+  listPrinterOptions,
+  printTargetSchema,
+  printTopic,
+  resultTopic,
+  targetKey,
+} from "@/src/lib/labelPrinterTargets"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 
 const printLabelSchema = z.object({
   link: z.string(),
   name: z.string(),
   id: z.string(),
+  target: printTargetSchema,
 })
 
 type PrintResult = {
@@ -32,6 +40,26 @@ export const printLabelFn = createServerFn({ method: "POST" })
       )
     }
 
+    // Only publish to printers the monitor has seen: the topic comes from
+    // user input, and a job for an unknown printer would just time out
+    const { getLabelPrinterSnapshot } = await import(
+      "@/src/lib/labelPrinterMonitor"
+    )
+    const snapshot = getLabelPrinterSnapshot()
+    const { target, ...job } = data
+    const printer = listPrinterOptions(
+      snapshot.devices,
+      snapshot.serverTime,
+    ).find((o) => o.key === targetKey(target))
+    if (!printer) {
+      throw new AppError("NOT_FOUND", "Dieser Labeldrucker ist nicht bekannt.")
+    }
+    if (!printer.online) {
+      throw new AppError("PRINTER_OFFLINE", "Dieser Labeldrucker ist offline.")
+    }
+    const topic = printTopic(target)
+    const resultsTopic = resultTopic(target)
+
     const printId = uuidv4()
 
     return new Promise((resolve) => {
@@ -52,7 +80,7 @@ export const printLabelFn = createServerFn({ method: "POST" })
 
       client.on("connect", () => {
         // Subscribe to result topic first
-        client.subscribe("labelprinter/result", { qos: 1 }, (err) => {
+        client.subscribe(resultsTopic, { qos: 1 }, (err) => {
           if (err) {
             clearTimeout(timeout)
             client.end()
@@ -64,9 +92,9 @@ export const printLabelFn = createServerFn({ method: "POST" })
           }
 
           // Send print message with printId
-          const message = JSON.stringify({ ...data, printId })
+          const message = JSON.stringify({ ...job, printId })
 
-          client.publish("labelprinter/print", message, { qos: 1 }, (err) => {
+          client.publish(topic, message, { qos: 1 }, (err) => {
             if (err) {
               clearTimeout(timeout)
               client.end()
@@ -76,14 +104,14 @@ export const printLabelFn = createServerFn({ method: "POST" })
                 error: "Fehler beim Senden an den Drucker",
               })
             } else {
-              console.log("Label print message sent:", message)
+              console.log(`Label print job ${printId} sent to ${topic}`)
             }
           })
         })
       })
 
-      client.on("message", (topic, payload) => {
-        if (topic === "labelprinter/result") {
+      client.on("message", (receivedTopic, payload) => {
+        if (receivedTopic === resultsTopic) {
           try {
             const result: PrintResult = JSON.parse(payload.toString())
 

@@ -13,8 +13,13 @@ import { Download, Printer } from "lucide-react"
 import { QRCodeCanvas } from "qrcode.react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import {
+  LabelPrinterChoice,
+  rememberPrinter,
+} from "@/components/LabelPrinterChoice"
 import { printLabelFn } from "@/src/actions/printActions"
 import { useAuth } from "@/src/context/AuthContext"
+import type { PrinterOption } from "@/src/lib/labelPrinterTargets"
 import { showError } from "@/src/lib/showError"
 
 type QRCodeLabelProps = {
@@ -113,8 +118,10 @@ export function QRCodeLabel({
   }
 
   const [isPrinting, setIsPrinting] = useState(false)
+  const [printer, setPrinter] = useState<PrinterOption | null>(null)
 
   const handlePrint = async () => {
+    if (!printer) return
     setIsPrinting(true)
     try {
       const result = await printLabelFn({
@@ -122,11 +129,13 @@ export function QRCodeLabel({
           link: url,
           name,
           id: printedId,
+          target: { device: printer.device, printerId: printer.printerId },
         },
       })
 
       if (result.success) {
-        toast.success("Druckauftrag gesendet")
+        rememberPrinter(printer)
+        toast.success("Label gedruckt")
       } else {
         toast.error(result.error || "Fehler beim Drucken")
       }
@@ -185,12 +194,15 @@ export function QRCodeLabel({
                   Labeldrucker gesendet.
                 </DialogDescription>
               </DialogHeader>
+              <LabelPrinterChoice selected={printer} onSelect={setPrinter} />
               <DialogFooter>
                 <DialogClose asChild>
                   <Button variant="outline">Abbrechen</Button>
                 </DialogClose>
                 <DialogClose asChild>
-                  <Button onClick={handlePrint}>Drucken</Button>
+                  <Button onClick={handlePrint} disabled={!printer}>
+                    Drucken
+                  </Button>
                 </DialogClose>
               </DialogFooter>
             </DialogContent>

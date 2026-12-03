@@ -4,15 +4,12 @@
 // and "offline" can only be derived from the age of the last status message.
 // Protocol: LabelPrinter-esp/MQTT_PROTOCOL.md
 import mqtt, { type MqttClient } from "mqtt"
+import {
+  type PrinterStatus,
+  printerStatusSchema,
+} from "@/src/lib/labelPrinterTargets"
 
-export type PrinterStatus = {
-  printer: "connected" | "disconnected"
-  battery?: number
-  lastSeen?: number
-  wifi: number
-  heap: number
-  uptime: number
-}
+export type { PrinterStatus }
 
 export type PrinterEvent = {
   event: "printer_connected" | "printer_disconnected"
@@ -84,14 +81,6 @@ function getDevice(state: MonitorState, device: string): LabelPrinterState {
   return entry
 }
 
-function isStatusMessage(msg: Record<string, unknown>): boolean {
-  return (
-    (msg.printer === "connected" || msg.printer === "disconnected") &&
-    typeof msg.wifi === "number" &&
-    typeof msg.uptime === "number"
-  )
-}
-
 function isConnectionEvent(msg: Record<string, unknown>): boolean {
   return (
     msg.event === "printer_connected" || msg.event === "printer_disconnected"
@@ -116,9 +105,10 @@ function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
   // The "+/status" wildcard can match unrelated devices on the broker, so
   // only accept payloads that have the label printer's shape
   if (kind === "status") {
-    if (isStatusMessage(msg)) {
+    const status = printerStatusSchema.safeParse(msg)
+    if (status.success) {
       const entry = getDevice(state, device)
-      entry.status = msg as PrinterStatus
+      entry.status = status.data
       entry.statusReceivedAt = now
     } else if (isConnectionEvent(msg)) {
       getDevice(state, device).lastEvent = {
