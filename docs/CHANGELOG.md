@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-03 (release 0.5.4)
+
+### Fixed
+- Saving a detailed photo (e.g. a full shelf) as a location or item image failed on iOS because the upload was over the server's 1 MB limit; photos are now saved smaller until they fit
+
+---
+
 ## 2026-12-03 (release 0.5.3)
 
 ### Changed
