@@ -128,11 +128,17 @@ export function resultTopic(target: PrintTarget): string {
   return `${target.device}/result`
 }
 
-// A printer takes jobs only while its device reports and the printer itself
-// is connected. A disconnected printer may report a default label size, so
-// nothing is rendered for it (agreed with the firmware, 2026-12-03)
+// A printer takes jobs only while its device reports, the printer itself is
+// connected and its label size in pixels is known. A disconnected printer
+// may report a default label size, so nothing is rendered for it; until a
+// printer has reported its roll the firmware leaves out `label` (agreed with
+// the firmware, 2026-12-03)
 export function canPrint(option: PrinterOption): boolean {
-  return option.online && option.connected !== false
+  return (
+    option.online &&
+    option.connected !== false &&
+    labelPixelSize(option) !== null
+  )
 }
 
 // Preselect the last used printer if it can print, else the first that can
@@ -144,8 +150,8 @@ export function pickDefaultPrinter(
   return usable.find((o) => o.key === lastUsedKey) ?? usable[0] ?? null
 }
 
-// The bitmap size a printer takes, if it reports one; without it the
-// printer lays out the label itself
+// The bitmap size a printer takes, if it reports one; without it nothing can
+// be printed there (the firmware only takes finished bitmaps)
 export function labelPixelSize(
   printer: Pick<PrinterOption, "label">,
 ): { widthPx: number; heightPx: number } | null {

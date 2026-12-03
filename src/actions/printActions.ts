@@ -59,10 +59,16 @@ export const printLabelFn = createServerFn({ method: "POST" })
     if (!printer.online) {
       throw new AppError("PRINTER_OFFLINE", "Dieser Labeldrucker ist offline.")
     }
-    if (!canPrint(printer)) {
+    if (printer.connected === false) {
       throw new AppError(
         "PRINTER_OFFLINE",
         "Dieser Labeldrucker ist nicht verbunden.",
+      )
+    }
+    if (!canPrint(printer)) {
+      throw new AppError(
+        "PRINTER_OFFLINE",
+        "Dieser Labeldrucker hat seine Etikettengröße noch nicht gemeldet.",
       )
     }
     const topic = printTopic(target)
@@ -74,9 +80,9 @@ export const printLabelFn = createServerFn({ method: "POST" })
     if (!job.ok) {
       throw new AppError(
         "INVALID_INPUT",
-        job.reason === "unsupported_size"
-          ? "Das Label passt nicht auf das eingelegte Etikett dieses Druckers."
-          : "Der Link oder Name ist zu lang für ein Label.",
+        job.reason === "link_too_long" || job.reason === "too_large"
+          ? "Der Link oder Name ist zu lang für ein Label."
+          : "Das Label passt nicht auf das eingelegte Etikett dieses Druckers.",
       )
     }
 
@@ -119,9 +125,7 @@ export const printLabelFn = createServerFn({ method: "POST" })
                 error: "Fehler beim Senden an den Drucker",
               })
             } else {
-              console.log(
-                `Label print job ${printId} (${job.kind}) sent to ${topic}`,
-              )
+              console.log(`Label print job ${printId} sent to ${topic}`)
             }
           })
         })

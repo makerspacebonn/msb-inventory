@@ -20,10 +20,11 @@ describe("buildPrintJob", () => {
   it.each([
     ["no label size", { label: null }],
     ["a label size in mm only", { label: { widthMm: 14, heightMm: 40 } }],
-  ])("sends the old job for a printer with %s", (_, printer) => {
-    const job = buildPrintJob(printer, content, "p-1")
-    expect(job).toMatchObject({ ok: true, kind: "layout" })
-    expect(payload(job)).toEqual({ printId: "p-1", ...content })
+  ])("refuses a printer with %s", (_, printer) => {
+    expect(buildPrintJob(printer, content, "p-1")).toEqual({
+      ok: false,
+      reason: "unknown_size",
+    })
   })
 
   it.each([
@@ -34,7 +35,7 @@ describe("buildPrintJob", () => {
     "sends a %s bitmap with its size, under the MQTT limit",
     (_, w, h, bytes) => {
       const job = buildPrintJob(withLabel(w, h), content, "p-2")
-      expect(job).toMatchObject({ ok: true, kind: "bitmap" })
+      expect(job.ok).toBe(true)
       const body = payload(job)
       expect(body).toMatchObject({ printId: "p-2", widthPx: w, heightPx: h })
       expect(Buffer.from(body.bitmap, "base64")).toHaveLength(bytes)

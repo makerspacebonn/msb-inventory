@@ -4,6 +4,7 @@ import { fetchLabelPrinterStatus } from "@/src/actions/labelPrinterActions"
 import { errorMessage } from "@/src/lib/errors"
 import {
   canPrint,
+  labelPixelSize,
   listPrinterOptions,
   type PrinterOption,
   pickDefaultPrinter,
@@ -38,6 +39,7 @@ function printerNotes(option: PrinterOption): string[] {
   const notes: string[] = []
   if (!option.online) notes.push("offline")
   else if (option.connected === false) notes.push("Drucker getrennt")
+  else if (!labelPixelSize(option)) notes.push("Etikettengröße unbekannt")
   if (option.label)
     notes.push(`${option.label.widthMm} × ${option.label.heightMm} mm`)
   if (option.battery !== null) notes.push(`Akku ${option.battery} %`)

@@ -164,15 +164,33 @@ describe("listPrinterOptions", () => {
   })
 })
 
+// A loaded P21 roll as the firmware reports it
+const P21_ROLL = { widthMm: 14, heightMm: 40, widthPx: 96, heightPx: 320 }
+
 describe("canPrint", () => {
   it.each([
-    ["online and connected", 1_000, true, true],
-    ["online, connection unknown", 1_000, undefined, true],
-    ["online but not connected", 1_000, false, false],
-    ["offline", 10 ** 9, true, false],
-  ])("%s: %s", (_, age, connected, expected) => {
+    ["online and connected", 1_000, true, P21_ROLL, true],
+    ["online, connection unknown", 1_000, undefined, P21_ROLL, true],
+    ["online but not connected", 1_000, false, P21_ROLL, false],
+    ["offline", 10 ** 9, true, P21_ROLL, false],
+    // The firmware leaves the label out until the printer reported its roll
+    ["label size unknown", 1_000, true, undefined, false],
+    [
+      "label size in mm only",
+      1_000,
+      true,
+      { widthMm: 14, heightMm: 40 },
+      false,
+    ],
+  ])("%s", (_, age, connected, label, expected) => {
     const [option] = listPrinterOptions(
-      [aDevice("horst", aStatus({ printers: { p21: { connected } } }), age)],
+      [
+        aDevice(
+          "horst",
+          aStatus({ printers: { p21: { connected, label } } }),
+          age,
+        ),
+      ],
       NOW,
     )
     expect(canPrint(option)).toBe(expected)
@@ -180,16 +198,27 @@ describe("canPrint", () => {
 })
 
 describe("pickDefaultPrinter", () => {
+  // A device whose one printer is connected and has a known roll
+  const ready = (device: string, ageMs?: number) =>
+    aDevice(
+      device,
+      aStatus({ printers: { p21: { connected: true, label: P21_ROLL } } }),
+      ageMs,
+    )
   const options = listPrinterOptions(
-    [aDevice("anna"), aDevice("berta"), aDevice("carl", aStatus(), 10 ** 9)],
+    [ready("anna"), ready("berta"), ready("carl", 10 ** 9)],
     NOW,
   )
 
   it.each([
-    ["the last used printer", "berta", "berta"],
-    ["the first online printer without history", null, "anna"],
-    ["the first online printer if the last used is offline", "carl", "anna"],
-    ["the first online printer if the last used is gone", "dora", "anna"],
+    ["the last used printer", "berta/p21", "berta/p21"],
+    ["the first online printer without history", null, "anna/p21"],
+    [
+      "the first online printer if the last used is offline",
+      "carl/p21",
+      "anna/p21",
+    ],
+    ["the first online printer if the last used is gone", "dora", "anna/p21"],
   ])("picks %s", (_, lastUsed, expected) => {
     expect(pickDefaultPrinter(options, lastUsed)?.key).toBe(expected)
   })
@@ -201,8 +230,8 @@ describe("pickDefaultPrinter", () => {
           "horst",
           aStatus({
             printers: {
-              p21: { connected: true },
-              pm270: { connected: false },
+              p21: { connected: true, label: P21_ROLL },
+              pm270: { connected: false, label: P21_ROLL },
             },
           }),
         ),
@@ -211,6 +240,26 @@ describe("pickDefaultPrinter", () => {
     )
     expect(pickDefaultPrinter(withDisconnected, "horst/pm270")?.key).toBe(
       "horst/p21",
+    )
+  })
+
+  it("skips a printer whose label size is not known yet", () => {
+    const withUnknown = listPrinterOptions(
+      [
+        aDevice(
+          "horst",
+          aStatus({
+            printers: {
+              p21: { connected: true },
+              pm270: { connected: true, label: P21_ROLL },
+            },
+          }),
+        ),
+      ],
+      NOW,
+    )
+    expect(pickDefaultPrinter(withUnknown, "horst/p21")?.key).toBe(
+      "horst/pm270",
     )
   })
 

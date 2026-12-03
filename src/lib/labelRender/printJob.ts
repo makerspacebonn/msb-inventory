@@ -1,6 +1,5 @@
-// Builds the MQTT print job for a printer. Printers that report their label
-// size in pixels get a finished bitmap; the others get the old job and lay
-// out the label themselves (contract: LabelPrinter-esp Plans/multi-printer-ble.md)
+// Builds the MQTT print job for a printer: a finished bitmap in the label
+// size the printer reports (contract: LabelPrinter-esp MQTT_PROTOCOL.md)
 import {
   labelPixelSize,
   type PrinterOption,
@@ -12,10 +11,14 @@ import { type LabelContent, renderLabel } from "./labelBitmap"
 export const MAX_JOB_BYTES = 16 * 1024
 
 export type PrintJob =
-  | { ok: true; kind: "bitmap" | "layout"; payload: string }
+  | { ok: true; payload: string }
   | {
       ok: false
-      reason: "unsupported_size" | "link_too_long" | "too_large"
+      reason:
+        | "unknown_size"
+        | "unsupported_size"
+        | "link_too_long"
+        | "too_large"
     }
 
 export function buildPrintJob(
@@ -24,12 +27,7 @@ export function buildPrintJob(
   printId: string,
 ): PrintJob {
   const size = labelPixelSize(printer)
-  if (!size) {
-    const payload = JSON.stringify({ printId, ...content })
-    return payload.length > MAX_JOB_BYTES
-      ? { ok: false, reason: "too_large" }
-      : { ok: true, kind: "layout", payload }
-  }
+  if (!size) return { ok: false, reason: "unknown_size" }
 
   const rendered = renderLabel(content, size)
   if (!rendered.ok) return rendered
@@ -42,5 +40,5 @@ export function buildPrintJob(
   })
   return payload.length > MAX_JOB_BYTES
     ? { ok: false, reason: "too_large" }
-    : { ok: true, kind: "bitmap", payload }
+    : { ok: true, payload }
 }
