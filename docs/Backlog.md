@@ -56,6 +56,7 @@ The server writes plain console messages from many places, in different styles a
 - [ ] Messages that belong to a request can be found together
 - [ ] The log level can be set without changing code
 - [ ] No secrets or personal data appear in the logs
+- [ ] Full AI answers and members' group memberships are not written to the logs
 - [ ] Server code no longer writes to the console directly
 - [ ] An error a user reports can be found in the logs, with what led up to it
 
@@ -166,17 +167,24 @@ The server only knows a label printer's status from the messages it receives whi
 
 ---
 
-### PRINT-001: Choose the label printer
+### PRINT-001: Choose the label printer ✅ COMPLETED 2026-12-03
 **Priority:** Low
 
 **Description:**
 The app already shows the status of every label printer, but labels are always sent to one fixed printer. With more than one printer in the space, users should be able to choose which printer prints their label.
 
 **Acceptance Criteria:**
-- [ ] When printing a label, the user can choose among the available printers
-- [ ] Printers that are offline can't be chosen, or are clearly marked
-- [ ] With only one printer, printing works without an extra step
-- [ ] The last used printer is preselected
+- [x] When printing a label, the user can choose among the available printers
+- [x] Printers that are offline can't be chosen, or are clearly marked
+- [x] With only one printer, printing works without an extra step
+- [x] The last used printer is preselected
+
+**Implementation notes:**
+- Printers come from the status monitor (`+/status`); a device's `printers` map lists several printers, without it the device counts as one printer (`src/lib/labelPrinterTargets.ts`)
+- Jobs go to `{device}/print`, or `{device}/print/{printerId}` for a listed printer; the result is matched on `printId` in `{device}/result`. Contract agreed with the firmware in LabelPrinter-esp `Plans/multi-printer-ble.md`
+- The server only prints to printers the monitor has seen; device and printer ids must match `^[A-Za-z0-9_-]{1,64}$`
+- The last used printer is kept per browser (localStorage)
+- Verified on `labelprinter_horst` (P21) with release 0.4.0
 
 ---
 
@@ -206,18 +214,24 @@ A label printer can be loaded with different label rolls. If the app doesn't kno
 
 ---
 
-### PRINT-007: Print list on every device
+### PRINT-007: Print list on every device ✅ COMPLETED 2026-11-27
 **Priority:** Low
 
 **Description:**
 The list of items and locations collected for a label sheet, and the next free label, are only kept on the device where they were collected. Someone who collects labels on the phone while walking through the space can't print them from the computer. The print list should belong to the logged-in user and be available on every device they use.
 
 **Acceptance Criteria:**
-- [ ] Items and locations collected on one device show up in the print list on another device of the same user
-- [ ] The next free label suggested for a sheet is the same on all devices
-- [ ] Clearing the list on one device clears it everywhere
-- [ ] Users only see their own print list
+- [x] Items and locations collected on one device show up in the print list on another device of the same user
+- [x] The next free label suggested for a sheet is the same on all devices
+- [x] Clearing the list on one device clears it everywhere
+- [x] Users only see their own print list
 
+
+**Implementation notes:**
+- The sheet (entries, collecting, next free label per sheet type) is one JSON row per user in `label_sheets`; `applyLabelSheetChange` (`src/lib/labelSheetState.ts`) is applied on the client at once and on the server under a row lock (`LabelSheetRepository`)
+- Reloaded when the tab becomes visible again; a list kept in the browser is moved to the server once
+- Sheet type and printer correction stay per device; `label_sheets` is not backed up (working state)
+- E2E: label tests use their own seeded users; a phone and a computer share one list
 ---
 
 ### UX-031: Crop the photo for the photo search
@@ -478,6 +492,191 @@ Members have ideas for tools and materials the space should buy, but these get l
 - [ ] Wishes already submitted stay readable after the form has changed
 - [ ] A wish can be marked as bought or rejected
 
+---
+
+## Security
+
+Hardening from the security audit of 2026-11-21.
+
+### SEC-001: Errors don't reveal internals ✅ COMPLETED 2026-11-21
+**Priority:** Medium
+
+**Description:**
+When something unexpected goes wrong on the server, the answer sent to the browser can contain technical details about the database and the server. Visitors only need to know that something failed; the details belong in the server log, where they help to find the cause.
+
+**Acceptance Criteria:**
+- [x] Unexpected server errors reach the browser only as a general message
+- [x] The full details are written to the server log
+- [x] Expected errors keep their specific, helpful messages
+- [x] A test makes sure no internal details are sent, also for requests without login
+
+**Implementation Notes:**
+- `errorMiddleware` (`src/middleware/errorMiddleware.ts`) runs first in `src/start.ts` and wraps every server function; `toPublicError` (`src/lib/publicError.ts`) lets AppError, redirect and not-found through and turns anything else into `AppError("INTERNAL")` with an error id
+- Error ids are 8 Crockford base32 characters (`K7Q2-M9XD`); the server log line starts with `[<id>]`, the user sees the id via `errorMessage`/`errorReport` (toasts, inline messages, `ErrorPage`)
+- E2E: `e2e/tests/errors.spec.ts` (page with an item id beyond the integer range, without login)
+
+---
+
+### SEC-002: Browsers protect the app's pages ✅ COMPLETED 2026-11-21
+**Priority:** Medium
+
+**Description:**
+The app doesn't tell browsers which protections to apply, e.g. that its pages must not be shown inside other websites, that it is only used over HTTPS, or which sources may load content. These protections make whole classes of attacks harder.
+
+**Acceptance Criteria:**
+- [x] Pages can't be embedded in other websites
+- [x] Browsers are told to use HTTPS only
+- [x] The sources the pages may load content from are limited
+- [x] The app works as before, including photos, the camera and label printing
+- [x] A test checks that the protections are sent
+
+**Implementation Notes:**
+- Header rules in `src/lib/securityHeaders.ts`; `src/server.ts` adds them to pages, server functions and API routes, `server.ts` to static files (the Dockerfile copies the module)
+- CSP with a per-request nonce: `src/server.ts` creates it, `src/router.tsx` passes it to TanStack (`ssr.nonce`) for its inline scripts; CSP and HSTS only in the production build (Vite's dev scripts have no nonce)
+- `style-src` keeps `'unsafe-inline'` for React style attributes (marker positions)
+- Photo search compresses without a web worker (the worker loaded its code from a CDN); zod runs jitless (`src/lib/zodConfig.ts`, imported first) so no `'unsafe-eval'` is needed
+- E2E: `e2e/tests/security-headers.spec.ts` checks the headers, the nonce on every inline script, and listens for `securitypolicyviolation` on the main pages
+
+---
+
+### SEC-003: Trustworthy build pipeline
+**Priority:** Medium
+
+**Description:**
+The automated build uses third-party building blocks by version name, which their authors can change later, and it hands them the credentials for publishing the image. It also has more permissions than it needs. A compromised building block could publish a manipulated app.
+
+**Acceptance Criteria:**
+- [ ] Third-party building blocks are fixed to an exact, reviewed version
+- [ ] Each build job has only the permissions it needs
+- [ ] Publishing the image uses a credential that can do nothing else
+- [ ] Updates to the building blocks still arrive as reviewable proposals
+
+---
+
+### SEC-004: Local database stays on the developer's machine
+**Priority:** Medium
+
+**Description:**
+The development database can be reached from the whole network the developer's computer is in, e.g. the makerspace Wi-Fi, and its password is in the public repository. Anyone nearby could read or change the local data.
+
+**Acceptance Criteria:**
+- [ ] The development database is only reachable from the developer's own computer
+- [ ] Its password is not in the repository
+- [ ] Setting up a new clone stays documented and simple
+
+---
+
+### SEC-005: Limits against misuse and runaway costs
+**Priority:** Medium
+
+**Description:**
+Some requests are costly (AI analysis, photo search, large uploads, long lists) or feed statistics, and nothing limits how often or how much one person can request. One user or script could run up AI costs, fill the disk, slow the app down or distort the statistics.
+
+**Acceptance Criteria:**
+- [ ] AI requests per user are limited, with a clear message when the limit is reached
+- [ ] Uploaded photos have a maximum size and must really be images
+- [ ] Lists can't be requested in arbitrary length
+- [ ] Search and view counts can't be inflated by repeated requests
+- [ ] Normal use is not affected
+
+---
+
+### SEC-006: Every input is checked on the server
+**Priority:** Low
+
+**Description:**
+Several server functions accept what the browser sends without checking it, and some data from outside (AI answers, restored backups) is used without being checked either. Unchecked input can cause confusing errors, break pages or show manipulated content to other visitors.
+
+**Acceptance Criteria:**
+- [ ] Every server function checks its input and rejects invalid values with a clear message
+- [ ] Positions of markers on location photos only accept valid positions
+- [ ] AI answers are checked before they are used, and a slow AI service doesn't block the request forever
+- [ ] A restored backup is checked before it replaces any data
+- [ ] A test makes sure new server functions can't skip the check
+
+---
+
+### SEC-007: Missing settings are reported at startup
+**Priority:** Low
+
+**Description:**
+When a required setting is missing or wrong, the app still starts and fails later in confusing ways, e.g. with empty links or a failing AI analysis. It should refuse to start and list everything that is missing, so a broken deployment is noticed right away.
+
+**Acceptance Criteria:**
+- [ ] The app checks all its settings when it starts
+- [ ] If anything required is missing or invalid, it doesn't start and lists every problem at once
+- [ ] Optional settings keep working when they are left out
+- [ ] The settings are documented in one place
+
+---
+
+### SEC-008: App runs without administrator rights
+**Priority:** Low
+
+**Description:**
+Inside its container the app runs with full administrator rights. If an attacker ever found a way to run code in the app, those rights would make further damage easier.
+
+**Acceptance Criteria:**
+- [ ] The app runs as a normal user in its container
+- [ ] Uploads, backups and migrations keep working
+- [ ] Existing deployments can be updated without manual steps, or the steps are documented
+
+---
+
+### SEC-009: Test helpers can't be switched on in production
+**Priority:** Low
+
+**Description:**
+Some routes exist only for the automated tests. They are off in production, but one wrong setting would switch one of them on without any login. Test helpers shouldn't be part of the production app at all.
+
+**Acceptance Criteria:**
+- [ ] Routes for tests are not available in the production app, whatever its settings
+- [ ] The automated tests keep working
+
+---
+
+### SEC-010: Admin rights end when admin membership ends
+**Priority:** Low
+
+**Description:**
+A member's admin rights are only updated when they log in. Someone removed from the admin group keeps admin rights as long as their login stays active. Removing someone should take effect promptly.
+
+**Acceptance Criteria:**
+- [ ] After removal from the admin group, admin rights end within a short, known time
+- [ ] Members who are still admins notice no difference
+- [ ] The time until a change takes effect is documented
+
+---
+
+### SEC-011: Logins tied to the member's identity, not their email
+**Priority:** Low
+
+**Description:**
+A Kanidm login is matched to an app account by email address. If an email address could be changed or reused, a login might end up in someone else's account. The match should rely on the member's permanent identity.
+
+**Acceptance Criteria:**
+- [ ] A Kanidm login always belongs to the same app account, even if the email changes
+- [ ] Existing members keep their accounts and history
+- [ ] It is documented which Kanidm settings the app relies on
+
+---
+
+### SEC-012: Current security updates in the image ✅ COMPLETED 2026-11-30
+**Priority:** Low
+
+**Description:**
+The base system in the app's image has known, already fixed security issues, and some development tools pull in outdated packages with known issues. Updates should be applied, and new findings should be noticed without someone having to look.
+
+**Acceptance Criteria:**
+- [x] The security scan of the image shows no fixed-but-unapplied issues
+- [x] Development dependencies have no known high-severity issues
+- [x] New findings in the regular scan are reported automatically
+
+
+**Implementation notes:**
+- The Dockerfile runs `apk upgrade --no-cache` for all packages, so each build takes the current Alpine fixes (was: zlib only)
+- `.github/workflows/audit.yml` (weekly) also scans the published `:latest` image with Trivy, pinned by digest, and fails on fixed-but-unapplied MEDIUM+ issues; `bun audit` now fails on high findings in dev dependencies too
+- jimp 2.2 and shadcn 4.23.1: `bun audit` reports nothing
 ---
 
 ## Privacy

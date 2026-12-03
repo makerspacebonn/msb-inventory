@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-03 (release 0.4.0)
+
+### Added
+- **PRINT-001: Choose the label printer** - The print dialog lists the label printers that report their status, preselects the last used one and blocks offline ones. Labels reach the new ESP32-C3 printer (`labelprinter_horst`); a device that drives several printers is supported once its firmware reports them
+
+---
+
 ## 2026-11-21 – 2026-11-30 (release 0.3.2)
 
 ### Added
