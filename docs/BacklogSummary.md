@@ -2,9 +2,9 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**49 open items**
+**50 open items**
 
-## Medium (20)
+## Medium (21)
 
 - UX-007: Filter items without a location
 - UX-016: Report an item as missing
@@ -15,6 +15,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - UX-034: Clear message when a photo or entry is too large
 - UX-035: Text large enough to read
 - UX-036: Buttons and fields easy to tap
+- UX-040: Items land where the user chose
 - AI-005: Check suggested links
 - BRIEF-001: Items that require a briefing
 - INV-001: Inventory check

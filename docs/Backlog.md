@@ -398,6 +398,18 @@ Some items only make sense together: a power supply belongs to a soldering stati
 - Are other kinds of links needed besides "belongs to" (e.g. "replaces", "goes well with")?
 - Should linked items show up together in the search?
 
+### UX-040: Items land where the user chose
+**Priority:** Medium
+
+**Description:**
+When placing an item, tapping a sublocation takes a moment to open it. Until it has opened, "Hier ablegen" still belongs to the location before, so a quick tap (or a slow connection) puts the item one level too high, without the user noticing. The button should always place the item where the user sees themselves.
+
+**Acceptance Criteria:**
+- [ ] While a tapped location is still opening, the user can see that it is loading
+- [ ] "Hier ablegen" can't place the item in the previous location while the next one is opening
+- [ ] The same holds when moving a location into another one
+- [ ] On a fast connection nothing feels slower than before
+
 ---
 
 ## AI Features
