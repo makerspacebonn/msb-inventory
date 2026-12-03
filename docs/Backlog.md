@@ -214,19 +214,41 @@ A label printer can be loaded with different label rolls. If the app doesn't kno
 
 ---
 
-### PRINT-008: Labels are laid out by the app
+### PRINT-008: Labels are laid out by the app ✅ COMPLETED 2026-12-03
 **Priority:** Medium
 
 **Description:**
 The label layout (QR code, name, ID) is built into the printer firmware. Changing it means reflashing the printer, and a new printer model like the PM270 has no layout at all. The app should lay out the label itself and send the finished label to the printer, so layouts can change with an app release and every printer model can print. Users should see what will be printed before they print it.
 
 **Acceptance Criteria:**
-- [ ] Labels print on both the P21 and the PM270, fitting each printer's label
-- [ ] The print dialog shows a preview that matches the printed label
-- [ ] The label still shows the QR code, the name and the ID, and the QR code scans from the printed label
-- [ ] Long names are shortened so they stay readable instead of being cut off
-- [ ] Printers that don't report their label size yet keep printing as before
-- [ ] A label that doesn't fit the loaded printer is refused with a clear message instead of printing wrongly
+- [x] Labels print on both the P21 and the PM270, fitting each printer's label
+- [x] The print dialog shows a preview that matches the printed label
+- [x] The label still shows the QR code, the name and the ID, and the QR code scans from the printed label
+- [x] Long names are shortened so they stay readable instead of being cut off
+- [x] Printers that don't report their label size yet keep printing as before
+- [x] A label that doesn't fit the loaded printer is refused with a clear message instead of printing wrongly
+
+**Implementation notes:**
+- `src/lib/labelRender/labelBitmap.ts` renders a 1-bit bitmap (0 = black, MSB leftmost) from the size in `status.printers.<id>.label.widthPx/heightPx`, read again for every job; the same pure function draws the dialog preview, so preview and print are the same pixels
+- Font (5×7), logo and QR settings (one segment, ECC M, version ≥ 3) are ported from the firmware; the P21 layout matches the firmware's reference bitmap pixel for pixel (golden test `p21-firmware-96x284.b64`)
+- Narrow labels (P21): firmware layout; on the untagged 14 × 30 mm roll (reported as 96 × 216 after 24 rows of firmware padding) tighter spacing fits QR code, ID, 4 name lines and the logo. Wide labels (PM270): QR code left, text right, logo under the QR code on 30 mm labels
+- Without px sizes the old `{link, name, id}` job is sent; jobs over 16 KB (the firmware's MQTT buffer) or for sizes the layout can't fill are refused; only connected printers get jobs
+- Verified on paper on `labelprinter_horst` with release 0.5.1 (P21 30 and 40 mm, PM270)
+
+---
+
+### PRINT-009: Readable labels on larger rolls
+**Priority:** Low
+
+**Description:**
+Labels use one small pixel font and a small logo on every roll. On larger labels, such as the PM270's 54 × 30 mm, the text looks coarse and blocky and the logo stays small, although there is room for both. Larger labels should use their space: text that looks clean and is easy to read from a distance, and a logo that is clearly visible.
+
+**Acceptance Criteria:**
+- [ ] On larger labels the ID and name use a smoother font that reads well at larger sizes
+- [ ] The logo grows with the label and stays crisp when printed
+- [ ] Small labels (the P21's 14 mm wide rolls) keep their current look
+- [ ] The preview still matches the printed label exactly
+- [ ] German umlauts and ß print correctly in the new font
 
 ---
 

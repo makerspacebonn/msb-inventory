@@ -4,6 +4,24 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-03 (release 0.5.1)
+
+### Changed
+- **PRINT-008: Labels fit the loaded roll** - Layouts follow the label size the printer reports: P21 14 × 30 and 14 × 40 mm rolls keep the firmware's text sizes, and the 30 mm roll fits QR code, ID, 4 name lines and the logo; PM270 30 mm labels get the QR code near the top and the logo below it
+- Labels are only sent to printers that are connected
+
+### Fixed
+- Dev login and every other change failed in the local dev server since SEC-002 (requests reached the server as GET); production was not affected
+
+---
+
+## 2026-12-03 (release 0.5.0)
+
+### Added
+- **PRINT-008: The app lays out the labels** - The app draws each label itself and sends it as a finished image to printers that report their label size, so layouts change with an app release and the new PM270 can print. The print dialog shows a preview of exactly what is printed. Printers that don't report a size keep printing as before
+
+---
+
 ## 2026-12-03 (release 0.4.0)
 
 ### Added
