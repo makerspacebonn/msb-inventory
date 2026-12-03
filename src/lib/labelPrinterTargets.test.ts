@@ -32,9 +32,9 @@ function aDevice(
 
 const p21Label = {
   widthMm: 14,
-  heightMm: 40,
+  heightMm: 30,
   widthPx: 96,
-  heightPx: 284,
+  heightPx: 240,
   dpi: 203,
 }
 

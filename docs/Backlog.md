@@ -214,6 +214,22 @@ A label printer can be loaded with different label rolls. If the app doesn't kno
 
 ---
 
+### PRINT-008: Labels are laid out by the app
+**Priority:** Medium
+
+**Description:**
+The label layout (QR code, name, ID) is built into the printer firmware. Changing it means reflashing the printer, and a new printer model like the PM270 has no layout at all. The app should lay out the label itself and send the finished label to the printer, so layouts can change with an app release and every printer model can print. Users should see what will be printed before they print it.
+
+**Acceptance Criteria:**
+- [ ] Labels print on both the P21 and the PM270, fitting each printer's label
+- [ ] The print dialog shows a preview that matches the printed label
+- [ ] The label still shows the QR code, the name and the ID, and the QR code scans from the printed label
+- [ ] Long names are shortened so they stay readable instead of being cut off
+- [ ] Printers that don't report their label size yet keep printing as before
+- [ ] A label that doesn't fit the loaded printer is refused with a clear message instead of printing wrongly
+
+---
+
 ### PRINT-007: Print list on every device ✅ COMPLETED 2026-11-27
 **Priority:** Low
 

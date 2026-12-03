@@ -13,13 +13,17 @@ import { Download, Printer } from "lucide-react"
 import { QRCodeCanvas } from "qrcode.react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
+import { LabelPreview } from "@/components/LabelPreview"
 import {
   LabelPrinterChoice,
   rememberPrinter,
 } from "@/components/LabelPrinterChoice"
 import { printLabelFn } from "@/src/actions/printActions"
 import { useAuth } from "@/src/context/AuthContext"
-import type { PrinterOption } from "@/src/lib/labelPrinterTargets"
+import {
+  labelPixelSize,
+  type PrinterOption,
+} from "@/src/lib/labelPrinterTargets"
 import { showError } from "@/src/lib/showError"
 
 type QRCodeLabelProps = {
@@ -119,6 +123,7 @@ export function QRCodeLabel({
 
   const [isPrinting, setIsPrinting] = useState(false)
   const [printer, setPrinter] = useState<PrinterOption | null>(null)
+  const labelSize = printer ? labelPixelSize(printer) : null
 
   const handlePrint = async () => {
     if (!printer) return
@@ -195,6 +200,13 @@ export function QRCodeLabel({
                 </DialogDescription>
               </DialogHeader>
               <LabelPrinterChoice selected={printer} onSelect={setPrinter} />
+              {labelSize && (
+                <LabelPreview
+                  content={{ link: url, id: printedId, name }}
+                  widthPx={labelSize.widthPx}
+                  heightPx={labelSize.heightPx}
+                />
+              )}
               <DialogFooter>
                 <DialogClose asChild>
                   <Button variant="outline">Abbrechen</Button>

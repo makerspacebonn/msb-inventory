@@ -2,14 +2,15 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**52 open items**
+**53 open items**
 
-## Medium (22)
+## Medium (23)
 
 - UX-007: Filter items without a location
 - UX-016: Report an item as missing
 - UX-017: Report an item as used up
 - UX-020: Suggest possible duplicates when adding an item
+- PRINT-008: Labels are laid out by the app
 - UX-031: Crop the photo for the photo search
 - UX-033: Notice when the login has ended
 - UX-034: Clear message when a photo or entry is too large

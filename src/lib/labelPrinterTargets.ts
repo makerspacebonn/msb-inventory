@@ -136,3 +136,14 @@ export function pickDefaultPrinter(
   const usable = options.filter((o) => o.online)
   return usable.find((o) => o.key === lastUsedKey) ?? usable[0] ?? null
 }
+
+// The bitmap size a printer takes, if it reports one; without it the
+// printer lays out the label itself
+export function labelPixelSize(
+  printer: Pick<PrinterOption, "label">,
+): { widthPx: number; heightPx: number } | null {
+  const { widthPx, heightPx } = printer.label ?? {}
+  return widthPx !== undefined && heightPx !== undefined
+    ? { widthPx, heightPx }
+    : null
+}

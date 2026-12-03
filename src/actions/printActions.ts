@@ -46,7 +46,7 @@ export const printLabelFn = createServerFn({ method: "POST" })
       "@/src/lib/labelPrinterMonitor"
     )
     const snapshot = getLabelPrinterSnapshot()
-    const { target, ...job } = data
+    const { target, ...content } = data
     const printer = listPrinterOptions(
       snapshot.devices,
       snapshot.serverTime,
@@ -61,6 +61,16 @@ export const printLabelFn = createServerFn({ method: "POST" })
     const resultsTopic = resultTopic(target)
 
     const printId = uuidv4()
+    const { buildPrintJob } = await import("@/src/lib/labelRender/printJob")
+    const job = buildPrintJob(printer, content, printId)
+    if (!job.ok) {
+      throw new AppError(
+        "INVALID_INPUT",
+        job.reason === "unsupported_size"
+          ? "Das Label passt nicht auf das eingelegte Etikett dieses Druckers."
+          : "Der Link oder Name ist zu lang für ein Label.",
+      )
+    }
 
     return new Promise((resolve) => {
       const client = mqtt.connect(brokerUrl, {
@@ -91,10 +101,7 @@ export const printLabelFn = createServerFn({ method: "POST" })
             return
           }
 
-          // Send print message with printId
-          const message = JSON.stringify({ ...job, printId })
-
-          client.publish(topic, message, { qos: 1 }, (err) => {
+          client.publish(topic, job.payload, { qos: 1 }, (err) => {
             if (err) {
               clearTimeout(timeout)
               client.end()
@@ -104,7 +111,9 @@ export const printLabelFn = createServerFn({ method: "POST" })
                 error: "Fehler beim Senden an den Drucker",
               })
             } else {
-              console.log(`Label print job ${printId} sent to ${topic}`)
+              console.log(
+                `Label print job ${printId} (${job.kind}) sent to ${topic}`,
+              )
             }
           })
         })
