@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-03 (release 0.5.3)
+
+### Changed
+- **PRINT-008: Only printers with a known label size** - The print dialog shows a printer whose roll size isn't known yet as "Etikettengröße unbekannt" and doesn't offer it; printers no longer get the old job without a finished label image
+
+---
+
 ## 2026-12-03 (release 0.5.2)
 
 ### Changed
