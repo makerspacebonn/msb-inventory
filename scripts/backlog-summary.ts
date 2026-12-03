@@ -16,7 +16,8 @@ for (const line of readFileSync(BACKLOG, "utf8").split("\n")) {
   if (heading) title = heading[1].trim()
   const priority = line.match(/^\*\*Priority:\*\*\s*(\w+)/)
   if (priority && title) {
-    items.push({ title, priority: priority[1] })
+    // Finished items keep their entry, marked "✅ COMPLETED <date>"
+    if (!title.includes("✅")) items.push({ title, priority: priority[1] })
     title = null
   }
 }
