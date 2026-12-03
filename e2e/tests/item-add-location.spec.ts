@@ -12,6 +12,11 @@ async function startItem(page: Page, name: string) {
 const picker = (page: Page, name: string) =>
   page.getByRole("heading", { name: `Ort auswählen für ${name}` })
 
+// The location the picker is in. A sublocation loads after the click, and
+// until then "Hier ablegen" still belongs to the previous location
+const current = (page: Page, name: string) =>
+  page.getByRole("heading", { level: 2, name, exact: true })
+
 /** The changelog entries of one kind of change to the item */
 function entries(page: Page, change: string, name: string) {
   return page.getByTestId("changelog-entry").filter({
@@ -33,6 +38,7 @@ test.describe("Choosing the location when adding an item", () => {
 
     await page.getByRole("button", { name: "Werkstatt", exact: true }).click()
     await page.getByRole("button", { name: "Werkbank 2", exact: true }).click()
+    await expect(current(page, "Werkbank 2")).toBeVisible()
     await page.getByRole("button", { name: "Hier ablegen" }).click()
 
     await expect(page).toHaveURL(/\/i\/\d+$/)
@@ -59,6 +65,7 @@ test.describe("Choosing the location when adding an item", () => {
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await page.getByRole("button", { name: "Werkstatt", exact: true }).click()
     await page.getByRole("button", { name: "Werkbank 1", exact: true }).click()
+    await expect(current(page, "Werkbank 1")).toBeVisible()
     await page.getByRole("button", { name: "Hier ablegen" }).click()
 
     await expect(

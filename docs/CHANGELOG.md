@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-03 (release 0.5.2)
+
+### Changed
+- **PRINT-008: Printer errors in German** - When a label isn't printed, the message says what to do (printer busy, roll changed, printer not connected, no labels left) instead of showing the printer's English error text
+
+---
+
 ## 2026-12-03 (release 0.5.1)
 
 ### Changed

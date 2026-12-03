@@ -30,7 +30,13 @@ test.describe("Session Management", () => {
       const menu = page.getByRole("dialog", { name: "Menü" })
       await expect(menu.getByText(TEST_USER.name)).toBeVisible()
 
+      // Wait for the server to end the session: while the menu is open the
+      // header is hidden from the accessibility tree, so it can't show this
+      const signedOut = page.waitForResponse(
+        (r) => r.url().includes("/api/auth/sign-out") && r.ok(),
+      )
       await menu.getByRole("button", { name: "Abmelden" }).click()
+      await signedOut
 
       await expect(
         page.getByRole("banner").getByRole("link", { name: "Item hinzufügen" }),
