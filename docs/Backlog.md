@@ -139,18 +139,24 @@ Some things exist several times, e.g. five identical sewing machines. Each one s
 
 ---
 
-### UX-020: Suggest possible duplicates when adding an item
+### UX-020: Suggest possible duplicates when adding an item ✅ COMPLETED 2026-12-04
 **Priority:** Medium
 
 **Description:**
 Items are sometimes added twice because nobody knows one already exists. When adding a new item, similar items already in the inventory should be shown, so the user can open the existing item instead of creating a duplicate.
 
 **Acceptance Criteria:**
-- [ ] While adding an item, similar existing items are shown (e.g. based on the photo or the entered name)
-- [ ] Each suggestion can be recognized at a glance (photo, name, location)
-- [ ] The user can open a suggested item instead of creating a new one
-- [ ] The user can ignore the suggestions and create the item anyway
-- [ ] No suggestions are shown when nothing similar exists
+- [x] While adding an item, similar existing items are shown (e.g. based on the photo or the entered name)
+- [x] Each suggestion can be recognized at a glance (photo, name, location)
+- [x] The user can open a suggested item instead of creating a new one
+- [x] The user can ignore the suggestions and create the item anyway
+- [x] No suggestions are shown when nothing similar exists
+
+**Implementation notes:**
+- "Ist es eins von diesen?" opens after the AI analysis and when going on to the location; tapping an item opens it, "Keins davon" goes on, and items already shown don't open the dialog again (`components/item/SimilarItemsDialog.tsx`)
+- Score: the photo search's score on the AI description plus 4 × name similarity (`src/lib/similarItems.ts`); shown from 5 with a photo, 2.4 by name only, at most 12
+- Thresholds measured on the real inventory (backup 2026-12-04, 377 items, 52 real Gemini descriptions): with a photo the twin was suggested for 22 of 26 items; the numbers are in the code comment
+- E2E items are named with a random token (`e2e/fixtures/names.ts`): timestamps of parallel tests look alike and opened the dialog
 
 ---
 

@@ -10,6 +10,11 @@ import { AppError, errorMessage } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
 import { itemSchema } from "@/src/lib/itemSchema"
+import {
+  hasSimilarityInput,
+  rankSimilarItems,
+  similarItemsInputSchema,
+} from "@/src/lib/similarItems"
 import { isCrawler } from "@/src/lib/viewCounting"
 import {
   authGuardMiddleware,
@@ -29,6 +34,21 @@ export const searchItems = createServerFn()
   .validator((query: string) => query)
   .handler(async ({ data: query }): Promise<Item[]> => {
     return new ItemRepository().search(query)
+  })
+
+/**
+ * Existing items similar to a new one (UX-020), from its name and, after the
+ * AI analysis, the description of its photo
+ */
+export const fetchSimilarItems = createServerFn()
+  .middleware([authGuardMiddleware])
+  .validator(similarItemsInputSchema)
+  .handler(async ({ data }): Promise<Item[]> => {
+    if (!hasSimilarityInput(data)) return []
+    const candidates = await new ItemRepository().findSimilarCandidates(data)
+    return rankSimilarItems(candidates, data.description).map(
+      ({ textRank, nameSimilarity, nameScore, score, ...item }) => item,
+    )
   })
 
 export const fetchPaginatedItems = createServerFn()

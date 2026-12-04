@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, TEST_USER, test } from "../fixtures/auth.fixture"
+import { uniqueName } from "../fixtures/names"
 
 // Other tests change data in parallel, so the checks compare totals before
 // and after with "at least", never exact numbers. Searches are counted in
@@ -41,7 +42,7 @@ test.describe("Activity statistics", () => {
     const before = await total(page, "Hinzugefügt")
 
     await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(`Stats ${Date.now()}`)
+    await page.getByLabel("Name", { exact: true }).fill(uniqueName("Stats"))
     await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
     await expect(page).toHaveURL(/\/i\/\d+$/)
 
@@ -127,7 +128,7 @@ test.describe("Activity statistics", () => {
     browser,
   }) => {
     // A new item, so all of its views happen in this test
-    const name = `Viewed ${Date.now()}`
+    const name = uniqueName("Viewed")
     await page.goto("/items/add")
     await page.getByLabel("Name", { exact: true }).fill(name)
     await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
@@ -196,7 +197,7 @@ test.describe("Activity statistics", () => {
 
     // A new item, so its view is a new one for this person
     await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(`Seen ${Date.now()}`)
+    await page.getByLabel("Name", { exact: true }).fill(uniqueName("Seen"))
     await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
     await expect(page).toHaveURL(/\/i\/\d+$/)
     const counted = viewRequest(page)
@@ -218,7 +219,7 @@ test.describe("Activity statistics", () => {
     browser,
     request,
   }) => {
-    const name = `Crawled ${Date.now()}`
+    const name = uniqueName("Crawled")
     await page.goto("/items/add")
     await page.getByLabel("Name", { exact: true }).fill(name)
     await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()

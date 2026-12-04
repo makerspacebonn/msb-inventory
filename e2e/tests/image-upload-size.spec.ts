@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { uniqueName } from "../fixtures/names"
 
 // The production proxy rejects requests over 1 MB (413). Here nothing sits
 // in front of the app, so the test checks the size of the request itself
@@ -34,7 +35,7 @@ test("a detailed photo as location image stays under the upload limit", async ({
   const photo = await detailedPhoto(page)
   expect(photo.length).toBeGreaterThan(PROXY_LIMIT_BYTES)
 
-  const name = `Volles Regal ${Date.now()}`
+  const name = uniqueName("Volles Regal")
   await page.getByRole("button", { name: "Neue Location" }).click()
   await page.getByLabel("Name").fill(name)
   await page

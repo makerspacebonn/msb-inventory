@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { uniqueName } from "../fixtures/names"
 
 // Seed data: Werkstatt → Werkbank 2 (no image), Werkstatt → Werkbank 1
 // (with an image to mark the spot on)
@@ -28,7 +29,7 @@ test.describe("Choosing the location when adding an item", () => {
   test("saves the item together with its location, as one change", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Mit Ort ${Date.now()}`
+    const name = uniqueName("Mit Ort")
     await startItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
 
@@ -60,7 +61,7 @@ test.describe("Choosing the location when adding an item", () => {
   test("marks the spot on a location with an image", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Mit Markierung ${Date.now()}`
+    const name = uniqueName("Mit Markierung")
     await startItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await page.getByRole("button", { name: "Werkstatt", exact: true }).click()
@@ -86,7 +87,7 @@ test.describe("Choosing the location when adding an item", () => {
   test("goes to the location on Enter, and back keeps what was entered", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Zurück ${Date.now()}`
+    const name = uniqueName("Zurück")
     await startItem(page, name)
     await page.getByLabel("Name", { exact: true }).press("Enter")
     await expect(picker(page, name)).toBeVisible()
@@ -99,7 +100,7 @@ test.describe("Choosing the location when adding an item", () => {
   test("can still save without a location", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Ohne Ort ${Date.now()}`
+    const name = uniqueName("Ohne Ort")
     await startItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await expect(picker(page, name)).toBeVisible()

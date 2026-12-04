@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Locator, Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { uniqueName } from "../fixtures/names"
 
 // Two photos of different sizes: cropping keeps the size, so a picture's
 // width tells which photo it is, also after saving
@@ -45,7 +46,7 @@ test.describe("Several pictures per item", () => {
   test("saves the pictures in the chosen order, the main one first", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Pictures ${Date.now()}`
+    const name = uniqueName("Pictures")
     await startItem(page, name)
     await addPicture(page, large)
     await addPicture(page, small)
@@ -81,7 +82,7 @@ test.describe("Several pictures per item", () => {
   test("removes a picture of a saved item", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Remove Picture ${Date.now()}`
+    const name = uniqueName("Remove Picture")
     await startItem(page, name)
     await addPicture(page, large)
     await addPicture(page, small)
@@ -106,7 +107,7 @@ test.describe("Several pictures per item", () => {
   })
 
   test("takes at most six pictures", async ({ authenticatedPage: page }) => {
-    await startItem(page, `Six Pictures ${Date.now()}`)
+    await startItem(page, uniqueName("Six Pictures"))
     const add = page.getByRole("button", { name: "Bild hinzufügen" })
 
     await addPicture(page, large)
@@ -125,7 +126,7 @@ test.describe("Several pictures per item", () => {
   test("sends all pictures to the AI analysis", async ({
     authenticatedPage: page,
   }) => {
-    await startItem(page, `AI Pictures ${Date.now()}`)
+    await startItem(page, uniqueName("AI Pictures"))
     await addPicture(page, large)
     await addPicture(page, small)
 

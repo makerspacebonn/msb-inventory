@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { uniqueName } from "../fixtures/names"
 
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -49,13 +50,13 @@ test.describe("Item CRUD Operations", () => {
     })
 
     test("creates a new item", async ({ authenticatedPage: page }) => {
-      await createItem(page, `E2E Test Item ${Date.now()}`)
+      await createItem(page, uniqueName("E2E Test Item"))
     })
 
     test("creates an item with a cropped photo", async ({
       authenticatedPage: page,
     }) => {
-      const name = `E2E Photo Item ${Date.now()}`
+      const name = uniqueName("E2E Photo Item")
       await page.goto("/items/add")
       await page.getByLabel("Name", { exact: true }).fill(name)
 
@@ -99,7 +100,7 @@ test.describe("Item CRUD Operations", () => {
 
     test("saves an edited item", async ({ authenticatedPage: page }) => {
       // Uses its own item, so other tests reading seed items aren't affected
-      const originalName = `Edit Test ${Date.now()}`
+      const originalName = uniqueName("Edit Test")
       const id = await createItem(page, originalName)
 
       await page.goto(`/items/add?itemId=${id}`)
@@ -122,7 +123,7 @@ test.describe("Item CRUD Operations", () => {
     test("asks for confirmation and keeps the item on cancel", async ({
       authenticatedPage: page,
     }) => {
-      const name = `Delete Test ${Date.now()}`
+      const name = uniqueName("Delete Test")
       const id = await createItem(page, name)
 
       await page.getByRole("button", { name: "Item löschen" }).click()
@@ -142,7 +143,7 @@ test.describe("Item CRUD Operations", () => {
     test("deletes the item after confirmation", async ({
       authenticatedPage: page,
     }) => {
-      const id = await createItem(page, `Delete Me ${Date.now()}`)
+      const id = await createItem(page, uniqueName("Delete Me"))
 
       await page.getByRole("button", { name: "Item löschen" }).click()
       await page
@@ -162,7 +163,7 @@ test.describe("Item CRUD Operations", () => {
     test("asks to log in again when the session ran out while editing", async ({
       authenticatedPage: page,
     }) => {
-      const name = `Session Ended ${Date.now()}`
+      const name = uniqueName("Session Ended")
       await page.goto("/items/add")
       await page.getByLabel("Name", { exact: true }).fill(name)
 

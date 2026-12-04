@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { uniqueName } from "../fixtures/names"
 
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -64,7 +65,7 @@ test.describe("Tag picker on a phone", () => {
   test("adds typed text as a new tag with Enter, and saves it", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Tag Test ${Date.now()}`
+    const name = uniqueName("Tag Test")
     const newTag = `E2E Tag ${Date.now()}`
     await page.getByLabel("Name", { exact: true }).fill(name)
 
@@ -140,6 +141,11 @@ test.describe("Tag picker on a phone", () => {
     await expect(use).toBeEnabled()
     await use.click()
     await page.getByRole("button", { name: "KI-Analyse starten" }).click()
+    // The stubbed AI answer "Akkuschrauber" resembles a seeded item
+    await page
+      .getByRole("dialog", { name: "Ist es eins von diesen?" })
+      .getByRole("button", { name: "Keins davon" })
+      .click()
 
     // Only the tags the item doesn't have yet are suggested
     const suggestion = page.getByRole("group", {

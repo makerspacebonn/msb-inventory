@@ -4,6 +4,7 @@ import {
   pictureSrc,
 } from "@components/form/ItemPicturesField"
 import { TagPicker } from "@components/form/TagPicker"
+import { SimilarItemsDialog } from "@components/item/SimilarItemsDialog"
 import {
   ItemLocationPicker,
   type LocationView,
@@ -33,13 +34,18 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { describeImageFn } from "@/src/actions/aiActions"
 import { fetchCategories } from "@/src/actions/categoryActions"
-import { fetchItem, saveItem } from "@/src/actions/itemActions"
+import {
+  fetchItem,
+  fetchSimilarItems,
+  saveItem,
+} from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
 import type { Item } from "@/src/app/types"
 import { requireLogin } from "@/src/lib/access"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
 import { picturePaths } from "@/src/lib/itemPictures"
 import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
+import { toPhotoDescription } from "@/src/lib/photoMatch"
 import { showError } from "@/src/lib/showError"
 import { addTags, suggestionsFor } from "@/src/lib/tagInput"
 
@@ -50,6 +56,8 @@ type SubmitMeta = {
   skipLocation?: boolean
   /** The chosen location of a new item */
   location?: Pick<ItemFormData, "locationId" | "parentLocationMarker">
+  /** The user saw the similar items and creates the new item anyway */
+  similarChecked?: boolean
 }
 
 const { fieldContext, formContext } = createFormHookContexts()
@@ -109,6 +117,41 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   )
 
   const [step, setStep] = useState<"form" | "location">("form")
+
+  // "Is it one of those?" (UX-020): similar items, and how to go on when
+  // none of them is it
+  const [similar, setSimilar] = useState<{
+    items: Item[]
+    onDismiss: () => void
+  } | null>(null)
+  // Items already shown: the dialog opens again only for new ones
+  const seenSimilar = useRef(new Set<number>())
+
+  /**
+   * Looks for similar items; shows them if any wasn't shown yet and returns
+   * whether the dialog opened. A failed lookup never stops adding an item
+   */
+  const showSimilarItems = async (
+    name: string,
+    ai: AiData | null,
+    onDismiss: () => void,
+  ) => {
+    let items: Item[]
+    try {
+      items = await fetchSimilarItems({
+        data: {
+          name: name.trim() || ai?.bezeichnung || "",
+          description: ai ? toPhotoDescription(ai) : null,
+        },
+      })
+    } catch {
+      return false
+    }
+    if (!items.some((item) => !seenSimilar.current.has(item.id))) return false
+    for (const item of items) seenSimilar.current.add(item.id)
+    setSimilar({ items, onDismiss })
+    return true
+  }
   const [pickerAt, setPickerAt] = useState<number | undefined>(undefined)
   const [locationView, setLocationView] = useState<LocationView | null>(null)
 
@@ -166,12 +209,14 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       }
 
       const result = await describeImageFn({ data: { pictures } })
-      if (Array.isArray(result)) {
-        setAiData(result[0])
-      } else {
-        setAiData(result)
-      }
+      const ai = Array.isArray(result) ? result[0] : result
+      setAiData(ai)
       toast.success("KI-Analyse abgeschlossen")
+      if (!isEditing) {
+        await showSimilarItems(form.getFieldValue("name"), ai, () =>
+          setSimilar(null),
+        )
+      }
     } catch (error) {
       showError(error, "Fehler bei der KI-Analyse")
     } finally {
@@ -208,6 +253,17 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     // the location is then saved together with the item
     onSubmitMeta: {} as SubmitMeta,
     onSubmit: async ({ value, meta }) => {
+      if (
+        !isEditing &&
+        !meta.similarChecked &&
+        !meta.location &&
+        (await showSimilarItems(value.name, aiData, () => {
+          setSimilar(null)
+          form.handleSubmit({ ...meta, similarChecked: true })
+        }))
+      ) {
+        return
+      }
       if (!isEditing && !meta.skipLocation && !meta.location) {
         setStep("location")
         return
@@ -286,6 +342,11 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
 
   return (
     <>
+      <SimilarItemsDialog
+        items={similar?.items ?? null}
+        onDismiss={() => similar?.onDismiss()}
+        onClose={() => setSimilar(null)}
+      />
       {picker}
       <form
         className={step === "location" ? "hidden" : undefined}

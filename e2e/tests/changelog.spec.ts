@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { gotoSeededEntry } from "../fixtures/changelog"
+import { uniqueName } from "../fixtures/names"
 
 // Seeded changelog entries that no other test changes:
 // - item "Bohrmaschine Makita" created by the admin
@@ -124,7 +125,7 @@ test.describe("Changelog: links", () => {
   test("links every change of an item until it is deleted", async ({
     authenticatedPage: page,
   }) => {
-    const name = `Link ${Date.now()}`
+    const name = uniqueName("Link")
     const itemPath = await createItem(page, name)
     const id = itemPath.split("/").at(-1)
 
@@ -174,7 +175,7 @@ test.describe("Changelog: undo", () => {
   test("undoing an edit restores the item's old values", async ({
     adminPage: page,
   }) => {
-    const name = `Undo Edit ${Date.now()}`
+    const name = uniqueName("Undo Edit")
     const itemPath = await createItem(page, name)
     await page.goto(`/items/add?itemId=${itemPath.split("/").at(-1)}`)
     await page.getByLabel("Name", { exact: true }).fill(`${name} neu`)
@@ -192,7 +193,7 @@ test.describe("Changelog: undo", () => {
   })
 
   test("undoing a creation deletes the item", async ({ adminPage: page }) => {
-    const name = `Undo Create ${Date.now()}`
+    const name = uniqueName("Undo Create")
     const itemPath = await createItem(page, name)
 
     await page.goto("/changelog")
@@ -210,7 +211,7 @@ test.describe("Changelog: undo", () => {
   test("undoing a deletion brings the location back", async ({
     adminPage: page,
   }) => {
-    const name = `Undo Delete ${Date.now()}`
+    const name = uniqueName("Undo Delete")
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neue Location" }).click()
     await page.getByLabel("Name").fill(name)
@@ -268,8 +269,7 @@ test.describe("Changelog: undo", () => {
     test("undoes them all, and the undo can be undone as a whole", async ({
       adminPage: page,
     }) => {
-      const stamp = Date.now()
-      const [a, b] = [`Gruppe A ${stamp}`, `Gruppe B ${stamp}`]
+      const [a, b] = [uniqueName("Gruppe A"), uniqueName("Gruppe B")]
       const ids = [await editedItem(page, a), await editedItem(page, b)]
       await groupChanges(page, ids)
 
@@ -313,7 +313,7 @@ test.describe("Changelog: undo", () => {
     test("changes nothing when one of them can't be undone", async ({
       adminPage: page,
     }) => {
-      const name = `Gruppe Fehler ${Date.now()}`
+      const name = uniqueName("Gruppe Fehler")
       const id = await editedItem(page, name)
       await groupChanges(page, [id], true)
 
@@ -328,8 +328,7 @@ test.describe("Changelog: undo", () => {
     test("is blocked by a newer change to any of them", async ({
       adminPage: page,
     }) => {
-      const stamp = Date.now()
-      const [a, b] = [`Konflikt A ${stamp}`, `Konflikt B ${stamp}`]
+      const [a, b] = [uniqueName("Konflikt A"), uniqueName("Konflikt B")]
       const ids = [await editedItem(page, a), await editedItem(page, b)]
       await groupChanges(page, ids)
 

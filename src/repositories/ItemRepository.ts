@@ -14,6 +14,7 @@ import { type Database, db as defaultDb } from "../db"
 import { type ItemInsert, ItemTable, LocationTable } from "../drizzle/schema"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
 import { parseSearchQuery, patternToLike } from "../lib/searchQuery"
+import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
 
 // Item columns plus the name of the item's direct location, for item lists
 const itemWithLocationName = {
@@ -177,44 +178,75 @@ export class ItemRepository {
    * similarity. Ranking happens in rankPhotoMatches (photoMatch.ts).
    */
   async findPhotoCandidates(description: PhotoDescription) {
-    const terms = photoSearchTerms(description)
-    const query = sql`websearch_to_tsquery('german', ${terms})`
-    const lowerTags = description.tags.map((tag) => tag.trim().toLowerCase())
-
-    const signals: SQL[] = [
-      sql`search_vector @@ ${query}`,
-      sql`word_similarity(${description.name}, ${ItemTable.name}) > 0.4`,
-    ]
-    if (description.category) {
-      signals.push(
-        sql`${ItemTable.category} ILIKE ${patternToLike(description.category)}`,
-      )
-    }
-    if (lowerTags.length > 0) {
-      signals.push(sql`EXISTS (
-        SELECT 1 FROM unnest(${ItemTable.tags}) AS item_tag
-        WHERE lower(item_tag) IN (${sql.join(
-          lowerTags.map((tag) => sql`${tag}`),
-          sql`, `,
-        )})
-      )`)
-    }
-
+    const photo = photoSignals(description)
     return this.db
-      .select({
-        ...itemWithLocationName,
-        // Normalized to 0..1 (rank / (rank + 1))
-        textRank: sql<number>`ts_rank(search_vector, ${query}, 32)`.mapWith(
-          Number,
-        ),
-        nameSimilarity:
-          sql<number>`word_similarity(${description.name}, ${ItemTable.name})`.mapWith(
-            Number,
-          ),
-      })
+      .select({ ...itemWithLocationName, ...photo.columns })
+      .from(ItemTable)
+      .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
+      .where(or(...photo.signals))
+      .limit(300)
+  }
+
+  /**
+   * Candidates for "is it one of those?" when adding an item: items with a
+   * similar name, and with a photo description also the photo candidates.
+   * Ranking happens in rankSimilarItems (similarItems.ts).
+   */
+  async findSimilarCandidates({ name, description }: SimilarItemsInput) {
+    const nameScore =
+      sql<number>`greatest(similarity(${ItemTable.name}, ${name}),
+        word_similarity(${name}, ${ItemTable.name}))`.mapWith(Number)
+    const zero = sql<number>`0`.mapWith(Number)
+    const photo = description
+      ? photoSignals(description)
+      : { columns: { textRank: zero, nameSimilarity: zero }, signals: [] }
+    const signals = [...photo.signals]
+    if (name.length >= MIN_NAME_LENGTH) {
+      signals.push(sql`${nameScore} >= 0.3`)
+    }
+    // Without any signal, or() is empty and would match every item
+    if (signals.length === 0) return []
+    return this.db
+      .select({ ...itemWithLocationName, ...photo.columns, nameScore })
       .from(ItemTable)
       .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
       .where(or(...signals))
       .limit(300)
   }
+}
+
+/** Conditions and raw scores of the photo match, see findPhotoCandidates */
+function photoSignals(description: PhotoDescription) {
+  const terms = photoSearchTerms(description)
+  const query = sql`websearch_to_tsquery('german', ${terms})`
+  const lowerTags = description.tags.map((tag) => tag.trim().toLowerCase())
+
+  const signals: SQL[] = [
+    sql`search_vector @@ ${query}`,
+    sql`word_similarity(${description.name}, ${ItemTable.name}) > 0.4`,
+  ]
+  if (description.category) {
+    signals.push(
+      sql`${ItemTable.category} ILIKE ${patternToLike(description.category)}`,
+    )
+  }
+  if (lowerTags.length > 0) {
+    signals.push(sql`EXISTS (
+      SELECT 1 FROM unnest(${ItemTable.tags}) AS item_tag
+      WHERE lower(item_tag) IN (${sql.join(
+        lowerTags.map((tag) => sql`${tag}`),
+        sql`, `,
+      )})
+    )`)
+  }
+
+  const columns = {
+    // Normalized to 0..1 (rank / (rank + 1))
+    textRank: sql<number>`ts_rank(search_vector, ${query}, 32)`.mapWith(Number),
+    nameSimilarity:
+      sql<number>`word_similarity(${description.name}, ${ItemTable.name})`.mapWith(
+        Number,
+      ),
+  }
+  return { columns, signals }
 }
