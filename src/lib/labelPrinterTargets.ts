@@ -9,6 +9,12 @@ export const OFFLINE_AFTER_MS = 75_000
 // A device name is one MQTT topic level: no "/" and no wildcards
 const topicLevel = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)
 
+/** A printer id from a firmware message, if it is a valid one */
+export function parsePrinterId(value: unknown): string | undefined {
+  const parsed = topicLevel.safeParse(value)
+  return parsed.success ? parsed.data : undefined
+}
+
 const labelSizeSchema = z.object({
   widthMm: z.number(),
   heightMm: z.number(),

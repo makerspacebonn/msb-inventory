@@ -6,6 +6,7 @@
 import mqtt, { type MqttClient } from "mqtt"
 import {
   type PrinterStatus,
+  parsePrinterId,
   printerStatusSchema,
 } from "@/src/lib/labelPrinterTargets"
 
@@ -13,11 +14,15 @@ export type { PrinterStatus }
 
 export type PrinterEvent = {
   event: "printer_connected" | "printer_disconnected"
+  /** The printer the event is about; absent from older firmware */
+  printerId?: string
   receivedAt: number
 }
 
 export type PrintResult = {
   printId?: string
+  /** The printer the job went to; absent from older firmware */
+  printerId?: string
   success: boolean
   error?: string
   receivedAt: number
@@ -27,7 +32,8 @@ export type LabelPrinterState = {
   device: string
   status: PrinterStatus | null
   statusReceivedAt: number | null
-  lastEvent: PrinterEvent | null
+  /** The latest connection event of each printer, newest first */
+  lastEvents: PrinterEvent[]
   recentResults: PrintResult[]
 }
 
@@ -73,7 +79,7 @@ function getDevice(state: MonitorState, device: string): LabelPrinterState {
       device,
       status: null,
       statusReceivedAt: null,
-      lastEvent: null,
+      lastEvents: [],
       recentResults: [],
     }
     state.devices.set(device, entry)
@@ -111,10 +117,16 @@ function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
       entry.status = status.data
       entry.statusReceivedAt = now
     } else if (isConnectionEvent(msg)) {
-      getDevice(state, device).lastEvent = {
-        event: msg.event as PrinterEvent["event"],
-        receivedAt: now,
-      }
+      const entry = getDevice(state, device)
+      const printerId = parsePrinterId(msg.printer)
+      entry.lastEvents = [
+        {
+          event: msg.event as PrinterEvent["event"],
+          printerId,
+          receivedAt: now,
+        },
+        ...entry.lastEvents.filter((e) => e.printerId !== printerId),
+      ]
     }
   } else if (kind === "result" && typeof msg.success === "boolean") {
     // Only track results of devices already identified via status
@@ -123,6 +135,7 @@ function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
     entry.recentResults = [
       {
         printId: typeof msg.printId === "string" ? msg.printId : undefined,
+        printerId: parsePrinterId(msg.printer),
         success: msg.success,
         error: typeof msg.error === "string" ? msg.error : undefined,
         receivedAt: now,
@@ -174,6 +187,10 @@ export function getLabelPrinterSnapshot(): LabelPrinterSnapshot {
     serverTime: Date.now(),
     devices: [...state.devices.values()]
       .sort((a, b) => a.device.localeCompare(b.device))
-      .map((d) => ({ ...d, recentResults: [...d.recentResults] })),
+      .map((d) => ({
+        ...d,
+        lastEvents: [...d.lastEvents],
+        recentResults: [...d.recentResults],
+      })),
   }
 }

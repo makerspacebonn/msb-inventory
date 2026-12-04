@@ -18,6 +18,7 @@ import {
   Cpu,
   Loader2,
   Printer,
+  Tag,
   Wifi,
   XCircle,
 } from "lucide-react"
@@ -29,7 +30,13 @@ import type {
   LabelPrinterSnapshot,
   LabelPrinterState,
 } from "@/src/lib/labelPrinterMonitor"
-import { OFFLINE_AFTER_MS } from "@/src/lib/labelPrinterTargets"
+import { isDeviceOnline, OFFLINE_AFTER_MS } from "@/src/lib/labelPrinterTargets"
+import { printerErrorMessage } from "@/src/lib/printerErrors"
+import {
+  type PrinterOverview,
+  printerOverview,
+  resultPrinterTitle,
+} from "@/src/lib/printerOverview"
 
 const REFRESH_MS = 5_000
 
@@ -92,18 +99,101 @@ function StatusRow({
   )
 }
 
-function PrinterCard({
+function PrinterSection({
   printer,
   serverTime,
 }: {
-  printer: LabelPrinterState
+  printer: PrinterOverview
   serverTime: number
 }) {
-  const { status, statusReceivedAt, lastEvent, recentResults } = printer
+  const { connected, battery, label, ready, lastChange } = printer
+  return (
+    <section
+      aria-label={printer.title}
+      className="rounded-lg border p-3 space-y-1"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="font-semibold leading-tight">{printer.title}</h3>
+          {printer.details && (
+            <p className="text-xs text-muted-foreground">{printer.details}</p>
+          )}
+        </div>
+        {/* Why not shows below: Bluetooth, roll, or the device offline */}
+        <Badge variant={ready ? "default" : "outline"} className="shrink-0">
+          {ready ? "Druckbereit" : "Nicht druckbereit"}
+        </Badge>
+      </div>
+      <div className="divide-y">
+        <StatusRow
+          icon={
+            connected === false ? (
+              <BluetoothOff className="w-4 h-4" />
+            ) : (
+              <Bluetooth className="w-4 h-4" />
+            )
+          }
+          label="Bluetooth"
+        >
+          <span
+            className={connected === false ? "text-destructive" : undefined}
+          >
+            {connected === null
+              ? "unbekannt"
+              : connected
+                ? "verbunden"
+                : "getrennt"}
+            {lastChange && (
+              <span className="font-normal text-muted-foreground">
+                {" "}
+                · {lastChange.connected ? "verbunden" : "getrennt"}{" "}
+                {formatAge(serverTime - lastChange.receivedAt)}
+              </span>
+            )}
+          </span>
+        </StatusRow>
+        {battery !== null && (
+          <StatusRow icon={<BatteryIcon level={battery} />} label="Akku">
+            {battery} %
+          </StatusRow>
+        )}
+        {connected !== false && (
+          <StatusRow icon={<Tag className="w-4 h-4" />} label="Etikettenrolle">
+            {label ? (
+              <>
+                {label.widthMm} × {label.heightMm} mm
+                {label.widthPx !== undefined &&
+                  label.heightPx !== undefined && (
+                    <span className="block text-xs font-normal text-muted-foreground">
+                      druckt {label.widthPx} × {label.heightPx} px
+                      {label.dpi !== undefined && `, ${label.dpi} dpi`}
+                    </span>
+                  )}
+              </>
+            ) : (
+              <span className="text-muted-foreground">nicht erkannt</span>
+            )}
+          </StatusRow>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function DeviceCard({
+  device,
+  serverTime,
+}: {
+  device: LabelPrinterState
+  serverTime: number
+}) {
+  const { status, statusReceivedAt, recentResults } = device
   const statusAge =
     statusReceivedAt !== null ? serverTime - statusReceivedAt : null
-  const online = statusAge !== null && statusAge < OFFLINE_AFTER_MS
-  const bluetoothConnected = status?.printer === "connected"
+  const online = isDeviceOnline(statusReceivedAt, serverTime)
+  const printers = printerOverview(device, serverTime)
+  // Older firmware reports one printer, and its last contact, for the device
+  const legacy = !status?.printers
 
   return (
     <Card>
@@ -111,7 +201,7 @@ function PrinterCard({
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
             <Printer className="w-5 h-5" />
-            {printer.device}
+            {device.device}
           </CardTitle>
           <Badge variant={online ? "default" : "destructive"}>
             {online ? "Online" : "Offline"}
@@ -125,32 +215,20 @@ function PrinterCard({
       </CardHeader>
       <CardContent className="space-y-4">
         {status && (
+          <div className="space-y-3">
+            {printers.map((printer) => (
+              <PrinterSection
+                key={printer.key}
+                printer={printer}
+                serverTime={serverTime}
+              />
+            ))}
+          </div>
+        )}
+
+        {status && (
           <div className="divide-y">
-            <StatusRow
-              icon={
-                bluetoothConnected ? (
-                  <Bluetooth className="w-4 h-4" />
-                ) : (
-                  <BluetoothOff className="w-4 h-4" />
-                )
-              }
-              label="Drucker (Bluetooth)"
-            >
-              <span
-                className={bluetoothConnected ? undefined : "text-destructive"}
-              >
-                {bluetoothConnected ? "verbunden" : "getrennt"}
-              </span>
-            </StatusRow>
-            {status.battery !== undefined && (
-              <StatusRow
-                icon={<BatteryIcon level={status.battery} />}
-                label="Akku"
-              >
-                {status.battery} %
-              </StatusRow>
-            )}
-            {status.lastSeen !== undefined && (
+            {legacy && status.lastSeen !== undefined && (
               <StatusRow
                 icon={<Clock className="w-4 h-4" />}
                 label="Letzter Druckerkontakt"
@@ -173,38 +251,36 @@ function PrinterCard({
           </div>
         )}
 
-        {lastEvent && (
-          <p className="text-sm text-muted-foreground">
-            Letztes Ereignis:{" "}
-            {lastEvent.event === "printer_connected"
-              ? "Drucker verbunden"
-              : "Drucker getrennt"}{" "}
-            ({formatAge(serverTime - lastEvent.receivedAt)})
-          </p>
-        )}
-
         {recentResults.length > 0 && (
           <div>
             <h3 className="text-sm font-semibold mb-2">Letzte Druckaufträge</h3>
             <ul className="space-y-1 text-sm">
-              {recentResults.map((result) => (
-                <li
-                  key={`${result.receivedAt}-${result.printId ?? ""}`}
-                  className="flex items-center gap-2"
-                >
-                  {result.success ? (
-                    <CheckCircle2 className="w-4 h-4 text-success" />
-                  ) : (
-                    <XCircle className="w-4 h-4 text-destructive" />
-                  )}
-                  <span>
-                    {result.success ? "Gedruckt" : result.error || "Fehler"}
-                  </span>
-                  <span className="ml-auto text-muted-foreground">
-                    {formatAge(serverTime - result.receivedAt)}
-                  </span>
-                </li>
-              ))}
+              {recentResults.map((result) => {
+                const printerName = resultPrinterTitle(device, result.printerId)
+                return (
+                  <li
+                    key={`${result.receivedAt}-${result.printId ?? ""}`}
+                    className="flex items-start gap-2"
+                  >
+                    {result.success ? (
+                      <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0 text-success" />
+                    ) : (
+                      <XCircle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" />
+                    )}
+                    <span className="min-w-0">
+                      {printerName && (
+                        <span className="font-medium">{printerName}: </span>
+                      )}
+                      {result.success
+                        ? "Gedruckt"
+                        : printerErrorMessage(result.error)}
+                    </span>
+                    <span className="ml-auto shrink-0 text-muted-foreground">
+                      {formatAge(serverTime - result.receivedAt)}
+                    </span>
+                  </li>
+                )
+              })}
             </ul>
           </div>
         )}
@@ -283,9 +359,9 @@ function PrintersPage() {
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
               {snapshot.devices.map((printer) => (
-                <PrinterCard
+                <DeviceCard
                   key={printer.device}
-                  printer={printer}
+                  device={printer}
                   serverTime={snapshot.serverTime}
                 />
               ))}
