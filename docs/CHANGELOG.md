@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 2026-12-04
+## 2026-12-04 (release 0.5.7)
 
 ### Changed
 - **Printers page shows each label printer** - Every printer of a device gets its own section: name, model, whether it can print, Bluetooth and when it last connected or disconnected, battery and the loaded label roll. Recent print jobs say which printer printed, with the errors in German
