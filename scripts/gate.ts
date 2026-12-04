@@ -37,6 +37,11 @@ const readIfExists = (path: string) =>
 
 const STEPS: Step[] = [
   { name: "lint", cmd: ["bunx", "biome", "check", "."], counts: biomeCounts },
+  {
+    name: "backlog summary",
+    cmd: ["bun", "run", "backlog:summary", "--check"],
+    counts: () => null,
+  },
   { name: "typecheck", cmd: ["bun", "run", "typecheck"], counts: tscCounts },
   {
     name: "unit tests",

@@ -29,7 +29,7 @@ Before a change counts as ready, run the quality gate:
 ```bash
 bun run gate
 ```
-It runs lint and format (biome), the type check, the unit tests, the build and the e2e tests in that order and stops at the first failure. The summary with the result and counts of each check is written to `logs/gate.md`.
+It runs lint and format (biome), a check that `docs/BacklogSummary.md` is up to date, the type check, the unit tests, the build and the e2e tests in that order and stops at the first failure. The summary with the result and counts of each check is written to `logs/gate.md`.
 
 To stop the app and postgres run this:
 ```bash

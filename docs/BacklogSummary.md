@@ -6,56 +6,56 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 
 ## Medium (21)
 
-- UX-007: Filter items without a location
-- UX-016: Report an item as missing
-- UX-017: Report an item as used up
-- UX-020: Suggest possible duplicates when adding an item
-- UX-031: Crop the photo for the photo search
-- UX-033: Notice when the login has ended
-- UX-034: Clear message when a photo or entry is too large
-- UX-035: Text large enough to read
-- UX-036: Buttons and fields easy to tap
-- UX-040: Items land where the user chose
-- AI-005: Check suggested links
-- BRIEF-001: Items that require a briefing
-- INV-001: Inventory check
-- STOCK-001: Track stock of consumables
-- SEC-003: Trustworthy build pipeline
-- SEC-004: Local database stays on the developer's machine
-- SEC-005: Limits against misuse and runaway costs
-- PRIV-002: Delete an account
-- PRIV-003: Remove expired sessions
-- PRIV-004: Check the terms for the AI service
-- OPS-002: New version with every deployment
+- [UX-007: Filter items without a location](./Backlog.md#L69)
+- [UX-016: Report an item as missing](./Backlog.md#L95)
+- [UX-017: Report an item as used up](./Backlog.md#L109)
+- [UX-020: Suggest possible duplicates when adding an item](./Backlog.md#L142)
+- [UX-031: Crop the photo for the photo search](./Backlog.md#L275)
+- [UX-033: Notice when the login has ended](./Backlog.md#L302)
+- [UX-034: Clear message when a photo or entry is too large](./Backlog.md#L316)
+- [UX-035: Text large enough to read](./Backlog.md#L330)
+- [UX-036: Buttons and fields easy to tap](./Backlog.md#L344)
+- [UX-040: Items land where the user chose](./Backlog.md#L401)
+- [AI-005: Check suggested links](./Backlog.md#L433)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L475)
+- [INV-001: Inventory check](./Backlog.md#L494)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L513)
+- [SEC-003: Trustworthy build pipeline](./Backlog.md#L610)
+- [SEC-004: Local database stays on the developer's machine](./Backlog.md#L624)
+- [SEC-005: Limits against misuse and runaway costs](./Backlog.md#L637)
+- [PRIV-002: Delete an account](./Backlog.md#L754)
+- [PRIV-003: Remove expired sessions](./Backlog.md#L769)
+- [PRIV-004: Check the terms for the AI service](./Backlog.md#L782)
+- [OPS-002: New version with every deployment](./Backlog.md#L841)
 
 ## Low (29)
 
-- ARCH-006: Provider-neutral login naming
-- ARCH-007: Single level of abstraction
-- ARCH-010: Catch problems before they are committed
-- ARCH-011: Readable server logs
-- UX-010: Filter items by photo
-- UX-018: Group identical items in the search
-- PRINT-004: Keep the label printer status
-- PRINT-005: Warn when the printer battery is low
-- PRINT-006: Know the loaded label size
-- PRINT-009: Readable labels on larger rolls
-- UX-032: Light mode
-- UX-037: Styleguide colours for changelog and statistics
-- UX-038: Finish the styleguide look
-- UX-039: Link items that belong together
-- AI-004: Choose the AI provider
-- LEND-001: Lend out items
-- PROMO-001: Promote items
-- WISH-001: Submit purchase wishes
-- SEC-006: Every input is checked on the server
-- SEC-007: Missing settings are reported at startup
-- SEC-008: App runs without administrator rights
-- SEC-009: Test helpers can't be switched on in production
-- SEC-010: Admin rights end when admin membership ends
-- SEC-011: Logins tied to the member's identity, not their email
-- PRIV-005: Keep server logs only as long as needed
-- PRIV-006: Keep backups only as long as needed
-- PRIV-007: Names in the changelog
-- OPS-004: Clean up unused images
-- OPS-007: Store smaller images
+- [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
+- [ARCH-007: Single level of abstraction](./Backlog.md#L23)
+- [ARCH-010: Catch problems before they are committed](./Backlog.md#L35)
+- [ARCH-011: Readable server logs](./Backlog.md#L48)
+- [UX-010: Filter items by photo](./Backlog.md#L82)
+- [UX-018: Group identical items in the search](./Backlog.md#L123)
+- [PRINT-004: Keep the label printer status](./Backlog.md#L157)
+- [PRINT-005: Warn when the printer battery is low](./Backlog.md#L191)
+- [PRINT-006: Know the loaded label size](./Backlog.md#L204)
+- [PRINT-009: Readable labels on larger rolls](./Backlog.md#L240)
+- [UX-032: Light mode](./Backlog.md#L288)
+- [UX-037: Styleguide colours for changelog and statistics](./Backlog.md#L358)
+- [UX-038: Finish the styleguide look](./Backlog.md#L372)
+- [UX-039: Link items that belong together](./Backlog.md#L385)
+- [AI-004: Choose the AI provider](./Backlog.md#L419)
+- [LEND-001: Lend out items](./Backlog.md#L450)
+- [PROMO-001: Promote items](./Backlog.md#L532)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L550)
+- [SEC-006: Every input is checked on the server](./Backlog.md#L652)
+- [SEC-007: Missing settings are reported at startup](./Backlog.md#L667)
+- [SEC-008: App runs without administrator rights](./Backlog.md#L681)
+- [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L694)
+- [SEC-010: Admin rights end when admin membership ends](./Backlog.md#L706)
+- [SEC-011: Logins tied to the member's identity, not their email](./Backlog.md#L719)
+- [PRIV-005: Keep server logs only as long as needed](./Backlog.md#L796)
+- [PRIV-006: Keep backups only as long as needed](./Backlog.md#L809)
+- [PRIV-007: Names in the changelog](./Backlog.md#L823)
+- [OPS-004: Clean up unused images](./Backlog.md#L855)
+- [OPS-007: Store smaller images](./Backlog.md#L869)
