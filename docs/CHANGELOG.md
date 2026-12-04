@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 2026-12-04
+## 2026-12-04 (release 0.5.6)
 
 ### Added
 - **UX-031: Crop the photo for the photo search** - After taking or choosing a photo, it can be cropped to the item before searching; "Ganzes Foto" searches the whole photo, and "Ausschnitt" tries another part afterwards
