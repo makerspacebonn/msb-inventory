@@ -21,16 +21,15 @@ export const Route = createFileRoute("/stats")({
 })
 
 // Same meaning as the changelog badges: green added, blue changed, red
-// deleted. These steps are validated against the dark surface, including
-// for red-green color blindness; a lighter green or an orange falls below
-// the checks next to this red
+// deleted. Colours per light/dark mode in styles.css, checked there for
+// contrast and red-green colour blindness
 const CHANGE_LINES: { kind: ChangeKind; label: string; color: string }[] = [
-  { kind: "create", label: "Hinzugefügt", color: "#008300" },
-  { kind: "update", label: "Geändert", color: "#3987e5" },
-  { kind: "delete", label: "Gelöscht", color: "#e66767" },
+  { kind: "create", label: "Hinzugefügt", color: "var(--chart-create)" },
+  { kind: "update", label: "Geändert", color: "var(--chart-update)" },
+  { kind: "delete", label: "Gelöscht", color: "var(--chart-delete)" },
 ]
 // Charts with a single line use one color
-const SINGLE_LINE_COLOR = "#3987e5"
+const SINGLE_LINE_COLOR = "var(--chart-update)"
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0)
 

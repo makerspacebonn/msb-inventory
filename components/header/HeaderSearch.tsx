@@ -101,7 +101,7 @@ export function HeaderSearch() {
         {showPanel && (
           <div
             id={panelId}
-            className="fixed inset-x-2 top-14 z-50 md:absolute md:inset-x-0 md:top-full md:mt-1 rounded-lg border bg-background shadow-lg overflow-hidden"
+            className="seitenfarben text-foreground fixed inset-x-2 top-14 z-50 md:absolute md:inset-x-0 md:top-full md:mt-1 rounded-lg border bg-background shadow-lg overflow-hidden"
           >
             {results === null ? (
               <p className="p-3 text-sm text-muted-foreground">Suche...</p>

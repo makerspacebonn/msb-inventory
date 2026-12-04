@@ -28,8 +28,11 @@
   --rot: #c62828; /* Sicherheitsrot: warning fills with white text */
 }
 
-/* Light (Hell) roles */
-:root {
+/* Light (Hell) roles. The app bar always uses the dark roles (class `dark`
+   on <header>); parts of it that open over the page, such as the search
+   results, follow the page again with `seitenfarben` */
+:root,
+:root:not(.dark) .seitenfarben {
   --hintergrund: #fbf8f2; /* Papier: level 0, page */
   --flaeche: #ffffff; /* level 1: cards, tables */
   --fond: #faf2e4; /* Creme: level 2, hover, secondary buttons */
@@ -61,9 +64,17 @@
   --diagramm-3: #6d3e91; /* MINT-Violett */
   --diagramm-4: #8a5a00; /* Ocker */
   --diagramm-5: #c62828; /* Sicherheitsrot */
+  /* Activity chart: added, changed, deleted. Each line at least 3:1 against
+     the page; green and red also differ in lightness, for red-green colour
+     blindness (checked 2026-12-04, Machado deuteranopia simulation) */
+  --diagramm-neu: #1e6b0f;
+  --diagramm-geaendert: #2f6fd0;
+  --diagramm-geloescht: #e05a5a;
+  --diagramm-raster: #e4dccb;
+  --diagramm-grundlinie: #d0c7b5;
 }
 
-/* Dark (Dunkel) roles: the app renders in this mode (body.dark) */
+/* Dark (Dunkel) roles: html.dark, set by src/lib/theme.ts (UX-032) */
 .dark {
   --hintergrund: #0c1511; /* Tannennacht */
   --flaeche: #13201a; /* Tannenschwarz */
@@ -88,11 +99,17 @@
   --diagramm-3: #bc94db; /* Violett hell */
   --diagramm-4: #fcbd30; /* Mitglieder-Gelb */
   --diagramm-5: #ff7b7b; /* Rot hell */
+  --diagramm-neu: #008300;
+  --diagramm-geaendert: #3987e5;
+  --diagramm-geloescht: #e66767;
+  --diagramm-raster: #2c2c2a;
+  --diagramm-grundlinie: #383835;
 }
 
 /* shadcn/ui variables -> styleguide roles (valid in both modes) */
 :root,
-.dark {
+.dark,
+:root:not(.dark) .seitenfarben {
   --background: var(--hintergrund);
   --foreground: var(--text);
   --card: var(--flaeche);
@@ -126,6 +143,11 @@
   --chart-3: var(--diagramm-3);
   --chart-4: var(--diagramm-4);
   --chart-5: var(--diagramm-5);
+  --chart-create: var(--diagramm-neu);
+  --chart-update: var(--diagramm-geaendert);
+  --chart-delete: var(--diagramm-geloescht);
+  --chart-grid: var(--diagramm-raster);
+  --chart-baseline: var(--diagramm-grundlinie);
   /* 8px cards, 6px buttons and fields, as in the styleguide */
   --radius: 0.5rem;
   --sidebar: var(--leiste);

@@ -9,7 +9,7 @@ Last reviewed: 2026-11-12
 | app framework | TanStack Start (React 19, file routes, `createServerFn`), Vite | bun-react-tailwind / Elysia (the starting point) | type-safe RPC, SSR | |
 | fonts | IBM Plex Sans + IBM Plex Mono via `@fontsource/*`, imported in `src/styles.css` (SIL OFL 1.1) | Google Fonts CDN, system fonts | MakerSpace Bonn styleguide font; self-hosted so no third-party request ([Datenschutz](Datenschutz.md)) | 2026-11-21 |
 | forms | @tanstack/react-form | | | |
-| UI | Tailwind v4, shadcn/ui (Radix), lucide-react, sonner (toasts), next-themes | | shadcn MCP in `.mcp.json` | |
+| UI | Tailwind v4, shadcn/ui (Radix), lucide-react, sonner (toasts); light/dark via own `src/lib/theme.ts` (next-themes removed 2026-12-04: its inline script trips React 19, ScriptOnce does the same) | | shadcn MCP in `.mcp.json` | |
 | DB | PostgreSQL + Drizzle ORM / drizzle-kit, `pg` driver | | | |
 | auth | better-auth with Kanidm via generic OIDC | the earlier Discord OAuth / hand-made JWT cookies | sessions, RBAC (admin plugin), account linking; see [runtime-traps](runtime-traps.md#better-auth-and-oidc-kanidm) | 2026-01-17 |
 | validation | zod 4 | | | |

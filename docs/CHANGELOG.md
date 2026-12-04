@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Added
+- **UX-032: Light mode** - The app follows the device's light or dark setting; in the menu, "Darstellung" switches between Auto, Hell and Dunkel, remembered on the device. The app bar stays dark, as in the styleguide
+
+---
+
 ## 2026-12-04 (release 0.5.7)
 
 ### Changed

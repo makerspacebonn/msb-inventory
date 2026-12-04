@@ -10,11 +10,12 @@ import { Link } from "@tanstack/react-router"
 import { MenuIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
+import { ThemeSwitch } from "./ThemeSwitch"
 
 const linkClass = "py-1 transition-colors hover:text-brand-text"
 
 // Menu behind the hamburger icon, on every screen size. Holds the rarely
-// used pages; on small screens also the main pages and the account, which
+// used pages and the light/dark switch; on small screens also the main pages and the account, which
 // don't fit into the header there.
 export function SiteMenu({
   account,
@@ -80,6 +81,9 @@ export function SiteMenu({
         </nav>
         <div className="md:hidden pt-4 mt-2 border-t border-border">
           {account(close)}
+        </div>
+        <div className="pt-4 mt-2 border-t border-border">
+          <ThemeSwitch />
         </div>
       </DialogContent>
     </Dialog>

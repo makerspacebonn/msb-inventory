@@ -8,6 +8,7 @@ import {
   HeadContent,
   Link,
   Outlet,
+  ScriptOnce,
   Scripts,
   useRouter,
 } from "@tanstack/react-router"
@@ -17,6 +18,7 @@ import { toast } from "sonner"
 import { getAuthContext } from "@/src/actions/authActions"
 import { AuthProvider, useAuth } from "@/src/context/AuthContext"
 import { LabelSheetProvider } from "@/src/context/LabelSheetContext"
+import { themeScript } from "@/src/lib/theme"
 import appCss from "../styles.css?url"
 
 // Define the router context type
@@ -199,12 +201,15 @@ function PhotoSearchButton() {
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="de">
+    // The theme script sets the `dark` class before React hydrates
+    <html lang="de" suppressHydrationWarning>
       <head>
+        {/* Light or dark before the first paint (UX-032) */}
+        <ScriptOnce>{themeScript}</ScriptOnce>
         <HeadContent />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
-      <body className="dark">
+      <body>
         <Toaster richColors position="top-center" expand={true} />
         <div className="flex flex-col min-h-screen">
           {/* Stays on top while scrolling. Solid background, no backdrop
@@ -213,7 +218,9 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
           {/* The styleguide's app bar ("Leiste", Tannenschwarz in both
               modes), so the logo is always the negative version. Phones
               show only the cube; the full logo is then in the footer */}
-          <header className="sticky top-0 z-40 bg-sidebar text-sidebar-foreground py-2 px-4 border-b border-sidebar-border">
+          {/* `dark`: buttons, search field and focus ring use the dark
+              roles, as on the bar's background */}
+          <header className="dark sticky top-0 z-40 bg-sidebar text-sidebar-foreground py-2 px-4 border-b border-sidebar-border">
             <div className="flex flex-row items-center gap-2 md:gap-4">
               <Link to="/" className="flex-shrink-0">
                 <img

@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState } from "react"
 export type ChartSeries = {
   key: string
   label: string
-  /** Validated against the dark surface (see the activity page) */
+  /** A CSS colour, e.g. var(--chart-create) (see the activity page) */
   color: string
   values: number[]
 }
@@ -18,9 +18,9 @@ type LineChartProps = {
 
 const HEIGHT = 200
 const PAD = { top: 12, right: 12, bottom: 24, left: 36 }
-// Chart chrome for the dark surface: recessive hairlines
-const GRID = "#2c2c2a"
-const BASELINE = "#383835"
+// Chart chrome: recessive hairlines, per light/dark mode in styles.css
+const GRID = "var(--chart-grid)"
+const BASELINE = "var(--chart-baseline)"
 
 /** "05.11." */
 function shortDate(day: string) {

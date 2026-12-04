@@ -296,17 +296,24 @@ A photo taken for the search often shows more than the item that's being looked 
 
 ---
 
-### UX-032: Light mode
+### UX-032: Light mode ✅ COMPLETED 2026-12-04
 **Priority:** Low
 
 **Description:**
 The app is always dark. In bright rooms, such as the workshop in daylight, or for people who prefer it, a light look is easier to read. The app should offer a light mode as well.
 
 **Acceptance Criteria:**
-- [ ] The app has a light and a dark look
-- [ ] By default it follows the device's setting
-- [ ] Users can switch between light and dark, and the choice is remembered
-- [ ] All pages, including charts and location images with markers, are readable in both
+- [x] The app has a light and a dark look
+- [x] By default it follows the device's setting
+- [x] Users can switch between light and dark, and the choice is remembered
+- [x] All pages, including charts and location images with markers, are readable in both
+
+**Implementation notes:**
+- `src/lib/theme.ts`: choice (`system`/`light`/`dark`) in localStorage per device, class `dark` on `<html>`. An inline script (`ScriptOnce` in `__root.tsx`) applies it before the first paint; a unit test checks it agrees with `resolveTheme`. A small store (`useThemeChoice`) follows the menu, other tabs and device changes, and re-applies on hydration for changes made while loading
+- Switch "Darstellung" (Auto/Hell/Dunkel) in the site menu (`components/header/ThemeSwitch.tsx`)
+- The app bar keeps the dark roles in both modes (`dark` on `<header>`); the search results opened from it follow the page again (`seitenfarben` in `styles.css`)
+- Activity chart colours and hairlines are per-mode CSS variables (`--chart-create/update/delete/grid/baseline`); light values at least 3:1 against the page, green and red apart in lightness for deuteranopia
+- `next-themes` removed: its inline script trips React 19, `ScriptOnce` does the same job
 
 ---
 
