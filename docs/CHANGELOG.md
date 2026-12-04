@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## 2026-12-04
+## 2026-12-04 (release 0.5.5)
 
 ### Added
 - **UX-020: Is it one of those?** - When adding an item, existing items with a similar name or like the one on the photo are shown with photo, name and location. Tapping one opens it, "Keins davon" goes on with the new item
