@@ -1,5 +1,6 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
+import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
 
 // In the E2E environment the AI answer is fixed (GEMINI_STUB_RESPONSE in
@@ -10,6 +11,18 @@ const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../fixtures/photo-search.jpg",
 )
+
+const cropper = (page: Page) =>
+  page.getByRole("dialog", { name: "Bild zuschneiden" })
+
+const searchPhotoWidth = (page: Page) =>
+  page
+    .getByRole("img", { name: "Suchfoto" })
+    .evaluate((img: HTMLImageElement) => img.naturalWidth)
+
+async function expectSearchPhotoWidth(page: Page, width: number) {
+  await expect.poll(() => searchPhotoWidth(page)).toBe(width)
+}
 
 test.describe("Search by photo", () => {
   test("finds matching items for a photo, best match first", async ({
@@ -22,8 +35,10 @@ test.describe("Search by photo", () => {
     ).toBeVisible()
 
     await page.getByLabel("Foto für die Suche").setInputFiles(photo)
+    await cropper(page).getByRole("button", { name: "Ganzes Foto" }).click()
 
     await expect(page.getByText("Erkannt:")).toBeVisible()
+    await expectSearchPhotoWidth(page, 120)
     await expect(page.getByText("Akkuschrauber", { exact: true })).toBeVisible()
     await expect(
       page.getByText(/passende Items?, beste Treffer zuerst/),
@@ -37,6 +52,37 @@ test.describe("Search by photo", () => {
         .getByRole("main")
         .getByRole("link", { name: "Filament PLA Schwarz" }),
     ).toHaveCount(0)
+  })
+
+  test("crops the photo before searching", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/items/photo")
+    await page.getByLabel("Foto für die Suche").setInputFiles(photo)
+
+    // Zooming in keeps the photo's scale, so the crop is narrower than the
+    // 120 px photo
+    const use = cropper(page).getByRole("button", { name: "Nutzen" })
+    // Enabled once the cropper has measured the image
+    await expect(use).toBeEnabled()
+    // The crop area (react-easy-crop's own test id) zooms on the wheel
+    await cropper(page).getByTestId("cropper").hover()
+    await page.mouse.wheel(0, -500)
+    await use.click()
+
+    await expect(
+      page.getByText(/passende Items?, beste Treffer zuerst/),
+    ).toBeVisible()
+    await expect.poll(() => searchPhotoWidth(page)).toBeLessThan(120)
+
+    // Another part can be chosen for the next search
+    await page.getByRole("button", { name: "Ausschnitt" }).click()
+    await expect(cropper(page)).toBeVisible()
+    await cropper(page).getByRole("button", { name: "Abbrechen" }).click()
+    await expect(cropper(page)).toBeHidden()
+    await expect(
+      page.getByRole("main").getByRole("listitem").first(),
+    ).toContainText("Akkuschrauber Bosch")
   })
 
   test("isn't offered to visitors", async ({ page }) => {

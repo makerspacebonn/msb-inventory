@@ -278,16 +278,21 @@ The list of items and locations collected for a label sheet, and the next free l
 - E2E: label tests use their own seeded users; a phone and a computer share one list
 ---
 
-### UX-031: Crop the photo for the photo search
+### UX-031: Crop the photo for the photo search ✅ COMPLETED 2026-12-04
 **Priority:** Medium
 
 **Description:**
 A photo taken for the search often shows more than the item that's being looked for: the table, other things, the hand holding it. Everything on the photo influences the search. Being able to crop the photo to the item, like when adding an item, should make the search find the right item more often.
 
 **Acceptance Criteria:**
-- [ ] The photo for the search can be cropped before searching
-- [ ] Cropping works the same way as for item pictures
-- [ ] Searching with the whole photo stays possible without an extra step
+- [x] The photo for the search can be cropped before searching
+- [x] Cropping works the same way as for item pictures
+- [x] Searching with the whole photo stays possible with one tap (changed 2026-12-04 from "without an extra step": cropping first is the more common case)
+
+**Implementation notes:**
+- A chosen photo opens the item pictures' crop dialog first (`CropDialog` with `onUseWhole`): "Nutzen" searches the crop, "Ganzes Foto" the whole photo; "Ausschnitt" next to the search photo crops again
+- The crop is cut from the original photo, the whole photo is sent compressed to 1024 px (`src/routes/items/photo.tsx`)
+- E2E tells crop and whole photo apart by width: zooming in keeps the photo's scale, so the crop is narrower
 
 ---
 

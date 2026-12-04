@@ -17,10 +17,13 @@ export function CropDialog({
   imageSrc,
   onCancel,
   onUse,
+  onUseWhole,
 }: {
   imageSrc: string
   onCancel: () => void
   onUse: (croppedImage: string) => void
+  /** Offers to take the whole image, uncropped */
+  onUseWhole?: () => void
 }) {
   const [crop, setCrop] = useState({ x: 0, y: 0 })
   const [rotation, setRotation] = useState(0)
@@ -67,6 +70,11 @@ export function CropDialog({
           <Button type="button" variant="secondary" onClick={onCancel}>
             Abbrechen
           </Button>
+          {onUseWhole && (
+            <Button type="button" variant="outline" onClick={onUseWhole}>
+              Ganzes Foto
+            </Button>
+          )}
           <Button type="button" onClick={use} disabled={!croppedAreaPixels}>
             Nutzen
           </Button>

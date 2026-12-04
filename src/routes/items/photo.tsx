@@ -1,3 +1,4 @@
+import { CropDialog, readImageFile } from "@components/form/CropDialog"
 import { ItemList } from "@components/ItemList"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
@@ -5,6 +6,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import imageCompression from "browser-image-compression"
 import {
   CameraIcon,
+  CropIcon,
   ImageIcon,
   Loader2Icon,
   PlusIcon,
@@ -25,18 +27,46 @@ export const Route = createFileRoute("/items/photo")({
 
 type SearchResult = Awaited<ReturnType<typeof searchByPhotoFn>>
 
+/** A chosen photo: compressed whole for searching, and the original to crop */
+type ChosenPhoto = { whole: string; original: string }
+
+// `photo` is what was searched with: the whole photo or a part of it
 type SearchState =
   | { status: "idle" }
-  | { status: "searching"; photo: string }
-  | { status: "done"; photo: string; result: SearchResult }
-  | { status: "error"; photo: string; message: string }
+  | { status: "searching"; photo: string; chosen: ChosenPhoto }
+  | { status: "done"; photo: string; chosen: ChosenPhoto; result: SearchResult }
+  | {
+      status: "error"
+      photo: string
+      chosen: ChosenPhoto | null
+      message: string
+    }
 
 function PhotoSearchPage() {
   const [state, setState] = useState<SearchState>({ status: "idle" })
+  // The photo in the crop dialog, before a search
+  const [cropping, setCropping] = useState<ChosenPhoto | null>(null)
   const cameraInput = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
-  const search = async (file: File | undefined) => {
+  const searchWith = async (photo: string, chosen: ChosenPhoto) => {
+    setCropping(null)
+    setState({ status: "searching", photo, chosen })
+    try {
+      const result = await searchByPhotoFn({ data: { base64Image: photo } })
+      setState({ status: "done", photo, chosen, result })
+    } catch (error) {
+      setState({
+        status: "error",
+        photo,
+        chosen,
+        message: errorMessage(error, "Die Suche ist fehlgeschlagen."),
+      })
+    }
+  }
+
+  // A chosen photo opens the crop dialog first; the whole photo is one tap
+  const choose = async (file: File | undefined) => {
     if (!file) return
     try {
       // Small enough to upload quickly on mobile, big enough for the AI
@@ -47,22 +77,16 @@ function PhotoSearchPage() {
         // quick enough to compress on the page
         useWebWorker: false,
       })
-      const photo = await imageCompression.getDataUrlFromFile(compressed)
-      setState({ status: "searching", photo })
-      try {
-        const result = await searchByPhotoFn({ data: { base64Image: photo } })
-        setState({ status: "done", photo, result })
-      } catch (error) {
-        setState({
-          status: "error",
-          photo,
-          message: errorMessage(error, "Die Suche ist fehlgeschlagen."),
-        })
-      }
+      setCropping({
+        whole: await imageCompression.getDataUrlFromFile(compressed),
+        // Cropped from the full photo, so a small part keeps enough detail
+        original: await readImageFile(file),
+      })
     } catch {
       setState({
         status: "error",
         photo: "",
+        chosen: null,
         message: "Das Foto konnte nicht gelesen werden.",
       })
     }
@@ -101,7 +125,7 @@ function PhotoSearchPage() {
           aria-hidden
           tabIndex={-1}
           onChange={(e) => {
-            void search(e.target.files?.[0])
+            void choose(e.target.files?.[0])
             e.target.value = ""
           }}
         />
@@ -112,7 +136,7 @@ function PhotoSearchPage() {
           className="hidden"
           aria-label="Foto für die Suche"
           onChange={(e) => {
-            void search(e.target.files?.[0])
+            void choose(e.target.files?.[0])
             e.target.value = ""
           }}
         />
@@ -121,11 +145,25 @@ function PhotoSearchPage() {
       {state.status !== "idle" && (
         <div className="flex gap-4 items-start mb-6">
           {state.photo && (
-            <img
-              src={state.photo}
-              alt="Suchfoto"
-              className="w-24 h-24 object-cover rounded-lg border shrink-0"
-            />
+            <div className="flex flex-col gap-2 shrink-0">
+              <img
+                src={state.photo}
+                alt="Suchfoto"
+                className="w-24 h-24 object-cover rounded-lg border"
+              />
+              {state.chosen && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="w-24"
+                  onClick={() => setCropping(state.chosen)}
+                  disabled={busy}
+                >
+                  <CropIcon className="w-4 h-4" />
+                  Ausschnitt
+                </Button>
+              )}
+            </div>
           )}
           <div className="min-w-0">
             {state.status === "searching" && (
@@ -147,6 +185,15 @@ function PhotoSearchPage() {
             )}
           </div>
         </div>
+      )}
+
+      {cropping && (
+        <CropDialog
+          imageSrc={cropping.original}
+          onCancel={() => setCropping(null)}
+          onUse={(cropped) => void searchWith(cropped, cropping)}
+          onUseWhole={() => void searchWith(cropping.whole, cropping)}
+        />
       )}
 
       {state.status === "done" &&
