@@ -1,7 +1,8 @@
 // Search queries can contain category and tag filters next to free text:
 //   cat:"Elektrowerkzeug" tag:Akku bosch   or   cat:Elektro*
 // A `*` matches any characters; matching ignores case.
-// `ohne:ort` finds only items without a location.
+// `ohne:ort` finds only items without a location, `ist:vermisst` only items
+// reported missing.
 
 export type ParsedSearch = {
   /** The free search text, with all filters removed */
@@ -12,17 +13,25 @@ export type ParsedSearch = {
   tags: string[]
   /** Only items without a location */
   withoutLocation: boolean
+  /** Only items reported as not being at their location */
+  missing: boolean
 }
+
+/** The filters that are either on or off */
+export type SearchFlag = "withoutLocation" | "missing"
 
 // A filter must start a word, so e.g. "bobcat:x" stays plain text
 const FILTER_TERM = /(?<!\S)(cat|tag):(?:"([^"]*)"|(\S+))/gi
-const WITHOUT_LOCATION_TERM = "ohne:ort"
-const WITHOUT_LOCATION = /(?<!\S)ohne:ort(?!\S)/gi
+const FLAG_TERMS: Record<SearchFlag, string> = {
+  withoutLocation: "ohne:ort",
+  missing: "ist:vermisst",
+}
+const FLAG_TERM = /(?<!\S)(?:ohne:ort|ist:vermisst)(?!\S)/gi
 
 export function parseSearchQuery(query: string): ParsedSearch {
   const categories: string[] = []
   const tags: string[] = []
-  let withoutLocation = false
+  const flags = new Set<string>()
   const text = query
     .replace(
       FILTER_TERM,
@@ -34,13 +43,19 @@ export function parseSearchQuery(query: string): ParsedSearch {
         return " "
       },
     )
-    .replace(WITHOUT_LOCATION, () => {
-      withoutLocation = true
+    .replace(FLAG_TERM, (term) => {
+      flags.add(term.toLowerCase())
       return " "
     })
     .replace(/\s+/g, " ")
     .trim()
-  return { text, categories, tags, withoutLocation }
+  return {
+    text,
+    categories,
+    tags,
+    withoutLocation: flags.has(FLAG_TERMS.withoutLocation),
+    missing: flags.has(FLAG_TERMS.missing),
+  }
 }
 
 /** The search term that finds all items of one category */
@@ -59,9 +74,11 @@ export function buildSearchQuery({
   categories,
   tags,
   withoutLocation,
+  missing,
 }: ParsedSearch): string {
   return [
-    withoutLocation ? WITHOUT_LOCATION_TERM : "",
+    withoutLocation ? FLAG_TERMS.withoutLocation : "",
+    missing ? FLAG_TERMS.missing : "",
     ...categories.map(categorySearchTerm),
     ...tags.map(tagSearchTerm),
     text,

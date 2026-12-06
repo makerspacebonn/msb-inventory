@@ -36,6 +36,7 @@ import type {
 import { useAuth } from "@/src/context/AuthContext"
 import { requireLogin } from "@/src/lib/access"
 import { type EntryGroup, groupEntries } from "@/src/lib/changelogGroups"
+import { formatMoment } from "@/src/lib/formatMoment"
 
 export const Route = createFileRoute("/changelog")({
   component: ChangelogPage,
@@ -477,6 +478,7 @@ function formatFieldName(field: string): string {
     links: "Links",
     morestuff: "Weitere Infos",
     parentId: "Übergeordnet",
+    missingSince: "Vermisst seit",
   }
   return fieldLabels[field] || field
 }
@@ -583,6 +585,8 @@ function DiffRow({
 }) {
   const formatValue = (value: unknown): string => {
     if (value === null || value === undefined) return "(leer)"
+    if (field === "missingSince" && typeof value === "string")
+      return formatMoment(new Date(value))
     if (typeof value === "string") return value || "(leer)"
     if (Array.isArray(value)) {
       if (value.length === 0) return "(leer)"

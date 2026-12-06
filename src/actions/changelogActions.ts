@@ -8,6 +8,7 @@ import type {
   UndoResult,
 } from "@/src/app/types"
 import { type Database, db } from "@/src/db"
+import { reviveItemDates } from "@/src/lib/itemDates"
 import { type UndoStore, undoEntries } from "@/src/lib/undoEntityChange"
 import {
   adminGuardMiddleware,
@@ -145,15 +146,12 @@ const undoStores: Record<
       findById: (id) => items.findById(id),
       delete: (id) => items.delete(id),
       update: async (id, fields) =>
-        (await items.upsert({ ...fields, id }))?.[0],
+        (await items.upsert({ ...reviveItemDates(fields), id }))?.[0],
       restore: (data) =>
         items.restore(data as Parameters<typeof items.restore>[0]),
-      // Search fields are generated, updatedAt is set on saving, and the
-      // snapshot holds createdAt as a string
+      // Search fields are generated, and updatedAt is set on saving
       prepareRestore: ({ searchVector, searchableText, updatedAt, ...rest }) =>
-        typeof rest.createdAt === "string"
-          ? { ...rest, createdAt: new Date(rest.createdAt) }
-          : rest,
+        reviveItemDates(rest),
     }
   },
   location: (database) => {

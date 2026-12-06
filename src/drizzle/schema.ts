@@ -136,6 +136,8 @@ export const ItemTable = pgTable(
     category: varchar("category"),
     links: json().$type<ItemLink[] | null>(),
     morestuff: text("morestuff"),
+    // When the item was reported as not being at its location; null: it's there
+    missingSince: timestamp("missing_since"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at"),
     searchVector: tsVector("search_vector", {

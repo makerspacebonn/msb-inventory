@@ -97,17 +97,24 @@ Items without a photo are hard to recognize and should be completed over time. T
 
 ---
 
-### UX-016: Report an item as missing
+### UX-016: Report an item as missing ✅ COMPLETED 2026-12-06
 **Priority:** Medium
 
 **Description:**
 Users regularly go to an item's location and find it isn't there. Today there's no way to tell the inventory, so the next person runs into the same problem. An item should have a "Nicht da" button so the wrong location becomes visible and can be fixed.
 
 **Acceptance Criteria:**
-- [ ] An item can be reported as not found at its location with one click
-- [ ] The item's page shows that it was reported missing, and when
-- [ ] Items reported missing can be listed, so someone can look for them
-- [ ] The report goes away when the item gets a location again or someone confirms it's back
+- [x] An item can be reported as not found at its location with one click
+- [x] The item's page shows that it was reported missing, and when
+- [x] Items reported missing can be listed, so someone can look for them
+- [x] The report goes away when the item gets a location again or someone confirms it's back
+
+**Implementation notes:**
+- `items.missing_since` (migration 0002) holds when the item was reported; null means it's at its location. `setItemMissing` sets and clears it for logged-in users, with a changelog entry; repeated reports keep the first date
+- "Nicht da", and once reported the notice with "Wieder da" and "Woanders", are in `components/item/ItemMissing.tsx`. Visitors see the notice without the buttons
+- Choosing a location, even the same one, ends the report; removing the location keeps it
+- `ist:vermisst` in the search query lists missing items, as an on/off filter next to `ohne:ort` (`src/lib/searchQuery.ts`); item tiles show "Vermisst"
+- Undo turns the dates saved as text in the changelog back into dates (`src/lib/itemDates.ts`)
 
 ---
 

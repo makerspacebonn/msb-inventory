@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  isNotNull,
   isNull,
   or,
   type SQL,
@@ -118,17 +119,19 @@ export class ItemRepository {
 
   /**
    * Full-text search over items. The query may contain category filters
-   * (`cat:"Name"`, `tag:Akku`, `cat:Elektro*`) and `ohne:ort` next to free
-   * text, see searchQuery.ts.
+   * (`cat:"Name"`, `tag:Akku`, `cat:Elektro*`) and on/off filters like `ohne:ort`
+   * next to free text, see searchQuery.ts.
    */
   async search(query: string): Promise<Item[]> {
-    const { text, categories, tags, withoutLocation } = parseSearchQuery(query)
+    const { text, categories, tags, withoutLocation, missing } =
+      parseSearchQuery(query)
 
     if (
       !text &&
       categories.length === 0 &&
       tags.length === 0 &&
-      !withoutLocation
+      !withoutLocation &&
+      !missing
     ) {
       return this.findLatest()
     }
@@ -155,6 +158,7 @@ export class ItemRepository {
       categoryFilter,
       ...tagFilters,
       withoutLocation ? isNull(ItemTable.locationId) : undefined,
+      missing ? isNotNull(ItemTable.missingSince) : undefined,
     )
 
     const results = this.db

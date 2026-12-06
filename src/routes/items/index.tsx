@@ -2,7 +2,13 @@ import { ItemList } from "@components/ItemList"
 import { Badge, badgeVariants } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { MapPinOffIcon, MapPinPlusIcon, PlusIcon, XIcon } from "lucide-react"
+import {
+  MapPinOffIcon,
+  MapPinPlusIcon,
+  PlusIcon,
+  SearchXIcon,
+  XIcon,
+} from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { fetchPaginatedItems, searchItems } from "@/src/actions/itemActions"
@@ -13,6 +19,7 @@ import {
   narrowingTags,
   type ParsedSearch,
   parseSearchQuery,
+  type SearchFlag,
 } from "@/src/lib/searchQuery"
 
 export const Route = createFileRoute("/items/")({
@@ -45,6 +52,28 @@ export const Route = createFileRoute("/items/")({
   }),
 })
 
+const FLAG_FILTERS: {
+  flag: SearchFlag
+  label: string
+  linkLabel: string
+  icon: typeof XIcon
+}[] = [
+  {
+    flag: "withoutLocation",
+    label: "Ohne Ort",
+    linkLabel: "Nur Items ohne Ort anzeigen",
+    icon: MapPinOffIcon,
+  },
+  {
+    flag: "missing",
+    label: "Vermisst",
+    linkLabel: "Nur vermisste Items anzeigen",
+    icon: SearchXIcon,
+  },
+]
+
+const NO_FILTERS = parseSearchQuery("")
+
 function RouteComponent() {
   const data = Route.useLoaderData()
 
@@ -69,15 +98,17 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
         <p className="text-sm text-muted-foreground">
           {text ? `${resultCount} für "${text}"` : resultCount}
         </p>
-        {withoutLocation ? (
-          <FilterChip
-            label="Ohne Ort"
-            removeLabel={'Filter "Ohne Ort" entfernen'}
-            searchWithout={searchWith({ withoutLocation: false })}
-          />
-        ) : (
-          <WithoutLocationLink q={searchWith({ withoutLocation: true })} />
+        {FLAG_FILTERS.filter(({ flag }) => parsed[flag]).map(
+          ({ flag, label }) => (
+            <FilterChip
+              key={flag}
+              label={label}
+              removeLabel={`Filter "${label}" entfernen`}
+              searchWithout={searchWith({ [flag]: false })}
+            />
+          ),
         )}
+        <FlagFilterLinks parsed={parsed} />
         {categories.map((category) => (
           <FilterChip
             key={`cat:${category}`}
@@ -146,15 +177,22 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
   )
 }
 
-// Narrows the list to items without a location, so they can be sorted in
-function WithoutLocationLink({ q }: { q: string | undefined }) {
-  return (
-    <Button variant="outline" size="sm" asChild>
-      <Link to="/items" search={{ q }} aria-label="Nur Items ohne Ort anzeigen">
-        <MapPinOffIcon />
-        Ohne Ort
-      </Link>
-    </Button>
+// Links that narrow the list to items that need attention, except for the
+// filters that are already on
+function FlagFilterLinks({ parsed }: { parsed: ParsedSearch }) {
+  return FLAG_FILTERS.filter(({ flag }) => !parsed[flag]).map(
+    ({ flag, label, linkLabel, icon: Icon }) => (
+      <Button key={flag} variant="outline" size="sm" asChild>
+        <Link
+          to="/items"
+          search={{ q: buildSearchQuery({ ...parsed, [flag]: true }) }}
+          aria-label={linkLabel}
+        >
+          <Icon />
+          {label}
+        </Link>
+      </Button>
+    ),
   )
 }
 
@@ -206,13 +244,6 @@ function FilterChip({
   )
 }
 
-const WITHOUT_LOCATION_QUERY = buildSearchQuery({
-  text: "",
-  categories: [],
-  tags: [],
-  withoutLocation: true,
-})
-
 function AllItems({ firstPage }: { firstPage: PaginatedResult<Item> }) {
   const [items, setItems] = useState<Item[]>(firstPage.items)
   const [page, setPage] = useState(1)
@@ -247,8 +278,8 @@ function AllItems({ firstPage }: { firstPage: PaginatedResult<Item> }) {
 
   return (
     <>
-      <div className="mb-4">
-        <WithoutLocationLink q={WITHOUT_LOCATION_QUERY} />
+      <div className="mb-4 flex flex-wrap gap-2">
+        <FlagFilterLinks parsed={NO_FILTERS} />
       </div>
       <ItemList
         items={items}

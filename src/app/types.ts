@@ -18,6 +18,8 @@ export type Item = {
   category: string | null
   links: ItemLink[] | null
   morestuff: string | null
+  /** When it was reported as not being at its location, else null */
+  missingSince: Date | null
   createdAt: Date
   updatedAt: Date | null
 }

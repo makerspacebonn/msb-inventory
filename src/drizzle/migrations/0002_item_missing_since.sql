@@ -1,0 +1,1 @@
+ALTER TABLE "items" ADD COLUMN "missing_since" timestamp;

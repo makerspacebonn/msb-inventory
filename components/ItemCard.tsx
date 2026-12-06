@@ -1,6 +1,6 @@
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { ImageOffIcon, MapPinIcon } from "lucide-react"
+import { ImageOffIcon, MapPinIcon, SearchXIcon } from "lucide-react"
 import type { ReactNode } from "react"
 
 // Matches the grid columns in ItemList, so the browser picks the smallest
@@ -54,6 +54,12 @@ export function ItemCard({
         <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
           <MapPinIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span className="truncate">{item.locationName}</span>
+        </p>
+      )}
+      {item.missingSince && (
+        <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-warning">
+          <SearchXIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+          Vermisst
         </p>
       )}
       {action}

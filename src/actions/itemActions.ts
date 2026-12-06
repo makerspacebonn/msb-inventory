@@ -5,6 +5,7 @@ import type {
 } from "@server/app/types"
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
+import { db } from "@/src/db"
 import { diffFields } from "@/src/lib/changelogUtils"
 import { AppError, errorMessage } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
@@ -156,6 +157,15 @@ export const saveItem = createServerFn({ method: "POST" })
         item.category = await new CategoryRepository().ensure(item.category)
       }
 
+      // A new location answers where a missing item is
+      if (
+        beforeItem?.missingSince &&
+        item.locationId &&
+        item.locationId !== beforeItem.locationId
+      ) {
+        item.missingSince = null
+      }
+
       const [savedItem] = (await itemRepo.upsert(item)) || []
       if (!savedItem) {
         return { success: true }
@@ -195,7 +205,8 @@ export const saveItem = createServerFn({ method: "POST" })
 
 /**
  * Sets (or clears, with locationId null) an item's location and records the
- * change in the changelog
+ * change in the changelog. Setting it, even to the same location, says where
+ * the item is, so a report that it's missing goes away
  */
 async function updateItemLocation(
   itemId: number,
@@ -211,13 +222,18 @@ async function updateItemLocation(
   }
 
   const [updatedItem] =
-    (await itemRepo.upsert({ id: itemId, locationId, parentLocationMarker })) ||
-    []
+    (await itemRepo.upsert({
+      id: itemId,
+      locationId,
+      parentLocationMarker,
+      ...(locationId === null ? {} : { missingSince: null }),
+    })) || []
 
   if (updatedItem) {
     const changedFields = diffFields(beforeItem, updatedItem, [
       "locationId",
       "parentLocationMarker",
+      "missingSince",
     ])
     if (changedFields.length > 0) {
       await recordChange({
@@ -259,6 +275,46 @@ export const removeItemLocation = createServerFn({ method: "POST" })
   .handler(async ({ data: itemId, context }) =>
     updateItemLocation(itemId, null, null, context.userId),
   )
+
+/**
+ * Reports that an item isn't at its location, or that it's back (UX-016).
+ * Repeating either changes nothing, so the first report's date stays
+ */
+export const setItemMissing = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(
+    z.object({ itemId: z.number().int().positive(), missing: z.boolean() }),
+  )
+  .handler(async ({ data: { itemId, missing }, context }) => {
+    await db.transaction(async (tx) => {
+      const items = new ItemRepository(tx)
+      const before = await items.findById(itemId)
+      if (!before) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      if (missing === (before.missingSince !== null)) return
+      if (missing && !before.locationId) {
+        throw new AppError("INVALID_INPUT", "Das Item hat keinen Ort")
+      }
+
+      const [after] =
+        (await items.upsert({
+          id: itemId,
+          missingSince: missing ? new Date() : null,
+        })) ?? []
+      if (!after) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      await recordChange(
+        {
+          entityType: "item",
+          entityId: itemId,
+          changeType: "update",
+          userId: context.userId,
+          before,
+          after,
+          changedFields: ["missingSince"],
+        },
+        tx,
+      )
+    })
+  })
 
 export const deleteItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])

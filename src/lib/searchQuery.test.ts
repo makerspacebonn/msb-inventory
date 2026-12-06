@@ -15,6 +15,7 @@ describe("parseSearchQuery", () => {
       categories: [],
       tags: [],
       withoutLocation: false,
+      missing: false,
     })
   })
 
@@ -24,6 +25,7 @@ describe("parseSearchQuery", () => {
       categories: ["3D Druck"],
       tags: [],
       withoutLocation: false,
+      missing: false,
     })
   })
 
@@ -33,6 +35,7 @@ describe("parseSearchQuery", () => {
       categories: ["Elektro*"],
       tags: [],
       withoutLocation: false,
+      missing: false,
     })
   })
 
@@ -44,6 +47,7 @@ describe("parseSearchQuery", () => {
       categories: ["Elektrowerkzeug", "Messtechnik"],
       tags: [],
       withoutLocation: false,
+      missing: false,
     })
   })
 
@@ -53,6 +57,7 @@ describe("parseSearchQuery", () => {
       categories: [],
       tags: [],
       withoutLocation: false,
+      missing: false,
     })
   })
 
@@ -62,6 +67,7 @@ describe("parseSearchQuery", () => {
       categories: [],
       tags: [],
       withoutLocation: false,
+      missing: false,
     })
   })
 })
@@ -75,6 +81,7 @@ describe("parseSearchQuery with tags", () => {
       categories: ["Elektro*"],
       tags: ["Akku Pack", "Schrauben"],
       withoutLocation: false,
+      missing: false,
     })
   })
 })
@@ -86,6 +93,7 @@ describe("buildSearchQuery", () => {
       categories: ["Elektrowerkzeug", "3D*"],
       tags: ["Bohren", "Elektro"],
       withoutLocation: false,
+      missing: false,
     }
     const query = buildSearchQuery(parsed)
     expect(query).toBe(
@@ -100,7 +108,7 @@ describe("buildSearchQuery", () => {
   })
 })
 
-describe("without a location", () => {
+describe("on/off filters", () => {
   it.each([
     { query: "ohne:ort", text: "", withoutLocation: true },
     { query: "kabel OHNE:Ort usb", text: "kabel usb", withoutLocation: true },
@@ -113,6 +121,20 @@ describe("without a location", () => {
       categories: [],
       tags: [],
       withoutLocation,
+      missing: false,
+    })
+  })
+
+  it.each([
+    { query: "ist:vermisst", text: "" },
+    { query: "bohrer IST:Vermisst", text: "bohrer" },
+  ])("reads $query as reported missing", ({ query, text }) => {
+    expect(parseSearchQuery(query)).toEqual({
+      text,
+      categories: [],
+      tags: [],
+      withoutLocation: false,
+      missing: true,
     })
   })
 
@@ -122,9 +144,10 @@ describe("without a location", () => {
       categories: ["Elektro*"],
       tags: ["Bohren"],
       withoutLocation: true,
+      missing: true,
     }
     const query = buildSearchQuery(parsed)
-    expect(query).toBe('ohne:ort cat:"Elektro*" tag:"Bohren" akku')
+    expect(query).toBe('ohne:ort ist:vermisst cat:"Elektro*" tag:"Bohren" akku')
     expect(parseSearchQuery(query)).toEqual(parsed)
   })
 })

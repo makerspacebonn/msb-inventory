@@ -1,6 +1,7 @@
 import { ItemPictures } from "@components/ItemPictures"
 import { AdditionalInfo } from "@components/item/AdditionalInfo"
 import { ItemLocationDeleteButton } from "@components/item/ItemLocationDeleteButton"
+import { ItemMissing } from "@components/item/ItemMissing"
 import { Tags } from "@components/item/Tags"
 import { LocationComponent } from "@components/LocationComponent"
 import { LocationEmpty } from "@components/location/LocationEmpty"
@@ -19,7 +20,7 @@ export const ItemDetail = ({
   onDeleteLocation,
   canEdit,
 }: ItemDetailProps & {
-  /** Shows the buttons to change the item's location (logged-in users) */
+  /** Shows the buttons to change or correct the location (logged-in users) */
   canEdit: boolean
 }) => {
   let marker = item.parentLocationMarker
@@ -51,6 +52,7 @@ export const ItemDetail = ({
           </div>
         )}
       </h3>
+      <ItemMissing item={item} canEdit={canEdit} />
 
       {item?.locationChain && item.locationChain.length > 0 ? (
         <div className="flex flex-col items-center w-full">
