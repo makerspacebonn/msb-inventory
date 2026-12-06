@@ -469,19 +469,34 @@ Borrowing items from the space.
 **Priority:** Low
 
 **Description:**
-Members borrow things from the space, but nobody knows who has what or when it comes back. Items should be lendable: users record that they borrowed an item and until when, and both users and admins keep track of what's lent out, with reminders when a return is due.
+Members and external parties (other associations, events, partners) borrow things from the space, but nobody knows who has what or when it comes back. Items should be lendable: it's recorded who borrows an item, from when and until when, and both borrowers and lending admins keep track of what's lent out. Lending admins are people with the right to manage lendings; they aren't necessarily admins of the inventory. The borrower confirms the end date, so reminders can go out when something isn't returned in time.
+
+Lendings can also be announced ahead, for example when printers and computers go to an event on a specific date. Everyone can then see in advance that these items won't be available.
+
+Some items must stay in the space and can't be lent at all.
 
 **Acceptance Criteria:**
-- [ ] A logged-in user can record that they borrowed an item, with a planned return date
-- [ ] An item's page shows that it's lent out, to whom, and until when
+- [ ] A logged-in user can record that they borrowed an item
+- [ ] A lending to an external party can be recorded, with a name and a way to contact them; they don't need an account
+- [ ] Every lending has a start and an end, each with date and time; the start can be in the future
+- [ ] The borrower confirms the end date, either when the lending is planned or at pickup
+- [ ] The right to manage lendings can be given to users independently of the admin role
+- [ ] Several items can be lent together, for example for an event
+- [ ] An item can't be lent twice for overlapping times
+- [ ] A maximum lending period can be set per item; by default there is none
+- [ ] An end date beyond the maximum is not accepted, unless a lending admin makes an exception
+- [ ] Items can be marked as not lendable; this is visible on the item's page, and they can't be lent
+- [ ] An item's page shows that it's lent out and until when, as well as announced lendings
+- [ ] Only lending admins see who borrowed an item and their contact details; borrowers see their own lendings
 - [ ] Users see an overview of the items they borrowed
-- [ ] Admins see an overview of all lent items, with overdue ones highlighted
-- [ ] Users and admins are reminded when a return is due or overdue
+- [ ] Lending admins see an overview of all current and announced lendings, with overdue ones highlighted
+- [ ] Borrowers, including external ones, and lending admins are reminded when a return is due or overdue
 - [ ] Returning an item ends the lending
 
 **Open Questions:**
-- Which items may be lent out at all, and does lending need an admin's approval?
-- How are reminders sent (email, Discord, a display in the space via MQTT, …)?
+- Does lending need a lending admin's approval, and who may record lendings to external parties?
+- Can a lending be extended?
+- How are reminders sent (email, Discord, a display in the space via MQTT, …)? External parties can only be reached by their contact details
 - Should past lendings stay visible as history?
 
 ---
