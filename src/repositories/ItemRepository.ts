@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  isNull,
   or,
   type SQL,
   sql,
@@ -117,12 +118,18 @@ export class ItemRepository {
 
   /**
    * Full-text search over items. The query may contain category filters
-   * (`cat:"Name"`, `tag:Akku`, `cat:Elektro*`, see searchQuery.ts) next to free text.
+   * (`cat:"Name"`, `tag:Akku`, `cat:Elektro*`) and `ohne:ort` next to free
+   * text, see searchQuery.ts.
    */
   async search(query: string): Promise<Item[]> {
-    const { text, categories, tags } = parseSearchQuery(query)
+    const { text, categories, tags, withoutLocation } = parseSearchQuery(query)
 
-    if (!text && categories.length === 0 && tags.length === 0) {
+    if (
+      !text &&
+      categories.length === 0 &&
+      tags.length === 0 &&
+      !withoutLocation
+    ) {
       return this.findLatest()
     }
 
@@ -144,14 +151,18 @@ export class ItemRepository {
         WHERE item_tag ILIKE ${patternToLike(tag)}
       )`,
     )
-    const filters = and(categoryFilter, ...tagFilters)
+    const filters = and(
+      categoryFilter,
+      ...tagFilters,
+      withoutLocation ? isNull(ItemTable.locationId) : undefined,
+    )
 
     const results = this.db
       .select(itemWithLocationName)
       .from(ItemTable)
       .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
 
-    // Browsing by category or tags: all matching items, alphabetically
+    // Browsing by filters only: all matching items, alphabetically
     if (!text) {
       return results.where(filters).orderBy(asc(ItemTable.name))
     }

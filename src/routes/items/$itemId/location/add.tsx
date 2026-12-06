@@ -1,11 +1,13 @@
 import { ItemLocationPicker } from "@components/location/ItemLocationPicker"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
+import { toast } from "sonner"
 import { fetchItem, setItemLocation } from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
 import { requireLogin } from "@/src/lib/access"
 
 type LocationPickerSearch = {
   at?: number // location currently shown in the picker
+  list?: string // search of the item list to return to, else the item's page
 }
 
 export const Route = createFileRoute("/items/$itemId/location/add")({
@@ -13,6 +15,10 @@ export const Route = createFileRoute("/items/$itemId/location/add")({
   validateSearch: (search: Record<string, unknown>): LocationPickerSearch => {
     return {
       at: search.at ? Number(search.at) : undefined,
+      list:
+        typeof search.list === "string" && search.list !== ""
+          ? search.list
+          : undefined,
     }
   },
   beforeLoad: ({ context }) => requireLogin(context),
@@ -30,8 +36,13 @@ export const Route = createFileRoute("/items/$itemId/location/add")({
 /** Changes the location of an existing item; the browsing is in the URL */
 function RouteComponent() {
   const { item, itemId, view } = Route.useLoaderData()
+  const { list } = Route.useSearch()
+  const router = useRouter()
   const navigate = useNavigate()
-  const toItem = () => navigate({ to: "/i/$itemId", params: { itemId } })
+  const goBack = () =>
+    list
+      ? navigate({ to: "/items", search: { q: list } })
+      : navigate({ to: "/i/$itemId", params: { itemId } })
 
   return (
     <ItemLocationPicker
@@ -45,7 +56,7 @@ function RouteComponent() {
         navigate({
           to: "/items/$itemId/location/add",
           params: { itemId },
-          search: locationId === undefined ? {} : { at: locationId },
+          search: { at: locationId, list },
         })
       }
       onChoose={async (location, marker) => {
@@ -58,9 +69,14 @@ function RouteComponent() {
               : null,
           },
         })
-        await toItem()
+        if (list) {
+          // Load the list anew: the item may no longer belong in it
+          router.clearCache()
+          toast.success(`"${item?.name}" liegt jetzt in "${location.name}"`)
+        }
+        await goBack()
       }}
-      onCancel={toItem}
+      onCancel={goBack}
     />
   )
 }

@@ -66,16 +66,21 @@ The server writes plain console messages from many places, in different styles a
 
 User experience enhancements for common workflows.
 
-### UX-007: Filter items without a location
+### UX-007: Filter items without a location ✅ COMPLETED 2026-12-06
 **Priority:** Medium
 
 **Description:**
 Items without a location are hard to find in the inventory. The item list should offer a filter that shows only items without a location, so they can be located and sorted in.
 
 **Acceptance Criteria:**
-- [ ] The item list can be filtered to items without a location
-- [ ] The filter can be combined with the search
-- [ ] From the filtered list, a location can be assigned to an item easily
+- [x] The item list can be filtered to items without a location
+- [x] The filter can be combined with the search
+- [x] From the filtered list, a location can be assigned to an item easily
+
+**Implementation notes:**
+- The filter is part of the search query like `cat:` and `tag:`: `ohne:ort` (`src/lib/searchQuery.ts`, `ItemRepository.search`), so it combines with text, categories and tags and can be linked
+- "Ohne Ort" above the item list and the search results turns it on; a filter chip removes it. A new search from the header starts without filters, as before
+- "Ort zuweisen" below each filtered item (logged-in users) opens the location picker with the list's search in `?list=`, so choosing or cancelling returns to the same list
 
 ---
 

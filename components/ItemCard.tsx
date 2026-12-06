@@ -1,13 +1,21 @@
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ImageOffIcon, MapPinIcon } from "lucide-react"
+import type { ReactNode } from "react"
 
 // Matches the grid columns in ItemList, so the browser picks the smallest
 // image that is still sharp at the tile's size
 const TILE_SIZES =
   "(min-width: 1536px) 16vw, (min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
 
-export function ItemCard({ item }: { item: Item }) {
+export function ItemCard({
+  item,
+  action,
+}: {
+  item: Item
+  /** Shown below the name, e.g. a button to complete the item */
+  action?: ReactNode
+}) {
   const imageUrl = `/img/items/${item.imagePath}`
 
   return (
@@ -48,6 +56,7 @@ export function ItemCard({ item }: { item: Item }) {
           <span className="truncate">{item.locationName}</span>
         </p>
       )}
+      {action}
     </div>
   )
 }

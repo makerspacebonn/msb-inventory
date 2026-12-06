@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - **UX-032: Light mode** - The app follows the device's light or dark setting; in the menu, "Darstellung" switches between Auto, Hell and Dunkel, remembered on the device. The app bar stays dark, as in the styleguide
+- **UX-007: Items without a location** - "Ohne Ort" above the item list shows only items without a location, also within a search. Logged-in users can assign a location from there and return to the list afterwards
 
 ---
 

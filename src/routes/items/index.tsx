@@ -2,11 +2,12 @@ import { ItemList } from "@components/ItemList"
 import { Badge, badgeVariants } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { PlusIcon, XIcon } from "lucide-react"
+import { MapPinOffIcon, MapPinPlusIcon, PlusIcon, XIcon } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { fetchPaginatedItems, searchItems } from "@/src/actions/itemActions"
 import type { Item, PaginatedResult } from "@/src/app/types"
+import { useAuth } from "@/src/context/AuthContext"
 import {
   buildSearchQuery,
   narrowingTags,
@@ -54,8 +55,9 @@ function RouteComponent() {
 }
 
 function SearchResults({ q, results }: { q: string; results: Item[] }) {
+  const { isLoggedIn } = useAuth()
   const parsed = parseSearchQuery(q)
-  const { text, categories, tags } = parsed
+  const { text, categories, tags, withoutLocation } = parsed
   const resultCount = `${results.length} Ergebnis${results.length !== 1 ? "se" : ""}`
   const narrowing = narrowingTags(results, tags)
   const searchWith = (changes: Partial<ParsedSearch>) =>
@@ -67,6 +69,15 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
         <p className="text-sm text-muted-foreground">
           {text ? `${resultCount} für "${text}"` : resultCount}
         </p>
+        {withoutLocation ? (
+          <FilterChip
+            label="Ohne Ort"
+            removeLabel={'Filter "Ohne Ort" entfernen'}
+            searchWithout={searchWith({ withoutLocation: false })}
+          />
+        ) : (
+          <WithoutLocationLink q={searchWith({ withoutLocation: true })} />
+        )}
         {categories.map((category) => (
           <FilterChip
             key={`cat:${category}`}
@@ -123,8 +134,50 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
           ))}
         </nav>
       )}
-      <ItemList items={results} />
+      <ItemList
+        items={results}
+        renderAction={
+          withoutLocation && isLoggedIn
+            ? (item) => <AssignLocationButton item={item} listQuery={q} />
+            : undefined
+        }
+      />
     </>
+  )
+}
+
+// Narrows the list to items without a location, so they can be sorted in
+function WithoutLocationLink({ q }: { q: string | undefined }) {
+  return (
+    <Button variant="outline" size="sm" asChild>
+      <Link to="/items" search={{ q }} aria-label="Nur Items ohne Ort anzeigen">
+        <MapPinOffIcon />
+        Ohne Ort
+      </Link>
+    </Button>
+  )
+}
+
+// Opens the location picker, which returns to this list afterwards
+function AssignLocationButton({
+  item,
+  listQuery,
+}: {
+  item: Item
+  listQuery: string
+}) {
+  return (
+    <Button variant="outline" size="sm" className="mt-2 w-full" asChild>
+      <Link
+        to="/items/$itemId/location/add"
+        params={{ itemId: item.id.toString() }}
+        search={{ list: listQuery }}
+        aria-label={`Ort zuweisen für ${item.name}`}
+      >
+        <MapPinPlusIcon />
+        Ort zuweisen
+      </Link>
+    </Button>
   )
 }
 
@@ -152,6 +205,13 @@ function FilterChip({
     </Badge>
   )
 }
+
+const WITHOUT_LOCATION_QUERY = buildSearchQuery({
+  text: "",
+  categories: [],
+  tags: [],
+  withoutLocation: true,
+})
 
 function AllItems({ firstPage }: { firstPage: PaginatedResult<Item> }) {
   const [items, setItems] = useState<Item[]>(firstPage.items)
@@ -186,9 +246,14 @@ function AllItems({ firstPage }: { firstPage: PaginatedResult<Item> }) {
   }, [isLoading, hasMore, page])
 
   return (
-    <ItemList
-      items={items}
-      infiniteScroll={{ hasMore, isLoading, onLoadMore: loadMore }}
-    />
+    <>
+      <div className="mb-4">
+        <WithoutLocationLink q={WITHOUT_LOCATION_QUERY} />
+      </div>
+      <ItemList
+        items={items}
+        infiniteScroll={{ hasMore, isLoading, onLoadMore: loadMore }}
+      />
+    </>
   )
 }

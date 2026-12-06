@@ -1,6 +1,7 @@
 // Search queries can contain category and tag filters next to free text:
 //   cat:"Elektrowerkzeug" tag:Akku bosch   or   cat:Elektro*
 // A `*` matches any characters; matching ignores case.
+// `ohne:ort` finds only items without a location.
 
 export type ParsedSearch = {
   /** The free search text, with all filters removed */
@@ -9,14 +10,19 @@ export type ParsedSearch = {
   categories: string[]
   /** Tag names or patterns; an item matches only if it has all of them */
   tags: string[]
+  /** Only items without a location */
+  withoutLocation: boolean
 }
 
 // A filter must start a word, so e.g. "bobcat:x" stays plain text
 const FILTER_TERM = /(?<!\S)(cat|tag):(?:"([^"]*)"|(\S+))/gi
+const WITHOUT_LOCATION_TERM = "ohne:ort"
+const WITHOUT_LOCATION = /(?<!\S)ohne:ort(?!\S)/gi
 
 export function parseSearchQuery(query: string): ParsedSearch {
   const categories: string[] = []
   const tags: string[] = []
+  let withoutLocation = false
   const text = query
     .replace(
       FILTER_TERM,
@@ -28,9 +34,13 @@ export function parseSearchQuery(query: string): ParsedSearch {
         return " "
       },
     )
+    .replace(WITHOUT_LOCATION, () => {
+      withoutLocation = true
+      return " "
+    })
     .replace(/\s+/g, " ")
     .trim()
-  return { text, categories, tags }
+  return { text, categories, tags, withoutLocation }
 }
 
 /** The search term that finds all items of one category */
@@ -48,8 +58,10 @@ export function buildSearchQuery({
   text,
   categories,
   tags,
+  withoutLocation,
 }: ParsedSearch): string {
   return [
+    withoutLocation ? WITHOUT_LOCATION_TERM : "",
     ...categories.map(categorySearchTerm),
     ...tags.map(tagSearchTerm),
     text,
