@@ -10,7 +10,9 @@ TRIVY="aquasec/trivy:0.76.2"
 LOG="docs/SecurityScans.md"
 
 echo "== Building the production image"
-if ! docker build -q -t "$IMAGE" . >/dev/null; then
+# Production stage without cache: a cached `apk upgrade` would report issues
+# that a release, built without cache, no longer has
+if ! docker build -q --no-cache-filter production -t "$IMAGE" . >/dev/null; then
   echo "The image could not be built" >&2
   exit 1
 fi

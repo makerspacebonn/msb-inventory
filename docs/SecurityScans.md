@@ -12,3 +12,5 @@ Written by `bun run security:scan`, newest last.
 | 2026-11-21 | findings | 2 vulnerabilities (1 high, 1 moderate) |
 | 2026-11-27 | findings | 2 vulnerabilities (1 high, 1 moderate) |
 | 2026-11-27 | clean | no vulnerabilities |
+| 2026-12-07 | findings | no vulnerabilities |
+| 2026-12-07 | clean | no vulnerabilities |
