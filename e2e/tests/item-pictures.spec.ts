@@ -140,3 +140,30 @@ test.describe("Several pictures per item", () => {
     await expect(page.getByText("KI-Analyse abgeschlossen")).toBeVisible()
   })
 })
+
+test.describe("Link preview of an item", () => {
+  // Chat apps read the HTML from the server, without login or JavaScript
+  test("has the item's name and main picture", async ({
+    authenticatedPage: page,
+    playwright,
+    baseURL,
+  }) => {
+    const name = uniqueName("Link Preview")
+    await startItem(page, name)
+    await addPicture(page, small)
+    const itemPath = await save(page)
+
+    const visitor = await playwright.request.newContext({ baseURL })
+    const html = await (await visitor.get(itemPath)).text()
+    const property = (key: string) =>
+      html.match(new RegExp(`<meta property="${key}" content="([^"]*)"`))?.[1]
+
+    expect(property("og:title")).toBe(name)
+    const imageUrl = property("og:image") ?? ""
+    expect(imageUrl).toMatch(/^https?:\/\/.+\/img\/items\/.+/)
+    const image = await visitor.get(imageUrl)
+    expect(image.status()).toBe(200)
+    expect(image.headers()["content-type"]).toMatch(/^image\//)
+    await visitor.dispose()
+  })
+})

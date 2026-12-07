@@ -18,6 +18,7 @@ import {
   removeItemLocation,
 } from "@/src/actions/itemActions"
 import { useAuth } from "@/src/context/AuthContext"
+import { itemMeta } from "@/src/lib/itemMeta"
 
 export const Route = createFileRoute("/i/$itemId")({
   component: RouteComponent,
@@ -26,13 +27,9 @@ export const Route = createFileRoute("/i/$itemId")({
     return fetchItemWithLocation({ data: { itemId } })
   },
   head: ({ loaderData }) => ({
-    meta: [
-      {
-        title: loaderData?.item
-          ? `${loaderData.item.name} | MSB Inventar`
-          : "Item | MSB Inventar",
-      },
-    ],
+    meta: loaderData?.item
+      ? itemMeta(loaderData.item, loaderData.baseUrl)
+      : [{ title: "Item | MSB Inventar" }],
   }),
 })
 
