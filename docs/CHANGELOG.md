@@ -4,13 +4,16 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-07 (release 0.5.8)
 
 ### Added
 - **UX-032: Light mode** - The app follows the device's light or dark setting; in the menu, "Darstellung" switches between Auto, Hell and Dunkel, remembered on the device. The app bar stays dark, as in the styleguide
 - **UX-007: Items without a location** - "Ohne Ort" above the item list shows only items without a location, also within a search. Logged-in users can assign a location from there and return to the list afterwards
 - **UX-016: Report an item as missing** - "Nicht da" on an item's page reports that it isn't at its location. The page shows since when, lists mark the item, and "Vermisst" above the item list shows all missing items. "Wieder da" or choosing a location ends the report
 - **Link preview for items** - Sharing an item's link in a chat shows its name, main picture and the start of its description
+
+### Security
+- Updated packages with known vulnerabilities, among them the one behind the label printer connection
 
 ---
 
