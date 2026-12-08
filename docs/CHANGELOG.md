@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-08 (release 0.5.9)
 
 ### Added
 - **AI-004: Choose the AI provider** - Item descriptions and the photo search work with several AI providers, also with models on an own server (e.g. OpenWebUI). Several models can be set (`AI_MODELS`); when one doesn't answer, the next one is asked. Without a model, the AI features are hidden. Setups with only a Gemini key work as before; see [AI.md](AI.md)

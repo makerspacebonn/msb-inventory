@@ -359,7 +359,7 @@ When a photo or other data is too large to be saved, the save fails without a me
 - `fetchWithinLimit` (`src/lib/requestSize.ts`) is the browser's `fetch` for all server functions: requests over 10 MB aren't sent, and a 413 from the proxy becomes an `AppError` with the code `TOO_LARGE`
 - Creating and editing a location and adding its image now show failed saves. After `TOO_LARGE`, the location picker and the marker step return to the form with its input and photo
 - Text limits in `src/lib/textLimits.ts`: 500 characters for one-line fields, 50,000 for descriptions and "Weitere Infos". The item form shows them at the field and scrolls there; locations are checked on the server
-- `getCroppedImg` draws straight into the small result instead of a canvas of the photo's full size, which iOS leaves empty above 16.7 megapixels (simulated in the e2e test, not yet checked on an iPhone)
+- `getCroppedImg` draws straight into the small result instead of a canvas of the photo's full size, which iOS leaves empty above 16.7 megapixels (simulated in the e2e test, checked on an iPhone with 48 megapixels, 2026-12-08)
 - A photo the browser can't open closes the crop dialog with a message
 
 ---
