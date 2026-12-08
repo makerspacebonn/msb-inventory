@@ -57,7 +57,7 @@ function StatsPage() {
               search={{ days: period }}
               aria-current={period === days ? "page" : undefined}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm",
+                "inline-flex min-h-11 items-center rounded-full border px-4 text-sm",
                 period === days
                   ? "border-foreground bg-foreground text-background"
                   : "text-muted-foreground hover:bg-muted",
@@ -96,7 +96,7 @@ function StatsPage() {
           },
         ]}
       />
-      <p className="-mt-6 text-xs text-muted-foreground">
+      <p className="-mt-6 text-sm text-muted-foreground">
         Gezählt werden Suchen über die Suchleiste, Klicks auf Schlagworte und
         Fotosuchen, ohne Suchbegriff und ohne Person. Crawler zählen nicht.
       </p>
@@ -113,7 +113,7 @@ function StatsPage() {
           },
         ]}
       />
-      <p className="-mt-6 text-xs text-muted-foreground">
+      <p className="-mt-6 text-sm text-muted-foreground">
         Aufrufe von Item-Seiten, alle Items zusammen. Wer ein Item mehrmals in
         einer Stunde öffnet, zählt einmal; Crawler zählen nicht.
       </p>
@@ -132,7 +132,7 @@ function StatsPage() {
 function Total({ label, value }: { label: string; value: number }) {
   return (
     <li className="rounded-lg border p-3">
-      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="text-sm text-muted-foreground">{label}</div>
       <div className="text-2xl font-bold">{value.toLocaleString("de-DE")}</div>
     </li>
   )

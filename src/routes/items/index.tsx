@@ -145,7 +145,7 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
       {narrowing.length > 0 && (
         <nav
           aria-label="Nach Schlagwort eingrenzen"
-          className="flex flex-wrap items-center gap-2 mb-4"
+          className="flex flex-wrap items-center gap-x-2 gap-y-4 mb-6"
         >
           <span className="text-sm text-muted-foreground">Eingrenzen:</span>
           {narrowing.map((tag) => (
@@ -156,7 +156,7 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
               aria-label={`Nach Schlagwort "${tag}" eingrenzen`}
               className={cn(
                 badgeVariants({ variant: "outline" }),
-                "font-normal text-muted-foreground hover:border-brand hover:bg-brand hover:text-brand-foreground",
+                "touch-area py-1 font-normal text-muted-foreground hover:border-brand hover:bg-brand hover:text-brand-foreground",
               )}
             >
               <PlusIcon className="h-3 w-3 mr-1" />
@@ -236,9 +236,9 @@ function FilterChip({
         to="/items"
         search={{ q: searchWithout }}
         aria-label={removeLabel}
-        className="rounded-sm p-0.5 hover:bg-muted-foreground/20"
+        className="touch-area rounded-sm p-0.5 hover:bg-muted-foreground/20"
       >
-        <XIcon className="h-3 w-3" />
+        <XIcon className="h-4 w-4" />
       </Link>
     </Badge>
   )

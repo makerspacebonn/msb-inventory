@@ -142,7 +142,7 @@ export function ItemPicturesField({
         <Button
           type="button"
           variant="outline"
-          size="icon-sm"
+          size="icon"
           aria-label="Nach vorne"
           disabled={current === 0}
           onClick={() => change(move(value, current, current - 1), current - 1)}
@@ -152,7 +152,7 @@ export function ItemPicturesField({
         <Button
           type="button"
           variant="outline"
-          size="icon-sm"
+          size="icon"
           aria-label="Nach hinten"
           disabled={current === value.length - 1}
           onClick={() => change(move(value, current, current + 1), current + 1)}
@@ -162,7 +162,7 @@ export function ItemPicturesField({
         <Button
           type="button"
           variant="outline"
-          size="icon-sm"
+          size="icon"
           aria-label="Entfernen"
           onClick={() =>
             change(
@@ -213,7 +213,7 @@ export function ItemPicturesField({
         )}
       </ol>
       {!canAdd && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           Höchstens {MAX_ITEM_PICTURES} Bilder
         </p>
       )}

@@ -70,7 +70,7 @@ export function MyCropper({
           <button
             type="button"
             onClick={handleChangeImage}
-            className="absolute bottom-2 right-2 p-2 bg-black/60 hover:bg-black/80 rounded-full text-white transition-colors"
+            className="absolute bottom-2 right-2 p-3.5 bg-black/60 hover:bg-black/80 rounded-full text-white transition-colors"
             title="Bild ändern"
           >
             <PencilIcon className="w-4 h-4" />
@@ -101,7 +101,7 @@ export function MyCropper({
           <button
             type="button"
             onClick={handleChangeImage}
-            className="absolute bottom-2 right-2 p-2 bg-black/60 hover:bg-black/80 rounded-full text-white transition-colors"
+            className="absolute bottom-2 right-2 p-3.5 bg-black/60 hover:bg-black/80 rounded-full text-white transition-colors"
             title="Bild ändern"
           >
             <PencilIcon className="w-4 h-4" />

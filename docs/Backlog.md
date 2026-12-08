@@ -371,31 +371,43 @@ When a photo or other data is too large to be saved, the save fails without a me
 
 ---
 
-### UX-035: Text large enough to read
+### UX-035: Text large enough to read ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 Much of the app's secondary text (locations, counts, dates, hints) is smaller than the MakerSpace styleguide allows, which makes it hard to read, especially on phones and for people with weaker eyesight. Text in input fields is also smaller than the styleguide asks for, and on iPhones a small field font makes the page zoom in when the field is tapped. All text should meet the styleguide's minimum sizes.
 
 **Acceptance Criteria:**
-- [ ] No text in the app is smaller than the styleguide's minimum size
-- [ ] Text in input fields has the size the styleguide asks for, and tapping a field on an iPhone doesn't zoom the page
-- [ ] Pages still fit on a 375 px wide screen without horizontal scrolling
-- [ ] Hierarchy stays clear: secondary text still looks secondary
+- [x] No text in the app is smaller than the styleguide's minimum size
+- [x] Text in input fields has the size the styleguide asks for, and tapping a field on an iPhone doesn't zoom the page
+- [x] Pages still fit on a 375 px wide screen without horizontal scrolling
+- [x] Hierarchy stays clear: secondary text still looks secondary
+
+**Implementation notes:**
+- Styleguide: small text at least 14 px, text in fields 16 px. `text-xs` is removed from the theme (`src/styles.css`), so it can't come back
+- Secondary text is set apart by its colour and weight, no longer by a smaller size
+- In the changelog on phones, when and who are below the name
+- Measured on 19 pages at 375 and 1280 px, and in the menu, search and item form at 375 px (`e2e/tests/sizes.spec.ts`). On an iPhone, tapping a field doesn't zoom the page (checked 2026-12-08)
 
 ---
 
-### UX-036: Buttons and fields easy to tap
+### UX-036: Buttons and fields easy to tap ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 Buttons and input fields are smaller than the touch size the MakerSpace styleguide asks for. In the workshop, often with gloves or dirty hands, small targets are easy to miss. Buttons, fields and other controls should be at least as large as the styleguide's touch size.
 
 **Acceptance Criteria:**
-- [ ] Buttons, input fields and other controls are at least the styleguide's touch size
-- [ ] Icon-only buttons have the same touch area, even if the icon is small
-- [ ] Controls placed close together can still be tapped without hitting the neighbour
-- [ ] Pages still fit on a 375 px wide screen
+- [x] Buttons, input fields and other controls are at least the styleguide's touch size
+- [x] Icon-only buttons have the same touch area, even if the icon is small
+- [x] Controls placed close together can still be tapped without hitting the neighbour
+- [x] Pages still fit on a 375 px wide screen
+
+**Implementation notes:**
+- Styleguide: buttons and fields 44 px high, icon buttons 44 x 44 px; on computers, too
+- Tags, paths and some small links keep their look and get a larger invisible area with the `touch-area` utility (`src/styles.css`)
+- `tooSmall` (`e2e/fixtures/sizes.ts`) tries out what a finger would hit around the middle of each control, so it also finds neighbours that cover each other. Links within a sentence are left out
+- Not measured: the steps for replacing a location's image
 
 ---
 

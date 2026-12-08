@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Changed
+- **UX-035: Text large enough to read** - No text is smaller than 14 px, and text in fields has 16 px, so iPhones no longer zoom in when a field is tapped. In the changelog on phones, names are no longer cut off
+- **UX-036: Buttons and fields easy to tap** - Buttons and fields are 44 px high, and tags, paths and other small controls have a touch area of that size
+
 ### Fixed
 - **UX-041: Early typing isn't lost** - On a slow device or connection, text typed before the page has fully started now stays, in all forms and the search. Pressing Enter that early no longer reloads the page and clears the form
 

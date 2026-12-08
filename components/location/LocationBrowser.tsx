@@ -92,14 +92,14 @@ export function LocationBrowser({
           value={searchQuery}
           onChange={(e) => handleSearch(e.target.value)}
           placeholder="Location suchen..."
-          className="pl-9 pr-9"
+          className="pl-9 pr-11"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={clearSearch}
             aria-label="Suche leeren"
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+            className="absolute right-0 top-0 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
           >
             <XIcon className="w-4 h-4" />
           </button>
@@ -247,14 +247,14 @@ function Breadcrumb({
 }) {
   const crumbs = [{ id: "start", name: "Start" }, ...ancestors]
   return (
-    <nav aria-label="Pfad" className="text-sm">
-      <ol className="flex flex-wrap items-center gap-1 text-muted-foreground">
+    <nav aria-label="Pfad" className="-mt-2 mb-0 text-sm">
+      <ol className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
         {crumbs.map((crumb, i) => (
           <li key={crumb.id} className="flex items-center gap-1">
             {i > 0 && <span aria-hidden="true">&rarr;</span>}
             <button
               type="button"
-              className="hover:text-foreground hover:underline"
+              className="touch-area min-h-11 hover:text-foreground hover:underline"
               onClick={() => onClick(i - 1)}
             >
               {crumb.name}

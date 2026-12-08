@@ -35,7 +35,7 @@ export function RecentLocationsList({
             <button
               type="button"
               onClick={() => onSelect(location)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-muted hover:bg-muted/80 rounded-full text-sm transition-colors pr-8"
+              className="inline-flex min-h-11 items-center gap-1.5 pl-3 bg-muted hover:bg-muted/80 rounded-full text-sm transition-colors pr-11"
               title={location.path}
             >
               <MapPinIcon className="w-3.5 h-3.5 flex-shrink-0" />
@@ -47,10 +47,10 @@ export function RecentLocationsList({
                 e.stopPropagation()
                 onRemove(location.id)
               }}
-              className="absolute right-1 p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20"
+              className="absolute right-0 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted-foreground/20"
               aria-label={`${location.name} aus "Zuletzt verwendet" entfernen`}
             >
-              <XIcon className="w-3 h-3" />
+              <XIcon className="w-4 h-4" />
             </button>
           </li>
         ))}

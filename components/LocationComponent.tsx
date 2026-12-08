@@ -68,7 +68,7 @@ export const LocationComponent = ({
       <Link
         to="/locations"
         search={{ id: location.id }}
-        className="mt-1 flex items-center justify-center gap-1 rounded-md px-2 py-1 text-sm font-bold hover:bg-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        className="mt-1 flex min-h-11 items-center justify-center gap-1 rounded-md px-2 text-sm font-bold hover:bg-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       >
         <span className="truncate">{location.name}</span>
         <ChevronRightIcon className="h-4 w-4 shrink-0" aria-hidden="true" />

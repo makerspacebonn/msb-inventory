@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import type { BrowserContext, Page } from "@playwright/test"
 import { expect, loginAsLabelUser, test } from "../fixtures/auth.fixture"
+import { tooSmall } from "../fixtures/sizes"
 
 // Seed: "Regal A" (20) holds "Fach A1" and "Fach A2"; no other test
 // changes them. Item 1 is "Bohrmaschine Makita".
@@ -184,8 +185,11 @@ test.describe("Label sheets", () => {
       await expect(
         phone.getByRole("button", { name: "Auf dem Etikettenbogen" }),
       ).toBeVisible()
+      // The header is fullest while collecting (UX-036)
+      expect(await tooSmall(phone)).toEqual([])
       await phone.goto("/labels")
       await addFromSearch(phone, "Regal A", "Regal A hinzufügen")
+      expect(await tooSmall(phone)).toEqual([])
       await phone
         .getByRole("button", { name: "Etikett 3", exact: true })
         .click()

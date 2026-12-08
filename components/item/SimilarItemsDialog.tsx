@@ -90,7 +90,7 @@ function SimilarItemRow({ item }: { item: Item }) {
           {item.name}
         </p>
         {item.locationName && (
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+          <p className="mt-0.5 flex items-center gap-1 text-sm text-muted-foreground">
             <MapPinIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span className="truncate">{item.locationName}</span>
           </p>

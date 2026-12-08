@@ -28,7 +28,7 @@ export function TagPicker({ id, tags, onChange }: TagPickerProps) {
   const [open, setOpen] = useState(false)
 
   return (
-    <div id={id} className="flex flex-wrap items-center gap-1.5">
+    <div id={id} className="flex flex-wrap items-center gap-x-2 gap-y-3">
       {tags.length > 0 && (
         <ul aria-label="Tags" className="contents">
           {tags.map((tag) => (
@@ -39,7 +39,7 @@ export function TagPicker({ id, tags, onChange }: TagPickerProps) {
               {tag}
               <button
                 type="button"
-                className="rounded-full p-1 text-brand-text hover:bg-brand hover:text-brand-foreground"
+                className="touch-area rounded-full p-1 text-brand-text hover:bg-brand hover:text-brand-foreground"
                 aria-label={`Tag ${tag} entfernen`}
                 onClick={() => onChange(tags.filter((t) => t !== tag))}
               >

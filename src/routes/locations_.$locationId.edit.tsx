@@ -203,7 +203,7 @@ function RouteComponent() {
             <h1 className="text-lg font-semibold leading-tight">
               Neuen Ort wählen
             </h1>
-            <p className="text-xs text-muted-foreground truncate">
+            <p className="text-sm text-muted-foreground truncate">
               Wohin soll "{location.name}" verschoben werden?
             </p>
           </div>

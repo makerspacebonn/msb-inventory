@@ -42,7 +42,7 @@ export function ItemCard({
               aria-hidden="true"
             >
               <ImageOffIcon className="h-8 w-8" />
-              <span className="text-xs">Kein Foto</span>
+              <span className="text-sm">Kein Foto</span>
             </div>
           )}
         </div>
@@ -51,13 +51,13 @@ export function ItemCard({
         </p>
       </Link>
       {item.locationName && (
-        <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+        <p className="mt-0.5 flex items-center gap-1 truncate text-sm text-muted-foreground">
           <MapPinIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
           <span className="truncate">{item.locationName}</span>
         </p>
       )}
       {item.missingSince && (
-        <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-warning">
+        <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-warning">
           <SearchXIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
           Vermisst
         </p>

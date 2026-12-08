@@ -162,7 +162,7 @@ function AuthButtons({ onAction }: { onAction?: () => void }) {
 // Styleguide app bar: hover on "Leiste Hover", the current page as a full
 // Markengrün fill with bold Tinte text
 const mainLinkClass =
-  "rounded-md px-3 py-1.5 transition-colors [&:not([data-status=active])]:hover:bg-sidebar-accent data-[status=active]:bg-sidebar-primary data-[status=active]:text-sidebar-primary-foreground data-[status=active]:font-bold"
+  "flex min-h-11 items-center rounded-md px-3 transition-colors [&:not([data-status=active])]:hover:bg-sidebar-accent data-[status=active]:bg-sidebar-primary data-[status=active]:text-sidebar-primary-foreground data-[status=active]:font-bold"
 
 function MainLinks() {
   return (
@@ -235,9 +235,12 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               show only the cube; the full logo is then in the footer */}
           {/* `dark`: buttons, search field and focus ring use the dark
               roles, as on the bar's background */}
-          <header className="dark sticky top-0 z-40 bg-sidebar text-sidebar-foreground py-2 px-4 border-b border-sidebar-border">
-            <div className="flex flex-row items-center gap-2 md:gap-4">
-              <Link to="/" className="flex-shrink-0">
+          <header className="dark sticky top-0 z-40 bg-sidebar text-sidebar-foreground py-1 px-4 border-b border-sidebar-border">
+            <div className="flex flex-row items-center gap-1 md:gap-4">
+              <Link
+                to="/"
+                className="flex size-11 flex-shrink-0 items-center md:w-auto"
+              >
                 <img
                   src="/img/msb-cube.png"
                   alt="MakerSpace Bonn"
@@ -257,7 +260,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               </nav>
               {/* Search fills the space between the pages and the actions */}
               <HeaderSearch />
-              <div className="flex flex-shrink-0 items-center justify-end gap-2 md:gap-4">
+              <div className="flex flex-shrink-0 items-center justify-end gap-1 md:gap-4">
                 <LabelSheetIndicator />
                 <PhotoSearchButton />
                 <AddItemButton />

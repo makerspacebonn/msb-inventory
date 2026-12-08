@@ -17,7 +17,7 @@ export function MostViewedList({
       {items.map(({ item, views }) => (
         <li key={item.id}>
           <ItemCard item={item} />
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-muted-foreground">
             {views.toLocaleString("de-DE")} {views === 1 ? "Aufruf" : "Aufrufe"}
           </p>
         </li>

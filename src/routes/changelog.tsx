@@ -143,7 +143,7 @@ function ChangelogGroup({
           <button
             type="button"
             aria-expanded={showOthers}
-            className="flex w-full items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:bg-muted/50"
+            className="flex min-h-11 w-full items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:bg-muted/50"
             onClick={() => setShowOthers(!showOthers)}
           >
             <ChevronDownIcon
@@ -267,7 +267,7 @@ function ChangelogEntryCard({
         <div className="flex items-center hover:bg-muted/50">
           <button
             type="button"
-            className="flex min-w-0 flex-1 items-center gap-1.5 py-1.5 px-2 text-left cursor-pointer"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-1.5 py-1.5 px-2 text-left cursor-pointer"
             onClick={() => hasDiffData && setShowDiff(!showDiff)}
             aria-expanded={hasDiffData ? showDiff : undefined}
             aria-controls={
@@ -276,24 +276,29 @@ function ChangelogEntryCard({
           >
             <ChangeTypeBadge type={entry.changeType} />
             <EntityTypeBadge type={entry.entityType} />
-            <span className="font-medium text-sm truncate">
-              {entry.entityName || `#${entry.entityId}`}
-            </span>
+            {/* On phones, when and who go below the name */}
+            <span className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-1.5">
+              <span className="font-medium text-sm truncate">
+                {entry.entityName || `#${entry.entityId}`}
+              </span>
 
-            <span className="text-xs text-muted-foreground ml-auto shrink-0">
-              {formattedDate}, {formattedTime}
-              {entry.user && <> · {entry.user.name || "?"}</>}
-              {!entry.user && entry.userId === "admin" && <> · Admin</>}
-              {!entry.user && entry.userId === "migration" && <> · Migration</>}
-              {!entry.user &&
-                entry.userId &&
-                entry.userId !== "admin" &&
-                entry.userId !== "migration" && (
-                  <span title={entry.userId}>
-                    {" "}
-                    · {entry.userId.slice(0, 6)}…
-                  </span>
+              <span className="text-sm text-muted-foreground sm:ml-auto sm:shrink-0">
+                {formattedDate}, {formattedTime}
+                {entry.user && <> · {entry.user.name || "?"}</>}
+                {!entry.user && entry.userId === "admin" && <> · Admin</>}
+                {!entry.user && entry.userId === "migration" && (
+                  <> · Migration</>
                 )}
+                {!entry.user &&
+                  entry.userId &&
+                  entry.userId !== "admin" &&
+                  entry.userId !== "migration" && (
+                    <span title={entry.userId}>
+                      {" "}
+                      · {entry.userId.slice(0, 6)}…
+                    </span>
+                  )}
+              </span>
             </span>
 
             {hasDiffData && (
@@ -322,7 +327,7 @@ function ChangelogEntryCard({
                 <Link
                   to="/changelog"
                   search={{ page: 1, highlight: conflictId }}
-                  className="text-xs text-brand-text hover:underline"
+                  className="touch-area text-sm text-brand-text hover:underline"
                 >
                   Konflikt anzeigen
                 </Link>
@@ -331,7 +336,7 @@ function ChangelogEntryCard({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-6 text-xs ml-auto"
+                  className="ml-auto"
                   onClick={handleUndoClick}
                   disabled={undoState === "checking" || undoState === "undoing"}
                 >
@@ -376,9 +381,9 @@ function ChangelogEntryCard({
 function EntityLink({ entry }: { entry: ChangelogEntryWithUser }) {
   const id = String(entry.entityId)
   const className =
-    "shrink-0 p-1.5 mr-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted"
+    "grid size-11 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground hover:bg-muted"
   const label = `${entry.entityName || `#${id}`} öffnen`
-  const icon = <ExternalLinkIcon className="w-3.5 h-3.5" aria-hidden="true" />
+  const icon = <ExternalLinkIcon className="w-4 h-4" aria-hidden="true" />
   return entry.entityType === "item" ? (
     <Link
       to="/i/$itemId"
@@ -433,7 +438,7 @@ function ChangeTypeBadge({ type }: { type: ChangeType }) {
   return (
     <Badge
       variant="outline"
-      className={`${className} px-1.5 py-0 text-xs font-mono`}
+      className={`${className} px-1.5 py-0 text-sm font-mono`}
     >
       <span aria-hidden="true">{label}</span>
       <span className="sr-only">{text}</span>
@@ -509,7 +514,7 @@ function ValueDiff({
     )
     return (
       <div className="space-y-2">
-        <p className="text-xs font-medium text-muted-foreground mb-2">
+        <p className="text-sm font-medium text-muted-foreground mb-2">
           Erstellte Werte:
         </p>
         {fields.map((field) => (
@@ -532,7 +537,7 @@ function ValueDiff({
     )
     return (
       <div className="space-y-2">
-        <p className="text-xs font-medium text-muted-foreground mb-2">
+        <p className="text-sm font-medium text-muted-foreground mb-2">
           Gelöschte Werte:
         </p>
         {fields.map((field) => (
@@ -553,7 +558,7 @@ function ValueDiff({
     const fields = changedFields.filter((f) => !EXCLUDED_FIELDS.includes(f))
     return (
       <div className="space-y-2">
-        <p className="text-xs font-medium text-muted-foreground mb-2">
+        <p className="text-sm font-medium text-muted-foreground mb-2">
           Geänderte Werte:
         </p>
         {fields.map((field) => (
@@ -629,14 +634,14 @@ function DiffRow({
     return (
       <div className="text-sm rounded-md overflow-hidden border">
         <div className="bg-muted/50 px-3 py-1.5 border-b">
-          <span className="font-medium text-xs">{formatFieldName(field)}</span>
+          <span className="font-medium text-sm">{formatFieldName(field)}</span>
         </div>
         <div className="px-3 py-2 flex flex-wrap gap-1">
           {removed.map((item, i) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: static list, values may repeat
               key={`removed-${i}`}
-              className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-red-500/30 text-red-700 dark:text-red-300 line-through"
+              className="inline-flex items-center px-2 py-0.5 rounded text-sm bg-red-500/30 text-red-700 dark:text-red-300 line-through"
             >
               {String(item)}
             </span>
@@ -645,7 +650,7 @@ function DiffRow({
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: static list, values may repeat
               key={`unchanged-${i}`}
-              className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-muted"
+              className="inline-flex items-center px-2 py-0.5 rounded text-sm bg-muted"
             >
               {String(item)}
             </span>
@@ -654,7 +659,7 @@ function DiffRow({
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: static list, values may repeat
               key={`added-${i}`}
-              className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-green-500/30 text-green-700 dark:text-green-300"
+              className="inline-flex items-center px-2 py-0.5 rounded text-sm bg-green-500/30 text-green-700 dark:text-green-300"
             >
               {String(item)}
             </span>
@@ -679,10 +684,10 @@ function DiffRow({
     return (
       <div className="text-sm rounded-md overflow-hidden border">
         <div className="bg-muted/50 px-3 py-1.5 border-b">
-          <span className="font-medium text-xs">{formatFieldName(field)}</span>
+          <span className="font-medium text-sm">{formatFieldName(field)}</span>
         </div>
         <div className="px-3 py-2">
-          <span className="break-all whitespace-pre-wrap text-xs">
+          <span className="break-all whitespace-pre-wrap text-sm">
             {diff.map((part, i) => (
               <span
                 // biome-ignore lint/suspicious/noArrayIndexKey: static list, values may repeat
@@ -707,13 +712,13 @@ function DiffRow({
   return (
     <div className="text-sm rounded-md overflow-hidden border">
       <div className="bg-muted/50 px-3 py-1.5 border-b">
-        <span className="font-medium text-xs">{formatFieldName(field)}</span>
+        <span className="font-medium text-sm">{formatFieldName(field)}</span>
       </div>
       <div className="divide-y">
         {(type === "removed" || type === "changed") && (
           <div className="flex items-start gap-2 px-3 py-2 bg-red-500/10">
             <MinusIcon className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-            <span className="text-red-700 dark:text-red-300 break-all whitespace-pre-wrap text-xs">
+            <span className="text-red-700 dark:text-red-300 break-all whitespace-pre-wrap text-sm">
               {beforeStr}
             </span>
           </div>
@@ -721,7 +726,7 @@ function DiffRow({
         {(type === "added" || type === "changed") && (
           <div className="flex items-start gap-2 px-3 py-2 bg-green-500/10">
             <PlusIcon className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0 mt-0.5" />
-            <span className="text-green-700 dark:text-green-300 break-all whitespace-pre-wrap text-xs">
+            <span className="text-green-700 dark:text-green-300 break-all whitespace-pre-wrap text-sm">
               {afterStr}
             </span>
           </div>

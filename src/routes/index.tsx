@@ -44,7 +44,7 @@ function StatCard({ title, value, description, icon }: StatCardProps) {
       aria-label={title}
     >
       <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-2 md:p-6 md:pb-2">
-        <CardTitle className="text-[11px] uppercase tracking-wide text-muted-foreground md:text-sm md:normal-case md:tracking-normal md:text-foreground font-medium">
+        <CardTitle className="text-left text-sm font-medium text-muted-foreground md:text-foreground">
           {title}
         </CardTitle>
         <div className="text-primary/70 [&>svg]:h-5 [&>svg]:w-5">{icon}</div>
@@ -53,7 +53,7 @@ function StatCard({ title, value, description, icon }: StatCardProps) {
         <div className="text-2xl md:text-3xl font-bold tracking-tight">
           {value.toLocaleString("de-DE")}
         </div>
-        <CardDescription className="mt-0.5 text-[10px] md:text-sm text-muted-foreground/80">
+        <CardDescription className="mt-0.5 text-sm text-muted-foreground">
           {description}
         </CardDescription>
       </CardContent>
@@ -99,7 +99,7 @@ function StatsGrid({ stats }: { stats: InventoryStats }) {
           icon={<Clock className="h-5 w-5" />}
         />
       </div>
-      <p className="text-xs text-muted-foreground text-center mt-4">
+      <p className="text-sm text-muted-foreground text-center mt-4">
         Stand: {formattedDate}
       </p>
     </div>
@@ -119,7 +119,7 @@ function RouteComponent() {
       <Link
         to="/stats"
         search={{ days: 30 }}
-        className="mt-3 inline-block text-sm underline underline-offset-4"
+        className="touch-area mt-3 inline-block text-sm underline underline-offset-4"
       >
         Aktivität über die Zeit
       </Link>
@@ -137,7 +137,7 @@ function MostViewed({ items }: { items: MostViewedItem[] }) {
         <Link
           to="/most-viewed"
           search={{ period: "7" }}
-          className="text-sm underline underline-offset-4"
+          className="touch-area text-sm underline underline-offset-4"
         >
           Alle anzeigen
         </Link>

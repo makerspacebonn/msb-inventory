@@ -138,7 +138,7 @@ export function HeaderSearch() {
                           {item.name}
                         </span>
                         {item.locationName && (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <span className="block truncate text-sm text-muted-foreground">
                             {item.locationName}
                           </span>
                         )}
@@ -152,7 +152,7 @@ export function HeaderSearch() {
               to="/items"
               search={{ q: query.trim() }}
               onClick={reset}
-              className="block border-t p-2 text-center text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+              className="block border-t p-3 text-center text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
             >
               Alle Ergebnisse anzeigen
             </Link>

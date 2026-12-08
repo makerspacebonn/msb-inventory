@@ -99,7 +99,7 @@ function BackupPage() {
         <Button
           onClick={handleGenerate}
           disabled={isGenerating}
-          className="h-11 w-full sm:h-9 sm:w-auto"
+          className="w-full sm:w-auto"
         >
           {isGenerating ? (
             <>
@@ -141,12 +141,7 @@ function BackupPage() {
               {/* On phones a row of large buttons, with the delete button
                   apart at the end */}
               <div className="grid shrink-0 grid-cols-[1fr_1fr_auto] gap-2 sm:flex">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-11 sm:h-8"
-                  asChild
-                >
+                <Button variant="outline" size="sm" asChild>
                   <a href={`/backup/download/${backup.filename}`} download>
                     <Download className="mr-2 h-4 w-4" />
                     Download
@@ -155,7 +150,6 @@ function BackupPage() {
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-11 sm:h-8"
                   onClick={() => setConfirmingRestore(backup.filename)}
                   disabled={restoringFile === backup.filename}
                 >
@@ -169,7 +163,6 @@ function BackupPage() {
                 <Button
                   variant="destructive"
                   size="sm"
-                  className="h-11 w-11 sm:h-8 sm:w-auto"
                   onClick={() => setConfirmingDelete(backup.filename)}
                   disabled={deletingFile === backup.filename}
                   aria-label="Backup löschen"

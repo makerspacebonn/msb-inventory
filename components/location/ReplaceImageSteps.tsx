@@ -104,7 +104,7 @@ function NumberedPoint({ at, number }: { at: Point; number: number }) {
   return (
     <Overlay
       at={at}
-      className="h-6 w-6 border-2 border-white bg-black/80 text-xs font-bold text-white"
+      className="h-6 w-6 border-2 border-white bg-black/80 text-sm font-bold text-white"
     >
       {number}
     </Overlay>
@@ -123,11 +123,7 @@ function PhotoStep({
   return (
     <div className="space-y-4">
       <MyCropper initialImage={image} onChange={onChange} />
-      <Button
-        className="h-11 w-full sm:h-9 sm:w-auto"
-        onClick={onNext}
-        disabled={!image}
-      >
+      <Button className="w-full sm:w-auto" onClick={onNext} disabled={!image}>
         Weiter
       </Button>
     </div>
@@ -225,11 +221,10 @@ function PointsStep({
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <Button className="h-11 sm:h-9" onClick={onNext} disabled={!canGoOn}>
+        <Button onClick={onNext} disabled={!canGoOn}>
           Weiter
         </Button>
         <Button
-          className="h-11 sm:h-9"
           variant="outline"
           onClick={onUndo}
           disabled={pairs.length === 0 && !pending}
@@ -237,7 +232,7 @@ function PointsStep({
           <Undo2Icon className="h-4 w-4" />
           Punkt zurücknehmen
         </Button>
-        <Button className="h-11 sm:h-9" variant="ghost" onClick={onBack}>
+        <Button variant="ghost" onClick={onBack}>
           <ChevronLeftIcon className="h-4 w-4" />
           Zurück
         </Button>
@@ -248,7 +243,7 @@ function PointsStep({
           Sieht der Ort ganz anders aus? Dann setze die Marker selbst, ausgehend
           von ihren alten Positionen.
         </p>
-        <Button className="h-11 sm:h-9" variant="outline" onClick={onByHand}>
+        <Button variant="outline" onClick={onByHand}>
           Marker von Hand setzen
         </Button>
       </div>
@@ -348,7 +343,7 @@ function CheckStep({
                     aria-label={marker.label}
                     aria-pressed={marker.key === selectedKey}
                     title={marker.label}
-                    className="absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center"
+                    className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 touch-none items-center justify-center"
                     style={{
                       left: percent(marker.position.x),
                       top: percent(marker.position.y),
@@ -427,18 +422,18 @@ function CheckStep({
           <li key={marker.key} className="flex items-center gap-2 p-1">
             <Button
               variant={marker.key === selectedKey ? "secondary" : "ghost"}
-              className="h-11 min-w-0 flex-1 justify-start sm:h-9"
+              className="min-w-0 flex-1 justify-start"
               aria-pressed={marker.key === selectedKey}
               onClick={() => setSelectedKey(marker.key)}
             >
               <span className="truncate">{marker.label}</span>
               {marker.removed && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   wird entfernt
                 </span>
               )}
               {!marker.removed && !marker.position && (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-sm text-muted-foreground">
                   noch ohne Platz
                 </span>
               )}
@@ -446,7 +441,7 @@ function CheckStep({
             <Button
               variant="ghost"
               size="icon"
-              className="h-11 w-11 shrink-0 sm:h-9 sm:w-9"
+              className="shrink-0"
               aria-label={`Marker von ${marker.label} entfernen`}
               disabled={marker.removed}
               onClick={() => setMarkers(removeMarker(markers, marker.key))}
@@ -459,13 +454,12 @@ function CheckStep({
 
       <div className="flex flex-wrap gap-2">
         <Button
-          className="h-11 sm:h-9"
           disabled={open.length > 0 || saving}
           onClick={() => onSave(toMarkerUpdates(markers))}
         >
           {saving ? "Wird gespeichert..." : "Speichern"}
         </Button>
-        <Button className="h-11 sm:h-9" variant="ghost" onClick={onBack}>
+        <Button variant="ghost" onClick={onBack}>
           <ChevronLeftIcon className="h-4 w-4" />
           Zurück
         </Button>
@@ -528,7 +522,7 @@ export function ReplaceImageSteps({
             onChange={setNewImage}
             onNext={() => setStep("points")}
           />
-          <Button variant="ghost" className="h-11 sm:h-9" onClick={onCancel}>
+          <Button variant="ghost" onClick={onCancel}>
             Abbrechen
           </Button>
         </>

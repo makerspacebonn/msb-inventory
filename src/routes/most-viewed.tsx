@@ -42,7 +42,7 @@ function MostViewedPage() {
               search={{ period: option }}
               aria-current={option === period ? "page" : undefined}
               className={cn(
-                "rounded-full border px-3 py-1 text-sm",
+                "inline-flex min-h-11 items-center rounded-full border px-4 text-sm",
                 option === period
                   ? "border-foreground bg-foreground text-background"
                   : "text-muted-foreground hover:bg-muted",

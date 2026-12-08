@@ -179,7 +179,7 @@ export function ItemLocationPicker({
           />
         )}
         <h1 className="min-w-0 text-lg font-semibold leading-tight">
-          <span className="block text-xs font-normal text-muted-foreground">
+          <span className="block text-sm font-normal text-muted-foreground">
             Ort auswählen für
           </span>
           <span className="block truncate">{item.name}</span>

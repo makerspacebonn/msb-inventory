@@ -96,7 +96,7 @@ export function CategoryCombobox({
               role="option"
               tabIndex={-1}
               aria-selected={index === highlighted}
-              className={`flex items-center gap-2 px-3 py-2 text-sm cursor-pointer ${
+              className={`flex min-h-11 items-center gap-2 px-3 py-2 text-sm cursor-pointer ${
                 index === highlighted ? "bg-muted" : ""
               } ${option.isNew ? "text-brand-text" : ""}`}
               // mousedown instead of click: runs before the input's blur

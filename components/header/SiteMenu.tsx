@@ -12,7 +12,8 @@ import { type ReactNode, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
 import { ThemeSwitch } from "./ThemeSwitch"
 
-const linkClass = "py-1 transition-colors hover:text-brand-text"
+const linkClass =
+  "flex min-h-11 items-center transition-colors hover:text-brand-text"
 
 // Menu behind the hamburger icon, on every screen size. Holds the rarely
 // used pages and the light/dark switch; on small screens also the main pages and the account, which
@@ -33,13 +34,13 @@ export function SiteMenu({
           <MenuIcon className="w-5 h-5" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="top-0 right-0 left-auto h-full w-64 max-w-64 sm:max-w-64 translate-x-0 translate-y-0 content-start rounded-none border-y-0 border-r-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right">
+      <DialogContent className="top-0 right-0 left-auto h-full w-72 max-w-72 sm:max-w-72 translate-x-0 translate-y-0 content-start rounded-none border-y-0 border-r-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right">
         <DialogTitle>Menü</DialogTitle>
         <DialogDescription className="sr-only">
           Weitere Seiten und Konto
         </DialogDescription>
-        <nav aria-label="Menü" className="flex flex-col gap-2">
-          <div className="flex flex-col gap-2 md:hidden">
+        <nav aria-label="Menü" className="flex flex-col">
+          <div className="flex flex-col md:hidden">
             <Link to="/items" className={linkClass} onClick={close}>
               Items
             </Link>

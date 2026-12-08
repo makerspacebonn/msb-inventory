@@ -211,7 +211,7 @@ function LabelsPage() {
           id={templateSelectId}
           value={template.id}
           onChange={(e) => settings.setTemplate(e.target.value)}
-          className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm"
+          className="w-full h-11 rounded-md border border-input bg-background px-3 text-base text-ellipsis"
         >
           {LABEL_TEMPLATES.map((t) => (
             <option key={t.id} value={t.id}>
@@ -321,7 +321,7 @@ function StartLabelGrid({
               aria-label={`Etikett ${index + 1}`}
               aria-pressed={index === start}
               onClick={() => onSelect(index)}
-              className={`rounded-sm border text-xs tabular-nums transition-colors ${
+              className={`w-full min-h-11 rounded-sm border text-sm tabular-nums transition-colors ${
                 used
                   ? "bg-muted text-muted-foreground/50 border-dashed"
                   : printed
@@ -363,7 +363,7 @@ function PrintAdjustments({
   const offsetYId = useId()
   return (
     <details className="text-sm">
-      <summary className="cursor-pointer text-muted-foreground">
+      <summary className="cursor-pointer py-3 text-muted-foreground">
         Feinjustierung für den Drucker
       </summary>
       <div className="mt-3 space-y-3 pl-4 border-l">
@@ -400,9 +400,10 @@ function PrintAdjustments({
             />
           </div>
         </div>
-        <label className="flex items-center gap-2">
+        <label className="flex min-h-11 items-center gap-2">
           <input
             type="checkbox"
+            className="size-5 shrink-0"
             checked={outlines}
             onChange={(e) => onOutlinesChange(e.target.checked)}
           />

@@ -623,7 +623,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   {(field.state.value ?? []).map((link, index) => (
                     // biome-ignore lint/suspicious/noArrayIndexKey: links have no stable id; keying by content would remount inputs on every keystroke
                     <div key={index} className="flex gap-2 items-start">
-                      <div className="flex-1 grid grid-cols-3 gap-2">
+                      <div className="flex-1 grid gap-2 sm:grid-cols-3">
                         <Input
                           placeholder="Name"
                           value={link.name}
@@ -686,7 +686,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   aiData.bedienungsanleitungen.length > 0 &&
                   !dismissedSuggestions.has("links") && (
                     <div className="mt-1.5 pl-3 border-l-2 border-brand">
-                      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
+                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
                         <SparklesIcon className="w-3 h-3 text-brand" />
                         <span>KI-Vorschlag</span>
                       </div>
@@ -697,43 +697,29 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                             href={url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm text-brand-text hover:underline block"
+                            className="block py-3 text-sm break-all text-brand-text hover:underline"
                           >
                             {url}
                           </a>
                         ))}
                       </div>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          className="text-xs text-brand-text hover:underline font-medium flex items-center gap-1"
-                          onClick={() => {
-                            const newLinks = aiData.bedienungsanleitungen.map(
-                              (url) => ({
-                                name: "Bedienungsanleitung",
-                                url,
-                                type: "manual",
-                              }),
-                            )
-                            field.handleChange([
-                              ...(field.state.value ?? []),
-                              ...newLinks,
-                            ])
-                            dismissSuggestion("links")
-                          }}
-                        >
-                          <CheckIcon className="w-3 h-3" />
-                          Übernehmen
-                        </button>
-                        <button
-                          type="button"
-                          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-                          onClick={() => dismissSuggestion("links")}
-                        >
-                          <XIcon className="w-3 h-3" />
-                          Verwerfen
-                        </button>
-                      </div>
+                      <SuggestionButtons
+                        onUse={() => {
+                          const newLinks = aiData.bedienungsanleitungen.map(
+                            (url) => ({
+                              name: "Bedienungsanleitung",
+                              url,
+                              type: "manual",
+                            }),
+                          )
+                          field.handleChange([
+                            ...(field.state.value ?? []),
+                            ...newLinks,
+                          ])
+                          dismissSuggestion("links")
+                        }}
+                        onDismiss={() => dismissSuggestion("links")}
+                      />
                     </div>
                   )}
               </FieldContent>
@@ -798,6 +784,27 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   )
 }
 
+function SuggestionButtons({
+  onUse,
+  onDismiss,
+}: {
+  onUse: () => void
+  onDismiss: () => void
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" size="sm" onClick={onUse}>
+        <CheckIcon />
+        Übernehmen
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
+        <XIcon />
+        Verwerfen
+      </Button>
+    </div>
+  )
+}
+
 function InlineSuggestion({
   value,
   onUse,
@@ -809,29 +816,12 @@ function InlineSuggestion({
 }) {
   return (
     <div className="mt-1.5 pl-3 border-l-2 border-brand">
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
         <SparklesIcon className="w-3 h-3 text-brand" />
         <span>KI-Vorschlag</span>
       </div>
       <p className="text-sm text-foreground/80 mb-2">{value}</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          className="text-xs text-brand-text hover:underline font-medium flex items-center gap-1"
-          onClick={onUse}
-        >
-          <CheckIcon className="w-3 h-3" />
-          Übernehmen
-        </button>
-        <button
-          type="button"
-          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-          onClick={onDismiss}
-        >
-          <XIcon className="w-3 h-3" />
-          Verwerfen
-        </button>
-      </div>
+      <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
     </div>
   )
 }
@@ -850,35 +840,18 @@ function InlineTagsSuggestion({
       aria-label="KI-Vorschlag für Tags"
       className="mt-1.5 min-w-0 pl-3 border-l-2 border-brand"
     >
-      <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">
+      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
         <SparklesIcon className="w-3 h-3 text-brand" />
         <span>KI-Vorschlag</span>
       </div>
       <div className="flex flex-wrap gap-1 mb-2">
         {tags.map((tag) => (
-          <Badge key={tag} variant="secondary" className="text-xs">
+          <Badge key={tag} variant="secondary">
             {tag}
           </Badge>
         ))}
       </div>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          className="text-xs text-brand-text hover:underline font-medium flex items-center gap-1"
-          onClick={onUse}
-        >
-          <CheckIcon className="w-3 h-3" />
-          Übernehmen
-        </button>
-        <button
-          type="button"
-          className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
-          onClick={onDismiss}
-        >
-          <XIcon className="w-3 h-3" />
-          Verwerfen
-        </button>
-      </div>
+      <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
     </fieldset>
   )
 }

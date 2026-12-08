@@ -116,7 +116,7 @@ function PrinterSection({
         <div className="min-w-0">
           <h3 className="font-semibold leading-tight">{printer.title}</h3>
           {printer.details && (
-            <p className="text-xs text-muted-foreground">{printer.details}</p>
+            <p className="text-sm text-muted-foreground">{printer.details}</p>
           )}
         </div>
         {/* Why not shows below: Bluetooth, roll, or the device offline */}
@@ -164,7 +164,7 @@ function PrinterSection({
                 {label.widthMm} × {label.heightMm} mm
                 {label.widthPx !== undefined &&
                   label.heightPx !== undefined && (
-                    <span className="block text-xs font-normal text-muted-foreground">
+                    <span className="block text-sm font-normal text-muted-foreground">
                       druckt {label.widthPx} × {label.heightPx} px
                       {label.dpi !== undefined && `, ${label.dpi} dpi`}
                     </span>

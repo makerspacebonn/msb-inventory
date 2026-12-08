@@ -132,10 +132,11 @@ export function LabelPrinterChoice({
         return (
           <label
             key={option.key}
-            className="flex items-center gap-2 text-sm has-[:disabled]:opacity-50"
+            className="flex min-h-11 items-center gap-2 text-sm has-[:disabled]:opacity-50"
           >
             <input
               type="radio"
+              className="size-5 shrink-0"
               name="label-printer"
               value={option.key}
               checked={selected?.key === option.key}

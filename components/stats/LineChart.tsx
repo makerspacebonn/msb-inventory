@@ -199,7 +199,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
                   y={y(tick)}
                   dy="0.32em"
                   textAnchor="end"
-                  className="fill-muted-foreground text-[11px] tabular-nums"
+                  className="fill-muted-foreground text-sm tabular-nums"
                 >
                   {tick.toLocaleString("de-DE")}
                 </text>
@@ -211,7 +211,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
                 x={x(i)}
                 y={HEIGHT - 6}
                 textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
-                className="fill-muted-foreground text-[11px] tabular-nums"
+                className="fill-muted-foreground text-sm tabular-nums"
               >
                 {shortDate(days[i])}
               </text>
@@ -268,7 +268,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
             className="pointer-events-none absolute top-0 z-10 w-40 rounded-md border bg-popover px-3 py-2 text-sm shadow-md"
             style={{ left: tooltipLeft }}
           >
-            <div className="mb-1 text-xs text-muted-foreground">
+            <div className="mb-1 text-sm text-muted-foreground">
               {longDate(days[shown])}
             </div>
             {series.map((s) => (
@@ -289,7 +289,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
       </div>
 
       <details className="text-sm">
-        <summary className="cursor-pointer text-muted-foreground">
+        <summary className="cursor-pointer py-3 text-muted-foreground">
           Als Tabelle anzeigen
         </summary>
         <div className="mt-2 max-h-72 overflow-auto">
