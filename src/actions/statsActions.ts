@@ -11,7 +11,7 @@ import {
   summarizeActivity,
   viewPeriodStart,
 } from "@/src/lib/activityStats"
-import { isCrawler } from "@/src/lib/viewCounting"
+import { currentVisitor } from "@/src/lib/visitor"
 import { authMiddleware } from "@/src/middleware/authMiddleware"
 import {
   recordSearch,
@@ -126,10 +126,9 @@ export const fetchMostViewedItems = createServerFn()
  * clicking an item's tag. Opening a results page doesn't count, as crawlers,
  * reloading and going back open them too (STATS-001)
  */
-export const countSearch = createServerFn({ method: "POST" }).handler(
-  async () => {
-    const { getRequest } = await import("@tanstack/react-start/server")
-    if (isCrawler(getRequest().headers.get("user-agent"))) return
-    await recordSearch()
-  },
-)
+export const countSearch = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const visitor = await currentVisitor(context.userId)
+    if (visitor) await recordSearch(visitor)
+  })

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { isCrawler, RecentViews, viewerKey } from "./viewCounting"
+import {
+  CountingLimits,
+  isCrawler,
+  RecentViews,
+  viewerKey,
+  visitorAddress,
+} from "./viewCounting"
 
 const HOUR = 60 * 60 * 1000
 
@@ -58,6 +64,49 @@ describe("viewerKey", () => {
     expect(viewerKey({ ...visitor, day: "2026-11-07" })).not.toBe(
       viewerKey(visitor),
     )
+  })
+})
+
+describe("visitorAddress", () => {
+  it("takes the address the proxy added, not what the visitor sent", () => {
+    expect(visitorAddress("203.0.113.7")).toBe("203.0.113.7")
+    expect(visitorAddress("1.2.3.4, 5.6.7.8, 203.0.113.7")).toBe("203.0.113.7")
+  })
+
+  it("is unknown without a proxy", () => {
+    expect(visitorAddress(null)).toBeUndefined()
+    expect(visitorAddress("")).toBeUndefined()
+  })
+})
+
+describe("CountingLimits", () => {
+  const start = Date.parse("2026-12-08T12:00:00Z")
+  const visitor = (userAgent: string, userId: string | null = null) => ({
+    userId,
+    ip: "203.0.113.7",
+    userAgent,
+    day: "2026-12-08",
+  })
+  const counted = (times: number, search: (i: number) => boolean) =>
+    Array.from({ length: times }, (_, i) => search(i)).filter(Boolean).length
+
+  it("counts up to 60 searches of a person per hour", () => {
+    const limits = new CountingLimits()
+    const search = () => limits.allowsSearch(visitor("Firefox"), start)
+    expect(counted(500, search)).toBe(60)
+    expect(limits.allowsSearch(visitor("Safari"), start)).toBe(true)
+    expect(limits.allowsSearch(visitor("Firefox"), start + 3_600_000)).toBe(
+      true,
+    )
+  })
+
+  it("isn't fooled by a new browser name for every request", () => {
+    const limits = new CountingLimits()
+    expect(
+      counted(1000, (i) => limits.allowsSearch(visitor(`Bot ${i}`), start)),
+    ).toBe(300)
+    // Logged-in people at the same address still count
+    expect(limits.allowsSearch(visitor("Firefox", "user-1"), start)).toBe(true)
   })
 })
 

@@ -32,6 +32,10 @@ The model must be able to read **images** and to answer in a given **JSON schema
 
 Before using a new provider in production, update [Datenschutz.md](Datenschutz.md): it names who receives the photos.
 
+## Limit per person
+
+Each person can use the AI 60 times per hour and 200 times per day, item descriptions and photo searches together (`AI_LIMITS` in `src/lib/usageLimits.ts`). Over the limit, a message says when it works again. The count is kept in memory, so a restart resets it. For a limit on the total costs, set a budget at the provider.
+
 ## Time limit
 
 All models together get `AI_TIMEOUT_SECONDS` (55 if not set), because nginx stops waiting after 60 seconds by default; to allow more, raise its `proxy_read_timeout` too. A slow model is stopped early enough to leave 20 seconds for each one after it (with three or more models, at least an equal share of the time).

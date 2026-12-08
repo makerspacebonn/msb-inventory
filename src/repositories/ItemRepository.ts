@@ -14,6 +14,7 @@ import {
 import type { Item, PaginatedResult } from "../app/types"
 import { type Database, db as defaultDb } from "../db"
 import { type ItemInsert, ItemTable, LocationTable } from "../drizzle/schema"
+import { MAX_FILTER_RESULTS } from "../lib/listLimits"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
 import { parseSearchQuery, patternToLike } from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
@@ -50,6 +51,7 @@ export class ItemRepository {
   async findLatest(): Promise<Item[]> {
     return this.db.query.ItemTable.findMany({
       orderBy: (items, { desc }) => [desc(items.id)],
+      limit: MAX_FILTER_RESULTS,
     })
   }
 
@@ -168,7 +170,10 @@ export class ItemRepository {
 
     // Browsing by filters only: all matching items, alphabetically
     if (!text) {
-      return results.where(filters).orderBy(asc(ItemTable.name))
+      return results
+        .where(filters)
+        .orderBy(asc(ItemTable.name))
+        .limit(MAX_FILTER_RESULTS)
     }
 
     const textFilter: SQL = sql`(search_vector @@ plainto_tsquery('german', ${text})

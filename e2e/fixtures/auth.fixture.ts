@@ -89,6 +89,18 @@ export async function endLogin(page: Page): Promise<void> {
   await page.context().clearCookies()
 }
 
+/**
+ * Opens the form for a new item and enters its name. Waits until the page has
+ * started: the form comes from the server, and what is typed before React
+ * takes over gets lost
+ */
+export async function startNewItem(page: Page, name: string): Promise<void> {
+  await page.goto("/items/add")
+  // Only known in the browser, so it shows that the page has started
+  await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible()
+  await page.getByLabel("Name", { exact: true }).fill(name)
+}
+
 /** Logs a browser context in as the seeded e2e-user, e.g. once more */
 export async function loginAsTestUser(context: BrowserContext): Promise<void> {
   await setAuthCookie(context)

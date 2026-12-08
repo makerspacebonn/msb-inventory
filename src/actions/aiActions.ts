@@ -9,6 +9,7 @@ import {
   itemAnswerSchema,
   withRealNulls,
 } from "@/src/lib/aiItemPrompt"
+import { readImageUpload } from "@/src/lib/imageUtils"
 import {
   imageMimeType,
   isImageFileName,
@@ -16,6 +17,8 @@ import {
 } from "@/src/lib/itemPictures"
 import { rankPhotoMatches, toPhotoDescription } from "@/src/lib/photoMatch"
 import { cleanTags } from "@/src/lib/tagRules"
+import { takeAiRequest } from "@/src/lib/usageLimits"
+import { currentVisitor } from "@/src/lib/visitor"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { CategoryRepository } from "@/src/repositories/CategoryRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
@@ -57,17 +60,21 @@ const imageInputSchema = z.object({
 export const describeImageFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(imageInputSchema)
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     // Pictures the item already has are read from disk
     const images = await Promise.all(
       data.pictures.map(async (picture) => {
-        if ("upload" in picture) return picture.upload
+        if ("upload" in picture) {
+          await readImageUpload(picture.upload)
+          return picture.upload
+        }
         const file = await fs.promises.readFile(
           `${process.env.SAVE_PATH}items/${picture.path}`,
         )
         return `data:${imageMimeType(picture.path)};base64,${file.toString("base64")}`
       }),
     )
+    takeAiRequest(context.userId)
     return describeItemImages(images)
   })
 
@@ -78,8 +85,11 @@ export const describeImageFn = createServerFn({ method: "POST" })
 export const searchByPhotoFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(z.object({ base64Image: z.string().startsWith("data:image/") }))
-  .handler(async ({ data }) => {
-    await recordSearch()
+  .handler(async ({ data, context }) => {
+    await readImageUpload(data.base64Image)
+    takeAiRequest(context.userId)
+    const visitor = await currentVisitor(context.userId)
+    if (visitor) await recordSearch(visitor)
     const description = toPhotoDescription(
       await describeItemImages([data.base64Image]),
     )

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { expect, test } from "../fixtures/auth.fixture"
+import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
 // UX-040: while a tapped location is still opening, nothing can be placed in
@@ -26,8 +26,7 @@ const current = (page: Page, name: string) =>
 
 /** Adds an item without a location and returns its id */
 async function addItem(page: Page, name: string) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
+  await startNewItem(page, name)
   await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
   await expect(page).toHaveURL(/\/i\/\d+$/)
   return page.url().split("/").at(-1)
@@ -65,10 +64,7 @@ test.describe("While a location is opening", () => {
   test("a new item can't land in the previous one", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/items/add")
-    await page
-      .getByLabel("Name", { exact: true })
-      .fill(uniqueName("Neu geöffnet"))
+    await startNewItem(page, uniqueName("Neu geöffnet"))
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await page.getByRole("button", { name: "Werkstatt", exact: true }).click()
     await expect(current(page, "Werkstatt")).toBeVisible()
@@ -81,7 +77,7 @@ test.describe("While a location is opening", () => {
   test("an existing item can't land in the previous one", async ({
     authenticatedPage: page,
   }) => {
-    const id = await addItem(page, uniqueName("Umgezogen"))
+    const id = await addItem(page, uniqueName("Weggeräumt"))
     await page.goto(`/items/${id}/location/add?at=1`)
     await expect(current(page, "Werkstatt")).toBeVisible()
 
@@ -164,8 +160,7 @@ test.describe("While a location is opening", () => {
   test("a failure is reported, and the shown location can be used again", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(uniqueName("Offline"))
+    await startNewItem(page, uniqueName("Offline"))
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await page.getByRole("button", { name: "Werkstatt", exact: true }).click()
     await expect(current(page, "Werkstatt")).toBeVisible()

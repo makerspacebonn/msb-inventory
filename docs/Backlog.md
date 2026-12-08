@@ -346,7 +346,7 @@ When the login has expired, pages that are already open still show the editing o
 - Noticed by a timer on the session's expiry (`src/lib/sessionCheck.ts`), when the tab becomes visible again (better-auth), and when a server function answers `UNAUTHORIZED` (`errorMiddleware`). No polling, as that would keep a forgotten tab logged in
 - The login opens in a second tab, ends at `/login/done`, tells the first tab and closes itself. If the browser refuses that, the page asks to close the tab
 - `/login?redirect=…` returns to the page the user came from; only paths of the app are accepted (`src/lib/loginReturn.ts`)
-- Tested without the login service; the way through Kanidm is not yet checked
+- The e2e tests run without the login service; logging in again through Kanidm was checked in production on 2026-12-08
 
 ---
 
@@ -460,6 +460,19 @@ When placing an item, tapping a sublocation takes a moment to open it. Until it 
 - When moving a location, going back to the form while a location is opening is no longer undone by the late answer
 - Same kind of problem in the tag picker: suggestions are now filtered in the browser at once, so rows don't move away under a tap when the server answers
 - E2E: `location-opening.spec.ts` holds the server's answers back
+
+---
+
+### UX-041: Early typing isn't lost
+**Priority:** Medium
+
+**Description:**
+On a slow device or connection, the form for an item is visible before the page has fully started. What is typed in that time disappears without a message, and the user has to notice it and type it again. What the user enters should stay, no matter how early they start.
+
+**Acceptance Criteria:**
+- [ ] Text typed as soon as the form is visible is still there once the page has started
+- [ ] The same holds for the other forms in the app
+- [ ] The form doesn't appear later than before
 
 ---
 
@@ -708,18 +721,25 @@ The development database can be reached from the whole network the developer's c
 
 ---
 
-### SEC-005: Limits against misuse and runaway costs
+### SEC-005: Limits against misuse and runaway costs ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 Some requests are costly (AI analysis, photo search, large uploads, long lists) or feed statistics, and nothing limits how often or how much one person can request. One user or script could run up AI costs, fill the disk, slow the app down or distort the statistics.
 
 **Acceptance Criteria:**
-- [ ] AI requests per user are limited, with a clear message when the limit is reached
-- [ ] Uploaded photos have a maximum size and must really be images
-- [ ] Lists can't be requested in arbitrary length
-- [ ] Search and view counts can't be inflated by repeated requests
-- [ ] Normal use is not affected
+- [x] AI requests per user are limited, with a clear message when the limit is reached
+- [x] Uploaded photos have a maximum size and must really be images
+- [x] Lists can't be requested in arbitrary length
+- [x] Search and view counts can't be inflated by repeated requests
+- [x] Normal use is not affected
+
+**Implementation notes:**
+- `RateLimit` (`src/lib/rateLimit.ts`) counts in memory over sliding windows; a restart resets it. The limits per person are in `src/lib/usageLimits.ts`: 60 AI requests per hour and 200 per day, 300 uploaded photos per hour and 1000 per day. Chosen from the real data: at most 24 new items per person and hour, 76 per day
+- `readImageUpload` (`src/lib/imageUtils.ts`) goes by the content (sharp), not the claimed type: at most 2 MB and 25 megapixels. It also checks photos for the AI, where any address could be sent before
+- Pages of a list have at most 100 entries, searches by filters only at most 1000 results (`src/lib/listLimits.ts`)
+- Statistics count at most 60 searches per person and hour, and 300 searches and views per address and hour for visitors. The address is the last one in X-Forwarded-For, which the proxy adds; the ones before can be made up. With a second proxy in front, this has to change
+- Not limited: the total AI costs of all people together; that takes a budget at the provider (see [AI.md](./AI.md))
 
 ---
 

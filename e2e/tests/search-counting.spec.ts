@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { repeatRequest } from "../fixtures/repeatRequest"
 
 // Runs in its own project after the other tests, as it compares exact
 // numbers: nothing else may search meanwhile
@@ -66,6 +67,25 @@ test.describe("Counting searches", () => {
     await expect(results(page)).toBeVisible()
 
     expect(await countedSearches(page)).toBe(before + 1)
+  })
+
+  test("can't be inflated by repeating the request", async ({ browser }) => {
+    // A visitor of its own, so the other tests' searches still count
+    const context = await browser.newContext({
+      userAgent: `E2E Script ${Date.now()}`,
+    })
+    const page = await context.newPage()
+    const before = await countedSearches(page)
+
+    await page.goto("/")
+    const counted = countRequest(page)
+    await page.getByRole("searchbox", { name: "Items suchen" }).fill("Akku")
+    await page.getByRole("searchbox", { name: "Items suchen" }).press("Enter")
+    const statuses = await repeatRequest(page, (await counted).request(), 80)
+    expect(new Set(statuses)).toEqual(new Set([200]))
+
+    expect(await countedSearches(page)).toBe(before + 60)
+    await context.close()
   })
 
   test("counts a click on an item's tag", async ({ page }) => {

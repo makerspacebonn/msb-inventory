@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto"
+import { RateLimit } from "./rateLimit"
 
 /** A person's views of one item count once per this window */
 export const VIEW_WINDOW_MS = 60 * 60 * 1000
@@ -38,6 +39,21 @@ export class RecentViews {
   }
 }
 
+export type Visitor = {
+  userId: string | null
+  ip: string | undefined
+  userAgent: string | null
+}
+
+/**
+ * The visitor's address behind the reverse proxy. The proxy adds it at the
+ * end of X-Forwarded-For; anything before it was sent by the visitor, who
+ * could make up a new address for every request
+ */
+export function visitorAddress(forwardedFor: string | null) {
+  return forwardedFor?.split(",").at(-1)?.trim() || undefined
+}
+
 // A new random salt for each server start; with the day mixed in, the same
 // visitor gets a different key every day, and keys can't be traced back
 const salt = randomBytes(16).toString("hex")
@@ -47,19 +63,40 @@ const salt = randomBytes(16).toString("hex")
  * address and browser. No cookie is needed, so there's nothing to consent
  * to, and the IP address itself is never kept
  */
-export function viewerKey(viewer: {
-  userId: string | null
-  ip: string | undefined
-  userAgent: string | null
-  day: string
-}): string {
+export function viewerKey(viewer: Visitor & { day: string }): string {
   if (viewer.userId) return `user:${viewer.userId}`
-  const hash = createHash("sha256")
-    .update(
-      `${salt}|${viewer.day}|${viewer.ip ?? ""}|${viewer.userAgent ?? ""}`,
-    )
+  return `visitor:${hashed(viewer.day, viewer.ip, viewer.userAgent)}`
+}
+
+const hashed = (...parts: (string | null | undefined)[]) =>
+  createHash("sha256")
+    .update([salt, ...parts.map((part) => part ?? "")].join("|"))
     .digest("hex")
-  return `visitor:${hash}`
+
+const HOUR = 60 * 60 * 1000
+
+/**
+ * Keeps scripts from inflating the statistics (SEC-005). More searches or
+ * views still work, they just aren't counted
+ */
+export class CountingLimits {
+  private searches = new RateLimit([{ count: 60, windowMs: HOUR }])
+  // Visitors are told apart by their browser, too, and a script can claim to
+  // be a new one each time. Higher, as everyone in the space shares an address
+  private addresses = new RateLimit([{ count: 300, windowMs: HOUR }])
+
+  allowsSearch(viewer: Visitor & { day: string }, now = Date.now()): boolean {
+    return (
+      this.searches.take(viewerKey(viewer), now) === 0 &&
+      this.allowsAddress(viewer, now)
+    )
+  }
+
+  /** For views, which already count only once per person, item and hour */
+  allowsAddress(viewer: Visitor & { day: string }, now = Date.now()): boolean {
+    if (viewer.userId) return true
+    return this.addresses.take(hashed(viewer.day, viewer.ip), now) === 0
+  }
 }
 
 // Words that crawlers, link previews and monitoring put in their user agent.

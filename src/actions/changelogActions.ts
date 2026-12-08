@@ -9,6 +9,7 @@ import type {
 } from "@/src/app/types"
 import { type Database, db } from "@/src/db"
 import { reviveItemDates } from "@/src/lib/itemDates"
+import { pageSchema } from "@/src/lib/listLimits"
 import { type UndoStore, undoEntries } from "@/src/lib/undoEntityChange"
 import {
   adminGuardMiddleware,
@@ -23,13 +24,10 @@ import { LocationRepository } from "@/src/repositories/LocationRepository"
 
 export const fetchChangelogPaginated = createServerFn()
   .middleware([authGuardMiddleware])
-  .validator((data: { page: number; pageSize?: number }) => data)
+  .validator(pageSchema(50))
   .handler(
     async ({ data }): Promise<PaginatedResult<ChangelogEntryWithUser>> => {
-      return new ChangelogRepository().findPaginated(
-        data.page,
-        data.pageSize ?? 50,
-      )
+      return new ChangelogRepository().findPaginated(data.page, data.pageSize)
     },
   )
 

@@ -10,7 +10,12 @@ import {
   UserTable,
 } from "../drizzle/schema"
 import { berlinDay, STATS_TIME_ZONE } from "../lib/activityStats"
-import { RecentViews, viewerKey } from "../lib/viewCounting"
+import {
+  CountingLimits,
+  RecentViews,
+  type Visitor,
+  viewerKey,
+} from "../lib/viewCounting"
 
 // changed_at is stored without a time zone, in UTC (the database default):
 // convert it to the calendar day in Bonn, like the search counts
@@ -125,13 +130,17 @@ export class StatsRepository {
   }
 }
 
+const countingLimits = new CountingLimits()
+
 /**
- * Counts one search for today. A failure is only logged: statistics must
- * never stop a search
+ * Counts one search for today, unless the same person has made very many. A
+ * failure is only logged: statistics must never stop a search
  */
-export async function recordSearch(): Promise<void> {
+export async function recordSearch(visitor: Visitor): Promise<void> {
+  const day = berlinDay(new Date())
+  if (!countingLimits.allowsSearch({ ...visitor, day })) return
   try {
-    await new StatsRepository().countSearch(berlinDay(new Date()))
+    await new StatsRepository().countSearch(day)
   } catch (error) {
     console.error("Counting the search failed:", error)
   }
@@ -145,14 +154,11 @@ const recentViews = new RecentViews()
  */
 export async function recordItemView(
   itemId: number,
-  viewer: {
-    userId: string | null
-    ip: string | undefined
-    userAgent: string | null
-  },
+  viewer: Visitor,
 ): Promise<void> {
   const day = berlinDay(new Date())
   if (!recentViews.shouldCount(viewerKey({ ...viewer, day }), itemId)) return
+  if (!countingLimits.allowsAddress({ ...viewer, day })) return
   try {
     await new StatsRepository().countItemView(itemId, day)
   } catch (error) {

@@ -5,6 +5,7 @@ import {
   endLogin,
   expect,
   loginAsTestUser,
+  startNewItem,
   TEST_USER,
   test,
 } from "../fixtures/auth.fixture"
@@ -46,8 +47,7 @@ test.describe("When the login has ended", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Sitzung abgelaufen")
-    await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(name)
+    await startNewItem(page, name)
     await page.getByLabel("Bild auswählen").setInputFiles(photo)
     const use = page
       .getByRole("dialog", { name: "Bild zuschneiden" })

@@ -40,6 +40,7 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 
 - **Aufrufe von Item-Seiten** werden nur als Anzahl pro Item und Tag gezählt. Damit jemand pro Stunde nur einmal zählt, merkt sich der Server eine Stunde lang im Arbeitsspeicher, wer ein Item gesehen hat: bei Angemeldeten die Konto-Kennung, sonst einen Hash aus IP-Adresse und Browser, der jeden Tag und bei jedem Neustart anders ist. Nichts davon wird in der Datenbank gespeichert; die IP-Adresse selbst wird nirgends abgelegt.
 - **Suchen** werden nur als Anzahl pro Tag gezählt, ohne Suchbegriff und ohne Person.
+- **Schutz vor Missbrauch:** Damit niemand die Statistik verfälschen, hohe KI-Kosten verursachen oder den Speicher füllen kann, merkt sich der Server im Arbeitsspeicher die Zeitpunkte von gezählten Suchen und Aufrufen (bis etwa zwei Stunden) sowie von KI-Anfragen und hochgeladenen Fotos (bis etwa zwei Tage). Zugeordnet sind sie bei Angemeldeten der Konto-Kennung, sonst einem Hash wie bei den Aufrufen. Nichts davon wird in der Datenbank gespeichert, und ein Neustart löscht es.
 - **Datenbankabfragen** werden nicht protokolliert (nur wenn es zur Fehlersuche ausdrücklich eingeschaltet wird). Bis November 2026 wurden alle Abfragen mit ihren Werten protokolliert; ältere Protokolle des Servers können diese Daten noch enthalten, siehe 5.4.
 
 **Was die Protokolle der App derzeit doch enthalten** (Ausgabe des Containers auf dem Server):

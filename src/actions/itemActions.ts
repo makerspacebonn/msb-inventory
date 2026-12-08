@@ -11,12 +11,13 @@ import { AppError, errorMessage } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
 import { itemSchema } from "@/src/lib/itemSchema"
+import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
 import {
   hasSimilarityInput,
   rankSimilarItems,
   similarItemsInputSchema,
 } from "@/src/lib/similarItems"
-import { isCrawler } from "@/src/lib/viewCounting"
+import { currentVisitor } from "@/src/lib/visitor"
 import {
   authGuardMiddleware,
   authMiddleware,
@@ -32,7 +33,7 @@ import { recordItemView } from "@/src/repositories/StatsRepository"
  * typing. Not counted here: see countSearch
  */
 export const searchItems = createServerFn()
-  .validator((query: string) => query)
+  .validator(searchTextSchema)
   .handler(async ({ data: query }): Promise<Item[]> => {
     return new ItemRepository().search(query)
   })
@@ -53,9 +54,9 @@ export const fetchSimilarItems = createServerFn()
   })
 
 export const fetchPaginatedItems = createServerFn()
-  .validator((data: { page: number; pageSize?: number }) => data)
+  .validator(pageSchema(24))
   .handler(async ({ data }): Promise<PaginatedResult<Item>> => {
-    return new ItemRepository().findPaginated(data.page, data.pageSize ?? 24)
+    return new ItemRepository().findPaginated(data.page, data.pageSize)
   })
 
 export const fetchItem = createServerFn()
@@ -87,18 +88,10 @@ export const countItemView = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ itemId: z.number().int().positive() }))
   .handler(async ({ data: { itemId }, context }) => {
-    const { getRequest, getRequestIP } = await import(
-      "@tanstack/react-start/server"
-    )
-    const userAgent = getRequest().headers.get("user-agent")
-    if (isCrawler(userAgent)) return
+    const visitor = await currentVisitor(context.userId)
+    if (!visitor) return
     if (!(await new ItemRepository().findById(itemId))) return
-    await recordItemView(itemId, {
-      userId: context.userId,
-      // Behind the reverse proxy, the visitor's address is in X-Forwarded-For
-      ip: getRequestIP({ xForwardedFor: true }),
-      userAgent,
-    })
+    await recordItemView(itemId, visitor)
   })
 
 /** Creates a new item or updates an existing one (when `id` is set) */
@@ -138,7 +131,7 @@ export const saveItem = createServerFn({ method: "POST" })
             await resolvePictures(
               pictures,
               beforeItem ? picturePaths(beforeItem) : [],
-              (dataUrl) => storeImage(dataUrl, "items"),
+              (dataUrl) => storeImage(dataUrl, "items", context.userId),
             ),
           )
         } catch (e) {

@@ -6,6 +6,7 @@ import { db } from "@/src/db"
 import { isSameValue } from "@/src/lib/changelogUtils"
 import { AppError } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
+import { searchTextSchema } from "@/src/lib/listLimits"
 import { type CurrentMarker, planMarkerUpdates } from "@/src/lib/markerUpdates"
 import { checkLocationTexts } from "@/src/lib/textLimits"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
@@ -76,7 +77,7 @@ export const fetchLocationView = createServerFn()
   })
 
 export const searchLocations = createServerFn()
-  .validator((query: string) => query)
+  .validator(searchTextSchema)
   .handler(async ({ data: query }) => {
     if (!query.trim()) return []
     const repo = new LocationRepository()
@@ -110,7 +111,7 @@ export const createLocation = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     checkLocationTexts(data)
     const imagePath = data.image
-      ? await storeImage(data.image, "locations")
+      ? await storeImage(data.image, "locations", context.userId)
       : undefined
     const location = await new LocationRepository().create({
       name: data.name.trim(),
@@ -221,7 +222,11 @@ export const updateLocation = createServerFn({ method: "POST" })
 
     // Handle image upload
     if (data.image) {
-      updateData.imagePath = await storeImage(data.image, "locations")
+      updateData.imagePath = await storeImage(
+        data.image,
+        "locations",
+        context.userId,
+      )
       changedFields.push("imagePath")
       // The old image file is kept, so undoing the change restores it too
     }
@@ -318,7 +323,11 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
       }
 
       // Only after the checks, so a rejected request leaves no file behind
-      const imagePath = await storeImage(data.image, "locations")
+      const imagePath = await storeImage(
+        data.image,
+        "locations",
+        context.userId,
+      )
       const updated = await locations.update(data.locationId, { imagePath })
       await record({
         entityType: "location",
