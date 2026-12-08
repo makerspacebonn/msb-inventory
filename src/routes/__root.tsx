@@ -1,5 +1,6 @@
 import { HeaderSearch } from "@components/header/HeaderSearch"
 import { SiteMenu } from "@components/header/SiteMenu"
+import { LoginEndedDialog } from "@components/LoginEndedDialog"
 import { LabelSheetIndicator } from "@components/labels/LabelSheetButtons"
 import { Button } from "@components/ui/button"
 import { Toaster } from "@components/ui/sonner"
@@ -10,6 +11,7 @@ import {
   Outlet,
   ScriptOnce,
   Scripts,
+  useLocation,
   useRouter,
 } from "@tanstack/react-router"
 import { CameraIcon, LogInIcon, LogOutIcon, PlusIcon } from "lucide-react"
@@ -18,6 +20,7 @@ import { toast } from "sonner"
 import { getAuthContext } from "@/src/actions/authActions"
 import { AuthProvider, useAuth } from "@/src/context/AuthContext"
 import { LabelSheetProvider } from "@/src/context/LabelSheetContext"
+import { returnTo } from "@/src/lib/loginReturn"
 import { themeScript } from "@/src/lib/theme"
 import appCss from "../styles.css?url"
 
@@ -85,6 +88,7 @@ function RootComponent() {
 function AuthButtons({ onAction }: { onAction?: () => void }) {
   const { isLoggedIn, isLoading, user, logout } = useAuth()
   const router = useRouter()
+  const href = useLocation({ select: (location) => location.href })
 
   if (isLoading) {
     return null
@@ -142,7 +146,12 @@ function AuthButtons({ onAction }: { onAction?: () => void }) {
 
   return (
     <Button variant="ghost" size="sm" asChild>
-      <Link to="/login" onClick={onAction} aria-label="Anmelden">
+      <Link
+        to="/login"
+        search={returnTo(href)}
+        onClick={onAction}
+        aria-label="Anmelden"
+      >
         <LogInIcon className="w-4 h-4" />
       </Link>
     </Button>
@@ -214,6 +223,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       </head>
       <body>
         <Toaster richColors position="top-center" expand={true} />
+        <LoginEndedDialog />
         <div className="flex flex-col min-h-screen">
           {/* Stays on top while scrolling. Solid background, no backdrop
               blur: a filter would pin the search results (position: fixed

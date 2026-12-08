@@ -1,22 +1,11 @@
 import { toast } from "sonner"
-import { errorMessage, isAppError } from "./errors"
+import { errorMessage } from "./errors"
 
 /**
- * Shows a failed action as a toast. A session that ran out gets a button
- * to log in again, as retrying won't help until then
+ * Shows a failed action as a toast. When the login has ended, the
+ * LoginEndedDialog offers logging in again (see errorMiddleware)
  */
 export function showError(error: unknown, fallback: string) {
   console.error(error)
-  const message = errorMessage(error, fallback)
-
-  if (isAppError(error, "UNAUTHORIZED")) {
-    toast.error(message, {
-      action: {
-        label: "Anmelden",
-        onClick: () => window.location.assign("/login"),
-      },
-    })
-    return
-  }
-  toast.error(message)
+  toast.error(errorMessage(error, fallback))
 }

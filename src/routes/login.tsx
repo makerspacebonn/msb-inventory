@@ -1,9 +1,10 @@
 import { Button } from "@components/ui/button"
 import { createFileRoute } from "@tanstack/react-router"
 import { createServerFn } from "@tanstack/react-start"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { signIn } from "@/src/lib/auth-client"
 import { errorMessage } from "@/src/lib/errors"
+import { safeReturnPath } from "@/src/lib/loginReturn"
 
 const getAuthConfig = createServerFn().handler(async () => {
   // Import dynamically to avoid bundling server code in client
@@ -24,8 +25,17 @@ const devLogin = createServerFn({ method: "POST" })
     return { success: true }
   })
 
+type LoginSearch = {
+  redirect?: string // the page to return to
+  auto?: true // go straight to the login service
+}
+
 export const Route = createFileRoute("/login")({
   component: LoginPage,
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    redirect: safeReturnPath(search.redirect),
+    auto: search.auto === true ? true : undefined,
+  }),
   head: () => ({
     meta: [{ title: "Login | MSB Inventar" }],
   }),
@@ -40,6 +50,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const { showKanidm, showDevLogin } = Route.useLoaderData()
+  const { redirect = "/", auto } = Route.useSearch()
   const [error, setError] = useState("")
   const [loading, setLoading] = useState(false)
 
@@ -49,7 +60,8 @@ function LoginPage() {
     try {
       const result = await signIn.social({
         provider: providerId,
-        callbackURL: "/",
+        // With the origin: better-auth allows only some characters in paths
+        callbackURL: new URL(redirect, window.location.origin).href,
       })
       // If we get here without redirect, there was an error
       if (result?.error) {
@@ -71,13 +83,22 @@ function LoginPage() {
     try {
       await devLogin({ data: role })
       // Full reload so root context and session cache pick up the new cookie
-      window.location.href = "/"
+      window.location.href = redirect
     } catch (err) {
       console.error("Dev login error:", err)
       setError(errorMessage(err, "Dev Login fehlgeschlagen"))
       setLoading(false)
     }
   }
+
+  // Once, also in StrictMode; where there's a choice, the user makes it
+  const started = useRef(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: only on arrival
+  useEffect(() => {
+    if (!auto || !showKanidm || showDevLogin || started.current) return
+    started.current = true
+    void handleOAuthLogin("kanidm", "Kanidm")
+  }, [])
 
   return (
     <div className="max-w-md mx-auto mt-20 p-6">

@@ -1,6 +1,7 @@
 import { Button } from "@components/ui/button"
-import { Link } from "@tanstack/react-router"
+import { Link, useLocation } from "@tanstack/react-router"
 import { errorMessage, errorReport, isAppError } from "@/src/lib/errors"
+import { returnTo } from "@/src/lib/loginReturn"
 
 /**
  * Shown when a route can't load. Offers the login when that's what's
@@ -9,6 +10,7 @@ import { errorMessage, errorReport, isAppError } from "@/src/lib/errors"
  */
 export function ErrorPage({ error }: { error: unknown }) {
   const report = errorReport(error)
+  const href = useLocation({ select: (location) => location.href })
   return (
     <div className="mx-auto max-w-md space-y-4 py-12 text-center">
       <h1 className="text-xl font-semibold">
@@ -19,7 +21,9 @@ export function ErrorPage({ error }: { error: unknown }) {
       {report && <p className="text-muted-foreground">{report}</p>}
       {isAppError(error, "UNAUTHORIZED") ? (
         <Button asChild>
-          <Link to="/login">Anmelden</Link>
+          <Link to="/login" search={returnTo(href)}>
+            Anmelden
+          </Link>
         </Button>
       ) : (
         <Button asChild variant="outline">

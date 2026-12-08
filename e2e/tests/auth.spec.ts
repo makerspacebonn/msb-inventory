@@ -20,6 +20,10 @@ test.describe("Session Management", () => {
 
     await expect(banner.getByRole("link", { name: "Anmelden" })).toBeVisible()
     await expect(banner.getByText(TEST_USER.name)).toHaveCount(0)
+    // Logging out on purpose needs no hint that the login has ended
+    await expect(
+      page.getByRole("dialog", { name: "Du bist nicht mehr angemeldet" }),
+    ).toHaveCount(0)
   })
 
   test.describe("on a phone", () => {

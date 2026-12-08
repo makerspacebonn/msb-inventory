@@ -171,22 +171,13 @@ test.describe("Item CRUD Operations", () => {
       await page.context().clearCookies()
       await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
 
-      // The "Anmelden" button only appears for the code UNAUTHORIZED, so it
-      // also shows that the error's code made it to the browser
-      const toast = page
-        .getByRole("listitem")
-        .filter({ hasText: "Dafür musst du angemeldet sein." })
-      await expect(toast).toBeVisible()
+      // The dialog only appears for the code UNAUTHORIZED, so it also shows
+      // that the error's code made it to the browser. Logging in again and
+      // keeping the input: login-ended.spec.ts
       await expect(
-        toast.getByRole("button", { name: "Anmelden" }),
+        page.getByRole("dialog", { name: "Du bist nicht mehr angemeldet" }),
       ).toBeVisible()
-
-      // Nothing is lost: the form stays with what was typed
       await expect(page).toHaveURL("/items/add")
-      await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
-
-      await toast.getByRole("button", { name: "Anmelden" }).click()
-      await expect(page).toHaveURL("/login")
     })
   })
 })

@@ -7,3 +7,9 @@ export const authClient = createAuthClient({
 })
 
 export const { signIn, signUp, signOut, useSession, getSession } = authClient
+
+/** Asks the server again whether the user is still logged in */
+export const checkSession = () => authClient.$store.notify("$sessionSignal")
+
+/** Tells the app's other tabs that the user has logged in */
+export const LOGIN_CHANNEL = "msb-login"

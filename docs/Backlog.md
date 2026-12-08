@@ -329,17 +329,24 @@ The app is always dark. In bright rooms, such as the workshop in daylight, or fo
 
 ---
 
-### UX-033: Notice when the login has ended
+### UX-033: Notice when the login has ended ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 When the login has expired, pages that are already open still show the editing options. It only becomes clear on saving, when the change fails with an error and the input may be lost. Users should notice early that they are logged out, and not lose what they entered.
 
 **Acceptance Criteria:**
-- [ ] When the login has ended, the open page shows it without a reload
-- [ ] Editing options are not offered while logged out
-- [ ] Logging in again is one step away and returns to the same page
-- [ ] Input that could not be saved because of the logout is not lost
+- [x] When the login has ended, the open page shows it without a reload
+- [x] Editing options are not offered while logged out
+- [x] Logging in again is one step away and returns to the same page
+- [x] Input that could not be saved because of the logout is not lost
+
+**Implementation notes:**
+- `AuthContext` sets `loginEnded` when the session is gone without logging out here, and `LoginEndedDialog` covers the page. Until the user decides, `isLoggedIn` stays as it was, so forms, photos and open dialogs below are kept
+- Noticed by a timer on the session's expiry (`src/lib/sessionCheck.ts`), when the tab becomes visible again (better-auth), and when a server function answers `UNAUTHORIZED` (`errorMiddleware`). No polling, as that would keep a forgotten tab logged in
+- The login opens in a second tab, ends at `/login/done`, tells the first tab and closes itself. If the browser refuses that, the page asks to close the tab
+- `/login?redirect=…` returns to the page the user came from; only paths of the app are accepted (`src/lib/loginReturn.ts`)
+- Tested without the login service; the way through Kanidm is not yet checked
 
 ---
 

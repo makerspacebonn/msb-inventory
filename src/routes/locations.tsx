@@ -130,7 +130,7 @@ function RouteComponent() {
     goToLocation(index === -1 ? undefined : locationPath[index].id)
 
   // View: Marker placement on parent location
-  if (create.state.step === "marker" && currentLocation) {
+  if (isLoggedIn && create.state.step === "marker" && currentLocation) {
     return (
       <MarkerStep
         location={currentLocation}
@@ -143,7 +143,7 @@ function RouteComponent() {
   }
 
   // View: Create location form
-  if (create.state.step === "form") {
+  if (isLoggedIn && create.state.step === "form") {
     return (
       <CreateLocationForm
         locationPath={locationPath}

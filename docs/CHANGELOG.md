@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+- **UX-033: Notice when the login has ended** - The open page says "Du bist nicht mehr angemeldet" without a reload. Logging in again happens in a second tab, and everything entered is kept, also photos; "Ohne Anmeldung weiter" hides the editing options. The normal login now returns to the page it was started from
+
 ### Fixed
 - **UX-040: Items land where the user chose** - While a tapped location is still opening, "Hier ablegen" can't place an item or a location in the one before; "Ort wird geöffnet" shows that it is loading. If it can't be opened while adding an item or moving a location, a message says so
 - Tag suggestions are filtered at once while typing, so they don't move away when tapping one

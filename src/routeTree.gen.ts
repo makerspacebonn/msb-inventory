@@ -25,6 +25,7 @@ import { Route as ItemsIndexRouteImport } from './routes/items/index'
 import { Route as ItemsAddRouteImport } from './routes/items/add'
 import { Route as ItemsPhotoRouteImport } from './routes/items/photo'
 import { Route as LLocationIdRouteImport } from './routes/l.$locationId'
+import { Route as LoginDoneRouteImport } from './routes/login_.done'
 import { Route as SsoKanidmRouteImport } from './routes/sso.kanidm'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiE2eCreateSessionRouteImport } from './routes/api/e2e/create-session'
@@ -114,6 +115,11 @@ const LLocationIdRoute = LLocationIdRouteImport.update({
   path: '/l/$locationId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LoginDoneRoute = LoginDoneRouteImport.update({
+  id: '/login_/done',
+  path: '/login/done',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SsoKanidmRoute = SsoKanidmRouteImport.update({
   id: '/sso/kanidm',
   path: '/sso/kanidm',
@@ -172,6 +178,7 @@ export interface FileRoutesByFullPath {
   '/items/add': typeof ItemsAddRoute
   '/items/photo': typeof ItemsPhotoRoute
   '/l/$locationId': typeof LLocationIdRoute
+  '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/items/add': typeof ItemsAddRoute
   '/items/photo': typeof ItemsPhotoRoute
   '/l/$locationId': typeof LLocationIdRoute
+  '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/items': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/items/add': typeof ItemsAddRoute
   '/items/photo': typeof ItemsPhotoRoute
   '/l/$locationId': typeof LLocationIdRoute
+  '/login_/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/items/add'
     | '/items/photo'
     | '/l/$locationId'
+    | '/login/done'
     | '/sso/kanidm'
     | '/items/'
     | '/api/auth/$'
@@ -279,6 +289,7 @@ export interface FileRouteTypes {
     | '/items/add'
     | '/items/photo'
     | '/l/$locationId'
+    | '/login/done'
     | '/sso/kanidm'
     | '/items'
     | '/api/auth/$'
@@ -305,6 +316,7 @@ export interface FileRouteTypes {
     | '/items/add'
     | '/items/photo'
     | '/l/$locationId'
+    | '/login_/done'
     | '/sso/kanidm'
     | '/items/'
     | '/api/auth/$'
@@ -332,6 +344,7 @@ export interface RootRouteChildren {
   ItemsAddRoute: typeof ItemsAddRoute
   ItemsPhotoRoute: typeof ItemsPhotoRoute
   LLocationIdRoute: typeof LLocationIdRoute
+  LoginDoneRoute: typeof LoginDoneRoute
   SsoKanidmRoute: typeof SsoKanidmRoute
   ItemsIndexRoute: typeof ItemsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
@@ -456,6 +469,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LLocationIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/login_/done': {
+      id: '/login_/done'
+      path: '/login/done'
+      fullPath: '/login/done'
+      preLoaderRoute: typeof LoginDoneRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sso/kanidm': {
       id: '/sso/kanidm'
       path: '/sso/kanidm'
@@ -542,6 +562,7 @@ const rootRouteChildren: RootRouteChildren = {
   ItemsAddRoute: ItemsAddRoute,
   ItemsPhotoRoute: ItemsPhotoRoute,
   LLocationIdRoute: LLocationIdRoute,
+  LoginDoneRoute: LoginDoneRoute,
   SsoKanidmRoute: SsoKanidmRoute,
   ItemsIndexRoute: ItemsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,

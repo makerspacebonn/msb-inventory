@@ -78,6 +78,11 @@ async function setAuthCookie(
   ])
 }
 
+/** Logs a browser context in as the seeded e2e-user, e.g. once more */
+export async function loginAsTestUser(context: BrowserContext): Promise<void> {
+  await setAuthCookie(context)
+}
+
 /**
  * Logs a browser context in as one of the seeded label sheet users
  * (scripts/seed-e2e-data.ts). The label sheet belongs to the user, so each
