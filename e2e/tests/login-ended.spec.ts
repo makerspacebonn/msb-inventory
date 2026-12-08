@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import {
+  endLogin,
   expect,
   loginAsTestUser,
   TEST_USER,
@@ -9,8 +10,7 @@ import {
 } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
-// UX-033: the login ends while a page is open. Removing the cookies ends it
-// for this browser only; the seeded session is shared with other tests
+// UX-033: the login ends while a page is open
 
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -56,7 +56,7 @@ test.describe("When the login has ended", () => {
     await use.click()
     await expect(use).toHaveCount(0)
 
-    await page.context().clearCookies()
+    await endLogin(page)
     await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
     await logInAgain(page)
 
@@ -79,7 +79,7 @@ test.describe("When the login has ended", () => {
     await page.getByRole("button", { name: "Neue Location" }).click()
     await page.getByLabel("Name").fill(name)
 
-    await page.context().clearCookies()
+    await endLogin(page)
     await page.getByRole("button", { name: "Erstellen" }).click()
     await logInAgain(page)
 
@@ -105,7 +105,7 @@ test.describe("When the login has ended", () => {
     await page.goto("/i/2")
     await expect(page.getByRole("link", { name: "Bearbeiten" })).toBeVisible()
 
-    await page.context().clearCookies()
+    await endLogin(page)
     await page.clock.runFor("30:00")
     await expect(dialog(page)).toHaveCount(0)
     await page.clock.runFor("31:00")
@@ -119,7 +119,7 @@ test.describe("When the login has ended", () => {
     const edit = page.getByRole("link", { name: "Bearbeiten" })
     await expect(edit).toBeVisible()
 
-    await page.context().clearCookies()
+    await endLogin(page)
     await returnToTab(page)
     // Not closed by accident, e.g. by someone who is typing
     await expect(dialog(page)).toBeFocused()
@@ -152,7 +152,7 @@ test.describe("When the login has ended", () => {
       page.getByRole("banner").getByText(TEST_USER.name),
     ).toBeVisible()
 
-    await page.context().clearCookies()
+    await endLogin(page)
     await returnToTab(page)
     await page.getByRole("button", { name: "Ohne Anmeldung weiter" }).click()
 

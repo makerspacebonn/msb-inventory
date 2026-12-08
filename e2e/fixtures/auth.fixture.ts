@@ -78,6 +78,17 @@ async function setAuthCookie(
   ])
 }
 
+/**
+ * Ends the login of an open page, for this browser only: the seeded session
+ * is shared with other tests. Waits for what the page loads in the background
+ * first (e.g. the label sheet); refused, it would already show that the login
+ * has ended, before the test's next step
+ */
+export async function endLogin(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle")
+  await page.context().clearCookies()
+}
+
 /** Logs a browser context in as the seeded e2e-user, e.g. once more */
 export async function loginAsTestUser(context: BrowserContext): Promise<void> {
   await setAuthCookie(context)

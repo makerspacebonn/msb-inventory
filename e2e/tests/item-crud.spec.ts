@@ -1,7 +1,7 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
-import { expect, test } from "../fixtures/auth.fixture"
+import { endLogin, expect, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
 const photo = path.join(
@@ -168,7 +168,7 @@ test.describe("Item CRUD Operations", () => {
       await page.getByLabel("Name", { exact: true }).fill(name)
 
       // The session ends, e.g. it expired or the user logged out elsewhere
-      await page.context().clearCookies()
+      await endLogin(page)
       await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
 
       // The dialog only appears for the code UNAUTHORIZED, so it also shows
