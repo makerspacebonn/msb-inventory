@@ -95,7 +95,7 @@ Read [docs/runtime-traps.md](docs/runtime-traps.md) before touching these areas;
 - Run `bun run security:scan` (Trivy on the production image, `bun audit` on all dependencies) after changing dependencies or the Dockerfile, and whenever the last entry in `docs/SecurityScans.md` is older than 30 days; report what it finds
 - Schema changes ship as a migration from `bun db:generate`; production runs `scripts/migrate.ts` at start (via `run.sh`) and never `push`
 - Server functions fail with `AppError` (`src/lib/errors.ts`); the client shows errors with `showError`/`errorMessage`, never a raw `error.message`
-- Releases go through the `/release` command (`.claude/commands/release.md`); CI (`.github/workflows/main.yml`) builds and pushes the image to Docker Hub
+- Releases go through the `/release` command (`.claude/commands/release.md`); CI (`.github/workflows/main.yml`) builds and pushes the image to GHCR (and to Docker Hub until production has moved)
 
 ## Commit Messages
 

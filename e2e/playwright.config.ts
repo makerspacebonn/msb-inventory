@@ -16,6 +16,8 @@ export default defineConfig({
     ["html", { outputFolder: "playwright-report" }],
     ["junit", { outputFile: "test-results/junit.xml" }],
     ["list"],
+    // Failed tests as annotations on the run
+    ...(process.env.GITHUB_ACTIONS ? ([["github"]] as const) : []),
   ],
 
   use: {

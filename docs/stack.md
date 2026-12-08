@@ -24,4 +24,4 @@ Last reviewed: 2026-11-12
 | e2e | Playwright in Docker (`bun run test:e2e`, `docker-compose.e2e.yml`) | local browsers | hermetic, same as CI | |
 | security scan | Trivy on the production image + `bun audit` (`bun run security:scan`), results in [SecurityScans.md](SecurityScans.md) | | | |
 | dependency updates | Renovate (`renovate.json`), `audit.yml` workflow | | | |
-| CI / registry | GitHub Actions → Docker Hub | GHCR | see [DECISIONS.md D3](DECISIONS.md) | |
+| CI / registry | GitHub Actions → GHCR | Docker Hub (still published until production has moved) | see [DECISIONS.md SEC-003](DECISIONS.md) | |
