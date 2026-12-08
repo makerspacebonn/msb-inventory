@@ -878,16 +878,21 @@ Members can ask to see or delete what the makerspace stores about them (Art. 15 
 
 ---
 
-### PRIV-003: Remove expired sessions
+### PRIV-003: Remove expired sessions ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 Login sessions store the IP address and browser of a member. When a session expires, it stays in the database forever, so these details pile up without any use. Expired sessions should be removed after a while.
 
 **Acceptance Criteria:**
-- [ ] Sessions are removed some time after they expired
-- [ ] Active sessions are never affected
-- [ ] The time they are kept is written down in the privacy information
+- [x] Sessions are removed some time after they expired
+- [x] Active sessions are never affected
+- [x] The time they are kept is written down in the privacy information
+
+**Implementation notes:**
+- Sessions are removed 30 days after they expired, at the start of the app and then once a day (`src/lib/sessionCleanup.ts`, started in `src/server.ts`). A failed run is logged, and the next one catches up
+- Which sessions are removed is tested with the e2e database (`e2e/tests/session-cleanup.spec.ts`)
+- `docs/Datenschutz.md` names the 30 days, also in the suggested text for the privacy policy. Backups don't contain sessions
 
 ---
 

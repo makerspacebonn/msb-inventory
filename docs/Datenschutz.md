@@ -11,7 +11,7 @@ Diese Übersicht beschreibt die App selbst. Was der Server, auf dem sie läuft, 
 | Daten | Wozu | Wer sieht sie | Wie lange |
 |---|---|---|---|
 | Konto: Name, E-Mail-Adresse, Link zum Profilbild, Rolle (Benutzer/Admin), Zeitpunkt der Anlage | Anmelden, Rechte, Anzeige, wer etwas geändert hat | Admins in der Datenbank; der Name erscheint im Änderungsprotokoll | Bis zur Löschung von Hand (siehe 5.1) |
-| Anmeldesitzungen: IP-Adresse, Browser-Kennung, Ablaufzeit | Angemeldet bleiben, Missbrauch erkennen | Nur in der Datenbank | 7 Tage nach der letzten Nutzung abgelaufen, bleiben aber gespeichert (siehe 5.2) |
+| Anmeldesitzungen: IP-Adresse, Browser-Kennung, Ablaufzeit | Angemeldet bleiben, Missbrauch erkennen | Nur in der Datenbank | Laufen 7 Tage nach der letzten Nutzung ab und werden 30 Tage danach automatisch gelöscht |
 | Verknüpfung mit dem Login-Dienst (Kanidm): Konto-Kennung, Zugangs- und Identitäts-Token | Anmeldung über den Login-Dienst des Vereins | Nur in der Datenbank | Solange das Konto besteht |
 | Passwort (nur für Konten mit Passwort statt Login-Dienst) | Anmeldung | Niemand: nur als Hash gespeichert | Solange das Konto besteht |
 | Änderungsprotokoll: wer wann welches Item oder welche Location angelegt, geändert oder gelöscht hat, mit den Werten davor und danach | Nachvollziehen und Rückgängigmachen von Änderungen | Angemeldete Mitglieder | Unbegrenzt |
@@ -52,7 +52,7 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 
 1. **Konten löschen (PRIV-002):** Die App hat keine Funktion, ein Konto zu löschen; das geht nur direkt in der Datenbank. Für Auskunfts- und Löschanfragen (Art. 15 und 17 DSGVO) braucht es einen Ablauf. Nach dem Löschen eines Kontos zeigt das Änderungsprotokoll „Gelöschter Benutzer“; die Änderungen selbst bleiben.
-2. **Abgelaufene Sitzungen (PRIV-003):** Sie bleiben mit IP-Adresse und Browser in der Datenbank. Sie sollten regelmäßig gelöscht werden, z.B. nach 30 Tagen.
+2. **Abgelaufene Sitzungen (PRIV-003):** ~~Sie bleiben mit IP-Adresse und Browser in der Datenbank.~~ Gelöst 08.12.2026: Die App löscht sie 30 Tage nach dem Ablauf, beim Start und danach einmal am Tag. Backups enthalten keine Sitzungen.
 3. **Google Gemini (PRIV-004):** ~~Prüfen, mit welchem Konto und zu welchen Bedingungen die App Gemini nutzt.~~ Geklärt 30.11.2026: bezahlter API-Zugang, Google nutzt die Eingaben nicht für eigene Zwecke. Die mögliche Übermittlung in die USA (Google, DigitalOcean) ist in Abschnitt 2, im Abschnitt „Betrieb“ und im Textvorschlag genannt.
 4. **Server-Protokolle (PRIV-005):** Klären, wie lange der Server die Ausgaben der App und Zugriffsprotokolle aufbewahrt. Sie enthalten derzeit Gruppenlisten bei der Anmeldung und vollständige Fehler (siehe 4). Protokolle von vor November 2026 sollten gelöscht werden (siehe 4).
 5. **Backups (PRIV-006):** Festlegen, wie lange Backups aufbewahrt werden. Sie enthalten Konten und das Änderungsprotokoll; eine Löschung eines Kontos erreicht ältere Backups nicht. Wird ein älteres Backup wiederhergestellt, kommen darin enthaltene, inzwischen gelöschte Konten zurück (die Wiederherstellung fügt Konten nur hinzu) und müssten erneut gelöscht werden.
@@ -64,7 +64,7 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 >
 > Für die Verwaltung unseres Inventars betreiben wir eine eigene Web-App unter zeug.makerspacebonn.de. Sie läuft in unserem Auftrag auf einem Server bei DigitalOcean in Frankfurt am Main; mit dem Betreiber besteht ein Auftragsverarbeitungsvertrag. DigitalOcean ist ein US-Unternehmen, ein Zugriff aus den USA ist daher nicht ausgeschlossen (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln). Wer sie ohne Anmeldung nutzt, hinterlässt dort keine personenbezogenen Daten; Aufrufe und Suchen werden nur als Anzahl gezählt, ohne IP-Adresse oder Suchbegriff zu speichern.
 >
-> Mitglieder melden sich über unseren Login-Dienst an. Dabei speichern wir Name, E-Mail-Adresse, Profilbild und die Rolle in der App, außerdem für die Dauer der Anmeldung die IP-Adresse und den verwendeten Browser. Wenn Mitglieder Gegenstände oder Orte anlegen, ändern oder löschen, speichern wir, wer die Änderung wann vorgenommen hat, damit Änderungen nachvollzogen und rückgängig gemacht werden können. Diese Angaben sehen angemeldete Mitglieder.
+> Mitglieder melden sich über unseren Login-Dienst an. Dabei speichern wir Name, E-Mail-Adresse, Profilbild und die Rolle in der App, außerdem die IP-Adresse und den verwendeten Browser, bis 30 Tage nach dem Ablauf der Anmeldung. Wenn Mitglieder Gegenstände oder Orte anlegen, ändern oder löschen, speichern wir, wer die Änderung wann vorgenommen hat, damit Änderungen nachvollzogen und rückgängig gemacht werden können. Diese Angaben sehen angemeldete Mitglieder.
 >
 > Fotos von Gegenständen können zur automatischen Beschreibung und für die Suche per Foto an Google (Gemini) übermittelt werden. Dabei werden keine Angaben zu Personen übermittelt. Wir nutzen einen bezahlten Zugang, bei dem Google die Fotos nicht für eigene Zwecke verwendet; die Verarbeitung kann auch in den USA erfolgen (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln).
 >

@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Security
+- **PRIV-003: Expired sessions are removed** - Login sessions, with their IP address and browser, are deleted 30 days after they expired. Active sessions are not affected
+
+---
+
 ## 2026-12-08 (release 0.5.12)
 
 ### Changed

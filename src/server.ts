@@ -10,11 +10,22 @@ import {
   createStartHandler,
   defaultStreamHandler,
 } from "@tanstack/react-start/server"
+import { db } from "./db"
 import { getAiConfig } from "./lib/aiConfig"
 import { NONCE_HEADER, newNonce, securityHeaders } from "./lib/securityHeaders"
+import {
+  removeExpiredSessions,
+  scheduleSessionCleanup,
+} from "./lib/sessionCleanup"
 
 // A mistake in the AI settings stops the start, not the first photo search
 getAiConfig()
+
+// The dev server loads this file again after changes: one schedule at a time
+const stopSessionCleanup = scheduleSessionCleanup((now) =>
+  removeExpiredSessions(db, now),
+)
+import.meta.hot?.dispose(stopSessionCleanup)
 
 const startFetch = createStartHandler(defaultStreamHandler)
 
