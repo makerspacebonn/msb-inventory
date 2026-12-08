@@ -4,6 +4,14 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-09 (release 0.5.16)
+
+### Fixed
+- **Backups with many photos** - Creating or restoring a backup no longer reports a failure when it takes longer than 10 seconds. It runs in the background, and the page waits for it, also over a lost connection
+- **Slow AI answers** - Descriptions and photo searches are no longer cut off after 10 seconds
+
+---
+
 ## 2026-12-09 (release 0.5.15)
 
 ### Changed
