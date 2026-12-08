@@ -13,7 +13,16 @@ Bun will run the app in watch mode, so it will restart on file changes. The app 
 
 you can load the app in a local browser at http://localhost:3000
 
-You will need to create a file called ```.env``` in the root directory of the project. You can use [.env_example](../.env_example) as a template.
+Before the first start, create a file called ```.env``` in the root directory of the project:
+```bash
+cp .env_example .env && chmod 600 .env
+```
+Then set `POSTGRES_PASSWORD` (e.g. from `openssl rand -hex 24`) and `BETTER_AUTH_SECRET` in it. The database is created with this password on the first start and can only be reached from your own computer.
+
+To change the password later, change it in the database first and then in `.env`:
+```bash
+docker exec -it makerspace-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\\password"'
+```
 
 The database will be stored in a volume, so it will persist even if the container is removed. To remove the database, you can remove the volume with:
 ```bash

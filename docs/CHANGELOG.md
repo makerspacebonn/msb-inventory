@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Security
+- **SEC-004: Local database stays on the developer's machine** - The development database can no longer be reached from the network, and its password is set in `.env` instead of the repository. Existing clones have to change their password once (`docs/Development.md`)
+
+---
+
 ## 2026-12-08 (release 0.5.13)
 
 ### Added

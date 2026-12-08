@@ -726,16 +726,21 @@ The automated build uses third-party building blocks by version name, which thei
 
 ---
 
-### SEC-004: Local database stays on the developer's machine
+### SEC-004: Local database stays on the developer's machine ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 The development database can be reached from the whole network the developer's computer is in, e.g. the makerspace Wi-Fi, and its password is in the public repository. Anyone nearby could read or change the local data.
 
 **Acceptance Criteria:**
-- [ ] The development database is only reachable from the developer's own computer
-- [ ] Its password is not in the repository
-- [ ] Setting up a new clone stays documented and simple
+- [x] The development database is only reachable from the developer's own computer
+- [x] Its password is not in the repository
+- [x] Setting up a new clone stays documented and simple
+
+**Implementation notes:**
+- The port is only published on `127.0.0.1`, and the password comes from `.env`; without one, the start stops with a hint (`docker-compose.yml`)
+- `scripts/devDatabase.test.ts` checks both. Existing clones have to change their password once, see `docs/Development.md`
+- The dev server itself stays reachable in the network, for testing on a phone. With `DEV_LOGIN=true`, anyone nearby can log in there as admin
 
 ---
 
