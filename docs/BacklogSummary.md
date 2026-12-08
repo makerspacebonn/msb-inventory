@@ -2,17 +2,16 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**34 open items**
+**33 open items**
 
-## Medium (7)
+## Medium (6)
 
 - [UX-017: Report an item as used up](./Backlog.md#L121)
 - [AI-005: Check suggested links](./Backlog.md#L523)
 - [BRIEF-001: Items that require a briefing](./Backlog.md#L580)
 - [INV-001: Inventory check](./Backlog.md#L599)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L618)
-- [SEC-003: Trustworthy build pipeline](./Backlog.md#L715)
-- [OPS-002: New version with every deployment](./Backlog.md#L976)
+- [OPS-002: New version with every deployment](./Backlog.md#L981)
 
 ## Low (27)
 
@@ -32,14 +31,14 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [LEND-001: Lend out items](./Backlog.md#L540)
 - [PROMO-001: Promote items](./Backlog.md#L637)
 - [WISH-001: Submit purchase wishes](./Backlog.md#L655)
-- [SEC-006: Every input is checked on the server](./Backlog.md#L769)
-- [SEC-007: Missing settings are reported at startup](./Backlog.md#L784)
-- [SEC-008: App runs without administrator rights](./Backlog.md#L798)
-- [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L811)
-- [SEC-010: Admin rights end when admin membership ends](./Backlog.md#L823)
-- [SEC-011: Logins tied to the member's identity, not their email](./Backlog.md#L836)
-- [PRIV-005: Keep server logs only as long as needed](./Backlog.md#L931)
-- [PRIV-006: Keep backups only as long as needed](./Backlog.md#L944)
-- [PRIV-007: Names in the changelog](./Backlog.md#L958)
-- [OPS-004: Clean up unused images](./Backlog.md#L990)
-- [OPS-007: Store smaller images](./Backlog.md#L1004)
+- [SEC-006: Every input is checked on the server](./Backlog.md#L774)
+- [SEC-007: Missing settings are reported at startup](./Backlog.md#L789)
+- [SEC-008: App runs without administrator rights](./Backlog.md#L803)
+- [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L816)
+- [SEC-010: Admin rights end when admin membership ends](./Backlog.md#L828)
+- [SEC-011: Logins tied to the member's identity, not their email](./Backlog.md#L841)
+- [PRIV-005: Keep server logs only as long as needed](./Backlog.md#L936)
+- [PRIV-006: Keep backups only as long as needed](./Backlog.md#L949)
+- [PRIV-007: Names in the changelog](./Backlog.md#L963)
+- [OPS-004: Clean up unused images](./Backlog.md#L995)
+- [OPS-007: Store smaller images](./Backlog.md#L1009)

@@ -712,17 +712,22 @@ The app doesn't tell browsers which protections to apply, e.g. that its pages mu
 
 ---
 
-### SEC-003: Trustworthy build pipeline
+### SEC-003: Trustworthy build pipeline ✅ COMPLETED 2026-12-09
 **Priority:** Medium
 
 **Description:**
 The automated build uses third-party building blocks by version name, which their authors can change later, and it hands them the credentials for publishing the image. It also has more permissions than it needs. A compromised building block could publish a manipulated app.
 
 **Acceptance Criteria:**
-- [ ] Third-party building blocks are fixed to an exact, reviewed version
-- [ ] Each build job has only the permissions it needs
-- [ ] Publishing the image uses a credential that can do nothing else
-- [ ] Updates to the building blocks still arrive as reviewable proposals
+- [x] Third-party building blocks are fixed to an exact, reviewed version
+- [x] Each build job has only the permissions it needs
+- [x] Publishing the image uses a credential that can do nothing else
+- [x] Updates to the building blocks still arrive as reviewable proposals
+
+**Implementation notes:**
+- Actions are pinned to commits, and workflows can only read by default; `scripts/workflows.test.ts` checks this. Actions that weren't needed are gone (Docker's, and the test reporter)
+- The image is published to `ghcr.io/makerspacebonn/msb-inventory` with the token GitHub makes for each run, using the runner's own docker. Docker Hub gets no new versions (`docs/DECISIONS.md`, SEC-003)
+- Renovate proposes updates, also for the pinned actions, on Monday mornings; its overview is the issue "Dependency Dashboard". Nothing is merged automatically
 
 ---
 
