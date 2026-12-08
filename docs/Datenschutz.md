@@ -25,6 +25,7 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 ## 2. Weitergabe an andere
 
 - **Google (Gemini):** Für die KI-Beschreibung eines Items und für die Suche per Foto wird das Foto an Google gesendet und dort ausgewertet. Mitgeschickt werden nur das Foto und die Liste der Kategorien und häufigen Schlagworte, keine Angaben zu Personen. Die Fotos der Suche per Foto werden von der App nicht gespeichert. Die App nutzt einen bezahlten API-Zugang; nach den Bedingungen für bezahlte Zugänge verwendet Google die Eingaben nicht zur Verbesserung eigener Dienste. Google ist ein US-Unternehmen; die Verarbeitung kann außerhalb der EU stattfinden, Grundlage sind das EU-US Data Privacy Framework bzw. Standardvertragsklauseln.
+  Seit 08.12.2026 lässt sich einstellen, welche KI-Modelle die App nutzt (`AI_MODELS`, siehe [AI.md](AI.md)). Antwortet eines nicht, geht dasselbe Foto an das nächste in der Liste. Dieser Abschnitt und der Textvorschlag gelten, solange nur Gemini eingestellt ist; mit anderen Modellen müssen alle eingestellten Anbieter hier genannt werden.
 - **Login-Dienst des Vereins (Kanidm):** Bei der Anmeldung übermittelt er Name, E-Mail-Adresse, Profilbild und Gruppen an die App. Die Gruppen entscheiden, ob jemand Admin ist; sie werden nicht gespeichert, nur die Rolle.
 - **Etikettendrucker:** Druckaufträge enthalten Name und QR-Code eines Items oder einer Location, keine Angaben zu Personen.
 

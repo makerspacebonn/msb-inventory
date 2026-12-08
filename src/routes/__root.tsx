@@ -26,6 +26,8 @@ type RouterContext = {
   isLoggedIn: boolean
   isAdmin: boolean
   userId: string | null
+  /** Whether an AI model is configured; without one, its features are hidden */
+  aiAvailable: boolean
 }
 
 export const Route = createRootRouteWithContext<RouterContext>()({
@@ -185,7 +187,8 @@ function AddItemButton() {
 // Photo search shortcut; the search uses an AI call, so logged-in users only
 function PhotoSearchButton() {
   const { isLoggedIn } = useAuth()
-  if (!isLoggedIn) return null
+  const { aiAvailable } = Route.useRouteContext()
+  if (!isLoggedIn || !aiAvailable) return null
   return (
     <Button variant="ghost" size="sm" asChild>
       <Link

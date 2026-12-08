@@ -400,6 +400,13 @@ async function seed() {
     }
     console.log(`  Inserted ${TEST_ITEMS.length} items`)
 
+    // The curated list the AI chooses from
+    await db.execute(sql`
+      INSERT INTO categories (name)
+      SELECT DISTINCT category FROM items WHERE category IS NOT NULL
+      ON CONFLICT (name) DO NOTHING
+    `)
+
     // Reset item sequence
     await db.execute(
       sql`SELECT setval('items_id_seq', (SELECT MAX(id) FROM items))`,

@@ -1,14 +1,14 @@
 import fs from "node:fs"
-import { GoogleGenerativeAI } from "@google/generative-ai"
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
+import { askAboutImages } from "@/src/lib/aiClient"
+import { getAiConfig } from "@/src/lib/aiConfig"
 import {
   type AiItemDescription,
   buildItemPrompt,
-  buildItemResponseSchema,
-  imageParts,
+  itemAnswerSchema,
+  withRealNulls,
 } from "@/src/lib/aiItemPrompt"
-import { AppError } from "@/src/lib/errors"
 import {
   imageMimeType,
   isImageFileName,
@@ -41,9 +41,6 @@ function postProcess(data: AiItemDescription, categories: string[]) {
     }),
   }
 }
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY ?? "")
-const geminiModel = process.env.GEMINI_MODEL || "gemini-3.8-flash"
 
 const imageInputSchema = z.object({
   pictures: z
@@ -102,143 +99,21 @@ export type ItemImageDescription = Awaited<
 /**
  * Describes the item on a photo (name, category, tags, ...), using the
  * existing categories and most common tags as vocabulary.
- *
- * For E2E tests, GEMINI_STUB_RESPONSE (set only in docker-compose.e2e.yml)
- * replaces the Gemini call with a fixed JSON answer.
  */
 async function describeItemImages(images: string[]) {
   const [categories, topTags] = await Promise.all([
     new CategoryRepository().findAllNames(),
     new TagsRepository().findTopTags(100),
   ])
-
-  const stub = process.env.GEMINI_STUB_RESPONSE
-  if (stub) {
-    return postProcess(JSON.parse(stub) as AiItemDescription, categories)
-  }
-
-  const model = genAI.getGenerativeModel({
-    model: geminiModel,
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: buildItemResponseSchema(categories),
-    },
+  const description = await askAboutImages({
+    config: getAiConfig(),
+    prompt: buildItemPrompt({
+      categories,
+      topTags,
+      pictureCount: images.length,
+    }),
+    images,
+    answer: itemAnswerSchema(categories),
   })
-
-  const prompt = buildItemPrompt({
-    categories,
-    topTags,
-    pictureCount: images.length,
-  })
-
-  try {
-    const result = await model.generateContent([prompt, ...imageParts(images)])
-    console.log(result.response.text())
-    return postProcess(JSON.parse(result.response.text()), categories)
-  } catch (error: unknown) {
-    console.error("AI Analysis error:", error)
-
-    const statusCode = (error as { status?: number })?.status
-    const message = (error as { message?: string })?.message || ""
-    const errorDetails = (
-      error as {
-        errorDetails?: Array<{
-          "@type"?: string
-          retryDelay?: string
-          violations?: Array<{ quotaId?: string }>
-        }>
-      }
-    )?.errorDetails
-
-    if (
-      statusCode === 429 ||
-      message.includes("429") ||
-      message.includes("RESOURCE_EXHAUSTED")
-    ) {
-      // Check if it's a daily quota exhaustion
-      const quotaFailure = errorDetails?.find((d) =>
-        d["@type"]?.includes("QuotaFailure"),
-      )
-      const isDailyQuota =
-        quotaFailure?.violations?.some((v) => v.quotaId?.includes("PerDay")) ||
-        message.includes("PerDay") ||
-        message.includes("per day")
-
-      if (isDailyQuota) {
-        // Midnight PT is 08:00 UTC (PST) or 07:00 UTC (PDT)
-        // In German time: ~09:00 CET/CEST (varies slightly during DST transitions)
-        throw new AppError(
-          "AI_RATE_LIMITED",
-          "Tägliches API-Limit erreicht. Versuche es ab ca. 09:00 Uhr erneut.",
-        )
-      }
-
-      // Try to extract retry delay from errorDetails (structured data from SDK)
-      const retryInfo = errorDetails?.find((d) =>
-        d["@type"]?.includes("RetryInfo"),
-      )
-      if (retryInfo?.retryDelay) {
-        const seconds = Math.ceil(parseFloat(retryInfo.retryDelay))
-        throw new AppError(
-          "AI_RATE_LIMITED",
-          `API-Limit erreicht. Versuche es in ${seconds} Sekunden erneut.`,
-        )
-      }
-
-      // Fallback: try to extract from error message
-      const retryMatch = message.match(/retry in (\d+(?:\.\d+)?)/i)
-      if (retryMatch) {
-        const seconds = Math.ceil(parseFloat(retryMatch[1]))
-        throw new AppError(
-          "AI_RATE_LIMITED",
-          `API-Limit erreicht. Versuche es in ${seconds} Sekunden erneut.`,
-        )
-      }
-
-      throw new AppError(
-        "AI_RATE_LIMITED",
-        "API-Limit erreicht. Bitte warte einen Moment und versuche es erneut.",
-      )
-    }
-
-    if (statusCode === 402 || message.includes("402")) {
-      throw new AppError(
-        "AI_UNAVAILABLE",
-        "KI-Guthaben aufgebraucht. Bitte das Gemini-Konto aufladen.",
-      )
-    }
-
-    if (statusCode === 404 || message.includes("404")) {
-      throw new AppError(
-        "NOT_CONFIGURED",
-        `KI-Modell "${geminiModel}" ist nicht verfügbar. Bitte GEMINI_MODEL anpassen.`,
-      )
-    }
-
-    if (statusCode === 431 || message.includes("431")) {
-      throw new AppError(
-        "INVALID_INPUT",
-        "Das Bild ist zu groß. Bitte verwende ein kleineres Bild.",
-      )
-    }
-
-    if (statusCode === 400 || message.includes("400")) {
-      throw new AppError(
-        "INVALID_INPUT",
-        "Ungültige Anfrage. Das Bild konnte nicht verarbeitet werden.",
-      )
-    }
-
-    if (statusCode === 503 || message.includes("503")) {
-      throw new AppError(
-        "AI_UNAVAILABLE",
-        "Der KI-Service ist vorübergehend nicht verfügbar. Bitte versuche es später erneut.",
-      )
-    }
-
-    throw new AppError(
-      "AI_FAILED",
-      "KI-Analyse fehlgeschlagen. Bitte versuche es erneut.",
-    )
-  }
+  return postProcess(withRealNulls(description), categories)
 }

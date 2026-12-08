@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest"
+import z from "zod/v4"
 import {
   buildItemPrompt,
-  buildItemResponseSchema,
-  imageParts,
+  itemAnswerSchema,
+  withRealNulls,
 } from "./aiItemPrompt"
 
 describe("buildItemPrompt", () => {
@@ -17,18 +18,24 @@ describe("buildItemPrompt", () => {
   })
 })
 
-describe("buildItemResponseSchema", () => {
+describe("itemAnswerSchema", () => {
+  const jsonSchema = (categories: string[]) =>
+    z.toJSONSchema(itemAnswerSchema(categories))
+
   it("restricts the category to the existing list", () => {
-    const schema = buildItemResponseSchema(["Messtechnik", "Löten"])
-    expect(schema.properties?.kategorie).toMatchObject({
-      format: "enum",
-      enum: ["Messtechnik", "Löten"],
+    expect(jsonSchema(["Messtechnik", "Löten"]).properties).toMatchObject({
+      kategorie: { enum: ["Messtechnik", "Löten"] },
     })
   })
 
   it("allows any category when the list is empty", () => {
-    const schema = buildItemResponseSchema([])
-    expect(schema.properties?.kategorie).not.toHaveProperty("enum")
+    expect(jsonSchema([]).properties?.kategorie).not.toHaveProperty("enum")
+  })
+
+  it("requires every field and allows no others, for strict mode", () => {
+    const schema = jsonSchema(["Löten"])
+    expect(schema.required).toEqual(Object.keys(schema.properties ?? {}))
+    expect(schema.additionalProperties).toBe(false)
   })
 })
 
@@ -48,13 +55,26 @@ describe("several pictures", () => {
       "dieses Bild",
     )
   })
+})
 
-  it("sends every picture with its own format", () => {
-    expect(
-      imageParts(["data:image/png;base64,AAA", "data:image/jpeg;base64,BBB"]),
-    ).toEqual([
-      { inlineData: { data: "AAA", mimeType: "image/png" } },
-      { inlineData: { data: "BBB", mimeType: "image/jpeg" } },
-    ])
+it("turns empty texts and the word null into null, and keeps the rest", () => {
+  const answer = {
+    bezeichnung: "Messschieber",
+    hersteller: "PROMAT",
+    modell: "",
+    seriennummer: " Null ",
+    kategorie: "Messtechnik",
+    kategorie_neu: "null",
+    zustand: "gut" as const,
+    beschreibung_kurz: "",
+    schlagworte: [],
+    bedienungsanleitungen: [],
+    zusatzinfos: "Nullpunkt einstellbar",
+  }
+  expect(withRealNulls(answer)).toEqual({
+    ...answer,
+    modell: null,
+    seriennummer: null,
+    kategorie_neu: null,
   })
 })

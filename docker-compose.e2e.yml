@@ -37,8 +37,9 @@ services:
       - SAVE_PATH=/tmp/uploads/
       - BASE_URL=http://app-e2e:3000
       - BETTER_AUTH_URL=http://app-e2e:3000
-      # Fixed AI answer for the photo search, instead of calling Gemini
-      - 'GEMINI_STUB_RESPONSE={"bezeichnung":"Akkuschrauber","kategorie":"Elektrowerkzeug","kategorie_neu":null,"schlagworte":["Werkzeug","Schrauben","Elektro"],"hersteller":"Bosch","modell":null}'
+      # The first model always fails, so the second one has to take over
+      - AI_MODELS=fake/broken,fake/good
+      - FAKE_BASE_URL=http://ai-e2e:8080/v1
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/"]
       interval: 5s
@@ -47,6 +48,14 @@ services:
       timeout: 5s
     volumes:
       - ./scripts:/usr/src/scripts:ro
+
+  # Fixed AI answers instead of a real provider
+  ai-e2e:
+    image: oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a
+    container_name: msb-e2e-ai
+    command: ["bun", "/scripts/fake-ai.ts"]
+    volumes:
+      - ./scripts:/scripts:ro
 
   # Playwright test runner container with Bun
   # Note: No depends_on - the e2e-test.sh script handles startup sequencing

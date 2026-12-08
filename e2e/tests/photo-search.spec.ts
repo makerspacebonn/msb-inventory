@@ -3,9 +3,10 @@ import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
 
-// In the E2E environment the AI answer is fixed (GEMINI_STUB_RESPONSE in
-// docker-compose.e2e.yml): every photo is recognized as an "Akkuschrauber"
-// by Bosch in "Elektrowerkzeug", tagged Werkzeug, Schrauben and Elektro.
+// In the E2E environment the AI answer is fixed (scripts/fake-ai.ts), after
+// a first model that always fails: every photo is recognized as an
+// "Akkuschrauber" by Bosch in "Elektrowerkzeug", tagged Werkzeug, Schrauben
+// and Elektro.
 // In the seed data, "Akkuschrauber Bosch" matches all of that.
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),

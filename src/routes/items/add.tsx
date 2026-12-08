@@ -109,6 +109,7 @@ const { useAppForm } = createFormHook({
 function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const navigate = useNavigate()
   const isEditing = !!existingItem
+  const { aiAvailable } = Route.useRouteContext()
 
   const [categories, setCategories] = useState<string[]>([])
   const [aiData, setAiData] = useState<AiData | null>(null)
@@ -382,7 +383,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 {!field.state.meta.isValid && (
                   <FieldError errors={field.state.meta.errors} />
                 )}
-                {(field.state.value ?? []).length > 0 && (
+                {aiAvailable && (field.state.value ?? []).length > 0 && (
                   <div className="flex justify-center">
                     <Button
                       type="button"

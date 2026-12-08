@@ -14,14 +14,17 @@ import {
 } from "lucide-react"
 import { useRef, useState } from "react"
 import { searchByPhotoFn } from "@/src/actions/aiActions"
-import { requireLogin } from "@/src/lib/access"
+import { requireAi, requireLogin } from "@/src/lib/access"
 import { errorMessage } from "@/src/lib/errors"
 import { categorySearchTerm } from "@/src/lib/searchQuery"
 
 export const Route = createFileRoute("/items/photo")({
   component: PhotoSearchPage,
   // Each search costs an AI call, so it's for logged-in users only
-  beforeLoad: ({ context }) => requireLogin(context),
+  beforeLoad: ({ context }) => {
+    requireLogin(context)
+    requireAi(context)
+  },
   head: () => ({ meta: [{ title: "Mit Foto suchen | MSB Inventar" }] }),
 })
 

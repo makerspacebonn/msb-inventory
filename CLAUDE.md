@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-MSB Inventory is a full-stack TypeScript inventory management system for Makerspace Bonn. It tracks items and locations (hierarchical) with image upload, AI-powered item description (Google Gemini), and login via better-auth with Kanidm (OIDC).
+MSB Inventory is a full-stack TypeScript inventory management system for Makerspace Bonn. It tracks items and locations (hierarchical) with image upload, AI-powered item description (configurable models with fallback, [docs/AI.md](docs/AI.md)), and login via better-auth with Kanidm (OIDC).
 
 ## Gate
 

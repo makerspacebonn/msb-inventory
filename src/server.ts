@@ -10,7 +10,11 @@ import {
   createStartHandler,
   defaultStreamHandler,
 } from "@tanstack/react-start/server"
+import { getAiConfig } from "./lib/aiConfig"
 import { NONCE_HEADER, newNonce, securityHeaders } from "./lib/securityHeaders"
+
+// A mistake in the AI settings stops the start, not the first photo search
+getAiConfig()
 
 const startFetch = createStartHandler(defaultStreamHandler)
 

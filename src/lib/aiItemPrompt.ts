@@ -1,4 +1,4 @@
-import { type ObjectSchema, SchemaType } from "@google/generative-ai"
+import z from "zod/v4"
 
 /**
  * Prompt and response format for describing an item from a photo.
@@ -52,76 +52,48 @@ Beispiel für eine Akku-Bohrmaschine von Makita: ["Bohrmaschine", "Akku", "18V",
 Wenn etwas unbekannt ist, verwende null.`
 }
 
-/** The AI's answer as described by buildItemResponseSchema */
-export type AiItemDescription = {
-  bezeichnung: string
-  // Not required in the schema, so the AI may leave them out
-  hersteller?: string | null
-  modell?: string | null
-  seriennummer?: string | null
-  kategorie: string
-  /** Only set when no existing category fits */
-  kategorie_neu: string | null
-  zustand: "neu" | "gut" | "gebraucht" | "defekt"
-  beschreibung_kurz: string
-  schlagworte: string[]
-  bedienungsanleitungen: string[]
-  zusatzinfos?: string | null
-}
-
-export function buildItemResponseSchema(categories: string[]): ObjectSchema {
-  const nullableString = { type: SchemaType.STRING, nullable: true } as const
-
-  return {
-    type: SchemaType.OBJECT,
-    properties: {
-      bezeichnung: { type: SchemaType.STRING },
-      hersteller: nullableString,
-      modell: nullableString,
-      seriennummer: nullableString,
-      kategorie:
-        categories.length > 0
-          ? { type: SchemaType.STRING, format: "enum", enum: categories }
-          : { type: SchemaType.STRING },
-      kategorie_neu: nullableString,
-      zustand: {
-        type: SchemaType.STRING,
-        format: "enum",
-        enum: ["neu", "gut", "gebraucht", "defekt"],
-      },
-      beschreibung_kurz: { type: SchemaType.STRING },
-      schlagworte: {
-        type: SchemaType.ARRAY,
-        items: { type: SchemaType.STRING },
-      },
-      bedienungsanleitungen: {
-        type: SchemaType.ARRAY,
-        items: { type: SchemaType.STRING },
-        description: "Links zu Bedienungsanleitungen (PDF oder Webseite)",
-      },
-      zusatzinfos: {
-        type: SchemaType.STRING,
-        nullable: true,
-        description: "Weitere nützliche Infos, z.B. technische Daten",
-      },
-    },
-    required: [
-      "bezeichnung",
-      "kategorie",
-      "kategorie_neu",
-      "zustand",
-      "beschreibung_kurz",
-      "schlagworte",
-      "bedienungsanleitungen",
-    ],
-  }
-}
-
-/** The images as parts of a Gemini request, from their data URLs */
-export function imageParts(dataUrls: string[]) {
-  return dataUrls.map((dataUrl) => {
-    const [header, data] = dataUrl.split(",")
-    const mimeType = header.match(/^data:([^;]+)/)?.[1] ?? "image/jpeg"
-    return { inlineData: { data, mimeType } }
+/**
+ * The AI's answer: sent along as JSON schema, and used to check what comes
+ * back. Every field is required, as OpenAI's strict mode demands; unknown
+ * ones are null
+ */
+export function itemAnswerSchema(categories: string[]) {
+  return z.object({
+    bezeichnung: z.string(),
+    hersteller: z.string().nullable(),
+    modell: z.string().nullable(),
+    seriennummer: z.string().nullable(),
+    kategorie: categories.length > 0 ? z.enum(categories) : z.string(),
+    /** Only set when no existing category fits */
+    kategorie_neu: z.string().nullable(),
+    zustand: z.enum(["neu", "gut", "gebraucht", "defekt"]),
+    beschreibung_kurz: z.string(),
+    schlagworte: z.array(z.string()),
+    bedienungsanleitungen: z
+      .array(z.string())
+      .describe("Links zu Bedienungsanleitungen (PDF oder Webseite)"),
+    zusatzinfos: z
+      .string()
+      .nullable()
+      .describe("Weitere nützliche Infos, z.B. technische Daten"),
   })
+}
+
+export type AiItemDescription = z.infer<ReturnType<typeof itemAnswerSchema>>
+
+/**
+ * The answer with null where the AI wrote nothing or the word "null": local
+ * models do that now and then (gemma4:26b, 2026-12-08)
+ */
+export function withRealNulls(answer: AiItemDescription): AiItemDescription {
+  const clean = (text: string | null) =>
+    text && !/^\s*(null)?\s*$/i.test(text) ? text : null
+  return {
+    ...answer,
+    hersteller: clean(answer.hersteller),
+    modell: clean(answer.modell),
+    seriennummer: clean(answer.seriennummer),
+    kategorie_neu: clean(answer.kategorie_neu),
+    zusatzinfos: clean(answer.zusatzinfos),
+  }
 }

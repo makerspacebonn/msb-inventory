@@ -20,7 +20,12 @@ export function getRouter() {
     ssr: { nonce: getCspNonce() },
     routeTree,
     // Filled by the root route's beforeLoad on every navigation
-    context: { isLoggedIn: false, isAdmin: false, userId: null },
+    context: {
+      isLoggedIn: false,
+      isAdmin: false,
+      userId: null,
+      aiAvailable: false,
+    },
     scrollRestoration: true,
     defaultNotFoundComponent: () => <div>Not Found</div>,
     defaultErrorComponent: ({ error }) => <ErrorPage error={error} />,

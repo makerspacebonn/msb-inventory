@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Added
+- **AI-004: Choose the AI provider** - Item descriptions and the photo search work with several AI providers, also with models on an own server (e.g. OpenWebUI). Several models can be set (`AI_MODELS`); when one doesn't answer, the next one is asked. Without a model, the AI features are hidden. Setups with only a Gemini key work as before; see [AI.md](AI.md)
+
 ### Fixed
 - **UX-034: Clear message when a photo or entry is too large** - A save that is too large says so and what to do, and the input is kept; before, saving a location could fail without any message. Texts that are too long are named, very large phone photos are made smaller while cropping, and a photo that can't be opened is reported
 

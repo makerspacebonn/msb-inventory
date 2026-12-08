@@ -453,17 +453,25 @@ When placing an item, tapping a sublocation takes a moment to open it. Until it 
 
 Item recognition and suggestions with generative AI.
 
-### AI-004: Choose the AI provider
+### AI-004: Choose the AI provider ✅ COMPLETED 2026-12-08
 **Priority:** Low
 
 **Description:**
 Item descriptions and photo search only work with Google Gemini. Being able to use other AI providers (other cloud services or a locally hosted model) avoids depending on one vendor and lets the space choose by cost, quality or privacy.
 
 **Acceptance Criteria:**
-- [ ] The AI provider can be chosen in the configuration
-- [ ] Item descriptions and photo search work with every supported provider
-- [ ] Without a configured provider, the AI features are hidden and the rest of the app works
-- [ ] Setup documentation describes how to configure each provider
+- [x] The AI provider can be chosen in the configuration
+- [x] Item descriptions and photo search work with every supported provider
+- [x] Without a configured provider, the AI features are hidden and the rest of the app works
+- [x] Setup documentation describes how to configure each provider
+
+**Implementation notes:**
+- `AI_MODELS` lists models as `provider/model`; they are tried in order until one gives a usable answer (`src/lib/aiClient.ts`). Settings are read and checked at startup (`src/lib/aiConfig.ts`); with only `GEMINI_API_KEY`, Gemini is used as before
+- All providers are called through the OpenAI chat completions API; the Gemini SDK is gone (see [DECISIONS.md](./DECISIONS.md)). Tested with Gemini and OpenWebUI; OpenAI and Ollama use the same API but weren't tried
+- The zod schema of the answer is sent as JSON schema and checks the reply (`itemAnswerSchema`)
+- Without a model, `aiAvailable` in the router context hides the photo search and "KI-Analyse"
+- E2E: `scripts/fake-ai.ts` stands in for the provider; its first model always fails, so the AI tests cover the fallback too
+- Setup, time limit and measurements: [AI.md](./AI.md). Production stays on Gemini for now (decided 2026-12-08)
 
 ---
 

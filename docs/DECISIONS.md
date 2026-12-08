@@ -9,3 +9,11 @@ One entry per decision between options: context, options, decision, evidence, re
 - **Decision:** stay on Docker Hub. GHCR is only for new projects.
 - **Evidence:** working pipeline and deployment; migrating changes the image name on the server and the CI secrets for no user-visible gain.
 - **Revisit when:** Docker Hub limits or pricing affect pulls or pushes, or the deployment is rebuilt anyway.
+
+## AI-004: One OpenAI-compatible client for all AI providers (2026-12-08)
+
+- **Context:** The app only worked with Google Gemini. The space wants to choose the provider, use models on an own server (OpenWebUI) and fall back to another model when one fails.
+- **Options:** one SDK per provider behind a common interface; a library covering many providers (e.g. Vercel AI SDK); the OpenAI chat completions API, which Gemini, OpenWebUI and Ollama offer too, called with `fetch`.
+- **Decision:** the OpenAI chat completions API with `fetch`, and the Gemini SDK removed. The answer's zod schema is sent as JSON schema and checks what comes back.
+- **Evidence:** the same request, with photo and schema, worked with Gemini and OpenWebUI; one dependency less. Measurements in [AI.md](AI.md).
+- **Revisit when:** a wanted provider doesn't offer this API, or a needed feature only exists in a provider's own API.

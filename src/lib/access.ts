@@ -12,6 +12,16 @@ export function requireLogin(access: Access): void {
   }
 }
 
+/** For pages that are no use without a configured AI model */
+export function requireAi({ aiAvailable }: { aiAvailable: boolean }): void {
+  if (!aiAvailable) {
+    throw new AppError(
+      "NOT_CONFIGURED",
+      "Die KI-Funktionen sind nicht eingerichtet.",
+    )
+  }
+}
+
 export function requireAdmin(access: Access): void {
   requireLogin(access)
   if (!access.isAdmin) {
