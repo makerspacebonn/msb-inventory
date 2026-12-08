@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-08 (release 0.5.13)
 
 ### Added
 - **PRIV-002: Delete an account** - Under "Konten" in the menu, admins see what the app stores about a person and can delete the account. Changes the person made stay in the changelog as "Gelöschter Benutzer". Existing backups still contain the account; the app points this out when deleting and when restoring
