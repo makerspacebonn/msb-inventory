@@ -7,26 +7,35 @@ import {
 } from "@components/ui/empty"
 import { ImageIcon, PencilIcon } from "lucide-react"
 import { type ChangeEvent, useRef, useState } from "react"
-import { CropDialog, readImageFile } from "./CropDialog"
+import { CropDialog, readImageFile, showUnreadablePhoto } from "./CropDialog"
 
 interface MyCropperProps {
   onChange?: (image: string) => void
   existingImagePath?: string
+  /** An image cropped earlier, when the form is shown again */
+  initialImage?: string
 }
 
-export function MyCropper({ onChange, existingImagePath }: MyCropperProps) {
+export function MyCropper({
+  onChange,
+  existingImagePath,
+  initialImage,
+}: MyCropperProps) {
+  // The chosen photo while it is being cropped
   const [imageSrc, setImageSrc] = useState<string | null>(null)
-  const [croppedImage, setCroppedImage] = useState<string | null>(null)
-  const [showExisting, setShowExisting] = useState(!!existingImagePath)
+  const [croppedImage, setCroppedImage] = useState<string | null>(
+    initialImage || null,
+  )
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const onFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
-    const imageDataUrl = await readImageFile(file)
-    setShowExisting(false)
-    setCroppedImage(null)
-    setImageSrc(imageDataUrl)
+    try {
+      setImageSrc(await readImageFile(file))
+    } catch {
+      showUnreadablePhoto()
+    }
   }
 
   const handleChangeImage = () => {
@@ -34,15 +43,13 @@ export function MyCropper({ onChange, existingImagePath }: MyCropperProps) {
   }
 
   // Show cropper dialog when a new image is selected
-  if (imageSrc && !croppedImage) {
+  if (imageSrc) {
     return (
       <CropDialog
         imageSrc={imageSrc}
-        onCancel={() => {
-          setImageSrc(null)
-          if (existingImagePath) setShowExisting(true)
-        }}
+        onCancel={() => setImageSrc(null)}
         onUse={(cropped) => {
+          setImageSrc(null)
           setCroppedImage(cropped)
           onChange?.(cropped)
         }}
@@ -82,7 +89,7 @@ export function MyCropper({ onChange, existingImagePath }: MyCropperProps) {
   }
 
   // Show existing image when editing
-  if (showExisting && existingImagePath) {
+  if (existingImagePath) {
     return (
       <div className="flex flex-col items-center">
         <div className="relative">

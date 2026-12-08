@@ -1,7 +1,11 @@
 import z from "zod/v4"
 import { MAX_ITEM_PICTURES } from "./itemPictures"
+import { MAX_LINE_LENGTH, MAX_TEXT_LENGTH, tooLongMessage } from "./textLimits"
 
 // Shared by the item form (client validation) and saveItem (server validation)
+
+const line = z.string().max(MAX_LINE_LENGTH, tooLongMessage(MAX_LINE_LENGTH))
+const text = z.string().max(MAX_TEXT_LENGTH, tooLongMessage(MAX_TEXT_LENGTH))
 
 const linkSchema = z.object({
   url: z.string(),
@@ -11,8 +15,8 @@ const linkSchema = z.object({
 
 export const itemSchema = z.object({
   id: z.number().optional(),
-  name: z.string().min(1, "Muss mindestens einen Buchstaben haben!"),
-  description: z.string().optional(),
+  name: line.min(1, "Muss mindestens einen Buchstaben haben!"),
+  description: text.optional(),
   // All pictures in order, the main one first; left out, they stay as they are
   pictures: z
     .array(
@@ -33,12 +37,19 @@ export const itemSchema = z.object({
     })
     .nullable()
     .optional(),
-  tags: z.array(z.string()).optional(),
-  manufacturer: z.string().optional(),
-  model: z.string().optional(),
-  category: z.string().optional(),
+  // Checked as a whole, so the message appears at the tags field
+  tags: z
+    .array(z.string())
+    .refine(
+      (tags) => tags.every((tag) => tag.length <= MAX_LINE_LENGTH),
+      tooLongMessage(MAX_LINE_LENGTH),
+    )
+    .optional(),
+  manufacturer: line.optional(),
+  model: line.optional(),
+  category: line.optional(),
   links: z.array(linkSchema).optional(),
-  morestuff: z.string().optional(),
+  morestuff: text.optional(),
 })
 
 export type ItemFormData = z.infer<typeof itemSchema>

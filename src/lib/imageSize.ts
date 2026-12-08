@@ -21,9 +21,9 @@ export function fitWithin(
 }
 
 /**
- * Longest a cropped image may be as a data URL. The production proxy
- * rejects requests over 1 MB with 413 (measured 2026-12-03: 900 KB passes,
- * 1100 KB doesn't); this leaves room for the other fields of the save.
+ * Longest a cropped image may be as a data URL. All pictures of an item go
+ * in one save, which must stay under the proxy's limit (`requestSize.ts`),
+ * and a new proxy setup starts at 1 MB.
  * How large a JPEG gets depends on the photo: at 1600 px a plain one is
  * ~20 KB, a shelf full of things can be over 1.5 MB
  */

@@ -11,6 +11,7 @@ type CreateLocationFormProps = {
   onNameChange: (name: string) => void
   description: string
   onDescriptionChange: (description: string) => void
+  image: string
   onImageChange: (image: string) => void
   onSubmit: () => void
   onCancel: () => void
@@ -22,6 +23,7 @@ export function CreateLocationForm({
   onNameChange,
   description,
   onDescriptionChange,
+  image,
   onImageChange,
   onSubmit,
   onCancel,
@@ -77,7 +79,7 @@ export function CreateLocationForm({
         </div>
 
         <div>
-          <MyCropper onChange={onImageChange} />
+          <MyCropper initialImage={image} onChange={onImageChange} />
         </div>
 
         <div className="flex gap-2">

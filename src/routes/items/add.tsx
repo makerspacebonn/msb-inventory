@@ -43,6 +43,7 @@ import { fetchLocationView } from "@/src/actions/locationActions"
 import type { Item } from "@/src/app/types"
 import { requireLogin } from "@/src/lib/access"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
+import { isAppError } from "@/src/lib/errors"
 import { picturePaths } from "@/src/lib/itemPictures"
 import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
 import { toPhotoDescription } from "@/src/lib/photoMatch"
@@ -173,6 +174,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     }
   }, [step, pickerAt])
 
+  const formRef = useRef<HTMLFormElement>(null)
   const descriptionRef = useRef<HTMLTextAreaElement>(null)
   const morestuffRef = useRef<HTMLTextAreaElement>(null)
 
@@ -249,6 +251,14 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     validators: {
       onSubmit: itemSchema,
     },
+    // The buttons are at the bottom of a long form: show what to correct
+    onSubmitInvalid: () => {
+      requestAnimationFrame(() =>
+        formRef.current
+          ?.querySelector('[role="alert"]')
+          ?.scrollIntoView({ block: "center" }),
+      )
+    },
     // A new item goes on to choosing its location first, unless skipped;
     // the location is then saved together with the item
     onSubmitMeta: {} as SubmitMeta,
@@ -276,6 +286,8 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       } catch (error) {
         // E.g. the session ran out while editing; the form keeps its values
         showError(error, "Das Item konnte nicht gespeichert werden.")
+        // What is too large can only be changed in the form
+        if (isAppError(error, "TOO_LARGE")) setStep("form")
         return
       }
       if (result?.success) {
@@ -349,6 +361,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       />
       {picker}
       <form
+        ref={formRef}
         className={step === "location" ? "hidden" : undefined}
         onSubmit={(e) => {
           e.preventDefault()
@@ -512,6 +525,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
+                {!field.state.meta.isValid && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
                 {aiData?.hersteller &&
                   !dismissedSuggestions.has("manufacturer") && (
                     <InlineSuggestion
@@ -538,6 +554,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
+                {!field.state.meta.isValid && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
                 {aiData?.modell && !dismissedSuggestions.has("model") && (
                   <InlineSuggestion
                     value={aiData.modell}
@@ -563,6 +582,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   onBlur={field.handleBlur}
                   onChange={field.handleChange}
                 />
+                {!field.state.meta.isValid && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
                 {aiCategory && !dismissedSuggestions.has("category") && (
                   <InlineSuggestion
                     value={
@@ -722,6 +744,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   }}
                   className="resize-none overflow-hidden"
                 />
+                {!field.state.meta.isValid && (
+                  <FieldError errors={field.state.meta.errors} />
+                )}
                 {aiData?.zusatzinfos &&
                   !dismissedSuggestions.has("morestuff") && (
                     <InlineSuggestion

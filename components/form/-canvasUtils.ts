@@ -48,53 +48,29 @@ export async function getCroppedImg(
     return null
   }
 
-  const rotRad = getRadianAngle(rotation)
-
-  // calculate bounding box of the rotated image
+  // The crop area is relative to the bounding box of the rotated image
   const { width: bBoxWidth, height: bBoxHeight } = rotateSize(
     image.width,
     image.height,
     rotation,
   )
 
-  // set canvas size to match the bounding box
-  canvas.width = bBoxWidth
-  canvas.height = bBoxHeight
-
-  // translate canvas context to a central location to allow rotating and flipping around the center
-  ctx.translate(bBoxWidth / 2, bBoxHeight / 2)
-  ctx.rotate(rotRad)
-  ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1)
-  ctx.translate(-image.width / 2, -image.height / 2)
-
-  // draw rotated image
-  ctx.drawImage(image, 0, 0)
-
-  const croppedCanvas = document.createElement("canvas")
-  const croppedCtx = croppedCanvas.getContext("2d")
-
-  if (!croppedCtx) {
-    return null
-  }
-
   // Shrink the photo until the save request stays under the proxy's limit
   // (413 otherwise); detailed photos need more than a smaller size
   return encodeWithinBudget(({ maxSide, quality }) => {
     const output = fitWithin(pixelCrop, maxSide)
-    croppedCanvas.width = output.width
-    croppedCanvas.height = output.height
-    croppedCtx.imageSmoothingQuality = "high"
-    croppedCtx.drawImage(
-      canvas,
-      pixelCrop.x,
-      pixelCrop.y,
-      pixelCrop.width,
-      pixelCrop.height,
-      0,
-      0,
-      output.width,
-      output.height,
-    )
-    return croppedCanvas.toDataURL("image/jpeg", quality)
+    // Also resets the transformation
+    canvas.width = output.width
+    canvas.height = output.height
+    ctx.imageSmoothingQuality = "high"
+
+    // Draws straight to the small result: a canvas of the photo's full size
+    // stays empty on iOS above 16.7 megapixels, without an error
+    ctx.scale(output.width / pixelCrop.width, output.height / pixelCrop.height)
+    ctx.translate(bBoxWidth / 2 - pixelCrop.x, bBoxHeight / 2 - pixelCrop.y)
+    ctx.rotate(getRadianAngle(rotation))
+    ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1)
+    ctx.drawImage(image, -image.width / 2, -image.height / 2)
+    return canvas.toDataURL("image/jpeg", quality)
   })
 }

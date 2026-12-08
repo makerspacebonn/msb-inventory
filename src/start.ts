@@ -1,6 +1,7 @@
 import { createSerializationAdapter } from "@tanstack/react-router"
 import { createStart } from "@tanstack/react-start"
 import { AppError, type AppErrorData } from "./lib/errors"
+import { fetchWithinLimit } from "./lib/requestSize"
 import { authMiddleware } from "./middleware/authMiddleware"
 import { errorMiddleware } from "./middleware/errorMiddleware"
 
@@ -19,5 +20,6 @@ export const startInstance = createStart(() => {
     // errorMiddleware first: it must also catch errors of the others
     functionMiddleware: [errorMiddleware, authMiddleware],
     serializationAdapters: [appErrorAdapter],
+    serverFns: { fetch: fetchWithinLimit },
   }
 })

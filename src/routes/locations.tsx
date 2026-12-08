@@ -43,6 +43,7 @@ import {
 } from "@/src/actions/locationActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
+import { showError } from "@/src/lib/showError"
 
 type LocationSearch = {
   id?: number
@@ -102,14 +103,18 @@ function RouteComponent() {
 
   const handleSaveImage = async () => {
     if (!currentLocation || !newImage) return
-    const result = await updateLocation({
-      data: { id: currentLocation.id, image: newImage },
-    })
-    if (result.success) {
-      setNewImage("")
-      setIsDialogOpen(false)
-      await goToLocation(currentLocation.id)
+    try {
+      const result = await updateLocation({
+        data: { id: currentLocation.id, image: newImage },
+      })
+      if (!result.success) throw new Error(result.message)
+    } catch (error) {
+      showError(error, "Das Bild konnte nicht gespeichert werden.")
+      return
     }
+    setNewImage("")
+    setIsDialogOpen(false)
+    await goToLocation(currentLocation.id)
   }
 
   const handleDelete = async () => {
@@ -146,6 +151,7 @@ function RouteComponent() {
         onNameChange={create.setName}
         description={create.state.description}
         onDescriptionChange={create.setDescription}
+        image={create.state.image}
         onImageChange={create.setImage}
         onSubmit={create.submitForm}
         onCancel={create.cancel}

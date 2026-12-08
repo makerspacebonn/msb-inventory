@@ -12,6 +12,13 @@ import Cropper, { type Area } from "react-easy-crop"
 import { toast } from "sonner"
 import { getCroppedImg } from "./-canvasUtils"
 
+/** For a chosen file that can't be read or shown as an image */
+export function showUnreadablePhoto() {
+  toast.error(
+    "Das Foto konnte nicht geöffnet werden. Es ist zu groß oder kein Bild, das dieser Browser kennt. Nimm ein anderes oder kleineres Foto.",
+  )
+}
+
 /** Crops a chosen image to a square; `onUse` gets the result as data URL */
 export function CropDialog({
   imageSrc,
@@ -56,6 +63,12 @@ export function CropDialog({
         <div className="relative h-[400px] w-full">
           <Cropper
             image={imageSrc}
+            mediaProps={{
+              onError: () => {
+                showUnreadablePhoto()
+                onCancel()
+              },
+            }}
             crop={crop}
             rotation={rotation}
             zoom={zoom}

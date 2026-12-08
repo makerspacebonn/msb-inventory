@@ -23,6 +23,7 @@ import {
   updateLocation,
 } from "@/src/actions/locationActions"
 import { requireLogin } from "@/src/lib/access"
+import { showError } from "@/src/lib/showError"
 
 type LocationView = Awaited<ReturnType<typeof fetchLocationView>>
 
@@ -120,16 +121,23 @@ function RouteComponent() {
 
   const handleSave = async () => {
     setIsSaving(true)
-    const result = await updateLocation({
-      data: {
-        id: location.id,
-        name,
-        description,
-        parentId: parent?.id ?? null,
-        parentLocationMarker: placement.marker,
-      },
-    })
-    setIsSaving(false)
+    let result: Awaited<ReturnType<typeof updateLocation>>
+    try {
+      result = await updateLocation({
+        data: {
+          id: location.id,
+          name,
+          description,
+          parentId: parent?.id ?? null,
+          parentLocationMarker: placement.marker,
+        },
+      })
+    } catch (error) {
+      showError(error, "Die Location konnte nicht gespeichert werden.")
+      return
+    } finally {
+      setIsSaving(false)
+    }
     if (!result.success) {
       toast.error(result.message ?? "Speichern fehlgeschlagen")
       return

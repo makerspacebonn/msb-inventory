@@ -343,17 +343,24 @@ When the login has expired, pages that are already open still show the editing o
 
 ---
 
-### UX-034: Clear message when a photo or entry is too large
+### UX-034: Clear message when a photo or entry is too large ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 When a photo or other data is too large to be saved, the save fails without a message the user can understand, or without any message at all. The user doesn't know what went wrong or what to do, and may lose what they entered. A too-large upload should be stopped with a clear message.
 
 **Acceptance Criteria:**
-- [ ] When a photo or entry is too large, the user sees a message saying so and what to do
-- [ ] The rest of the input is kept, so only the too-large part has to be changed
-- [ ] The message appears on all devices, including phones
-- [ ] Where the app can make a photo smaller on its own, it does so instead of failing
+- [x] When a photo or entry is too large, the user sees a message saying so and what to do
+- [x] The rest of the input is kept, so only the too-large part has to be changed
+- [x] The message appears on all devices, including phones
+- [x] Where the app can make a photo smaller on its own, it does so instead of failing
+
+**Implementation notes:**
+- `fetchWithinLimit` (`src/lib/requestSize.ts`) is the browser's `fetch` for all server functions: requests over 10 MB aren't sent, and a 413 from the proxy becomes an `AppError` with the code `TOO_LARGE`
+- Creating and editing a location and adding its image now show failed saves. After `TOO_LARGE`, the location picker and the marker step return to the form with its input and photo
+- Text limits in `src/lib/textLimits.ts`: 500 characters for one-line fields, 50,000 for descriptions and "Weitere Infos". The item form shows them at the field and scrolls there; locations are checked on the server
+- `getCroppedImg` draws straight into the small result instead of a canvas of the photo's full size, which iOS leaves empty above 16.7 megapixels (simulated in the e2e test, not yet checked on an iPhone)
+- A photo the browser can't open closes the crop dialog with a message
 
 ---
 

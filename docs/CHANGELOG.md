@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Fixed
+- **UX-034: Clear message when a photo or entry is too large** - A save that is too large says so and what to do, and the input is kept; before, saving a location could fail without any message. Texts that are too long are named, very large phone photos are made smaller while cropping, and a photo that can't be opened is reported
+
+---
+
 ## 2026-12-07 (release 0.5.8)
 
 ### Added

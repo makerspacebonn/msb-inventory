@@ -135,6 +135,7 @@ export function ItemLocationPicker({
         onNameChange={create.setName}
         description={create.state.description}
         onDescriptionChange={create.setDescription}
+        image={create.state.image}
         onImageChange={create.setImage}
         onSubmit={create.submitForm}
         onCancel={create.cancel}

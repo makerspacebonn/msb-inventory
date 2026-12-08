@@ -18,7 +18,7 @@ import {
 import { type ChangeEvent, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { type ItemPicture, MAX_ITEM_PICTURES } from "@/src/lib/itemPictures"
-import { CropDialog, readImageFile } from "./CropDialog"
+import { CropDialog, readImageFile, showUnreadablePhoto } from "./CropDialog"
 
 /** Where a picture of the form can be shown from */
 export const pictureSrc = (picture: ItemPicture) =>
@@ -54,7 +54,12 @@ export function ItemPicturesField({
     const file = e.target.files?.[0]
     // Choosing the same file again must fire a change as well
     e.target.value = ""
-    if (file) setToCrop(await readImageFile(file))
+    if (!file) return
+    try {
+      setToCrop(await readImageFile(file))
+    } catch {
+      showUnreadablePhoto()
+    }
   }
 
   const change = (pictures: ItemPicture[], select: number) => {

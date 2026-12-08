@@ -7,6 +7,7 @@ import { isSameValue } from "@/src/lib/changelogUtils"
 import { AppError } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import { type CurrentMarker, planMarkerUpdates } from "@/src/lib/markerUpdates"
+import { checkLocationTexts } from "@/src/lib/textLimits"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { recordChange } from "@/src/repositories/ChangelogRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
@@ -107,6 +108,7 @@ export const createLocation = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data, context }) => {
+    checkLocationTexts(data)
     const imagePath = data.image
       ? await storeImage(data.image, "locations")
       : undefined
@@ -151,6 +153,7 @@ export const updateLocation = createServerFn({ method: "POST" })
     }) => data,
   )
   .handler(async ({ data, context }) => {
+    checkLocationTexts(data)
     const locationRepo = new LocationRepository()
     const beforeLocation = await locationRepo.findById(data.id)
 
