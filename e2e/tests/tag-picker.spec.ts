@@ -43,6 +43,11 @@ test.describe("Tag picker on a phone", () => {
     const suggestions = overlay(page).getByRole("listbox", {
       name: "Vorschläge",
     })
+    // The unfiltered list stays until the answer arrives. Wait for the
+    // filtered one, or the rows can move away during the click
+    await expect(
+      suggestions.getByRole("option").filter({ hasNotText: /elektro/i }),
+    ).toHaveCount(0)
     await suggestions
       .getByRole("option", { name: "Elektro", exact: true })
       .click()
