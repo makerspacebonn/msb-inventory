@@ -20,6 +20,7 @@ import {
   type fetchLocationView,
 } from "@/src/actions/locationActions"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
+import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { useRecentLocations } from "@/src/hooks/useRecentLocations"
 
 export type LocationView = Awaited<ReturnType<typeof fetchLocationView>>
@@ -32,6 +33,7 @@ export type LocationView = Awaited<ReturnType<typeof fetchLocationView>>
 export function ItemLocationPicker({
   view,
   item,
+  isOpening,
   onNavigate,
   onChoose,
   onCancel,
@@ -40,6 +42,8 @@ export function ItemLocationPicker({
   view: LocationView
   /** The item being placed; no id while it's still being added */
   item: { id?: number; name: string; imageSrc?: string }
+  /** The location of the last `onNavigate` isn't in `view` yet */
+  isOpening: boolean
   onNavigate: (locationId: number | undefined) => void
   onChoose: (location: Location, marker: MarkerPosition | null) => void
   onCancel: () => void
@@ -64,6 +68,14 @@ export function ItemLocationPicker({
     items.filter((i) => i.id !== item.id),
   )
 
+  // Recent locations are checked before they open
+  const recentCheck = useOpenLocation()
+  const opening = isOpening || recentCheck.opening !== null
+  const goTo = (locationId: number | undefined) => {
+    recentCheck.cancel()
+    onNavigate(locationId)
+  }
+
   const create = useCreateLocation(currentLocation, (location) =>
     onNavigate(location.id),
   )
@@ -87,18 +99,21 @@ export function ItemLocationPicker({
     }
   }
 
-  const handleRecentLocationSelect = async (recent: RecentLocation) => {
-    // Validate the location still exists
-    const location = await fetchLocationById({ data: recent.id })
-    if (!location) {
-      removeRecentLocation(recent.id)
-      toast.error("Location nicht mehr vorhanden", {
-        description: `"${recent.name}" wurde gelöscht.`,
-      })
-      return
-    }
-    onNavigate(location.id)
-  }
+  const handleRecentLocationSelect = (recent: RecentLocation) =>
+    recentCheck.open(
+      recent.id,
+      () => fetchLocationById({ data: recent.id }),
+      (location) => {
+        if (!location) {
+          removeRecentLocation(recent.id)
+          toast.error("Location nicht mehr vorhanden", {
+            description: `"${recent.name}" wurde gelöscht.`,
+          })
+          return
+        }
+        onNavigate(location.id)
+      },
+    )
 
   // View: Place marker for the item on the chosen location
   if (currentLocation && markerStepFor === currentLocation.id) {
@@ -174,9 +189,10 @@ export function ItemLocationPicker({
       <LocationBrowser
         locations={childLocations}
         locationPath={locationPath}
-        onLocationClick={(location: Location) => onNavigate(location.id)}
+        isOpening={opening}
+        onLocationClick={(location: Location) => goTo(location.id)}
         onBreadcrumbClick={(index) =>
-          onNavigate(index === -1 ? undefined : locationPath[index].id)
+          goTo(index === -1 ? undefined : locationPath[index].id)
         }
         onStartCreate={create.start}
         recentLocations={recentLocationsLoaded ? recentLocations : []}
@@ -191,11 +207,15 @@ export function ItemLocationPicker({
               breadcrumb={breadcrumb}
             >
               <div className="grid grid-cols-2 gap-2">
-                <Button onClick={handleChooseCurrent}>
+                <Button
+                  onClick={handleChooseCurrent}
+                  disabled={opening}
+                  className="disabled:delay-200"
+                >
                   <CheckIcon className="w-4 h-4 mr-1" />
                   Hier ablegen
                 </Button>
-                <NewLocationButton onClick={create.start} />
+                <NewLocationButton onClick={create.start} disabled={opening} />
               </div>
             </CurrentLocationCard>
           ) : null

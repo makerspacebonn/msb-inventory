@@ -22,6 +22,7 @@ import {
   fetchLocationView,
   updateLocation,
 } from "@/src/actions/locationActions"
+import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
 import { showError } from "@/src/lib/showError"
 
@@ -99,10 +100,15 @@ function RouteComponent() {
     return view
   }
 
-  const openPicker = async (locationId: number | undefined) => {
-    const view = await loadView(locationId)
-    if (view) setStep({ step: "pick", view })
-  }
+  const { opening, open, cancel } = useOpenLocation()
+  const isOpening = opening !== null
+
+  const openPicker = (locationId: number | undefined) =>
+    open(
+      locationId,
+      () => loadView(locationId),
+      (view) => view && setStep({ step: "pick", view }),
+    )
 
   // The parent candidate was chosen: mark the position if it has an image
   const chooseParent = (view: LocationView, back: Step) => {
@@ -114,10 +120,12 @@ function RouteComponent() {
     }
   }
 
-  const changeMarker = async () => {
-    const view = await loadView(parent?.id)
-    if (view) chooseParent(view, { step: "form" })
-  }
+  const changeMarker = () =>
+    open(
+      parent?.id,
+      () => loadView(parent?.id),
+      (view) => view && chooseParent(view, { step: "form" }),
+    )
 
   const handleSave = async () => {
     setIsSaving(true)
@@ -182,7 +190,10 @@ function RouteComponent() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setStep({ step: "form" })}
+            onClick={() => {
+              cancel()
+              setStep({ step: "form" })
+            }}
             aria-label="Zurück"
             className="flex-shrink-0"
           >
@@ -202,6 +213,7 @@ function RouteComponent() {
           // The edited location can't be its own parent
           locations={view.childLocations.filter((l) => l.id !== location.id)}
           locationPath={view.locationPath}
+          isOpening={isOpening}
           onLocationClick={(l) => openPicker(l.id)}
           onBreadcrumbClick={(index) =>
             openPicker(index === -1 ? undefined : view.locationPath[index].id)
@@ -214,7 +226,8 @@ function RouteComponent() {
                 breadcrumb={breadcrumb}
               >
                 <Button
-                  className="w-full"
+                  className="w-full disabled:delay-200"
+                  disabled={isOpening}
                   onClick={() => chooseParent(view, step)}
                 >
                   <CheckIcon className="w-4 h-4 mr-1" />
@@ -223,7 +236,8 @@ function RouteComponent() {
               </CurrentLocationCard>
             ) : (
               <Button
-                className="w-full mb-4"
+                className="w-full mb-4 disabled:delay-200"
+                disabled={isOpening}
                 onClick={() => chooseParent(view, step)}
               >
                 <CheckIcon className="w-4 h-4 mr-1" />

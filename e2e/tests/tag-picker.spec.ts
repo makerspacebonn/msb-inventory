@@ -43,11 +43,6 @@ test.describe("Tag picker on a phone", () => {
     const suggestions = overlay(page).getByRole("listbox", {
       name: "Vorschläge",
     })
-    // The unfiltered list stays until the answer arrives. Wait for the
-    // filtered one, or the rows can move away during the click
-    await expect(
-      suggestions.getByRole("option").filter({ hasNotText: /elektro/i }),
-    ).toHaveCount(0)
     await suggestions
       .getByRole("option", { name: "Elektro", exact: true })
       .click()
@@ -65,6 +60,21 @@ test.describe("Tag picker on a phone", () => {
     await expect(
       suggestions.getByRole("option", { name: "Elektro", exact: true }),
     ).toHaveCount(0)
+  })
+
+  test("filters the suggestions at once, before the server answers", async ({
+    authenticatedPage: page,
+  }) => {
+    await openOverlay(page)
+    const options = overlay(page).getByRole("option")
+    const others = options.filter({ hasNotText: /elektro/i })
+    await expect(others).not.toHaveCount(0)
+
+    // Never answered: rows that don't match would stay and move away later
+    await page.route("**/_serverFn/**", () => {})
+    await tagInput(page).fill("elektro")
+    await expect(options).not.toHaveCount(0)
+    await expect(others).toHaveCount(0)
   })
 
   test("adds typed text as a new tag with Enter, and saves it", async ({

@@ -112,7 +112,7 @@ function TagOverlay({
     return () => clearTimeout(timer)
   }, [open, query])
 
-  const shown = suggestionsFor(suggestions, tags)
+  const shown = suggestionsFor(suggestions, tags, query)
   const typed = query.trim().replace(/\s+/g, " ")
   // Offered as a new tag only if it isn't on the item or among the
   // suggestions yet (in any case)

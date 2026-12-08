@@ -1,9 +1,16 @@
 import { Button } from "@components/ui/button"
 import { Input } from "@components/ui/input"
 import type { Location } from "@server/app/types"
-import { MapPinIcon, PlusIcon, SearchIcon, XIcon } from "lucide-react"
+import {
+  Loader2Icon,
+  MapPinIcon,
+  PlusIcon,
+  SearchIcon,
+  XIcon,
+} from "lucide-react"
 import { type ReactNode, useState } from "react"
 import type { RecentLocation } from "@/lib/recent-locations"
+import { cn } from "@/lib/utils"
 import { searchLocations } from "@/src/actions/locationActions"
 import { RecentLocationsList } from "./RecentLocationsList"
 
@@ -14,6 +21,7 @@ type LocationBrowserProps = {
   locationPath: Location[]
   onLocationClick: (location: Location) => void
   onBreadcrumbClick: (index: number) => void // -1 = root
+  isOpening?: boolean // a tapped location is still loading
   onStartCreate?: () => void
   // Receives the breadcrumb (null at the top level) to show inside it
   renderHeader?: (breadcrumb: ReactNode) => ReactNode
@@ -30,6 +38,7 @@ export function LocationBrowser({
   locationPath,
   onLocationClick,
   onBreadcrumbClick,
+  isOpening = false,
   onStartCreate,
   renderHeader,
   renderFooter,
@@ -62,6 +71,20 @@ export function LocationBrowser({
 
   return (
     <>
+      {/* Over the page, so it's seen wherever the tap was and moves nothing.
+          Appears with a delay: on a fast connection it would only flicker */}
+      <div
+        role="status"
+        className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center"
+      >
+        {isOpening && (
+          <span className="flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm shadow-lg animate-in fade-in delay-200 fill-mode-backwards">
+            <Loader2Icon className="w-4 h-4 animate-spin" />
+            Ort wird geöffnet
+          </span>
+        )}
+      </div>
+
       {/* Search input */}
       <div className="relative mb-3">
         <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -163,7 +186,11 @@ export function LocationBrowser({
                 {atRoot ? "Alle Locations" : "Unterorte"}
               </h3>
               {atRoot && onStartCreate && (
-                <NewLocationButton onClick={onStartCreate} size="sm" />
+                <NewLocationButton
+                  onClick={onStartCreate}
+                  disabled={isOpening}
+                  size="sm"
+                />
               )}
             </div>
           )}
@@ -242,10 +269,12 @@ function Breadcrumb({
 /** Starts creating a location below the current one */
 export function NewLocationButton({
   onClick,
+  disabled,
   size,
   className,
 }: {
   onClick: () => void
+  disabled?: boolean
   size?: "sm"
   className?: string
 }) {
@@ -253,7 +282,8 @@ export function NewLocationButton({
     <Button
       variant="outline"
       size={size}
-      className={className}
+      className={cn("disabled:delay-200", className)}
+      disabled={disabled}
       onClick={onClick}
     >
       <PlusIcon className="w-4 h-4 mr-1" />

@@ -4,6 +4,14 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Fixed
+- **UX-040: Items land where the user chose** - While a tapped location is still opening, "Hier ablegen" can't place an item or a location in the one before; "Ort wird geöffnet" shows that it is loading. If it can't be opened while adding an item or moving a location, a message says so
+- Tag suggestions are filtered at once while typing, so they don't move away when tapping one
+
+---
+
 ## 2026-12-08 (release 0.5.9)
 
 ### Added

@@ -1,5 +1,10 @@
 import { ItemLocationPicker } from "@components/location/ItemLocationPicker"
-import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from "@tanstack/react-router"
 import { toast } from "sonner"
 import { fetchItem, setItemLocation } from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
@@ -29,14 +34,20 @@ export const Route = createFileRoute("/items/$itemId/location/add")({
     const view = await fetchLocationView({
       data: at ?? item?.locationId ?? undefined,
     })
-    return { item, itemId: params.itemId, view }
+    return { item, itemId: params.itemId, at, view }
   },
 })
 
 /** Changes the location of an existing item; the browsing is in the URL */
 function RouteComponent() {
-  const { item, itemId, view } = Route.useLoaderData()
+  const { item, itemId, at, view } = Route.useLoaderData()
   const { list } = Route.useSearch()
+  // The router's location changes with the tap, the loaded data only once
+  // it has arrived; in between, the picker still shows the location before
+  const isOpening = useLocation({
+    select: ({ pathname, search }) =>
+      pathname === `/items/${itemId}/location/add` && search.at !== at,
+  })
   const router = useRouter()
   const navigate = useNavigate()
   const goBack = () =>
@@ -52,6 +63,7 @@ function RouteComponent() {
         name: item?.name ?? "",
         imageSrc: item?.imagePath ? `/img/items/${item.imagePath}` : undefined,
       }}
+      isOpening={isOpening}
       onNavigate={(locationId) =>
         navigate({
           to: "/items/$itemId/location/add",

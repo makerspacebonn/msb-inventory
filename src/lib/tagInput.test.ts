@@ -34,6 +34,11 @@ describe("suggestionsFor", () => {
       "Elektro",
     ])
   })
+  it("keeps only tags containing the typed text, in their order", () => {
+    expect(
+      suggestionsFor(["Elektronik", "Werkzeug", "Elektro"], [], " elektro "),
+    ).toEqual(["Elektronik", "Elektro"])
+  })
 })
 
 describe("addTags", () => {

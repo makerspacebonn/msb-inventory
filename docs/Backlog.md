@@ -435,17 +435,24 @@ Some items only make sense together: a power supply belongs to a soldering stati
 - Are other kinds of links needed besides "belongs to" (e.g. "replaces", "goes well with")?
 - Should linked items show up together in the search?
 
-### UX-040: Items land where the user chose
+### UX-040: Items land where the user chose ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 When placing an item, tapping a sublocation takes a moment to open it. Until it has opened, "Hier ablegen" still belongs to the location before, so a quick tap (or a slow connection) puts the item one level too high, without the user noticing. The button should always place the item where the user sees themselves.
 
 **Acceptance Criteria:**
-- [ ] While a tapped location is still opening, the user can see that it is loading
-- [ ] "Hier ablegen" can't place the item in the previous location while the next one is opening
-- [ ] The same holds when moving a location into another one
-- [ ] On a fast connection nothing feels slower than before
+- [x] While a tapped location is still opening, the user can see that it is loading
+- [x] "Hier ablegen" can't place the item in the previous location while the next one is opening
+- [x] The same holds when moving a location into another one
+- [x] On a fast connection nothing feels slower than before
+
+**Implementation notes:**
+- `useOpenLocation` (`src/hooks/useOpenLocation.ts`) marks a location as opening from the tap until it is shown; only the latest tap counts. When changing an item's location, the router's location is compared with the loaded one instead
+- Meanwhile "Hier ablegen", "Auf oberster Ebene ablegen" and "Neue Location" are disabled, also while a recently used location is checked. The hint "Ort wird geöffnet" and the dimmed buttons appear after 200 ms, so nothing flickers on a fast connection
+- When moving a location, going back to the form while a location is opening is no longer undone by the late answer
+- Same kind of problem in the tag picker: suggestions are now filtered in the browser at once, so rows don't move away under a tap when the server answers
+- E2E: `location-opening.spec.ts` holds the server's answers back
 
 ---
 

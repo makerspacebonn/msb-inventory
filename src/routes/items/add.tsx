@@ -41,6 +41,7 @@ import {
 } from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
 import type { Item } from "@/src/app/types"
+import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
 import { isAppError } from "@/src/lib/errors"
@@ -154,7 +155,6 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     setSimilar({ items, onDismiss })
     return true
   }
-  const [pickerAt, setPickerAt] = useState<number | undefined>(undefined)
   const [locationView, setLocationView] = useState<LocationView | null>(null)
 
   // Each step starts at the top; the form's buttons are at its bottom
@@ -163,17 +163,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     window.scrollTo({ top: 0 })
   }, [step])
 
-  // The picker's locations, loaded for the location it shows
-  useEffect(() => {
-    if (step !== "location") return
-    let current = true
-    fetchLocationView({ data: pickerAt })
-      .then((view) => current && setLocationView(view))
-      .catch((error) => showError(error, "Orte konnten nicht geladen werden"))
-    return () => {
-      current = false
-    }
-  }, [step, pickerAt])
+  const picking = useOpenLocation()
+  const openLocation = (id: number | undefined) =>
+    picking.open(id, () => fetchLocationView({ data: id }), setLocationView)
 
   const formRef = useRef<HTMLFormElement>(null)
   const descriptionRef = useRef<HTMLTextAreaElement>(null)
@@ -277,6 +269,8 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       }
       if (!isEditing && !meta.skipLocation && !meta.location) {
         setStep("location")
+        // Where the user was, if they went back to the form in between
+        void openLocation(locationView?.currentLocation?.id)
         return
       }
       const parsedInput = itemSchema.parse({ ...value, ...meta.location })
@@ -322,7 +316,8 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
             name: form.getFieldValue("name"),
             imageSrc: firstPicture && pictureSrc(firstPicture),
           }}
-          onNavigate={setPickerAt}
+          isOpening={picking.opening !== null}
+          onNavigate={openLocation}
           onChoose={(location, marker) =>
             form.handleSubmit({
               location: {
@@ -333,7 +328,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
               },
             })
           }
-          onCancel={() => setStep("form")}
+          onCancel={() => {
+            picking.cancel()
+            setStep("form")
+          }}
           footer={
             <Button
               variant="outline"

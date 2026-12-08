@@ -3,12 +3,21 @@
 const same = (a: string, b: string) =>
   a.localeCompare(b, "de", { sensitivity: "accent" }) === 0
 
-/** Suggestions without the tags the item already has */
+/**
+ * Suggestions without the tags the item already has. Filtered by the typed
+ * text like on the server, so the rows are right before its answer arrives
+ * and don't move away under a tap
+ */
 export function suggestionsFor(
   suggestions: string[],
   current: string[],
+  typed = "",
 ): string[] {
-  return suggestions.filter((tag) => !current.some((c) => same(c, tag)))
+  const search = typed.trim().toLowerCase()
+  return suggestions.filter(
+    (tag) =>
+      tag.toLowerCase().includes(search) && !current.some((c) => same(c, tag)),
+  )
 }
 
 /**
