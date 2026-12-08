@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Fixed
+- **UX-041: Early typing isn't lost** - On a slow device or connection, text typed before the page has fully started now stays, in all forms and the search. Pressing Enter that early no longer reloads the page and clears the form
+
+---
+
 ## 2026-12-08 (release 0.5.11)
 
 ### Security

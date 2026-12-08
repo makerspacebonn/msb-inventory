@@ -1,8 +1,16 @@
 import type * as React from "react"
+import { useImperativeHandle } from "react"
 
 import { cn } from "@/lib/utils"
+import { useEarlyInput } from "@/src/hooks/useEarlyInput"
 
-function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+function Textarea({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<"textarea">) {
+  const fieldRef = useEarlyInput<HTMLTextAreaElement>(props)
+  useImperativeHandle(ref, () => fieldRef.current as HTMLTextAreaElement)
   return (
     <textarea
       data-slot="textarea"
@@ -11,6 +19,7 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className,
       )}
       {...props}
+      ref={fieldRef}
     />
   )
 }

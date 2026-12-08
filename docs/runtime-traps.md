@@ -69,6 +69,7 @@ const getAuthContext = createServerFn().handler(async () => {
 | When you… | Check… | Why / source | Version · date |
 |---|---|---|---|
 | use localStorage | put the helper in `lib/` with an SSR guard (`typeof window === "undefined"`); load it in `useEffect` with an `isLoaded` flag to avoid hydration mismatches | UX-002 recent locations | React ≤19.3.1 · 2026-02-05 |
+| add a text field to a page rendered on the server | use `Input` or `Textarea` from `components/ui`, not a bare `<input>`; with several fields in one value, change it with an updater function | text typed before React takes over is unknown to it: the next render puts the old value back, and a textarea that already had a text is reset at once. `useEarlyInput` passes the text to `onChange`, for several fields in the same moment. Test it by holding back the scripts (`e2e/tests/early-typing.spec.ts`) | UX-041 · React 19.3.1 · 2026-12-08 |
 | select from cached data (e.g. recent locations) | validate the entry still exists (`fetchLocationById`); if not, drop it from the cache and show a toast | UX-002 | 2026-02-05 |
 | cache a location path | compute it at save time: `locationPath.map(l => l.name).join(" → ")` | UX-002 | 2026-02-05 |
 | add a prop to a shared component | make it optional with a default (`showRecentLocations = false`) so existing callers keep working | UX-002 | 2026-02-05 |

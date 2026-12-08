@@ -97,8 +97,8 @@ test("a list can't be requested in arbitrary length", async ({ page }) => {
     })
   // A refusal has the status 200, too, so the content has to show it
   const normal = await (await ask(25)).text()
-  expect(normal).toContain("Test Item")
+  expect(normal).toContain("locationName")
   const refused = await (await ask(100_000)).text()
-  expect(refused).not.toContain("Test Item")
+  expect(refused).not.toContain("locationName")
   expect(refused).toMatch(/error/i)
 })

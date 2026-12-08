@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { getAuthContext } from "@/src/actions/authActions"
 import { AuthProvider, useAuth } from "@/src/context/AuthContext"
 import { LabelSheetProvider } from "@/src/context/LabelSheetContext"
+import { earlyInputScript } from "@/src/hooks/useEarlyInput"
 import { returnTo } from "@/src/lib/loginReturn"
 import { themeScript } from "@/src/lib/theme"
 import appCss from "../styles.css?url"
@@ -218,6 +219,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
       <head>
         {/* Light or dark before the first paint (UX-032) */}
         <ScriptOnce>{themeScript}</ScriptOnce>
+        <ScriptOnce>{earlyInputScript}</ScriptOnce>
         <HeadContent />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>

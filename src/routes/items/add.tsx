@@ -107,6 +107,19 @@ const { useAppForm } = createFormHook({
   formContext,
 })
 
+type ItemLinks = NonNullable<ItemFormData["links"]>
+
+/**
+ * Changes one link in the latest list, as several fields can change at once
+ * when the page starts
+ */
+const changeLink =
+  (index: number, change: Partial<ItemLinks[number]>) =>
+  (links: ItemFormData["links"]): ItemLinks =>
+    (links ?? []).map((link, i) =>
+      i === index ? { ...link, ...change } : link,
+    )
+
 function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const navigate = useNavigate()
   const isEditing = !!existingItem
@@ -614,29 +627,29 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                         <Input
                           placeholder="Name"
                           value={link.name}
-                          onChange={(e) => {
-                            const newLinks = [...(field.state.value ?? [])]
-                            newLinks[index] = { ...link, name: e.target.value }
-                            field.handleChange(newLinks)
-                          }}
+                          onChange={(e) =>
+                            field.handleChange(
+                              changeLink(index, { name: e.target.value }),
+                            )
+                          }
                         />
                         <Input
                           placeholder="URL"
                           value={link.url}
-                          onChange={(e) => {
-                            const newLinks = [...(field.state.value ?? [])]
-                            newLinks[index] = { ...link, url: e.target.value }
-                            field.handleChange(newLinks)
-                          }}
+                          onChange={(e) =>
+                            field.handleChange(
+                              changeLink(index, { url: e.target.value }),
+                            )
+                          }
                         />
                         <Input
                           placeholder="Typ"
                           value={link.type}
-                          onChange={(e) => {
-                            const newLinks = [...(field.state.value ?? [])]
-                            newLinks[index] = { ...link, type: e.target.value }
-                            field.handleChange(newLinks)
-                          }}
+                          onChange={(e) =>
+                            field.handleChange(
+                              changeLink(index, { type: e.target.value }),
+                            )
+                          }
                         />
                       </div>
                       <Button

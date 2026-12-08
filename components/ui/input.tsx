@@ -1,8 +1,17 @@
 import type * as React from "react"
+import { useImperativeHandle } from "react"
 
 import { cn } from "@/lib/utils"
+import { useEarlyInput } from "@/src/hooks/useEarlyInput"
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function Input({
+  className,
+  type,
+  ref,
+  ...props
+}: React.ComponentProps<"input">) {
+  const fieldRef = useEarlyInput<HTMLInputElement>(props)
+  useImperativeHandle(ref, () => fieldRef.current as HTMLInputElement)
   return (
     <input
       type={type}
@@ -14,6 +23,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className,
       )}
       {...props}
+      ref={fieldRef}
     />
   )
 }

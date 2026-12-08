@@ -463,16 +463,22 @@ When placing an item, tapping a sublocation takes a moment to open it. Until it 
 
 ---
 
-### UX-041: Early typing isn't lost
+### UX-041: Early typing isn't lost ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 On a slow device or connection, the form for an item is visible before the page has fully started. What is typed in that time disappears without a message, and the user has to notice it and type it again. What the user enters should stay, no matter how early they start.
 
 **Acceptance Criteria:**
-- [ ] Text typed as soon as the form is visible is still there once the page has started
-- [ ] The same holds for the other forms in the app
-- [ ] The form doesn't appear later than before
+- [x] Text typed as soon as the form is visible is still there once the page has started
+- [x] The same holds for the other forms in the app
+- [x] The form doesn't appear later than before
+
+**Implementation notes:**
+- `useEarlyInput` (`src/hooks/useEarlyInput.ts`), used by `Input` and `Textarea`, passes text typed before React took over to the field's `onChange`
+- A small script in the page head remembers what is typed, as React resets a textarea that already had a text. It also stops the browser from sending a form itself, which reloaded the page and cleared the form when Enter was pressed early
+- Buttons still do nothing until the page has started
+- Tested by holding back the page's scripts (`e2e/tests/early-typing.spec.ts`), not on a real slow phone
 
 ---
 

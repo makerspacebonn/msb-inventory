@@ -91,8 +91,8 @@ export async function endLogin(page: Page): Promise<void> {
 
 /**
  * Opens the form for a new item and enters its name. Waits until the page has
- * started: the form comes from the server, and what is typed before React
- * takes over gets lost
+ * started: the form comes from the server, and its buttons do nothing before
+ * React takes over
  */
 export async function startNewItem(page: Page, name: string): Promise<void> {
   await page.goto("/items/add")
