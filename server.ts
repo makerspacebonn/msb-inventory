@@ -539,6 +539,11 @@ async function initializeServer() {
   const server = Bun.serve({
     port: SERVER_PORT,
 
+    // Bun closes a connection after 10 seconds without data, also while the
+    // answer is still being worked on, e.g. by the AI. Longer than the proxy
+    // waits (60 seconds), so there is only one limit to think of
+    idleTimeout: 75,
+
     routes: {
       // Serve static assets (preloaded or on-demand)
       ...routes,

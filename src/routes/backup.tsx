@@ -12,15 +12,18 @@ import { Download, Loader2, RotateCcw, Trash2 } from "lucide-react"
 import { useState } from "react"
 import {
   type BackupInfo,
+  checkBackup,
+  checkRestore,
   deleteBackup,
-  generateBackup,
   listBackups,
   type RestoreResult,
-  restoreBackup,
+  startBackup,
+  startRestore,
 } from "@/src/actions/backupActions"
 import { requireAdmin } from "@/src/lib/access"
 import { errorMessage } from "@/src/lib/errors"
 import { showError } from "@/src/lib/showError"
+import { waitForTask } from "@/src/lib/waitForTask"
 
 export const Route = createFileRoute("/backup")({
   component: BackupPage,
@@ -47,7 +50,8 @@ function BackupPage() {
   const handleGenerate = async () => {
     setIsGenerating(true)
     try {
-      const newBackup = await generateBackup()
+      const taskId = await startBackup()
+      const newBackup = await waitForTask(() => checkBackup({ data: taskId }))
       setBackups((prev) => [newBackup, ...prev])
     } catch (error) {
       showError(error, "Das Backup konnte nicht erstellt werden.")
@@ -72,7 +76,8 @@ function BackupPage() {
     setRestoringFile(filename)
     setRestoreResult(null)
     try {
-      const result = await restoreBackup({ data: filename })
+      const taskId = await startRestore({ data: filename })
+      const result = await waitForTask(() => checkRestore({ data: taskId }))
       setRestoreResult(restoreSummary(result))
     } catch (error) {
       console.error("Restore failed:", error)

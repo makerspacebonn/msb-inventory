@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { createServerFn } from "@tanstack/react-start"
 import { eq, sql } from "drizzle-orm"
+import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
 import { adminGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { db } from "../db"
@@ -24,8 +25,8 @@ import {
   type BackupData,
   parseBackupData,
 } from "../lib/backupFormat"
+import { LongTasks } from "../lib/longTasks"
 import { resolveInside } from "../lib/safePath"
-import { shareWhileRunning } from "../lib/shareWhileRunning"
 
 const SAVE_PATH = process.env.SAVE_PATH || ""
 const BACKUPS_DIR = path.join(SAVE_PATH, "backups")
@@ -109,13 +110,21 @@ async function createBackup(): Promise<BackupInfo> {
   }
 }
 
-// A backup can take a while: a second request during that time gets the
-// same backup instead of starting another one
-const createBackupOnce = shareWhileRunning(createBackup)
+// Both take longer the more photos there are
+const backupTasks = new LongTasks<BackupInfo>()
+const restoreTasks = new LongTasks<RestoreResult>()
 
-export const generateBackup = createServerFn({ method: "POST" })
+const taskIdSchema = z.uuid()
+
+/** Starts a backup; `checkBackup` has its result. One at a time */
+export const startBackup = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
-  .handler((): Promise<BackupInfo> => createBackupOnce())
+  .handler(async () => backupTasks.start("backup", createBackup))
+
+export const checkBackup = createServerFn()
+  .middleware([adminGuardMiddleware])
+  .validator(taskIdSchema)
+  .handler(({ data: taskId }) => backupTasks.check(taskId))
 
 export const listBackups = createServerFn()
   .middleware([adminGuardMiddleware])
@@ -189,125 +198,135 @@ function chunk<T>(rows: T[]): T[][] {
   return chunks
 }
 
-export const restoreBackup = createServerFn({ method: "POST" })
+/** Starts restoring a backup; `checkRestore` has the result */
+export const startRestore = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
-  .validator((filename: string) => filename)
-  .handler(async ({ data: filename }): Promise<RestoreResult> => {
-    // Security: the file must be a .zip inside the backups directory
-    const filePath = resolveInside(BACKUPS_DIR, filename)
-    if (!filePath || !filename.endsWith(".zip")) {
-      throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
+  .validator(z.string().min(1).max(255))
+  .handler(async ({ data: filename }) =>
+    restoreTasks.start(filename, () => restoreBackup(filename)),
+  )
+
+export const checkRestore = createServerFn()
+  .middleware([adminGuardMiddleware])
+  .validator(taskIdSchema)
+  .handler(({ data: taskId }) => restoreTasks.check(taskId))
+
+async function restoreBackup(filename: string): Promise<RestoreResult> {
+  // Security: the file must be a .zip inside the backups directory
+  const filePath = resolveInside(BACKUPS_DIR, filename)
+  if (!filePath || !filename.endsWith(".zip")) {
+    throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
+  }
+
+  if (!fs.existsSync(filePath)) {
+    throw new AppError("NOT_FOUND", "Backup nicht gefunden")
+  }
+
+  const databaseJson = await readBackupDatabase(filePath)
+  if (databaseJson === null) {
+    throw new AppError(
+      "INVALID_INPUT",
+      "Ungültiges Backup: database.json fehlt",
+    )
+  }
+
+  // Parse before touching anything, so a broken backup changes nothing
+  const backupData = parseBackupData(databaseJson)
+  const {
+    users,
+    categories,
+    locations,
+    items,
+    changelog,
+    searchCounts,
+    itemViews,
+  } = backupData.tables
+
+  // All-or-nothing: if any insert fails, the current data stays untouched
+  const usersAdded = await db.transaction(async (tx) => {
+    // Users are only added, never replaced or deleted: existing users keep
+    // their sessions, and the restoring admin can't lock themselves out
+    let added = 0
+    for (const rows of chunk(users)) {
+      const inserted = await tx
+        .insert(UserTable)
+        .values(rows)
+        .onConflictDoNothing()
+        .returning({ id: UserTable.id })
+      added += inserted.length
     }
 
-    if (!fs.existsSync(filePath)) {
-      throw new AppError("NOT_FOUND", "Backup nicht gefunden")
+    // Changelog and categories have no FKs; items reference locations
+    await tx.delete(ChangelogTable)
+    // Item views belong to the items being replaced
+    await tx.delete(ItemViewTable)
+    await tx.delete(ItemTable)
+    await tx.delete(LocationTable)
+    await tx.delete(CategoryTable)
+
+    for (const rows of chunk(categories)) {
+      await tx.insert(CategoryTable).overridingSystemValue().values(rows)
     }
 
-    const databaseJson = await readBackupDatabase(filePath)
-    if (databaseJson === null) {
-      throw new AppError(
-        "INVALID_INPUT",
-        "Ungültiges Backup: database.json fehlt",
+    // Locations reference their parent, which may come later in the list:
+    // insert all without parent first, then link them up
+    for (const rows of chunk(locations)) {
+      await tx
+        .insert(LocationTable)
+        .overridingSystemValue()
+        .values(rows.map((loc) => ({ ...loc, parentId: null })))
+    }
+    for (const loc of locations) {
+      if (loc.parentId && loc.id) {
+        await tx
+          .update(LocationTable)
+          .set({ parentId: loc.parentId })
+          .where(eq(LocationTable.id, loc.id))
+      }
+    }
+
+    for (const rows of chunk(items)) {
+      await tx.insert(ItemTable).overridingSystemValue().values(rows)
+    }
+    for (const rows of chunk(changelog)) {
+      await tx.insert(ChangelogTable).overridingSystemValue().values(rows)
+    }
+
+    for (const rows of chunk(itemViews ?? [])) {
+      await tx.insert(ItemViewTable).values(rows)
+    }
+
+    // Older backups have no search counts: the current ones stay
+    if (searchCounts) {
+      await tx.delete(SearchCountTable)
+      for (const rows of chunk(searchCounts)) {
+        await tx.insert(SearchCountTable).values(rows)
+      }
+    }
+
+    // Continue ids after the highest restored one
+    for (const table of ["categories", "locations", "items", "changelog"]) {
+      await tx.execute(
+        sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,
       )
     }
 
-    // Parse before touching anything, so a broken backup changes nothing
-    const backupData = parseBackupData(databaseJson)
-    const {
-      users,
-      categories,
-      locations,
-      items,
-      changelog,
-      searchCounts,
-      itemViews,
-    } = backupData.tables
-
-    // All-or-nothing: if any insert fails, the current data stays untouched
-    const usersAdded = await db.transaction(async (tx) => {
-      // Users are only added, never replaced or deleted: existing users keep
-      // their sessions, and the restoring admin can't lock themselves out
-      let added = 0
-      for (const rows of chunk(users)) {
-        const inserted = await tx
-          .insert(UserTable)
-          .values(rows)
-          .onConflictDoNothing()
-          .returning({ id: UserTable.id })
-        added += inserted.length
-      }
-
-      // Changelog and categories have no FKs; items reference locations
-      await tx.delete(ChangelogTable)
-      // Item views belong to the items being replaced
-      await tx.delete(ItemViewTable)
-      await tx.delete(ItemTable)
-      await tx.delete(LocationTable)
-      await tx.delete(CategoryTable)
-
-      for (const rows of chunk(categories)) {
-        await tx.insert(CategoryTable).overridingSystemValue().values(rows)
-      }
-
-      // Locations reference their parent, which may come later in the list:
-      // insert all without parent first, then link them up
-      for (const rows of chunk(locations)) {
-        await tx
-          .insert(LocationTable)
-          .overridingSystemValue()
-          .values(rows.map((loc) => ({ ...loc, parentId: null })))
-      }
-      for (const loc of locations) {
-        if (loc.parentId && loc.id) {
-          await tx
-            .update(LocationTable)
-            .set({ parentId: loc.parentId })
-            .where(eq(LocationTable.id, loc.id))
-        }
-      }
-
-      for (const rows of chunk(items)) {
-        await tx.insert(ItemTable).overridingSystemValue().values(rows)
-      }
-      for (const rows of chunk(changelog)) {
-        await tx.insert(ChangelogTable).overridingSystemValue().values(rows)
-      }
-
-      for (const rows of chunk(itemViews ?? [])) {
-        await tx.insert(ItemViewTable).values(rows)
-      }
-
-      // Older backups have no search counts: the current ones stay
-      if (searchCounts) {
-        await tx.delete(SearchCountTable)
-        for (const rows of chunk(searchCounts)) {
-          await tx.insert(SearchCountTable).values(rows)
-        }
-      }
-
-      // Continue ids after the highest restored one
-      for (const table of ["categories", "locations", "items", "changelog"]) {
-        await tx.execute(
-          sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,
-        )
-      }
-
-      return added
-    })
-
-    // Images only after the database commit, so a failed restore leaves
-    // them as they were
-    const imagesRestored = await extractBackupImages(filePath, IMAGE_FOLDERS)
-
-    return {
-      success: true,
-      itemsRestored: items.length,
-      locationsRestored: locations.length,
-      categoriesRestored: categories.length,
-      changelogRestored: changelog.length,
-      searchDaysRestored: searchCounts?.length ?? null,
-      itemViewsRestored: itemViews?.length ?? null,
-      usersAdded,
-      imagesRestored,
-    }
+    return added
   })
+
+  // Images only after the database commit, so a failed restore leaves
+  // them as they were
+  const imagesRestored = await extractBackupImages(filePath, IMAGE_FOLDERS)
+
+  return {
+    success: true,
+    itemsRestored: items.length,
+    locationsRestored: locations.length,
+    categoriesRestored: categories.length,
+    changelogRestored: changelog.length,
+    searchDaysRestored: searchCounts?.length ?? null,
+    itemViewsRestored: itemViews?.length ?? null,
+    usersAdded,
+    imagesRestored,
+  }
+}
