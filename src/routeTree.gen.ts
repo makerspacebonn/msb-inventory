@@ -18,6 +18,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MostViewedRouteImport } from './routes/most-viewed'
 import { Route as PrintersRouteImport } from './routes/printers'
 import { Route as StatsRouteImport } from './routes/stats'
+import { Route as UsersRouteImport } from './routes/users'
 import { Route as ApiItemsRouteImport } from './routes/api/items'
 import { Route as IItemIdRouteImport } from './routes/i.$itemId'
 import { Route as ImgSplatRouteImport } from './routes/img.$'
@@ -27,6 +28,7 @@ import { Route as ItemsPhotoRouteImport } from './routes/items/photo'
 import { Route as LLocationIdRouteImport } from './routes/l.$locationId'
 import { Route as LoginDoneRouteImport } from './routes/login_.done'
 import { Route as SsoKanidmRouteImport } from './routes/sso.kanidm'
+import { Route as UsersUserIdRouteImport } from './routes/users_.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiE2eCreateSessionRouteImport } from './routes/api/e2e/create-session'
 import { Route as ApiE2eGroupChangesRouteImport } from './routes/api/e2e/group-changes'
@@ -80,6 +82,11 @@ const StatsRoute = StatsRouteImport.update({
   path: '/stats',
   getParentRoute: () => rootRouteImport,
 } as any)
+const UsersRoute = UsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiItemsRoute = ApiItemsRouteImport.update({
   id: '/api/items',
   path: '/api/items',
@@ -123,6 +130,11 @@ const LoginDoneRoute = LoginDoneRouteImport.update({
 const SsoKanidmRoute = SsoKanidmRouteImport.update({
   id: '/sso/kanidm',
   path: '/sso/kanidm',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsersUserIdRoute = UsersUserIdRouteImport.update({
+  id: '/users_/$userId',
+  path: '/users/$userId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
@@ -172,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
   '/stats': typeof StatsRoute
+  '/users': typeof UsersRoute
   '/api/items': typeof ApiItemsRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -180,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/l/$locationId': typeof LLocationIdRoute
   '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
+  '/users/$userId': typeof UsersUserIdRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/e2e/create-session': typeof ApiE2eCreateSessionRoute
@@ -199,6 +213,7 @@ export interface FileRoutesByTo {
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
   '/stats': typeof StatsRoute
+  '/users': typeof UsersRoute
   '/api/items': typeof ApiItemsRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -207,6 +222,7 @@ export interface FileRoutesByTo {
   '/l/$locationId': typeof LLocationIdRoute
   '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
+  '/users/$userId': typeof UsersUserIdRoute
   '/items': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/e2e/create-session': typeof ApiE2eCreateSessionRoute
@@ -227,6 +243,7 @@ export interface FileRoutesById {
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
   '/stats': typeof StatsRoute
+  '/users': typeof UsersRoute
   '/api/items': typeof ApiItemsRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -235,6 +252,7 @@ export interface FileRoutesById {
   '/l/$locationId': typeof LLocationIdRoute
   '/login_/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
+  '/users_/$userId': typeof UsersUserIdRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/e2e/create-session': typeof ApiE2eCreateSessionRoute
@@ -256,6 +274,7 @@ export interface FileRouteTypes {
     | '/most-viewed'
     | '/printers'
     | '/stats'
+    | '/users'
     | '/api/items'
     | '/i/$itemId'
     | '/img/$'
@@ -264,6 +283,7 @@ export interface FileRouteTypes {
     | '/l/$locationId'
     | '/login/done'
     | '/sso/kanidm'
+    | '/users/$userId'
     | '/items/'
     | '/api/auth/$'
     | '/api/e2e/create-session'
@@ -283,6 +303,7 @@ export interface FileRouteTypes {
     | '/most-viewed'
     | '/printers'
     | '/stats'
+    | '/users'
     | '/api/items'
     | '/i/$itemId'
     | '/img/$'
@@ -291,6 +312,7 @@ export interface FileRouteTypes {
     | '/l/$locationId'
     | '/login/done'
     | '/sso/kanidm'
+    | '/users/$userId'
     | '/items'
     | '/api/auth/$'
     | '/api/e2e/create-session'
@@ -310,6 +332,7 @@ export interface FileRouteTypes {
     | '/most-viewed'
     | '/printers'
     | '/stats'
+    | '/users'
     | '/api/items'
     | '/i/$itemId'
     | '/img/$'
@@ -318,6 +341,7 @@ export interface FileRouteTypes {
     | '/l/$locationId'
     | '/login_/done'
     | '/sso/kanidm'
+    | '/users_/$userId'
     | '/items/'
     | '/api/auth/$'
     | '/api/e2e/create-session'
@@ -338,6 +362,7 @@ export interface RootRouteChildren {
   MostViewedRoute: typeof MostViewedRoute
   PrintersRoute: typeof PrintersRoute
   StatsRoute: typeof StatsRoute
+  UsersRoute: typeof UsersRoute
   ApiItemsRoute: typeof ApiItemsRoute
   IItemIdRoute: typeof IItemIdRoute
   ImgSplatRoute: typeof ImgSplatRoute
@@ -346,6 +371,7 @@ export interface RootRouteChildren {
   LLocationIdRoute: typeof LLocationIdRoute
   LoginDoneRoute: typeof LoginDoneRoute
   SsoKanidmRoute: typeof SsoKanidmRoute
+  UsersUserIdRoute: typeof UsersUserIdRoute
   ItemsIndexRoute: typeof ItemsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiE2eCreateSessionRoute: typeof ApiE2eCreateSessionRoute
@@ -420,6 +446,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StatsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/users': {
+      id: '/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/items': {
       id: '/api/items'
       path: '/api/items'
@@ -481,6 +514,13 @@ declare module '@tanstack/react-router' {
       path: '/sso/kanidm'
       fullPath: '/sso/kanidm'
       preLoaderRoute: typeof SsoKanidmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/users_/$userId': {
+      id: '/users_/$userId'
+      path: '/users/$userId'
+      fullPath: '/users/$userId'
+      preLoaderRoute: typeof UsersUserIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auth/$': {
@@ -556,6 +596,7 @@ const rootRouteChildren: RootRouteChildren = {
   MostViewedRoute: MostViewedRoute,
   PrintersRoute: PrintersRoute,
   StatsRoute: StatsRoute,
+  UsersRoute: UsersRoute,
   ApiItemsRoute: ApiItemsRoute,
   IItemIdRoute: IItemIdRoute,
   ImgSplatRoute: ImgSplatRoute,
@@ -564,6 +605,7 @@ const rootRouteChildren: RootRouteChildren = {
   LLocationIdRoute: LLocationIdRoute,
   LoginDoneRoute: LoginDoneRoute,
   SsoKanidmRoute: SsoKanidmRoute,
+  UsersUserIdRoute: UsersUserIdRoute,
   ItemsIndexRoute: ItemsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiE2eCreateSessionRoute: ApiE2eCreateSessionRoute,

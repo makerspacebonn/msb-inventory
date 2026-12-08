@@ -2,6 +2,8 @@
 // as "YYYY-MM-DD" strings, so they compare and sort as text and don't shift
 // with the server's time zone
 
+import { changeAuthor } from "./changeAuthor"
+
 export const STATS_TIME_ZONE = "Europe/Berlin"
 
 /** The periods the statistics page offers, in days */
@@ -123,7 +125,7 @@ export function summarizeActivity(
     if (!kinds.includes(row.changeType)) continue
     const key = row.userId ?? ""
     const person = people.get(key) ?? {
-      name: row.name || (row.userId ? "Gelöschter Benutzer" : "Unbekannt"),
+      name: changeAuthor(row.userId, row.name) ?? "Unbekannt",
       create: 0,
       update: 0,
       delete: 0,

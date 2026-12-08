@@ -1,0 +1,91 @@
+import { asc, count, desc, eq, max, min } from "drizzle-orm"
+import { type Database, db as defaultDb } from "../db"
+import {
+  AccountTable,
+  ChangelogTable,
+  SessionTable,
+  UserTable,
+} from "../drizzle/schema"
+import { LabelSheetRepository } from "./LabelSheetRepository"
+
+export class UserRepository {
+  /** Pass a transaction to make the calls part of it */
+  constructor(private readonly db: Database = defaultDb) {}
+
+  async findAll() {
+    return this.db
+      .select({
+        id: UserTable.id,
+        name: UserTable.name,
+        email: UserTable.email,
+        role: UserTable.role,
+      })
+      .from(UserTable)
+      .orderBy(asc(UserTable.name), asc(UserTable.email))
+  }
+
+  /**
+   * Everything stored about a person, for requests under Art. 15 DSGVO. Of
+   * tokens and passwords only that they exist: they would allow logging in.
+   * A new table with personal data belongs here, too
+   */
+  async findStoredData(userId: string) {
+    const [user] = await this.db
+      .select()
+      .from(UserTable)
+      .where(eq(UserTable.id, userId))
+    if (!user) return null
+
+    const [sessions, logins, labelSheet, [changes]] = await Promise.all([
+      this.db
+        .select({
+          id: SessionTable.id,
+          ipAddress: SessionTable.ipAddress,
+          userAgent: SessionTable.userAgent,
+          createdAt: SessionTable.createdAt,
+          expiresAt: SessionTable.expiresAt,
+        })
+        .from(SessionTable)
+        .where(eq(SessionTable.userId, userId))
+        .orderBy(desc(SessionTable.createdAt)),
+      this.db
+        .select({
+          id: AccountTable.id,
+          providerId: AccountTable.providerId,
+          accountId: AccountTable.accountId,
+          createdAt: AccountTable.createdAt,
+        })
+        .from(AccountTable)
+        .where(eq(AccountTable.userId, userId))
+        .orderBy(asc(AccountTable.createdAt)),
+      new LabelSheetRepository(this.db).find(userId),
+      this.db
+        .select({
+          count: count(),
+          first: min(ChangelogTable.changedAt),
+          last: max(ChangelogTable.changedAt),
+        })
+        .from(ChangelogTable)
+        .where(eq(ChangelogTable.userId, userId)),
+    ])
+    return {
+      user,
+      sessions,
+      logins,
+      collectedLabels: labelSheet.entries.map((entry) => entry.name),
+      changes,
+    }
+  }
+
+  /**
+   * Deletes an account. The database removes its sessions, login connections
+   * and label sheet with it; the changelog keeps the changes
+   */
+  async delete(userId: string): Promise<boolean> {
+    const deleted = await this.db
+      .delete(UserTable)
+      .where(eq(UserTable.id, userId))
+      .returning({ id: UserTable.id })
+    return deleted.length > 0
+  }
+}

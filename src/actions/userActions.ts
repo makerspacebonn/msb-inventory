@@ -1,0 +1,35 @@
+import { createServerFn } from "@tanstack/react-start"
+import z from "zod/v4"
+import { AppError } from "@/src/lib/errors"
+import { adminGuardMiddleware } from "@/src/middleware/authMiddleware"
+import { UserRepository } from "@/src/repositories/UserRepository"
+
+const userIdSchema = z.string().min(1).max(200)
+
+export const fetchUsers = createServerFn()
+  .middleware([adminGuardMiddleware])
+  .handler(() => new UserRepository().findAll())
+
+export const fetchStoredUserData = createServerFn()
+  .middleware([adminGuardMiddleware])
+  .validator(userIdSchema)
+  .handler(async ({ data: userId }) => {
+    const stored = await new UserRepository().findStoredData(userId)
+    if (!stored) throw new AppError("NOT_FOUND", "Konto nicht gefunden")
+    return stored
+  })
+
+export const deleteUser = createServerFn({ method: "POST" })
+  .middleware([adminGuardMiddleware])
+  .validator(userIdSchema)
+  .handler(async ({ data: userId, context }) => {
+    if (userId === context.userId) {
+      throw new AppError(
+        "INVALID_INPUT",
+        "Dein eigenes Konto kann nur ein anderer Admin löschen.",
+      )
+    }
+    if (!(await new UserRepository().delete(userId))) {
+      throw new AppError("NOT_FOUND", "Konto nicht gefunden")
+    }
+  })

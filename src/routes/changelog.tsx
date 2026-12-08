@@ -35,6 +35,7 @@ import type {
 } from "@/src/app/types"
 import { useAuth } from "@/src/context/AuthContext"
 import { requireLogin } from "@/src/lib/access"
+import { changeAuthor } from "@/src/lib/changeAuthor"
 import { type EntryGroup, groupEntries } from "@/src/lib/changelogGroups"
 import { formatMoment } from "@/src/lib/formatMoment"
 
@@ -256,6 +257,7 @@ function ChangelogEntryCard({
   }
 
   const hasDiffData = entry.beforeValues || entry.afterValues
+  const author = changeAuthor(entry.userId, entry.user?.name)
 
   return (
     <>
@@ -284,20 +286,7 @@ function ChangelogEntryCard({
 
               <span className="text-sm text-muted-foreground sm:ml-auto sm:shrink-0">
                 {formattedDate}, {formattedTime}
-                {entry.user && <> · {entry.user.name || "?"}</>}
-                {!entry.user && entry.userId === "admin" && <> · Admin</>}
-                {!entry.user && entry.userId === "migration" && (
-                  <> · Migration</>
-                )}
-                {!entry.user &&
-                  entry.userId &&
-                  entry.userId !== "admin" &&
-                  entry.userId !== "migration" && (
-                    <span title={entry.userId}>
-                      {" "}
-                      · {entry.userId.slice(0, 6)}…
-                    </span>
-                  )}
+                {author && <> · {author}</>}
               </span>
             </span>
 

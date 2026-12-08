@@ -75,6 +75,11 @@ export function SiteMenu({
             Statistik
           </Link>
           {isAdmin && (
+            <Link to="/users" className={linkClass} onClick={close}>
+              Konten
+            </Link>
+          )}
+          {isAdmin && (
             <Link to="/backup" className={linkClass} onClick={close}>
               Backup
             </Link>

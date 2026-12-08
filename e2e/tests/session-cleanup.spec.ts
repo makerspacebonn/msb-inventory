@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto"
 import { expect, test } from "@playwright/test"
 import { eq } from "drizzle-orm"
-import { drizzle } from "drizzle-orm/node-postgres"
 import * as schema from "../../src/drizzle/schema"
 import { removeExpiredSessions } from "../../src/lib/sessionCleanup"
+import { openDatabase } from "../fixtures/database"
 
 // PRIV-003. Works on the database directly: the app shows no sessions, and
 // its own clean-up runs only once a day
@@ -11,9 +11,7 @@ import { removeExpiredSessions } from "../../src/lib/sessionCleanup"
 const DAY = 24 * 60 * 60 * 1000
 
 test("removes sessions 30 days after they expired, and no others", async () => {
-  const url = process.env.DATABASE_URL
-  if (!url) throw new Error("DATABASE_URL is missing")
-  const db = drizzle(url, { schema })
+  const db = openDatabase()
   const now = new Date()
   const userId = randomUUID()
   const expiresIn = (ms: number) => new Date(now.getTime() + ms)

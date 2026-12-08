@@ -101,6 +101,14 @@ export async function startNewItem(page: Page, name: string): Promise<void> {
   await page.getByLabel("Name", { exact: true }).fill(name)
 }
 
+/** Logs a browser context in with a session the test created itself */
+export async function loginWithToken(
+  context: BrowserContext,
+  token: string,
+): Promise<void> {
+  await setAuthCookie(context, token)
+}
+
 /** Logs a browser context in as the seeded e2e-user, e.g. once more */
 export async function loginAsTestUser(context: BrowserContext): Promise<void> {
   await setAuthCookie(context)

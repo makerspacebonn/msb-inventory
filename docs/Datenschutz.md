@@ -10,14 +10,14 @@ Diese Übersicht beschreibt die App selbst. Was der Server, auf dem sie läuft, 
 
 | Daten | Wozu | Wer sieht sie | Wie lange |
 |---|---|---|---|
-| Konto: Name, E-Mail-Adresse, Link zum Profilbild, Rolle (Benutzer/Admin), Zeitpunkt der Anlage | Anmelden, Rechte, Anzeige, wer etwas geändert hat | Admins in der Datenbank; der Name erscheint im Änderungsprotokoll | Bis zur Löschung von Hand (siehe 5.1) |
-| Anmeldesitzungen: IP-Adresse, Browser-Kennung, Ablaufzeit | Angemeldet bleiben, Missbrauch erkennen | Nur in der Datenbank | Laufen 7 Tage nach der letzten Nutzung ab und werden 30 Tage danach automatisch gelöscht |
-| Verknüpfung mit dem Login-Dienst (Kanidm): Konto-Kennung, Zugangs- und Identitäts-Token | Anmeldung über den Login-Dienst des Vereins | Nur in der Datenbank | Solange das Konto besteht |
+| Konto: Name, E-Mail-Adresse, Link zum Profilbild, Rolle (Benutzer/Admin), Zeitpunkt der Anlage | Anmelden, Rechte, Anzeige, wer etwas geändert hat | Admins; der Name erscheint im Änderungsprotokoll | Bis ein Admin das Konto löscht (siehe 5.1) |
+| Anmeldesitzungen: IP-Adresse, Browser-Kennung, Ablaufzeit | Angemeldet bleiben, Missbrauch erkennen | Admins | Laufen 7 Tage nach der letzten Nutzung ab und werden 30 Tage danach automatisch gelöscht |
+| Verknüpfung mit dem Login-Dienst (Kanidm): Konto-Kennung, Zugangs- und Identitäts-Token | Anmeldung über den Login-Dienst des Vereins | Admins die Konto-Kennung; Token nur in der Datenbank | Solange das Konto besteht |
 | Passwort (nur für Konten mit Passwort statt Login-Dienst) | Anmeldung | Niemand: nur als Hash gespeichert | Solange das Konto besteht |
 | Änderungsprotokoll: wer wann welches Item oder welche Location angelegt, geändert oder gelöscht hat, mit den Werten davor und danach | Nachvollziehen und Rückgängigmachen von Änderungen | Angemeldete Mitglieder | Unbegrenzt |
 | Statistik „Änderungen pro Person“ | Überblick, wer sich am Inventar beteiligt | Angemeldete Mitglieder | Berechnet aus dem Änderungsprotokoll, keine eigenen Daten |
 | Fotos von Items und Locations | Gegenstände und Orte wiedererkennen | Alle, die die App aufrufen | Bis sie in der App ersetzt oder gelöscht werden; auch danach bleiben die Dateien erhalten, damit Änderungen rückgängig gemacht werden können |
-| Etikettenbogen: die zum Drucken gesammelten Items und Locations, ob gerade gesammelt wird, das nächste freie Etikett je Bogenart (seit 27.11.2026) | Etiketten auf einem Gerät sammeln (z.B. Handy) und auf einem anderen drucken | Nur die Person selbst | Bis sie die Liste leert; wird mit dem Konto gelöscht. Nicht in Backups |
+| Etikettenbogen: die zum Drucken gesammelten Items und Locations, ob gerade gesammelt wird, das nächste freie Etikett je Bogenart (seit 27.11.2026) | Etiketten auf einem Gerät sammeln (z.B. Handy) und auf einem anderen drucken | Die Person selbst; Admins auf der Seite des Kontos | Bis sie die Liste leert; wird mit dem Konto gelöscht. Nicht in Backups |
 | Backups: Konten, Änderungsprotokoll, Inventar, Statistik und alle Fotos als ZIP-Datei | Wiederherstellung nach Datenverlust | Admins | Bis ein Admin sie löscht |
 
 Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, können aber zufällig zu sehen sein.
@@ -51,7 +51,7 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 
 In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 
-1. **Konten löschen (PRIV-002):** Die App hat keine Funktion, ein Konto zu löschen; das geht nur direkt in der Datenbank. Für Auskunfts- und Löschanfragen (Art. 15 und 17 DSGVO) braucht es einen Ablauf. Nach dem Löschen eines Kontos zeigt das Änderungsprotokoll „Gelöschter Benutzer“; die Änderungen selbst bleiben.
+1. **Konten löschen (PRIV-002):** ~~Die App hat keine Funktion, ein Konto zu löschen.~~ Gelöst 08.12.2026: Unter „Konten“ im Menü sehen Admins, was die App über eine Person speichert (Auskunft, Art. 15 DSGVO), und können das Konto löschen (Art. 17 DSGVO). Sitzungen, Login-Verknüpfungen und Etikettenbogen werden mit gelöscht. Änderungen am Inventar bleiben im Änderungsprotokoll, als „Gelöschter Benutzer“ und mit der zufälligen Kennung des Kontos. Nicht erfasst sind vorhandene Backups (siehe 5.5), Protokolle des Servers (siehe 5.4) und der Zugang beim Login-Dienst des Vereins; wer sich damit wieder anmeldet, bekommt ein neues Konto. Offen für den Verein: wer Anfragen annimmt und bearbeitet.
 2. **Abgelaufene Sitzungen (PRIV-003):** ~~Sie bleiben mit IP-Adresse und Browser in der Datenbank.~~ Gelöst 08.12.2026: Die App löscht sie 30 Tage nach dem Ablauf, beim Start und danach einmal am Tag. Backups enthalten keine Sitzungen.
 3. **Google Gemini (PRIV-004):** ~~Prüfen, mit welchem Konto und zu welchen Bedingungen die App Gemini nutzt.~~ Geklärt 30.11.2026: bezahlter API-Zugang, Google nutzt die Eingaben nicht für eigene Zwecke. Die mögliche Übermittlung in die USA (Google, DigitalOcean) ist in Abschnitt 2, im Abschnitt „Betrieb“ und im Textvorschlag genannt.
 4. **Server-Protokolle (PRIV-005):** Klären, wie lange der Server die Ausgaben der App und Zugriffsprotokolle aufbewahrt. Sie enthalten derzeit Gruppenlisten bei der Anmeldung und vollständige Fehler (siehe 4). Protokolle von vor November 2026 sollten gelöscht werden (siehe 4).

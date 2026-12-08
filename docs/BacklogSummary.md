@@ -2,9 +2,9 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**37 open items**
+**36 open items**
 
-## Medium (10)
+## Medium (9)
 
 - [UX-017: Report an item as used up](./Backlog.md#L121)
 - [AI-005: Check suggested links](./Backlog.md#L523)
@@ -13,9 +13,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [STOCK-001: Track stock of consumables](./Backlog.md#L618)
 - [SEC-003: Trustworthy build pipeline](./Backlog.md#L715)
 - [SEC-004: Local database stays on the developer's machine](./Backlog.md#L729)
-- [PRIV-002: Delete an account](./Backlog.md#L866)
-- [PRIV-004: Check the terms for the AI service](./Backlog.md#L899)
-- [OPS-002: New version with every deployment](./Backlog.md#L958)
+- [PRIV-004: Check the terms for the AI service](./Backlog.md#L907)
+- [OPS-002: New version with every deployment](./Backlog.md#L966)
 
 ## Low (27)
 
@@ -41,8 +40,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L806)
 - [SEC-010: Admin rights end when admin membership ends](./Backlog.md#L818)
 - [SEC-011: Logins tied to the member's identity, not their email](./Backlog.md#L831)
-- [PRIV-005: Keep server logs only as long as needed](./Backlog.md#L913)
-- [PRIV-006: Keep backups only as long as needed](./Backlog.md#L926)
-- [PRIV-007: Names in the changelog](./Backlog.md#L940)
-- [OPS-004: Clean up unused images](./Backlog.md#L972)
-- [OPS-007: Store smaller images](./Backlog.md#L986)
+- [PRIV-005: Keep server logs only as long as needed](./Backlog.md#L921)
+- [PRIV-006: Keep backups only as long as needed](./Backlog.md#L934)
+- [PRIV-007: Names in the changelog](./Backlog.md#L948)
+- [OPS-004: Clean up unused images](./Backlog.md#L980)
+- [OPS-007: Store smaller images](./Backlog.md#L994)

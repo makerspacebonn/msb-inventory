@@ -863,18 +863,26 @@ The base system in the app's image has known, already fixed security issues, and
 
 What the app stores about people. Background: [Datenschutz.md](./Datenschutz.md)
 
-### PRIV-002: Delete an account
+### PRIV-002: Delete an account ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 Members can ask to see or delete what the makerspace stores about them (Art. 15 and 17 DSGVO). The app has no way to delete an account; today it's only possible directly in the database. Admins should be able to handle such a request in the app.
 
 **Acceptance Criteria:**
-- [ ] An admin can see what the app stores about a person
-- [ ] An admin can delete an account, after a confirmation
-- [ ] The person's sessions and login connections are removed with it
-- [ ] Changes the person made stay in the changelog, shown as "Gelöschter Benutzer"
-- [ ] It is clear what happens with backups that still contain the account
+- [x] An admin can see what the app stores about a person
+- [x] An admin can delete an account, after a confirmation
+- [x] The person's sessions and login connections are removed with it
+- [x] Changes the person made stay in the changelog, shown as "Gelöschter Benutzer"
+- [x] It is clear what happens with backups that still contain the account
+
+**Implementation notes:**
+- "Konten" in the menu, for admins only (`src/routes/users.tsx`, `src/routes/users_.$userId.tsx`). Tokens and passwords are never sent to the page
+- The database removes sessions, login connections and the label sheet together with the account (`src/repositories/UserRepository.ts`). A new table with personal data has to be added to `findStoredData` there
+- Admins can't delete their own account. Open browsers of a deleted person stay logged in for up to 5 minutes (session cookie cache)
+- Existing backups keep the account, and restoring one brings it back; the app says so when deleting and when restoring
+- The access at the login service stays: logging in again creates a new account
+- A person's changes are shown as a number and a period, not one by one
 
 ---
 

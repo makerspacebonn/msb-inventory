@@ -190,7 +190,9 @@ function BackupPage() {
             <DialogTitle>Backup wiederherstellen</DialogTitle>
             <DialogDescription className="break-all">
               Möchtest du "{confirmingRestore}" wirklich wiederherstellen? Alle
-              aktuellen Daten werden überschrieben.
+              aktuellen Daten werden überschrieben. Konten, die seit dem Backup
+              gelöscht wurden, sind danach wieder da und müssen noch einmal
+              gelöscht werden.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

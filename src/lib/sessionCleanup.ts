@@ -1,14 +1,9 @@
 import { lt } from "drizzle-orm"
 import type { Database } from "../db"
 import { SessionTable } from "../drizzle/schema"
+import { KEEP_EXPIRED_SESSIONS_DAYS } from "./sessionRetention"
 
 const DAY = 24 * 60 * 60 * 1000
-
-/**
- * How long an expired login session is kept, with its IP address and browser.
- * Also stated in docs/Datenschutz.md
- */
-export const KEEP_EXPIRED_SESSIONS_DAYS = 30
 
 /** Removes sessions that expired long enough ago; returns how many */
 export async function removeExpiredSessions(
