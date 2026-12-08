@@ -4,7 +4,10 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-08 (release 0.5.14)
+
+### Changed
+- **SEC-003 (first part): Image at GitHub** - The image is now published as `ghcr.io/makerspacebonn/msb-inventory`, and to Docker Hub until the server has moved. Builds only use reviewed, fixed versions of third-party actions and have fewer permissions
 
 ### Security
 - **SEC-004: Local database stays on the developer's machine** - The development database can no longer be reached from the network, and its password is set in `.env` instead of the repository. Existing clones have to change their password once (`docs/Development.md`)
