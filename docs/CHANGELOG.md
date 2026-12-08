@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## Unreleased
 
+### Changed
+- Updated packages, among them better-auth 1.7.30, and Bun 1.4.5
+
 ### Security
 - **SEC-003: Trustworthy build pipeline** - The image is only published at GitHub, with a credential that expires after each build. Renovate proposes updates, also for the fixed versions of third-party actions
 

@@ -1,6 +1,6 @@
 services:
   postgres-e2e:
-    image: postgres:15.19-trixie@sha256:1149d80408a63791782d07a0e2bd3b06a7adbcdc86e8dcc18d6ee01bacfe04ab
+    image: postgres:15.20-trixie@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
     container_name: msb-e2e-db
     environment:
       POSTGRES_USER: e2e_user
@@ -51,7 +51,7 @@ services:
 
   # Fixed AI answers instead of a real provider
   ai-e2e:
-    image: oven/bun:1.4.4-alpine@sha256:4cf82f5686b196504fe119db3fcd9185b191f82ece82c40680e597228ec6070a
+    image: oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
     container_name: msb-e2e-ai
     command: ["bun", "/scripts/fake-ai.ts"]
     volumes:
