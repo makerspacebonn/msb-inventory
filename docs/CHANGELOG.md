@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-08 (release 0.5.12)
 
 ### Changed
 - **UX-035: Text large enough to read** - No text is smaller than 14 px, and text in fields has 16 px, so iPhones no longer zoom in when a field is tapped. In the changelog on phones, names are no longer cut off
