@@ -904,17 +904,22 @@ Login sessions store the IP address and browser of a member. When a session expi
 
 ---
 
-### PRIV-004: Check the terms for the AI service
+### PRIV-004: Check the terms for the AI service ✅ COMPLETED 2026-12-08
 **Priority:** Medium
 
 **Description:**
 Photos are sent to Google Gemini for the AI description and the photo search. Depending on the kind of access, Google may use what is sent to improve its services, and the data leaves the EU. The makerspace needs to know the terms that apply, to decide whether they are acceptable and what the privacy notice has to say.
 
 **Acceptance Criteria:**
-- [ ] It is known which kind of access and which terms the app uses
-- [ ] It is decided whether a data processing agreement is needed and, if so, it exists
-- [ ] The privacy notice names the transfer and where the data goes
-- [ ] If the terms aren't acceptable, a way to change them is decided (e.g. a different access or provider, see AI-004)
+- [x] It is known which kind of access and which terms the app uses
+- [x] It is decided whether a data processing agreement is needed and, if so, it exists
+- [x] The privacy notice names the transfer and where the data goes
+- [x] If the terms aren't acceptable, a way to change them is decided (e.g. a different access or provider, see AI-004)
+
+**Implementation notes:**
+- Paid API access (confirmed 2026-11-30). Under the terms of 2026-03-23, checked 2026-12-08, Google doesn't use photos and answers to improve its products, and logs them for a limited time to detect misuse
+- Google's data processing agreement is part of these terms, so no separate one is needed
+- `docs/Datenschutz.md` names the transfer, also in the suggested text for the privacy policy. It only covers Gemini: with other models in `AI_MODELS`, their providers have to be added
 
 ---
 
