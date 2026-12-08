@@ -8,7 +8,7 @@ Replaces D3.
 
 - **Context:** The build should publish with a credential that can do nothing else.
 - **Options:** stay on Docker Hub with an access token; move to GitHub Container Registry (GHCR).
-- **Decision:** GHCR, as `ghcr.io/makerspacebonn/msb-inventory`. Images also go to Docker Hub until production pulls from GHCR; then that step, the two `DOCKER_*` secrets and the Docker Hub token are removed, and `audit.yml` scans the new image.
+- **Decision:** GHCR, as `ghcr.io/makerspacebonn/msb-inventory`. Production pulls from there since 0.5.14 (2026-12-08); Docker Hub gets no new versions.
 - **Evidence:** a personal Docker Hub token covers all repositories of the account (Docker's documentation, checked 2026-12-08). GitHub's token is made for each run and expires with it. The image also belongs to the makerspace instead of a private account.
 - **Revisit when:** GitHub charges for public images, or the repository moves away from GitHub.
 

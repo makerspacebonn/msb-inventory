@@ -50,7 +50,7 @@ jobs:
   image:
     runs-on: ubuntu-latest
     env:
-      IMAGE: docker.io/falkkuehnel/msb-inventory:latest
+      IMAGE: ghcr.io/makerspacebonn/msb-inventory:latest
       # Run as a container pinned by digest, not as a third-party action
       TRIVY: aquasec/trivy:0.76.2@sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
     steps:
