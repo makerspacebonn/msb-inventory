@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-09 (release 0.5.15)
 
 ### Changed
 - Updated packages, among them better-auth 1.7.30, and Bun 1.4.5
