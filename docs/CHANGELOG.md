@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-08 (release 0.5.11)
 
 ### Security
 - **SEC-005: Limits against misuse and runaway costs** - Each person can use the AI 60 times per hour and 200 times per day; over the limit, a message says when it works again. Uploaded photos must really be images of at most 2 MB, and their number per person is limited. Lists can't be requested in arbitrary length, and repeated requests no longer inflate the search and view counts
