@@ -4,7 +4,7 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-08 (release 0.5.10)
 
 ### Added
 - **UX-033: Notice when the login has ended** - The open page says "Du bist nicht mehr angemeldet" without a reload. Logging in again happens in a second tab, and everything entered is kept, also photos; "Ohne Anmeldung weiter" hides the editing options. The normal login now returns to the page it was started from
