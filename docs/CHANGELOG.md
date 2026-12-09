@@ -4,6 +4,14 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Changed
+- **OPS-006: Small image updates** - When only code has changed, servers download about 2 MB for a new version instead of 77 MB. The first release with this is still large
+- TypeScript 7, and Postgres 17 for development and tests, as on the production server
+
+---
+
 ## 2026-12-09 (release 0.5.16)
 
 ### Fixed

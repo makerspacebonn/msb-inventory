@@ -18,20 +18,32 @@ COPY . .
 ENV NODE_ENV=production
 RUN bun run build
 
-# Stage 3: Production
+# Stage 3: Production dependencies, apart from the app: only node_modules goes
+# into the image, so its layer stays the same until bun.lock changes
+FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS production-deps
+WORKDIR /app
+
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
+
+# Stage 4: Production. From large and rarely changed to small and often
+# changed: after the first changed layer, Docker downloads all others again,
+# even if they are the same
 FROM oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b AS production
 WORKDIR /app
+
+COPY --from=production-deps /app/node_modules ./node_modules
 
 # Security fixes newer than the base image: every build takes the current
 # Alpine updates (e.g. openssl), so a new release picks up what the weekly
 # image scan (.github/workflows/audit.yml) reports
-RUN apk upgrade --no-cache
+# The log has the time of the build in it and would make each layer different
+RUN apk upgrade --no-cache && rm -f /var/log/apk.log
 
 ENV NODE_ENV=production
 
-# Install only production dependencies
+# With the app's version, so not before the dependencies
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile --production
 
 # Copy built assets
 COPY --from=builder /app/dist ./dist

@@ -958,18 +958,24 @@ A backup should contain everything needed to restore the inventory completely. T
 
 ---
 
-### OPS-006: Small image updates ❌ DROPPED 2026-11-07
+### OPS-006: Small image updates ✅ COMPLETED 2026-12-09
 **Priority:** Medium
 
 **Description:**
 Every new version of the Docker image has to be downloaded by the server. When only a little code changed, the update should be small too, so deployments are fast and don't download the same unchanged parts again and again.
 
 **Acceptance Criteria:**
-- [ ] A change to the app's code only changes a small part of the image
-- [ ] Parts that rarely change, like the base image and dependencies, are reused between versions
-- [ ] The size of a typical update is known before and after the change
+- [x] A change to the app's code only changes a small part of the image
+- [x] Parts that rarely change, like the base image and dependencies, are reused between versions
+- [x] The size of a typical update is known before and after the change
 
-**Reason:**
+**Implementation Notes:**
+- A code-only release is 1.9 MB to download instead of 77 MB (measured 2026-12-09; 0.5.15 to 0.5.16 before, two local builds after)
+- Layers are reproducible: files get a fixed date (`.github/workflows/main.yml`), so the same content makes the same layer, without a build cache
+- The `Dockerfile` installs the production dependencies in their own stage and puts them before everything that changes more often. What to keep in mind when changing it: `docs/runtime-traps.md`
+- Still large: changed dependencies or a new Bun version (about 70 MB for the dependencies)
+
+**Dropped on 2026-11-07, taken up again when releases moved to GitHub:**
 Not needed for now: deployments mostly use `build.sh`, where a code-only update is already small.
 
 **Findings (2026-11-07):**
