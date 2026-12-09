@@ -1,0 +1,94 @@
+import { adminCheck, idTokenIssuedAt, roleFromIdToken } from "./adminConfirm"
+
+/** What the app stores about an admin's Kanidm login */
+export type AdminState = {
+  role: string | null
+  /** The member's Kanidm account; null without one (dev login) */
+  kanidm: { accountId: string; idToken: string | null } | null
+}
+
+type Deps = {
+  kanidmInUse: boolean
+  devLogin: boolean
+  adminGroup: string
+  now: () => Date
+  load: (userId: string) => Promise<AdminState | null>
+  /** Asks Kanidm for fresh tokens and stores them; returns the id token */
+  refresh: (userId: string, accountId: string) => Promise<string | null>
+  setRole: (userId: string, role: "admin" | "user") => Promise<void>
+  warn: (message: string, fields: Record<string, unknown>) => void
+}
+
+/** How long the app waits for Kanidm */
+export const KANIDM_TIMEOUT_MS = 10_000
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("Kanidm took too long")), ms),
+    ),
+  ])
+}
+
+/**
+ * Admin rights end soon after someone leaves Kanidm's admin group (SEC-010).
+ * Kanidm's answer counts for a while; after that the next admin request asks
+ * Kanidm again with the member's refresh token. Whoever Kanidm doesn't
+ * confirm, for whatever reason, is a member again until they log in anew
+ */
+export function createAdminConfirmer(deps: Deps) {
+  // Kanidm ends the whole login when a refresh token is used twice, so only
+  // one question per member is ever on its way
+  const pending = new Map<string, Promise<boolean>>()
+
+  async function askKanidm(userId: string, accountId: string) {
+    const askedAt = deps.now()
+    let role: "admin" | "user" | null = null
+    let error: unknown
+    try {
+      const idToken = await withTimeout(
+        deps.refresh(userId, accountId),
+        KANIDM_TIMEOUT_MS,
+      )
+      role = roleFromIdToken(idToken, deps.adminGroup, askedAt)
+    } catch (err) {
+      error = err
+    }
+    if (!role) {
+      deps.warn("Admin rights ended, Kanidm didn't confirm them", {
+        userId,
+        error,
+      })
+    }
+    await deps.setRole(userId, role ?? "user")
+    return role === "admin"
+  }
+
+  return async function isConfirmedAdmin(
+    user: { id: string; role?: string | null } | null | undefined,
+  ): Promise<boolean> {
+    if (user?.role !== "admin") return false
+    const state = await deps.load(user.id)
+    if (!state) return false
+    const check = adminCheck({
+      role: state.role,
+      kanidmInUse: deps.kanidmInUse,
+      devLogin: deps.devLogin,
+      // An unreadable token from Kanidm means: ask again
+      kanidmConfirmedAt: state.kanidm
+        ? (idTokenIssuedAt(state.kanidm.idToken) ?? new Date(0))
+        : null,
+      now: deps.now(),
+    })
+    if (check !== "confirm" || !state.kanidm) return check === "admin"
+
+    const asking = pending.get(user.id)
+    if (asking) return asking
+    const answer = askKanidm(user.id, state.kanidm.accountId).finally(() =>
+      pending.delete(user.id),
+    )
+    pending.set(user.id, answer)
+    return answer
+  }
+}

@@ -1,10 +1,10 @@
 import { createMiddleware } from "@tanstack/react-start"
 import { requireAdmin, requireLogin } from "@/src/lib/access"
-import { isAdmin } from "@/src/lib/roles"
 
 /**
  * Auth middleware that provides isLoggedIn and userId context to server functions.
- * Uses better-auth session validation.
+ * Uses better-auth session validation; admin rights are confirmed with
+ * Kanidm (sessionAccess.ts).
  * This middleware does NOT block requests - it only provides auth state.
  * Use authGuardMiddleware for protected routes that require authentication.
  *
@@ -13,19 +13,20 @@ import { isAdmin } from "@/src/lib/roles"
 export const authMiddleware = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
     const { getRequest } = await import("@tanstack/react-start/server")
-    const { auth } = await import("@/src/lib/auth")
-    const request = getRequest()
-    const session = await auth.api.getSession({ headers: request.headers })
+    const { sessionAccess } = await import("@/src/lib/sessionAccess")
+    const { user, isLoggedIn, isAdmin } = await sessionAccess(
+      getRequest().headers,
+    )
 
     return next({
       context: {
-        isLoggedIn: !!session?.user,
-        isAdmin: isAdmin(session?.user),
-        userId: session?.user?.id ?? null,
-        user: session?.user ?? null,
+        isLoggedIn,
+        isAdmin,
+        userId: user?.id ?? null,
+        user,
       },
       sendContext: {
-        isLoggedIn: !!session?.user,
+        isLoggedIn,
       },
     })
   },
@@ -44,7 +45,7 @@ export const authGuardMiddleware = createMiddleware({ type: "function" })
 
 /**
  * Admin guard middleware that throws an error unless the user has the admin
- * role (synced from Kanidm group membership on login).
+ * role, confirmed with Kanidm's group membership (SEC-010).
  */
 export const adminGuardMiddleware = createMiddleware({ type: "function" })
   .middleware([authMiddleware])

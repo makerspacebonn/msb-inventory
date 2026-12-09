@@ -810,16 +810,22 @@ Some routes exist only for the automated tests. They are off in production, but 
 
 ---
 
-### SEC-010: Admin rights end when admin membership ends
+### SEC-010: Admin rights end when admin membership ends ✅ COMPLETED 2026-12-09
 **Priority:** Low
 
 **Description:**
 A member's admin rights are only updated when they log in. Someone removed from the admin group keeps admin rights as long as their login stays active. Removing someone should take effect promptly.
 
 **Acceptance Criteria:**
-- [ ] After removal from the admin group, admin rights end within a short, known time
-- [ ] Members who are still admins notice no difference
-- [ ] The time until a change takes effect is documented
+- [x] After removal from the admin group, admin rights end within a short, known time
+- [x] Members who are still admins notice no difference
+- [x] The time until a change takes effect is documented
+
+**Implementation Notes:**
+- Kanidm's answer counts for 15 minutes; the next admin request after that refreshes the member's Kanidm token and takes the role from the new id token's groups (`src/lib/adminSession.ts`, `src/lib/sessionAccess.ts`). Only one refresh per member at a time: Kanidm ends the login when a refresh token is used twice
+- Not confirmed (removed, refused, no answer in 10 seconds) means member until the next login. Kanidm keeps a refresh token 16 hours after its last use, so an admin idle longer logs in again
+- The admin plugin's own endpoints (`/api/auth/admin/*`) answer 404; they skipped the app's checks
+- Decision in `docs/DECISIONS.md`, time in `.env_example`. Tried against Kanidm's source, not yet against the real server
 
 ---
 

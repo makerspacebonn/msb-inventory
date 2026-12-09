@@ -86,3 +86,23 @@ test.describe("Accounts", () => {
     expect(signIn.headers()["set-cookie"] ?? "").not.toContain("session_token")
   })
 })
+
+test.describe("Admin functions of the login library", () => {
+  // The app has its own admin pages, which check admin rights with Kanidm
+  // (SEC-010). The library's own admin endpoints would skip that check
+  test("aren't reachable, not even for admins", async ({ adminPage }) => {
+    const origin = new URL(adminPage.url()).origin
+    const session = await adminPage.request.get("/api/auth/get-session")
+    expect(session.ok()).toBe(true)
+    expect(await session.text()).toContain("e2e-admin")
+
+    const listUsers = await adminPage.request.get("/api/auth/admin/list-users")
+    expect(listUsers.status()).toBe(404)
+
+    const setRole = await adminPage.request.post("/api/auth/admin/set-role", {
+      headers: { Origin: origin },
+      data: { userId: "no-such-user", role: "user" },
+    })
+    expect(setRole.status()).toBe(404)
+  })
+})

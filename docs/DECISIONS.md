@@ -2,6 +2,14 @@
 
 One entry per decision between options: context, options, decision, evidence, revisit-when. Numbers follow the cross-project playbook where a decision was made there.
 
+## SEC-010: Admin rights are confirmed with Kanidm every 15 minutes (2026-12-09)
+
+- **Context:** The app set the admin role only at login. Someone removed from Kanidm's admin group stayed admin as long as their login lasted, which better-auth extends on every visit.
+- **Options:** shorter logins for everyone; shorter logins for admins only; ask Kanidm again with the stored refresh token before admin actions.
+- **Decision:** ask Kanidm again. Its answer counts for 15 minutes; the next admin request after that refreshes the token, and the groups in the new id token set the role. Whoever Kanidm doesn't confirm (removed, refresh refused, no answer within 10 seconds) is a member until they log in again. Members who aren't admins are never asked about.
+- **Evidence:** Kanidm's refresh gives an id token with the current groups (source read 2026-12-09, `oauth2.rs`); the time comes from that token's `iat`, so no new column was needed. Unit tests in `src/lib/adminSession.test.ts`.
+- **Revisit when:** Kanidm offers a way to tell apps about group changes, or admins report losing their rights while still in the group.
+
 ## SEC-003: Container registry moves to GitHub (2026-12-08)
 
 Replaces D3.

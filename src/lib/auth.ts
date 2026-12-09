@@ -5,6 +5,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { eq } from "drizzle-orm"
 import { db } from "@/src/db"
 import * as schema from "@/src/drizzle/schema"
+import { roleFromIdToken } from "@/src/lib/adminConfirm"
 import { log } from "@/src/lib/log"
 
 // Standard OIDC claims we read from IdP profiles. The conditional-spread
@@ -32,29 +33,15 @@ export const devLoginEnabled =
 
 // Kanidm group whose members become app admins. Kanidm must be configured to
 // emit a `groups` claim containing this value (see .env_example / CLAUDE.md).
-const KANIDM_ADMIN_GROUP = process.env.KANIDM_ADMIN_GROUP || "zeug-admin"
-
-// Decode a JWT payload WITHOUT verifying the signature: the token came straight
-// from Kanidm's token endpoint over TLS and was already validated by better-auth
-// before it was stored, so re-verifying here adds nothing.
-function decodeJwtPayload(
-  token?: string | null,
-): Record<string, unknown> | null {
-  const payload = token?.split(".")[1]
-  if (!payload) return null
-  try {
-    return JSON.parse(Buffer.from(payload, "base64url").toString("utf8"))
-  } catch {
-    return null
-  }
-}
+export const KANIDM_ADMIN_GROUP = process.env.KANIDM_ADMIN_GROUP || "zeug-admin"
 
 // Sync a user's role from their Kanidm group membership. Fires from the account
 // create/update hooks, which receive the full account row (userId, providerId,
-// idToken) on both first link and every subsequent login. Kanidm login is
-// authoritative: members of KANIDM_ADMIN_GROUP get "admin", everyone else is
-// reset to "user" so revoked membership is reflected on next login. Wrapped so a
-// role-sync failure can never break the login itself (it runs post-commit).
+// idToken) on first link, every login and every token refresh (SEC-010, see
+// adminSession.ts). Kanidm is authoritative: members of KANIDM_ADMIN_GROUP get
+// "admin", everyone else is reset to "user". A token Kanidm didn't issue just
+// now is ignored, so a refresh that kept the old token changes nothing. Wrapped
+// so a role-sync failure can never break the login itself (it runs post-commit).
 async function syncKanidmRole(account: {
   providerId?: string
   userId?: string
@@ -62,16 +49,14 @@ async function syncKanidmRole(account: {
 }): Promise<void> {
   if (account.providerId !== "kanidm" || !account.userId) return
   try {
-    const claims = decodeJwtPayload(account.idToken)
-
-    if (!claims) return
-    const rawGroups = (claims as { groups?: unknown }).groups
-    const groups = Array.isArray(rawGroups) ? rawGroups.map(String) : []
-    const role = groups.includes(KANIDM_ADMIN_GROUP) ? "admin" : "user"
+    const role = roleFromIdToken(
+      account.idToken,
+      KANIDM_ADMIN_GROUP,
+      new Date(),
+    )
     // Not which groups: they say a lot about a person
-    log.debug("Role set from Kanidm's groups", {
-      groupsClaim: Array.isArray(rawGroups),
-    })
+    log.debug("Role set from Kanidm's groups", { known: role !== null })
+    if (!role) return
 
     await db
       .update(schema.UserTable)

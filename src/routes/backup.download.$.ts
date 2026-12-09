@@ -1,7 +1,6 @@
 import fs from "node:fs"
 import path from "node:path"
 import { createFileRoute } from "@tanstack/react-router"
-import { isAdmin } from "@/src/lib/roles"
 import { resolveInside } from "@/src/lib/safePath"
 
 const SAVE_PATH = process.env.SAVE_PATH || ""
@@ -13,12 +12,12 @@ export const Route = createFileRoute("/backup/download/$")({
       GET: async ({ params, request }) => {
         // Auth check - only admins can download backups
         // Dynamic import to avoid bundling server code in client
-        const { auth } = await import("@/src/lib/auth")
-        const session = await auth.api.getSession({ headers: request.headers })
-        if (!session?.user) {
+        const { sessionAccess } = await import("@/src/lib/sessionAccess")
+        const access = await sessionAccess(request.headers)
+        if (!access.isLoggedIn) {
           return new Response("Unauthorized", { status: 401 })
         }
-        if (!isAdmin(session.user)) {
+        if (!access.isAdmin) {
           return new Response("Forbidden", { status: 403 })
         }
 
