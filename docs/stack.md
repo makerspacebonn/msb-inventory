@@ -14,6 +14,7 @@ Last reviewed: 2026-11-12
 | auth | better-auth with Kanidm via generic OIDC | the earlier Discord OAuth / hand-made JWT cookies | sessions, RBAC (admin plugin), account linking; see [runtime-traps](runtime-traps.md#better-auth-and-oidc-kanidm) | 2026-01-17 |
 | validation | zod 4 | | | |
 | errors | `AppError` (`src/lib/errors.ts`), shown with `showError` / `errorMessage` | raw `error.message` in the UI | | |
+| server logs | own `src/lib/log.ts` (about 200 lines); see [Logs.md](Logs.md) | `console.*` (Biome `noConsole`), pino | readable lines instead of JSON, as they are read with `docker logs`; what matters is removing personal data, which pino leaves to each caller | 2026-12-09 |
 | AI item description, photo search | any provider with the OpenAI chat completions API, called with `fetch` (`src/lib/aiClient.ts`); setup in [AI.md](AI.md) | provider SDKs (`@google/generative-ai` until 2026-12-08) | one client for cloud and own models, with fallback; see [DECISIONS.md](DECISIONS.md) | 2026-12-08 |
 | image upload | `browser-image-compression` + `react-easy-crop` on the client, sent as base64; `sharp` on the server | | | |
 | labels / QR | `qrcode`, `qrcode.react`, `jspdf`; MQTT (`mqtt`) to the label printer | | | |

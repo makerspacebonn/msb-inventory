@@ -45,21 +45,6 @@ Formatting and lint problems are only noticed when someone runs the checks by ha
 - [ ] Package versions younger than one day are not installed
 - [ ] The app works as before
 
-### ARCH-011: Readable server logs
-**Priority:** Low
-
-**Description:**
-The server writes plain console messages from many places, in different styles and without context, which makes problems in production hard to trace. Logs should have a consistent structure, levels and enough context to follow one request, without containing secrets or personal data.
-
-**Acceptance Criteria:**
-- [ ] Server logs share one format with a level and a timestamp
-- [ ] Messages that belong to a request can be found together
-- [ ] The log level can be set without changing code
-- [ ] No secrets or personal data appear in the logs
-- [ ] Full AI answers and members' group memberships are not written to the logs
-- [ ] Server code no longer writes to the console directly
-- [ ] An error a user reports can be found in the logs, with what led up to it
-
 ---
 
 ## UX Improvements

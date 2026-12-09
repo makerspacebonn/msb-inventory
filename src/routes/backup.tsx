@@ -80,6 +80,7 @@ function BackupPage() {
       const result = await waitForTask(() => checkRestore({ data: taskId }))
       setRestoreResult(restoreSummary(result))
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: runs in the browser
       console.error("Restore failed:", error)
       setRestoreResult(errorMessage(error, "Wiederherstellung fehlgeschlagen"))
     } finally {

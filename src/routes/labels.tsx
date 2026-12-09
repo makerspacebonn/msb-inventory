@@ -183,6 +183,7 @@ function LabelsPage() {
         )
       }
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: runs in the browser
       console.error(error)
       toast.error("Das PDF konnte nicht erstellt werden")
     } finally {

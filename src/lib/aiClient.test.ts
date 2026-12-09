@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import z from "zod/v4"
 import { askAboutImages } from "./aiClient"
 import type { AiModel } from "./aiConfig"
+import { log } from "./log"
 
 const answer = z.object({ name: z.string() })
 
@@ -35,9 +36,8 @@ function ask(replies: Record<string, Reply>, timeoutMs = 55_000) {
 
 const good: Reply = () => completion('{"name":"Drill"}')
 
-let log: ReturnType<typeof vi.spyOn>
 beforeEach(() => {
-  log = vi.spyOn(console, "error").mockImplementation(() => {})
+  vi.spyOn(log, "warn").mockImplementation(() => {})
 })
 afterEach(() => vi.restoreAllMocks())
 
@@ -86,17 +86,19 @@ describe("askAboutImages", () => {
     const { result, requests } = ask({ first: reply, second: good })
     expect(await result).toEqual({ name: "Drill" })
     expect(requests).toHaveLength(2)
-    expect(log).toHaveBeenCalledWith(
-      expect.stringContaining("AI model test/first failed"),
-    )
+    expect(log.warn).toHaveBeenCalledWith("AI model failed", {
+      model: "test/first",
+      reason: expect.any(String),
+    })
   })
 
   it("stops waiting for a slow model, so the next one can answer", async () => {
     const { result } = askSlowFirst(100)
     expect(await result).toEqual({ name: "Drill" })
-    expect(log).toHaveBeenCalledWith(
-      expect.stringContaining("no answer within"),
-    )
+    expect(log.warn).toHaveBeenCalledWith("AI model failed", {
+      model: "test/slow",
+      reason: expect.stringContaining("no answer within"),
+    })
   })
 
   it("keeps 20 seconds for each later model", async () => {
@@ -145,7 +147,7 @@ describe("askAboutImages", () => {
     await ask({ first: () => completion('{"title":"Private"}') }).result.catch(
       () => {},
     )
-    const logged = JSON.stringify(log.mock.calls)
+    const logged = JSON.stringify(vi.mocked(log.warn).mock.calls)
     expect(logged).toContain("name")
     expect(logged).not.toMatch(/key-first|Private/)
   })

@@ -10,6 +10,7 @@ import {
   UserTable,
 } from "../drizzle/schema"
 import { berlinDay, STATS_TIME_ZONE } from "../lib/activityStats"
+import { log } from "../lib/log"
 import {
   CountingLimits,
   RecentViews,
@@ -142,7 +143,7 @@ export async function recordSearch(visitor: Visitor): Promise<void> {
   try {
     await new StatsRepository().countSearch(day)
   } catch (error) {
-    console.error("Counting the search failed:", error)
+    log.error("Counting the search failed", { error })
   }
 }
 
@@ -162,6 +163,6 @@ export async function recordItemView(
   try {
     await new StatsRepository().countItemView(itemId, day)
   } catch (error) {
-    console.error("Counting the item view failed:", error)
+    log.error("Counting the item view failed", { error })
   }
 }

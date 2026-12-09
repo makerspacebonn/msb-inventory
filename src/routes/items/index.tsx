@@ -270,6 +270,7 @@ function AllItems({ firstPage }: { firstPage: PaginatedResult<Item> }) {
       setPage(nextPage)
       setHasMore(nextPage < result.totalPages)
     } catch (error) {
+      // biome-ignore lint/suspicious/noConsole: runs in the browser
       console.error("Failed to load more items:", error)
     } finally {
       setIsLoading(false)

@@ -12,6 +12,8 @@ import { storeImage } from "@/src/lib/imageUtils"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
 import { itemSchema } from "@/src/lib/itemSchema"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
+import { currentRequest, log } from "@/src/lib/log"
+import { toPublicError } from "@/src/lib/publicError"
 import {
   hasSimilarityInput,
   rankSimilarItems,
@@ -136,10 +138,13 @@ export const saveItem = createServerFn({ method: "POST" })
           )
         } catch (e) {
           if (e instanceof AppError) throw e
-          console.error(e)
+          log.error("Saving the item's pictures failed", { error: e })
           return {
             success: false,
-            error: `Bild konnte nicht gespeichert werden: ${errorMessage(e, "Fehler beim Speichern der Datei")}`,
+            error: errorMessage(
+              toPublicError(e, currentRequest()?.id),
+              "Bild konnte nicht gespeichert werden",
+            ),
           }
         }
       }

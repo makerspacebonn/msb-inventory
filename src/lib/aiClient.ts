@@ -1,6 +1,7 @@
 import z from "zod/v4"
 import type { AiConfig, AiModel } from "./aiConfig"
 import { AppError } from "./errors"
+import { log } from "./log"
 
 /** Time kept for each later model, when an earlier one is slow */
 const RESERVED_MS = 20_000
@@ -60,7 +61,10 @@ export async function askAboutImages<T>({
       return await askModel(model, { prompt, images, answer, send, timeoutMs })
     } catch (error) {
       if (!(error instanceof ModelFailure)) throw error
-      console.error(`AI model ${model.label} failed: ${error.message}`)
+      log.warn("AI model failed", {
+        model: model.label,
+        reason: error.message,
+      })
       lastError = error.userError
     }
   }

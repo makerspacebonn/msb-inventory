@@ -5,6 +5,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { eq } from "drizzle-orm"
 import { db } from "@/src/db"
 import * as schema from "@/src/drizzle/schema"
+import { log } from "@/src/lib/log"
 
 // Standard OIDC claims we read from IdP profiles. The conditional-spread
 // provider config below defeats better-auth's inference, so annotate explicitly.
@@ -67,20 +68,28 @@ async function syncKanidmRole(account: {
     const rawGroups = (claims as { groups?: unknown }).groups
     const groups = Array.isArray(rawGroups) ? rawGroups.map(String) : []
     const role = groups.includes(KANIDM_ADMIN_GROUP) ? "admin" : "user"
-    console.log(
-      `🔐 KANIDM role mapping: groups=${JSON.stringify(groups)} adminGroup="${KANIDM_ADMIN_GROUP}" -> role="${role}"`,
-    )
+    // Not which groups: they say a lot about a person
+    log.debug("Role set from Kanidm's groups", {
+      groupsClaim: Array.isArray(rawGroups),
+    })
 
     await db
       .update(schema.UserTable)
       .set({ role })
       .where(eq(schema.UserTable.id, account.userId))
   } catch (err) {
-    console.error("🔐 KANIDM role sync failed:", err)
+    log.error("Setting the role from Kanidm's groups failed", { error: err })
   }
 }
 
 export const auth = betterAuth({
+  logger: {
+    // What comes with the message can contain account data
+    log: (level, message, ...details) =>
+      log[level](`better-auth: ${message}`, {
+        error: details.find((detail) => detail instanceof Error),
+      }),
+  },
   database: drizzleAdapter(db, {
     provider: "pg",
     schema: {

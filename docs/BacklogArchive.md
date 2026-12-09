@@ -958,6 +958,30 @@ A backup should contain everything needed to restore the inventory completely. T
 
 ---
 
+### ARCH-011: Readable server logs ✅ COMPLETED 2026-12-09
+**Priority:** Low
+
+**Description:**
+The server writes plain console messages from many places, in different styles and without context, which makes problems in production hard to trace. Logs should have a consistent structure, levels and enough context to follow one request, without containing secrets or personal data.
+
+**Acceptance Criteria:**
+- [x] Server logs share one format with a level and a timestamp
+- [x] Messages that belong to a request can be found together
+- [x] The log level can be set without changing code
+- [x] No secrets or personal data appear in the logs
+- [x] Full AI answers and members' group memberships are not written to the logs
+- [x] Server code no longer writes to the console directly
+- [x] An error a user reports can be found in the logs, with what led up to it
+
+**Implementation Notes:**
+- `src/lib/log.ts` writes one format with time, level and the id of the request; `LOG_LEVEL` sets the level. How to use it: `docs/Logs.md`
+- The error id users see is the id of the request, so one search finds the error and what happened before it
+- Values of queries, email addresses, tokens and secret settings are removed when writing, also from what libraries print and from crashes. Names in free text can't be recognised; callers don't pass them
+- Biome's `noConsole` keeps `console` out of server code
+- Checked with the log of a full e2e run on the production image: one format, none of the test accounts' names, addresses or tokens
+
+---
+
 ### OPS-006: Small image updates ✅ COMPLETED 2026-12-09
 **Priority:** Medium
 

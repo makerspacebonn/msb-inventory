@@ -11,6 +11,7 @@ import {
   resultTopic,
   targetKey,
 } from "@/src/lib/labelPrinterTargets"
+import { log } from "@/src/lib/log"
 import { printerErrorMessage } from "@/src/lib/printerErrors"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 
@@ -119,13 +120,15 @@ export const printLabelFn = createServerFn({ method: "POST" })
             if (err) {
               clearTimeout(timeout)
               client.end()
-              console.error("MQTT publish error:", err)
+              log.error("Sending the label to the printer failed", {
+                error: err,
+              })
               resolve({
                 success: false,
                 error: "Fehler beim Senden an den Drucker",
               })
             } else {
-              console.log(`Label print job ${printId} sent to ${topic}`)
+              log.info("Label sent to the printer", { printId, topic })
             }
           })
         })
@@ -151,14 +154,14 @@ export const printLabelFn = createServerFn({ method: "POST" })
               }
             }
           } catch (e) {
-            console.error("Failed to parse print result:", e)
+            log.error("The printer's answer is unreadable", { error: e })
           }
         }
       })
 
       client.on("error", (err) => {
         clearTimeout(timeout)
-        console.error("MQTT connection error:", err)
+        log.error("Connecting to the MQTT broker failed", { error: err })
         client.end()
         resolve({ success: false, error: "Verbindungsfehler zum MQTT-Broker" })
       })

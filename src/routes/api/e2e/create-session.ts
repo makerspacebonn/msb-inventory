@@ -10,6 +10,7 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { db } from "@/src/db"
 import { SessionTable, UserTable } from "@/src/drizzle/schema"
+import { log } from "@/src/lib/log"
 
 export const Route = createFileRoute("/api/e2e/create-session")({
   server: {
@@ -58,7 +59,7 @@ export const Route = createFileRoute("/api/e2e/create-session")({
             },
           )
         } catch (error) {
-          console.error("E2E create-session error:", error)
+          log.error("Creating the test session failed", { error })
           return new Response(
             JSON.stringify({
               error: error instanceof Error ? error.message : "Unknown error",

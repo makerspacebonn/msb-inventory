@@ -51,6 +51,21 @@
   },
   "overrides": [
     {
+      "includes": [
+        "src/**",
+        "server.ts",
+        "scripts/migrate.ts",
+        "scripts/maintenance.ts"
+      ],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noConsole": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": ["components/ui/**"],
       "linter": {
         "rules": {

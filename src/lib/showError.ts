@@ -6,6 +6,7 @@ import { errorMessage } from "./errors"
  * LoginEndedDialog offers logging in again (see errorMiddleware)
  */
 export function showError(error: unknown, fallback: string) {
+  // biome-ignore lint/suspicious/noConsole: runs in the browser
   console.error(error)
   toast.error(errorMessage(error, fallback))
 }

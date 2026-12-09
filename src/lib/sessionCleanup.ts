@@ -1,6 +1,7 @@
 import { lt } from "drizzle-orm"
 import type { Database } from "../db"
 import { SessionTable } from "../drizzle/schema"
+import { log } from "./log"
 import { KEEP_EXPIRED_SESSIONS_DAYS } from "./sessionRetention"
 
 const DAY = 24 * 60 * 60 * 1000
@@ -28,9 +29,9 @@ export function scheduleSessionCleanup(
   const run = async () => {
     try {
       const count = await removeExpired(new Date())
-      if (count > 0) console.log(`Removed ${count} expired sessions`)
+      if (count > 0) log.info("Removed expired sessions", { count })
     } catch (error) {
-      console.error("Removing expired sessions failed:", error)
+      log.error("Removing expired sessions failed", { error })
     }
   }
   void run()

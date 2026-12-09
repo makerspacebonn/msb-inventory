@@ -69,6 +69,7 @@ function LoginPage() {
         setLoading(false)
       }
     } catch (err) {
+      // biome-ignore lint/suspicious/noConsole: runs in the browser
       console.error(`${label} OAuth error:`, err)
       setError(
         err instanceof Error ? err.message : `${label} Login fehlgeschlagen`,
@@ -85,6 +86,7 @@ function LoginPage() {
       // Full reload so root context and session cache pick up the new cookie
       window.location.href = redirect
     } catch (err) {
+      // biome-ignore lint/suspicious/noConsole: runs in the browser
       console.error("Dev login error:", err)
       setError(errorMessage(err, "Dev Login fehlgeschlagen"))
       setLoading(false)

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { log } from "./log"
 import { scheduleSessionCleanup } from "./sessionCleanup"
 
 // Which sessions are removed is tested with a real database, in
@@ -9,8 +10,8 @@ const HOUR = 60 * 60 * 1000
 describe("scheduleSessionCleanup", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z") })
-    vi.spyOn(console, "log").mockImplementation(() => {})
-    vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.spyOn(log, "info").mockImplementation(() => {})
+    vi.spyOn(log, "error").mockImplementation(() => {})
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -45,7 +46,9 @@ describe("scheduleSessionCleanup", () => {
     await vi.advanceTimersByTimeAsync(25 * HOUR)
     stop()
     expect(runs).toBe(2)
-    expect(console.error).toHaveBeenCalledOnce()
-    expect(console.log).toHaveBeenCalledWith("Removed 2 expired sessions")
+    expect(log.error).toHaveBeenCalledOnce()
+    expect(log.info).toHaveBeenCalledWith("Removed expired sessions", {
+      count: 2,
+    })
   })
 })

@@ -14,6 +14,7 @@ import { readMigrationFiles } from "drizzle-orm/migrator"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { migrate } from "drizzle-orm/node-postgres/migrator"
 import { Pool } from "pg"
+import { log } from "../src/lib/log"
 
 const MIGRATIONS = {
   migrationsFolder: "./src/drizzle/migrations",
@@ -23,7 +24,7 @@ const MIGRATIONS = {
 
 const databaseUrl = process.env.DATABASE_URL
 if (!databaseUrl) {
-  console.error("Migrate: DATABASE_URL is not set")
+  log.error("Migrate: DATABASE_URL is not set")
   process.exit(1)
 }
 
@@ -49,7 +50,7 @@ async function adoptPushedDatabase(): Promise<void> {
   )
   if (recorded.length > 0) return // already adopted
 
-  console.log("Migrate: database was built with push, adopting the baseline")
+  log.info("Migrate: database was built with push, adopting the baseline")
   const push = spawnSync("bunx", ["drizzle-kit", "push", "--force"], {
     stdio: "inherit",
   })
@@ -63,9 +64,9 @@ async function adoptPushedDatabase(): Promise<void> {
 try {
   await adoptPushedDatabase()
   await migrate(db, MIGRATIONS)
-  console.log("Migrate: schema is up to date")
+  log.info("Migrate: schema is up to date")
 } catch (error) {
-  console.error("Migrate: failed", error)
+  log.error("Migrate: failed", { error })
   process.exitCode = 1
 } finally {
   await pool.end()
