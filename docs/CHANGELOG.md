@@ -4,6 +4,14 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-09 (release 0.5.19)
+
+### Security
+- **SEC-010: Admin rights end when admin membership ends** - The app asks Kanidm again whether someone is still an admin when its last answer is 15 minutes old. Whoever was removed from the admin group loses admin rights at their next admin action after that. Admins who haven't done anything for more than 16 hours log in again to get them back
+- The login library's own admin functions can no longer be reached from outside; the app never used them
+
+---
+
 ## 2026-12-09 (release 0.5.18)
 
 ### Privacy
