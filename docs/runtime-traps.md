@@ -52,6 +52,7 @@ const getAuthContext = createServerFn().handler(async () => {
 | check whether someone is an admin | use `sessionAccess` (`src/lib/sessionAccess.ts`), never `isAdmin(session.user)` on the server | the session's role is only what Kanidm said at the last login or check; `sessionAccess` asks Kanidm again after 15 minutes (SEC-010) | better-auth 1.7.30 · 2026-12-09 |
 | add a better-auth plugin | look at the HTTP endpoints it adds under `/api/auth/` and block the ones the app doesn't use (`src/routes/api/auth/$.ts`) | the admin plugin opened `/api/auth/admin/*` (list users, set roles, impersonate) to every admin, without the app's own checks; unused, but reachable (SEC-010) | better-auth 1.7.30 · 2026-12-09 |
 | refresh a Kanidm token | refresh at most once at a time per member | Kanidm rotates refresh tokens and ends the whole login when an old one comes again (`oauth2.rs`, "Attempt to reuse a refresh token detected"). A refresh gives a new id token with the member's current groups, but it isn't refused when someone lost access to the app; read from Kanidm's source, not tried against the server | Kanidm 1.12.3 · 2026-12-09 |
+| read a member's Kanidm account | expect more than one row with `provider_id = 'kanidm'` and take the one updated last | Kanidm's ids for members changed in July 2026, so some members have an old account next to the current one. 0.5.19 took the first row, refreshed the dead old token and took an admin's rights away, even right after a new login | 0.5.19 · 2026-12-09 |
 
 ## Tests
 

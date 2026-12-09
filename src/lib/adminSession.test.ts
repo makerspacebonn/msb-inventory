@@ -40,9 +40,15 @@ function aConfirmer(
   return { isConfirmedAdmin: createAdminConfirmer(deps), deps, roles }
 }
 
-const confirmedMinutesAgo = (minutes: number, groups = [GROUP]) => ({
+const aKanidmAccount = (minutes: number, accountId = "a1") => ({
+  accountId,
+  idToken: anIdToken(minutesAgo(minutes), [GROUP]),
+  updatedAt: minutesAgo(minutes),
+})
+
+const confirmedMinutesAgo = (minutes: number) => ({
   role: "admin",
-  kanidm: { accountId: "a1", idToken: anIdToken(minutesAgo(minutes), groups) },
+  kanidmAccounts: [aKanidmAccount(minutes)],
 })
 
 describe("isConfirmedAdmin", () => {
@@ -137,20 +143,44 @@ describe("isConfirmedAdmin", () => {
   it("asks Kanidm when its stored token can't be read", async () => {
     const { isConfirmedAdmin, deps } = aConfirmer({
       role: "admin",
-      kanidm: { accountId: "a1", idToken: null },
+      kanidmAccounts: [{ accountId: "a1", idToken: null, updatedAt: NOW }],
     })
     expect(await isConfirmedAdmin(anAdmin)).toBe(true)
     expect(deps.refresh).toHaveBeenCalledOnce()
   })
 
+  // Kanidm once changed the ids it gives members, so some have an old,
+  // unused account next to the one they log in with
+  it("goes by the Kanidm account used last", async () => {
+    const recent = aConfirmer({
+      role: "admin",
+      kanidmAccounts: [aKanidmAccount(60 * 24 * 150, "old"), aKanidmAccount(1)],
+    })
+    expect(await recent.isConfirmedAdmin(anAdmin)).toBe(true)
+    expect(recent.deps.refresh).not.toHaveBeenCalled()
+
+    const due = aConfirmer({
+      role: "admin",
+      kanidmAccounts: [
+        aKanidmAccount(60 * 24 * 150, "old"),
+        aKanidmAccount(ADMIN_CONFIRM_MINUTES + 1, "current"),
+      ],
+    })
+    expect(await due.isConfirmedAdmin(anAdmin)).toBe(true)
+    expect(due.deps.refresh).toHaveBeenCalledWith("u1", "current")
+  })
+
   it("refuses an admin without a Kanidm account", async () => {
-    const { isConfirmedAdmin } = aConfirmer({ role: "admin", kanidm: null })
+    const { isConfirmedAdmin } = aConfirmer({
+      role: "admin",
+      kanidmAccounts: [],
+    })
     expect(await isConfirmedAdmin(anAdmin)).toBe(false)
   })
 
   it("keeps the dev login's admin", async () => {
     const { isConfirmedAdmin } = aConfirmer(
-      { role: "admin", kanidm: null },
+      { role: "admin", kanidmAccounts: [] },
       { devLogin: true },
     )
     expect(await isConfirmedAdmin(anAdmin)).toBe(true)

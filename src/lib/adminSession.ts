@@ -1,10 +1,29 @@
 import { adminCheck, idTokenIssuedAt, roleFromIdToken } from "./adminConfirm"
 
+type KanidmAccount = {
+  accountId: string
+  idToken: string | null
+  /** Changes with every login and token refresh */
+  updatedAt: Date
+}
+
 /** What the app stores about an admin's Kanidm login */
 export type AdminState = {
   role: string | null
-  /** The member's Kanidm account; null without one (dev login) */
-  kanidm: { accountId: string; idToken: string | null } | null
+  /**
+   * The member's Kanidm accounts: none with the dev login, sometimes more
+   * than one, since Kanidm once changed the ids it gives members
+   */
+  kanidmAccounts: KanidmAccount[]
+}
+
+/** The account the member logs in with: the one used last */
+function currentAccount(accounts: KanidmAccount[]): KanidmAccount | null {
+  return accounts.reduce<KanidmAccount | null>(
+    (newest, account) =>
+      !newest || account.updatedAt > newest.updatedAt ? account : newest,
+    null,
+  )
 }
 
 type Deps = {
@@ -71,21 +90,22 @@ export function createAdminConfirmer(deps: Deps) {
     if (user?.role !== "admin") return false
     const state = await deps.load(user.id)
     if (!state) return false
+    const kanidm = currentAccount(state.kanidmAccounts)
     const check = adminCheck({
       role: state.role,
       kanidmInUse: deps.kanidmInUse,
       devLogin: deps.devLogin,
       // An unreadable token from Kanidm means: ask again
-      kanidmConfirmedAt: state.kanidm
-        ? (idTokenIssuedAt(state.kanidm.idToken) ?? new Date(0))
+      kanidmConfirmedAt: kanidm
+        ? (idTokenIssuedAt(kanidm.idToken) ?? new Date(0))
         : null,
       now: deps.now(),
     })
-    if (check !== "confirm" || !state.kanidm) return check === "admin"
+    if (check !== "confirm" || !kanidm) return check === "admin"
 
     const asking = pending.get(user.id)
     if (asking) return asking
-    const answer = askKanidm(user.id, state.kanidm.accountId).finally(() =>
+    const answer = askKanidm(user.id, kanidm.accountId).finally(() =>
       pending.delete(user.id),
     )
     pending.set(user.id, answer)

@@ -25,8 +25,12 @@ const isConfirmedAdmin = createAdminConfirmer({
       .from(UserTable)
       .where(eq(UserTable.id, userId))
     if (!user) return null
-    const [account] = await db
-      .select({ id: AccountTable.id, idToken: AccountTable.idToken })
+    const accounts = await db
+      .select({
+        accountId: AccountTable.id,
+        idToken: AccountTable.idToken,
+        updatedAt: AccountTable.updatedAt,
+      })
       .from(AccountTable)
       .where(
         and(
@@ -34,12 +38,7 @@ const isConfirmedAdmin = createAdminConfirmer({
           eq(AccountTable.providerId, "kanidm"),
         ),
       )
-    return {
-      role: user.role,
-      kanidm: account
-        ? { accountId: account.id, idToken: account.idToken }
-        : null,
-    }
+    return { role: user.role, kanidmAccounts: accounts }
   },
   async refresh(userId, accountId) {
     // Stores the new tokens; the account hook in auth.ts sets the role too
