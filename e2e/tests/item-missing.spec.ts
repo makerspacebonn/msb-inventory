@@ -97,8 +97,12 @@ test.describe("Items reported missing", () => {
     await expect(notice(page)).toBeVisible()
 
     await notice(page).getByRole("link", { name: "Woanders" }).click()
-    await page.getByRole("button", { name: "Werkstatt", exact: true }).click()
-    await page.getByRole("button", { name: "Werkbank 2", exact: true }).click()
+    // Adding the item made it a recent location. Going through "Werkstatt"
+    // would show it twice, as soon as the sublocations are loaded
+    await page
+      .getByRole("list", { name: "Zuletzt verwendet" })
+      .getByRole("button", { name: "Werkbank 2", exact: true })
+      .click()
     await expect(
       page.getByRole("heading", { level: 2, name: "Werkbank 2", exact: true }),
     ).toBeVisible()
