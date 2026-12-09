@@ -26,7 +26,15 @@ docker exec -it makerspace-db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" 
 
 The database will be stored in a volume, so it will persist even if the container is removed. To remove the database, you can remove the volume with:
 ```bash
-docker volume rm msb-inventory_postgres-data
+docker volume rm msb-inventory_postgres-17-data
+```
+
+The local database and the tests use the same major version of Postgres as the production server (17, since 2026-12-09). Data from before, in Postgres 15, stays in the old volume `msb-inventory_postgres-data`. To take it along, dump it before pulling the change, and restore it after the first start:
+```bash
+docker exec makerspace-db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > dev.dump
+docker compose up postgres -d --wait   # with the new docker-compose.yml
+docker exec -i makerspace-db sh -c 'pg_restore --exit-on-error -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < dev.dump
+rm dev.dump
 ```
 
 While developing, run the unit tests in watch mode; they restart on file changes:

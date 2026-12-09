@@ -43,9 +43,9 @@
       "groupName": "playwright monorepo"
     },
     {
-      "description": "A new Postgres major needs the data migrated: stay on 15 until that's done",
+      "description": "Same Postgres major as on the production server; a new one needs the data migrated",
       "matchPackageNames": ["postgres"],
-      "allowedVersions": "<16"
+      "allowedVersions": "<18"
     },
     {
       "description": "Overrides pin indirect packages for security fixes; a new major could break the packages that use them",

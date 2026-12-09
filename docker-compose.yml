@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:15.20-trixie@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+    image: postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     container_name: makerspace-db
     ports:
       # Only this computer, not the network it is in
@@ -12,7 +12,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-makerspace}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env, see .env_example}
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      - postgres-17-data:/var/lib/postgresql/data
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB" ]
       interval: 10s
@@ -46,4 +46,4 @@ services:
 
 
 volumes:
-  postgres-data:
+  postgres-17-data:

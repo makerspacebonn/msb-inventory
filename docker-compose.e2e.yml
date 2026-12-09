@@ -1,6 +1,6 @@
 services:
   postgres-e2e:
-    image: postgres:15.20-trixie@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd
+    image: postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     container_name: msb-e2e-db
     environment:
       POSTGRES_USER: e2e_user
