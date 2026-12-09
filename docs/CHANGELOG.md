@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## Unreleased
+
+### Privacy
+- **PRIV-005: Keep server logs only as long as needed** - The server deletes logs after about 14 days. The privacy notice names the period and the proxy's access logs
+
+---
+
 ## 2026-12-09 (release 0.5.17)
 
 ### Changed

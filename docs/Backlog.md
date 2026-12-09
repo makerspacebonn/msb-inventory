@@ -918,16 +918,21 @@ Photos are sent to Google Gemini for the AI description and the photo search. De
 
 ---
 
-### PRIV-005: Keep server logs only as long as needed
+### PRIV-005: Keep server logs only as long as needed ✅ COMPLETED 2026-12-09
 **Priority:** Low
 
 **Description:**
 The server keeps the app's output and access logs, which can contain IP addresses. Until recently, the app's output also contained names, email addresses and session tokens. How long logs are kept should be decided and set up, and the old logs with personal data removed.
 
 **Acceptance Criteria:**
-- [ ] The logs written before the logging fix are deleted
-- [ ] It is decided how long logs are kept, and the server keeps them only that long
-- [ ] The privacy notice states how long logs are kept
+- [x] The logs written before the logging fix are deleted
+- [x] It is decided how long logs are kept, and the server keeps them only that long
+- [x] The privacy notice states how long logs are kept
+
+**Implementation Notes:**
+- About 14 days for the app, the database and the proxy, through journald on the server; setup in `docs/Logs.md`
+- The old logs belonged to the replaced containers and were deleted with them
+- `docs/Datenschutz.md` names the period, and now also the proxy's access logs with IP addresses, which its suggested text had left out
 
 ---
 

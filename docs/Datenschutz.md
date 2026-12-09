@@ -1,10 +1,10 @@
 # Personenbezogene Daten im MSB Inventar
 
-Stand: 30. November 2026 (zuerst 8. November 2026). Grundlage für die Datenschutzerklärung des MakerSpace Bonn e.V. (DSGVO): welche personenbezogenen Daten die Inventar-App speichert, wozu, wer sie sieht und wie lange sie bleiben. Abschnitt 5 nennt, was der Verein noch entscheiden oder ergänzen muss; Abschnitt 6 ist ein Textvorschlag zum Übernehmen.
+Stand: 9. Dezember 2026 (zuerst 8. November 2026). Grundlage für die Datenschutzerklärung des MakerSpace Bonn e.V. (DSGVO): welche personenbezogenen Daten die Inventar-App speichert, wozu, wer sie sieht und wie lange sie bleiben. Abschnitt 5 nennt, was der Verein noch entscheiden oder ergänzen muss; Abschnitt 6 ist ein Textvorschlag zum Übernehmen.
 
 **Betrieb:** Die App läuft unter zeug.makerspacebonn.de auf einem privat betriebenen Server bei DigitalOcean im Rechenzentrum in Frankfurt am Main (Region FRA1, bestätigt 30.11.2026). Der Betrieb erfolgt im Auftrag des Vereins; dafür gibt es einen Auftragsverarbeitungsvertrag zwischen Verein und Betreiber. Die Daten gehören dem Verein. DigitalOcean ist ein US-Unternehmen; ein Zugriff aus den USA ist nicht ausgeschlossen. Grundlage dafür sind das EU-US Data Privacy Framework bzw. Standardvertragsklauseln (wie im Auftragsverarbeitungsvertrag beschrieben).
 
-Diese Übersicht beschreibt die App selbst. Was der Server, auf dem sie läuft, darüber hinaus protokolliert (z.B. Zugriffsprotokolle eines Reverse Proxys), ist hier nicht erfasst.
+Diese Übersicht beschreibt die App und die Protokolle des Servers, auf dem sie läuft (Abschnitt 4).
 
 ## 1. Übersicht
 
@@ -41,12 +41,14 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 - **Aufrufe von Item-Seiten** werden nur als Anzahl pro Item und Tag gezählt. Damit jemand pro Stunde nur einmal zählt, merkt sich der Server eine Stunde lang im Arbeitsspeicher, wer ein Item gesehen hat: bei Angemeldeten die Konto-Kennung, sonst einen Hash aus IP-Adresse und Browser, der jeden Tag und bei jedem Neustart anders ist. Nichts davon wird in der Datenbank gespeichert; die IP-Adresse selbst wird nirgends abgelegt.
 - **Suchen** werden nur als Anzahl pro Tag gezählt, ohne Suchbegriff und ohne Person.
 - **Schutz vor Missbrauch:** Damit niemand die Statistik verfälschen, hohe KI-Kosten verursachen oder den Speicher füllen kann, merkt sich der Server im Arbeitsspeicher die Zeitpunkte von gezählten Suchen und Aufrufen (bis etwa zwei Stunden) sowie von KI-Anfragen und hochgeladenen Fotos (bis etwa zwei Tage). Zugeordnet sind sie bei Angemeldeten der Konto-Kennung, sonst einem Hash wie bei den Aufrufen. Nichts davon wird in der Datenbank gespeichert, und ein Neustart löscht es.
-- **Datenbankabfragen** werden nicht protokolliert (nur wenn es zur Fehlersuche ausdrücklich eingeschaltet wird, und dann ohne Werte). Bis November 2026 wurden alle Abfragen mit ihren Werten protokolliert; ältere Protokolle des Servers können diese Daten noch enthalten, siehe 5.4.
+- **Datenbankabfragen** werden nicht protokolliert (nur wenn es zur Fehlersuche ausdrücklich eingeschaltet wird, und dann ohne Werte). Bis November 2026 wurden alle Abfragen mit ihren Werten protokolliert; diese Protokolle sind gelöscht, siehe 5.4.
 
-**Was die Protokolle der App enthalten** (Ausgabe des Containers auf dem Server, ab der Version nach 0.5.16, Backlog ARCH-011):
-- **Anfragen:** Zeitpunkt, aufgerufene Seite oder Funktion, Ergebnis und Dauer, mit einer zufälligen Kennung pro Anfrage. Nicht dabei sind die Person, die IP-Adresse, Suchbegriffe und Konto-Kennungen.
-- **Unerwartete Fehler:** Die Person bekommt die Kennung der Anfrage als Fehler-ID angezeigt; im Protokoll steht, was wo fehlgeschlagen ist. Werte aus Datenbankabfragen, E-Mail-Adressen und Zugangsdaten werden vor dem Schreiben entfernt.
-- **Bis Version 0.5.16** standen bei jeder Anmeldung die Gruppen der Person im Protokoll und bei Datenbankfehlern auch Werte aus der Abfrage, z.B. Namen von Items, selten Kontodaten. Ältere Protokolle können das noch enthalten, siehe 5.4.
+**Was die Protokolle auf dem Server enthalten** (seit Version 0.5.17, aufbewahrt für etwa 14 Tage):
+- **Zugriffe (Proxy):** Der Proxy vor der App protokolliert jeden Zugriff mit Zeitpunkt, IP-Adresse, aufgerufener Adresse (bei Suchen mit dem Suchbegriff) und Browser, auch ohne Anmeldung.
+- **Datenbank:** Bei Fehlern kann sie einzelne Werte protokollieren, selten auch Kontodaten.
+- **Anfragen (App):** Zeitpunkt, aufgerufene Seite oder Funktion, Ergebnis und Dauer, mit einer zufälligen Kennung pro Anfrage. Nicht dabei sind die Person, die IP-Adresse, Suchbegriffe und Konto-Kennungen.
+- **Unerwartete Fehler (App):** Die Person bekommt die Kennung der Anfrage als Fehler-ID angezeigt; im Protokoll steht, was wo fehlgeschlagen ist. Werte aus Datenbankabfragen, E-Mail-Adressen und Zugangsdaten werden vor dem Schreiben entfernt.
+- **Bis Version 0.5.16** standen bei jeder Anmeldung die Gruppen der Person im Protokoll und bei Datenbankfehlern auch Werte aus der Abfrage, z.B. Namen von Items, selten Kontodaten. Diese Protokolle sind gelöscht, siehe 5.4.
 
 ## 5. Offene Punkte für den Verein
 
@@ -55,7 +57,7 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 1. **Konten löschen (PRIV-002):** ~~Die App hat keine Funktion, ein Konto zu löschen.~~ Gelöst 08.12.2026: Unter „Konten“ im Menü sehen Admins, was die App über eine Person speichert (Auskunft, Art. 15 DSGVO), und können das Konto löschen (Art. 17 DSGVO). Sitzungen, Login-Verknüpfungen und Etikettenbogen werden mit gelöscht. Änderungen am Inventar bleiben im Änderungsprotokoll, als „Gelöschter Benutzer“ und mit der zufälligen Kennung des Kontos. Nicht erfasst sind vorhandene Backups (siehe 5.5), Protokolle des Servers (siehe 5.4) und der Zugang beim Login-Dienst des Vereins; wer sich damit wieder anmeldet, bekommt ein neues Konto. Offen für den Verein: wer Anfragen annimmt und bearbeitet.
 2. **Abgelaufene Sitzungen (PRIV-003):** ~~Sie bleiben mit IP-Adresse und Browser in der Datenbank.~~ Gelöst 08.12.2026: Die App löscht sie 30 Tage nach dem Ablauf, beim Start und danach einmal am Tag. Backups enthalten keine Sitzungen.
 3. **Google Gemini (PRIV-004):** ~~Prüfen, mit welchem Konto und zu welchen Bedingungen die App Gemini nutzt.~~ Geklärt 30.11.2026: bezahlter API-Zugang, Google nutzt die Eingaben nicht zur Verbesserung eigener Dienste. Ergänzt 08.12.2026: Der Vertrag zur Auftragsverarbeitung ist Teil der Bedingungen, ein eigener Abschluss ist nicht nötig. Der Auftragsverarbeitungsvertrag zwischen Verein und Betreiber nennt Google als Unterauftragnehmer (bestätigt 08.12.2026). Die mögliche Übermittlung in die USA (Google, DigitalOcean) ist in Abschnitt 2, im Abschnitt „Betrieb“ und im Textvorschlag genannt.
-4. **Server-Protokolle (PRIV-005):** Klären, wie lange der Server die Ausgaben der App und Zugriffsprotokolle aufbewahrt. Protokolle von Versionen bis 0.5.16 enthalten Gruppenlisten bei der Anmeldung und vollständige Fehler, die von vor November 2026 auch alle Datenbankabfragen mit Werten. Sie sollten nach der Aktualisierung gelöscht werden (siehe 4).
+4. **Server-Protokolle (PRIV-005):** ~~Klären, wie lange der Server die Ausgaben der App und Zugriffsprotokolle aufbewahrt.~~ Gelöst 09.12.2026: Protokolle der App, der Datenbank und des Proxys werden nach etwa 14 Tagen automatisch gelöscht. Die älteren Protokolle wurden bei der Umstellung gelöscht.
 5. **Backups (PRIV-006):** Festlegen, wie lange Backups aufbewahrt werden. Sie enthalten Konten und das Änderungsprotokoll; eine Löschung eines Kontos erreicht ältere Backups nicht. Wird ein älteres Backup wiederhergestellt, kommen darin enthaltene, inzwischen gelöschte Konten zurück (die Wiederherstellung fügt Konten nur hinzu) und müssten erneut gelöscht werden.
 6. **Rechtsgrundlage und Aufbewahrung des Änderungsprotokolls (PRIV-007):** Festlegen, auf welcher Grundlage die Namen im Änderungsprotokoll gespeichert und Mitgliedern gezeigt werden (z.B. berechtigtes Interesse an einem nachvollziehbaren Inventar), und ob Einträge nach einer bestimmten Zeit gelöscht werden.
 
@@ -63,13 +65,13 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 
 > **Inventar-App**
 >
-> Für die Verwaltung unseres Inventars betreiben wir eine eigene Web-App unter zeug.makerspacebonn.de. Sie läuft in unserem Auftrag auf einem Server bei DigitalOcean in Frankfurt am Main; mit dem Betreiber besteht ein Auftragsverarbeitungsvertrag. DigitalOcean ist ein US-Unternehmen, ein Zugriff aus den USA ist daher nicht ausgeschlossen (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln). Wer sie ohne Anmeldung nutzt, hinterlässt dort keine personenbezogenen Daten; Aufrufe und Suchen werden nur als Anzahl gezählt, ohne IP-Adresse oder Suchbegriff zu speichern.
+> Für die Verwaltung unseres Inventars betreiben wir eine eigene Web-App unter zeug.makerspacebonn.de. Sie läuft in unserem Auftrag auf einem Server bei DigitalOcean in Frankfurt am Main; mit dem Betreiber besteht ein Auftragsverarbeitungsvertrag. DigitalOcean ist ein US-Unternehmen, ein Zugriff aus den USA ist daher nicht ausgeschlossen (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln). Für die Statistik werden Aufrufe und Suchen nur als Anzahl gezählt, ohne IP-Adresse oder Suchbegriff zu speichern.
 >
 > Mitglieder melden sich über unseren Login-Dienst an. Dabei speichern wir Name, E-Mail-Adresse, Profilbild und die Rolle in der App, außerdem die IP-Adresse und den verwendeten Browser, bis 30 Tage nach dem Ablauf der Anmeldung. Wenn Mitglieder Gegenstände oder Orte anlegen, ändern oder löschen, speichern wir, wer die Änderung wann vorgenommen hat, damit Änderungen nachvollzogen und rückgängig gemacht werden können. Diese Angaben sehen angemeldete Mitglieder.
 >
 > Fotos von Gegenständen können zur automatischen Beschreibung und für die Suche per Foto an Google (Gemini) übermittelt werden. Dabei werden keine Angaben zu Personen übermittelt. Wir nutzen einen bezahlten Zugang, bei dem Google die Fotos in unserem Auftrag verarbeitet und nicht zur Verbesserung eigener Dienste verwendet; zum Schutz vor Missbrauch speichert Google sie für begrenzte Zeit. Die Verarbeitung kann auch außerhalb der EU erfolgen, z.B. in den USA (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln).
 >
-> Die Server-Protokolle der App können bei Fehlern Inhalte aus dem Inventar und in Einzelfällen Kontodaten enthalten; sie dienen nur der Fehlerbehebung.
+> Bei jedem Zugriff, auch ohne Anmeldung, protokolliert der Server Zeitpunkt, IP-Adresse, aufgerufene Adresse (bei Suchen mit dem Suchbegriff) und Browser. Bei Fehlern können die Protokolle in Einzelfällen auch Inhalte aus dem Inventar oder Kontodaten enthalten. Sie dienen nur dem sicheren Betrieb und der Fehlerbehebung und werden nach etwa 14 Tagen gelöscht.
 >
 > Die App setzt nur technisch notwendige Cookies für die Anmeldung, keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten.
 >
