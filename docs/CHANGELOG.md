@@ -4,11 +4,15 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## Unreleased
+## 2026-12-09 (release 0.5.17)
 
 ### Changed
+- **ARCH-011: Readable server logs** - All messages have one format with time, level and the id of the request. The error id people see finds everything that belongs to it. `LOG_LEVEL` sets how much is logged and replaces `DB_QUERY_LOG`
 - **OPS-006: Small image updates** - When only code has changed, servers download about 2 MB for a new version instead of 77 MB. The first release with this is still large
 - TypeScript 7, and Postgres 17 for development and tests, as on the production server
+
+### Privacy
+- The groups of a person are no longer logged at login. Values of database queries, email addresses and secrets are removed from the logs
 
 ---
 
