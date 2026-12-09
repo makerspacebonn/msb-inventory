@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-09 (release 0.5.20)
+
+### Fixed
+- **SEC-010: Admins kept losing their rights** - For members with two Kanidm accounts, the check asked Kanidm with the old one and took admin rights away, even right after a new login. It now uses the account the member logs in with. Log in again once to get admin rights back
+
+---
+
 ## 2026-12-09 (release 0.5.19)
 
 ### Security
