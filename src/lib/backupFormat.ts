@@ -4,6 +4,8 @@ import {
   CategoryTable,
   type ChangelogInsert,
   ChangelogTable,
+  type DeletedUserInsert,
+  DeletedUserTable,
   type ItemInsert,
   ItemTable,
   type ItemViewInsert,
@@ -16,13 +18,14 @@ import {
 import { AppError } from "./errors"
 
 // v1 backups (no formatVersion) only contained items and locations;
-// v2 had no search counts and item views
-export const BACKUP_FORMAT_VERSION = 3
+// v2 had no search counts and item views; v3 had no deleted accounts
+export const BACKUP_FORMAT_VERSION = 4
 
 // Every table in the schema must appear in exactly one of these lists,
 // so a new table can't be silently left out of backups.
 export const BACKED_UP_TABLES = [
   "users",
+  "deleted_users",
   "categories",
   "locations",
   "items",
@@ -43,6 +46,8 @@ export const EXCLUDED_TABLES = {
 
 export interface BackupTables {
   users: UserInsert[]
+  /** Ids only. Empty in backups before v4 */
+  deletedUsers: DeletedUserInsert[]
   categories: CategoryInsert[]
   // Insert types leave out generated ids, but backups keep them: restoring
   // writes the original ids, so references between rows stay valid
@@ -110,6 +115,10 @@ export function parseBackupData(json: string): BackupData {
     exportedAt: raw.exportedAt,
     tables: {
       users: reviveDates<UserInsert>(UserTable, raw.tables.users),
+      deletedUsers: reviveDates<DeletedUserInsert>(
+        DeletedUserTable,
+        raw.tables.deletedUsers,
+      ),
       categories: raw.tables.categories
         ? reviveDates<CategoryInsert>(CategoryTable, raw.tables.categories)
         : deriveCategories(items),

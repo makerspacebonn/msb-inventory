@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm"
 import {
   AccountTable,
   ChangelogTable,
+  DeletedUserTable,
   LabelSheetTable,
   SessionTable,
   UserTable,
@@ -72,6 +73,7 @@ async function aMember() {
 async function removeMember({ id }: { id: string }) {
   await db.delete(ChangelogTable).where(eq(ChangelogTable.userId, id))
   await db.delete(UserTable).where(eq(UserTable.id, id))
+  await db.delete(DeletedUserTable).where(eq(DeletedUserTable.userId, id))
 }
 
 test("an admin sees what is stored about a person", async ({

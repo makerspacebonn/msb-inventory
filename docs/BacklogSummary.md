@@ -2,7 +2,7 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**31 open items**
+**30 open items**
 
 ## Medium (6)
 
@@ -11,9 +11,9 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [BRIEF-001: Items that require a briefing](./Backlog.md#L565)
 - [INV-001: Inventory check](./Backlog.md#L584)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L603)
-- [OPS-002: New version with every deployment](./Backlog.md#L971)
+- [OPS-002: New version with every deployment](./Backlog.md#L977)
 
-## Low (25)
+## Low (24)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -36,7 +36,6 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L801)
 - [SEC-010: Admin rights end when admin membership ends](./Backlog.md#L813)
 - [SEC-011: Logins tied to the member's identity, not their email](./Backlog.md#L826)
-- [PRIV-006: Keep backups only as long as needed](./Backlog.md#L939)
-- [PRIV-007: Names in the changelog](./Backlog.md#L953)
-- [OPS-004: Clean up unused images](./Backlog.md#L985)
-- [OPS-007: Store smaller images](./Backlog.md#L999)
+- [PRIV-007: Names in the changelog](./Backlog.md#L959)
+- [OPS-004: Clean up unused images](./Backlog.md#L991)
+- [OPS-007: Store smaller images](./Backlog.md#L1005)

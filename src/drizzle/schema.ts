@@ -218,6 +218,17 @@ export const SearchCountTable = pgTable("search_counts", {
   count: integer("count").notNull().default(0),
 })
 
+/**
+ * Accounts an admin deleted, so restoring an older backup doesn't bring them
+ * back. Only the random id, which the changelog keeps as well
+ */
+export const DeletedUserTable = pgTable("deleted_users", {
+  userId: varchar("user_id").primaryKey(),
+  deletedAt: timestamp("deleted_at").defaultNow().notNull(),
+})
+
+export type DeletedUserInsert = InferInsertModel<typeof DeletedUserTable>
+
 /** One-off data tasks that ran at startup, so each runs only once */
 export const MaintenanceTaskTable = pgTable("maintenance_tasks", {
   name: varchar("name").primaryKey(),

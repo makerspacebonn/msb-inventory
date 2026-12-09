@@ -1,5 +1,10 @@
+import { randomUUID } from "node:crypto"
+import { eq, inArray } from "drizzle-orm"
+import { DeletedUserTable, UserTable } from "../../src/drizzle/schema"
 import { expect, test } from "../fixtures/auth.fixture"
 import { gotoSeededEntry } from "../fixtures/changelog"
+import { openDatabase } from "../fixtures/database"
+import { uniqueName } from "../fixtures/names"
 
 test.describe("Backup", () => {
   // One after the other: the first test counts the backups on the server
@@ -148,6 +153,67 @@ test.describe("Backup", () => {
     await expect(
       await gotoSeededEntry(page, "Bohrmaschine Makita"),
     ).toBeVisible()
+  })
+
+  test("restoring keeps deleted accounts deleted and brings back lost ones", async ({
+    adminPage: page,
+  }) => {
+    test.setTimeout(60000)
+    const db = openDatabase()
+    const [deleted, lost] = ["Gelöscht", "Verloren"].map((name) => {
+      const id = randomUUID()
+      return { id, name: uniqueName(name), email: `${id}@example.com` }
+    })
+    const ids = [deleted.id, lost.id]
+    try {
+      await db.insert(UserTable).values([deleted, lost])
+      await page.goto("/backup")
+      await expect(page.getByRole("main")).toContainText(
+        "nach 90 Tagen automatisch gelöscht",
+      )
+      const create = page.getByRole("button", {
+        name: "Neues Backup erstellen",
+      })
+      const rows = page.getByTestId("backup-row")
+      const before = await rows.count()
+      await create.click()
+      await expect(rows).toHaveCount(before + 1, { timeout: 15000 })
+
+      // One account is deleted in the app, the other one is lost otherwise
+      await page.goto(`/users/${deleted.id}`, { waitUntil: "networkidle" })
+      await page.getByRole("button", { name: "Konto löschen" }).click()
+      await page
+        .getByRole("dialog", { name: "Konto löschen" })
+        .getByRole("button", { name: "Löschen" })
+        .click()
+      await expect(page).toHaveURL(/\/users$/)
+      await db.delete(UserTable).where(eq(UserTable.id, lost.id))
+
+      await page.goto("/backup", { waitUntil: "networkidle" })
+      await rows.first().getByRole("button", { name: "Restore" }).click()
+      const dialog = page.getByRole("dialog", {
+        name: "Backup wiederherstellen",
+      })
+      await expect(dialog).toContainText("bleiben gelöscht")
+      await dialog.getByRole("button", { name: "Wiederherstellen" }).click()
+      const result = page.getByText(/Wiederherstellung/)
+      await expect(result).toContainText("erfolgreich", { timeout: 30000 })
+      await expect(result).toContainText(
+        /[1-9]\d* gelöschte Konten ausgelassen/,
+      )
+
+      const left = await db
+        .select({ id: UserTable.id })
+        .from(UserTable)
+        .where(inArray(UserTable.id, ids))
+      expect(left).toEqual([{ id: lost.id }])
+    } finally {
+      await db.delete(UserTable).where(inArray(UserTable.id, ids))
+      await db
+        .delete(DeletedUserTable)
+        .where(inArray(DeletedUserTable.userId, ids))
+      await db.$client.end()
+    }
   })
 
   test("is not available to non-admins", async ({

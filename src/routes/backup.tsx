@@ -21,6 +21,10 @@ import {
   startRestore,
 } from "@/src/actions/backupActions"
 import { requireAdmin } from "@/src/lib/access"
+import {
+  KEEP_BACKUPS_DAYS,
+  KEEP_NEWEST_BACKUPS,
+} from "@/src/lib/backupRetention"
 import { errorMessage } from "@/src/lib/errors"
 import { showError } from "@/src/lib/showError"
 import { waitForTask } from "@/src/lib/waitForTask"
@@ -118,7 +122,11 @@ function BackupPage() {
         </Button>
       </div>
 
-      <h2 className="text-xl font-semibold mb-4">Verfügbare Backups</h2>
+      <h2 className="mb-2 text-xl font-semibold">Verfügbare Backups</h2>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Backups enthalten Konten und werden nach {KEEP_BACKUPS_DAYS} Tagen
+        automatisch gelöscht. Die neuesten {KEEP_NEWEST_BACKUPS} bleiben immer.
+      </p>
 
       {restoreResult && (
         <div className="mb-4 p-4 bg-muted rounded-lg">
@@ -196,9 +204,8 @@ function BackupPage() {
             <DialogTitle>Backup wiederherstellen</DialogTitle>
             <DialogDescription className="break-all">
               Möchtest du "{confirmingRestore}" wirklich wiederherstellen? Alle
-              aktuellen Daten werden überschrieben. Konten, die seit dem Backup
-              gelöscht wurden, sind danach wieder da und müssen noch einmal
-              gelöscht werden.
+              aktuellen Daten werden überschrieben. Konten, die ein Admin
+              gelöscht hat, bleiben gelöscht.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -268,6 +275,9 @@ function restoreSummary(result: RestoreResult): string {
       ? "keine Aufrufe (älteres Backup)"
       : `${result.itemViewsRestored} Einträge zu Aufrufen`,
     `${result.usersAdded} neue Benutzer`,
+    ...(result.deletedUsersSkipped > 0
+      ? [`${result.deletedUsersSkipped} gelöschte Konten ausgelassen`]
+      : []),
     `${result.imagesRestored} Bilder`,
   ]
   return `Wiederherstellung erfolgreich: ${parts.join(", ")}`

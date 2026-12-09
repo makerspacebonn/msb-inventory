@@ -9,6 +9,7 @@ import { db } from "../db"
 import {
   CategoryTable,
   ChangelogTable,
+  DeletedUserTable,
   ItemTable,
   ItemViewTable,
   LocationTable,
@@ -20,16 +21,17 @@ import {
   readBackupDatabase,
   writeBackupArchive,
 } from "../lib/backupArchive"
+import { BACKUPS_DIR, keepDuring } from "../lib/backupCleanup"
 import {
   BACKUP_FORMAT_VERSION,
   type BackupData,
   parseBackupData,
 } from "../lib/backupFormat"
+import { backupDate } from "../lib/backupRetention"
 import { LongTasks } from "../lib/longTasks"
 import { resolveInside } from "../lib/safePath"
 
 const SAVE_PATH = process.env.SAVE_PATH || ""
-const BACKUPS_DIR = path.join(SAVE_PATH, "backups")
 const IMAGE_FOLDERS = [
   { name: "items", dir: path.join(SAVE_PATH, "items") },
   { name: "locations", dir: path.join(SAVE_PATH, "locations") },
@@ -61,6 +63,7 @@ async function createBackup(): Promise<BackupInfo> {
   // Export database tables
   const [
     users,
+    deletedUsers,
     categories,
     locations,
     items,
@@ -69,6 +72,7 @@ async function createBackup(): Promise<BackupInfo> {
     itemViews,
   ] = await Promise.all([
     db.select().from(UserTable),
+    db.select().from(DeletedUserTable),
     db.select().from(CategoryTable),
     db.select().from(LocationTable),
     db.select().from(ItemTable),
@@ -82,6 +86,7 @@ async function createBackup(): Promise<BackupInfo> {
     exportedAt: new Date().toISOString(),
     tables: {
       users,
+      deletedUsers,
       categories,
       locations,
       items,
@@ -106,7 +111,7 @@ async function createBackup(): Promise<BackupInfo> {
     filename: `${backupName}.zip`,
     size: stats.size,
     sizeFormatted: formatBytes(stats.size),
-    createdAt: stats.birthtime,
+    createdAt: backupDate(`${backupName}.zip`) ?? stats.mtime,
   }
 }
 
@@ -144,7 +149,7 @@ export const listBackups = createServerFn()
           filename: file,
           size: stats.size,
           sizeFormatted: formatBytes(stats.size),
-          createdAt: stats.birthtime,
+          createdAt: backupDate(file) ?? stats.mtime,
         })
       }
     }
@@ -184,6 +189,8 @@ export interface RestoreResult {
   /** Rows of item views; null when the backup has none (before v3) */
   itemViewsRestored: number | null
   usersAdded: number
+  /** Accounts in the backup that an admin has deleted: they stay deleted */
+  deletedUsersSkipped: number
   imagesRestored: number
 }
 
@@ -203,7 +210,9 @@ export const startRestore = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
   .validator(z.string().min(1).max(255))
   .handler(async ({ data: filename }) =>
-    restoreTasks.start(filename, () => restoreBackup(filename)),
+    restoreTasks.start(filename, () =>
+      keepDuring(filename, () => restoreBackup(filename)),
+    ),
   )
 
 export const checkRestore = createServerFn()
@@ -234,6 +243,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
   const backupData = parseBackupData(databaseJson)
   const {
     users,
+    deletedUsers,
     categories,
     locations,
     items,
@@ -243,76 +253,90 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
   } = backupData.tables
 
   // All-or-nothing: if any insert fails, the current data stays untouched
-  const usersAdded = await db.transaction(async (tx) => {
-    // Users are only added, never replaced or deleted: existing users keep
-    // their sessions, and the restoring admin can't lock themselves out
-    let added = 0
-    for (const rows of chunk(users)) {
-      const inserted = await tx
-        .insert(UserTable)
-        .values(rows)
-        .onConflictDoNothing()
-        .returning({ id: UserTable.id })
-      added += inserted.length
-    }
-
-    // Changelog and categories have no FKs; items reference locations
-    await tx.delete(ChangelogTable)
-    // Item views belong to the items being replaced
-    await tx.delete(ItemViewTable)
-    await tx.delete(ItemTable)
-    await tx.delete(LocationTable)
-    await tx.delete(CategoryTable)
-
-    for (const rows of chunk(categories)) {
-      await tx.insert(CategoryTable).overridingSystemValue().values(rows)
-    }
-
-    // Locations reference their parent, which may come later in the list:
-    // insert all without parent first, then link them up
-    for (const rows of chunk(locations)) {
-      await tx
-        .insert(LocationTable)
-        .overridingSystemValue()
-        .values(rows.map((loc) => ({ ...loc, parentId: null })))
-    }
-    for (const loc of locations) {
-      if (loc.parentId && loc.id) {
-        await tx
-          .update(LocationTable)
-          .set({ parentId: loc.parentId })
-          .where(eq(LocationTable.id, loc.id))
+  const { usersAdded, deletedUsersSkipped } = await db.transaction(
+    async (tx) => {
+      // Users are only added, never replaced or deleted: existing users keep
+      // their sessions, and the restoring admin can't lock themselves out
+      // Deleted accounts stay deleted, also those deleted on another server
+      // before the backup was made there
+      for (const rows of chunk(deletedUsers)) {
+        await tx.insert(DeletedUserTable).values(rows).onConflictDoNothing()
       }
-    }
-
-    for (const rows of chunk(items)) {
-      await tx.insert(ItemTable).overridingSystemValue().values(rows)
-    }
-    for (const rows of chunk(changelog)) {
-      await tx.insert(ChangelogTable).overridingSystemValue().values(rows)
-    }
-
-    for (const rows of chunk(itemViews ?? [])) {
-      await tx.insert(ItemViewTable).values(rows)
-    }
-
-    // Older backups have no search counts: the current ones stay
-    if (searchCounts) {
-      await tx.delete(SearchCountTable)
-      for (const rows of chunk(searchCounts)) {
-        await tx.insert(SearchCountTable).values(rows)
-      }
-    }
-
-    // Continue ids after the highest restored one
-    for (const table of ["categories", "locations", "items", "changelog"]) {
-      await tx.execute(
-        sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,
+      const deletedIds = new Set(
+        (await tx.select().from(DeletedUserTable)).map(({ userId }) => userId),
       )
-    }
+      const restorable = users.filter(({ id }) => !deletedIds.has(id))
+      let added = 0
+      for (const rows of chunk(restorable)) {
+        const inserted = await tx
+          .insert(UserTable)
+          .values(rows)
+          .onConflictDoNothing()
+          .returning({ id: UserTable.id })
+        added += inserted.length
+      }
 
-    return added
-  })
+      // Changelog and categories have no FKs; items reference locations
+      await tx.delete(ChangelogTable)
+      // Item views belong to the items being replaced
+      await tx.delete(ItemViewTable)
+      await tx.delete(ItemTable)
+      await tx.delete(LocationTable)
+      await tx.delete(CategoryTable)
+
+      for (const rows of chunk(categories)) {
+        await tx.insert(CategoryTable).overridingSystemValue().values(rows)
+      }
+
+      // Locations reference their parent, which may come later in the list:
+      // insert all without parent first, then link them up
+      for (const rows of chunk(locations)) {
+        await tx
+          .insert(LocationTable)
+          .overridingSystemValue()
+          .values(rows.map((loc) => ({ ...loc, parentId: null })))
+      }
+      for (const loc of locations) {
+        if (loc.parentId && loc.id) {
+          await tx
+            .update(LocationTable)
+            .set({ parentId: loc.parentId })
+            .where(eq(LocationTable.id, loc.id))
+        }
+      }
+
+      for (const rows of chunk(items)) {
+        await tx.insert(ItemTable).overridingSystemValue().values(rows)
+      }
+      for (const rows of chunk(changelog)) {
+        await tx.insert(ChangelogTable).overridingSystemValue().values(rows)
+      }
+
+      for (const rows of chunk(itemViews ?? [])) {
+        await tx.insert(ItemViewTable).values(rows)
+      }
+
+      // Older backups have no search counts: the current ones stay
+      if (searchCounts) {
+        await tx.delete(SearchCountTable)
+        for (const rows of chunk(searchCounts)) {
+          await tx.insert(SearchCountTable).values(rows)
+        }
+      }
+
+      // Continue ids after the highest restored one
+      for (const table of ["categories", "locations", "items", "changelog"]) {
+        await tx.execute(
+          sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,
+        )
+      }
+
+      return {
+        usersAdded: added,
+        deletedUsersSkipped: users.length - restorable.length,
+      }
+    },
+  )
 
   // Images only after the database commit, so a failed restore leaves
   // them as they were
@@ -327,6 +351,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
     searchDaysRestored: searchCounts?.length ?? null,
     itemViewsRestored: itemViews?.length ?? null,
     usersAdded,
+    deletedUsersSkipped,
     imagesRestored,
   }
 }

@@ -18,7 +18,8 @@ Diese Übersicht beschreibt die App und die Protokolle des Servers, auf dem sie 
 | Statistik „Änderungen pro Person“ | Überblick, wer sich am Inventar beteiligt | Angemeldete Mitglieder | Berechnet aus dem Änderungsprotokoll, keine eigenen Daten |
 | Fotos von Items und Locations | Gegenstände und Orte wiedererkennen | Alle, die die App aufrufen | Bis sie in der App ersetzt oder gelöscht werden; auch danach bleiben die Dateien erhalten, damit Änderungen rückgängig gemacht werden können |
 | Etikettenbogen: die zum Drucken gesammelten Items und Locations, ob gerade gesammelt wird, das nächste freie Etikett je Bogenart (seit 27.11.2026) | Etiketten auf einem Gerät sammeln (z.B. Handy) und auf einem anderen drucken | Die Person selbst; Admins auf der Seite des Kontos | Bis sie die Liste leert; wird mit dem Konto gelöscht. Nicht in Backups |
-| Backups: Konten, Änderungsprotokoll, Inventar, Statistik und alle Fotos als ZIP-Datei | Wiederherstellung nach Datenverlust | Admins | Bis ein Admin sie löscht |
+| Backups: Konten, Änderungsprotokoll, Inventar, Statistik und alle Fotos als ZIP-Datei | Wiederherstellung nach Datenverlust | Admins | 90 Tage, dann löscht die App sie; die neuesten drei bleiben, bis es neuere gibt |
+| Kennungen gelöschter Konten: die zufällige Kennung und der Zeitpunkt der Löschung, ohne Name und E-Mail-Adresse | Damit ein gelöschtes Konto beim Wiederherstellen eines Backups gelöscht bleibt | Niemand in der App; in Backups enthalten | Unbegrenzt |
 
 Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, können aber zufällig zu sehen sein.
 
@@ -58,7 +59,7 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 2. **Abgelaufene Sitzungen (PRIV-003):** ~~Sie bleiben mit IP-Adresse und Browser in der Datenbank.~~ Gelöst 08.12.2026: Die App löscht sie 30 Tage nach dem Ablauf, beim Start und danach einmal am Tag. Backups enthalten keine Sitzungen.
 3. **Google Gemini (PRIV-004):** ~~Prüfen, mit welchem Konto und zu welchen Bedingungen die App Gemini nutzt.~~ Geklärt 30.11.2026: bezahlter API-Zugang, Google nutzt die Eingaben nicht zur Verbesserung eigener Dienste. Ergänzt 08.12.2026: Der Vertrag zur Auftragsverarbeitung ist Teil der Bedingungen, ein eigener Abschluss ist nicht nötig. Der Auftragsverarbeitungsvertrag zwischen Verein und Betreiber nennt Google als Unterauftragnehmer (bestätigt 08.12.2026). Die mögliche Übermittlung in die USA (Google, DigitalOcean) ist in Abschnitt 2, im Abschnitt „Betrieb“ und im Textvorschlag genannt.
 4. **Server-Protokolle (PRIV-005):** ~~Klären, wie lange der Server die Ausgaben der App und Zugriffsprotokolle aufbewahrt.~~ Gelöst 09.12.2026: Protokolle der App, der Datenbank und des Proxys werden nach etwa 14 Tagen automatisch gelöscht. Die älteren Protokolle wurden bei der Umstellung gelöscht.
-5. **Backups (PRIV-006):** Festlegen, wie lange Backups aufbewahrt werden. Sie enthalten Konten und das Änderungsprotokoll; eine Löschung eines Kontos erreicht ältere Backups nicht. Wird ein älteres Backup wiederhergestellt, kommen darin enthaltene, inzwischen gelöschte Konten zurück (die Wiederherstellung fügt Konten nur hinzu) und müssten erneut gelöscht werden.
+5. **Backups (PRIV-006):** ~~Festlegen, wie lange Backups aufbewahrt werden.~~ Gelöst 09.12.2026 (ab Version 0.5.18): Die App löscht Backups nach 90 Tagen; die neuesten drei bleiben immer, damit es etwas zum Wiederherstellen gibt. Gelöschte Konten kommen beim Wiederherstellen nicht zurück. Nicht erfasst sind heruntergeladene Kopien und Dateien, die jemand von Hand in den Backup-Ordner gelegt hat: Darum muss sich kümmern, wer sie angelegt hat.
 6. **Rechtsgrundlage und Aufbewahrung des Änderungsprotokolls (PRIV-007):** Festlegen, auf welcher Grundlage die Namen im Änderungsprotokoll gespeichert und Mitgliedern gezeigt werden (z.B. berechtigtes Interesse an einem nachvollziehbaren Inventar), und ob Einträge nach einer bestimmten Zeit gelöscht werden.
 
 ## 6. Textvorschlag für die Datenschutzerklärung
@@ -73,6 +74,6 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 >
 > Bei jedem Zugriff, auch ohne Anmeldung, protokolliert der Server Zeitpunkt, IP-Adresse, aufgerufene Adresse (bei Suchen mit dem Suchbegriff) und Browser. Bei Fehlern können die Protokolle in Einzelfällen auch Inhalte aus dem Inventar oder Kontodaten enthalten. Sie dienen nur dem sicheren Betrieb und der Fehlerbehebung und werden nach etwa 14 Tagen gelöscht.
 >
-> Die App setzt nur technisch notwendige Cookies für die Anmeldung, keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten.
+> Die App setzt nur technisch notwendige Cookies für die Anmeldung, keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten. Sie werden nach 90 Tagen gelöscht, bis auf die jeweils neuesten drei.
 >
 > *[Speicherdauer, Rechtsgrundlage und Ansprechpartner ergänzen, siehe Abschnitt 5.]*

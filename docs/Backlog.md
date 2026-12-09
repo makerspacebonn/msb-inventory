@@ -936,17 +936,23 @@ The server keeps the app's output and access logs, which can contain IP addresse
 
 ---
 
-### PRIV-006: Keep backups only as long as needed
+### PRIV-006: Keep backups only as long as needed ✅ COMPLETED 2026-12-09
 **Priority:** Low
 
 **Description:**
 Backups contain accounts and the changelog, and they stay until an admin deletes them. Deleting an account doesn't reach older backups, and restoring one brings deleted accounts back. How long backups are kept should be decided, and backups older than that should go away.
 
 **Acceptance Criteria:**
-- [ ] It is decided how long backups are kept
-- [ ] Older backups are removed, or admins are reminded to remove them
-- [ ] Restoring a backup doesn't silently bring back accounts that were deleted on purpose
-- [ ] The privacy notice states how long backups are kept
+- [x] It is decided how long backups are kept
+- [x] Older backups are removed, or admins are reminded to remove them
+- [x] Restoring a backup doesn't silently bring back accounts that were deleted on purpose
+- [x] The privacy notice states how long backups are kept
+
+**Implementation Notes:**
+- Backups are removed after 90 days, at the start and once a day; the newest three always stay (`src/lib/backupRetention.ts`). The age comes from the file name, and only files the app made are removed. Not on development machines
+- Deleting an account remembers its random id (`deleted_users`), which is also part of backups (format 4). Restoring leaves these accounts out and says how many
+- Accounts deleted earlier were added if they had changes in the changelog; others can't be found any more
+- `docs/Datenschutz.md` names the period. Downloaded copies are up to whoever made them
 
 ---
 

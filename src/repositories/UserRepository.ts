@@ -3,6 +3,7 @@ import { type Database, db as defaultDb } from "../db"
 import {
   AccountTable,
   ChangelogTable,
+  DeletedUserTable,
   SessionTable,
   UserTable,
 } from "../drizzle/schema"
@@ -79,13 +80,18 @@ export class UserRepository {
 
   /**
    * Deletes an account. The database removes its sessions, login connections
-   * and label sheet with it; the changelog keeps the changes
+   * and label sheet with it; the changelog keeps the changes. Its id is
+   * remembered, so restoring a backup doesn't bring it back
    */
   async delete(userId: string): Promise<boolean> {
-    const deleted = await this.db
-      .delete(UserTable)
-      .where(eq(UserTable.id, userId))
-      .returning({ id: UserTable.id })
-    return deleted.length > 0
+    return this.db.transaction(async (tx) => {
+      const deleted = await tx
+        .delete(UserTable)
+        .where(eq(UserTable.id, userId))
+        .returning({ id: UserTable.id })
+      if (deleted.length === 0) return false
+      await tx.insert(DeletedUserTable).values({ userId }).onConflictDoNothing()
+      return true
+    })
   }
 }

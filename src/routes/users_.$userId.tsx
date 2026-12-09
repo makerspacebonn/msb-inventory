@@ -13,6 +13,10 @@ import { type ReactNode, useState } from "react"
 import { toast } from "sonner"
 import { deleteUser, fetchStoredUserData } from "@/src/actions/userActions"
 import { requireAdmin } from "@/src/lib/access"
+import {
+  KEEP_BACKUPS_DAYS,
+  KEEP_NEWEST_BACKUPS,
+} from "@/src/lib/backupRetention"
 import { formatMoment } from "@/src/lib/formatMoment"
 import { isAdmin } from "@/src/lib/roles"
 import { KEEP_EXPIRED_SESSIONS_DAYS } from "@/src/lib/sessionRetention"
@@ -226,9 +230,10 @@ function DeletionEffects() {
         Benutzer“.
       </li>
       <li>
-        Vorhandene Backups enthalten das Konto weiterhin, bis sie gelöscht
-        werden. Wird ein solches Backup wiederhergestellt, ist das Konto wieder
-        da und muss noch einmal gelöscht werden.
+        Vorhandene Backups enthalten das Konto weiterhin, bis sie nach{" "}
+        {KEEP_BACKUPS_DAYS} Tagen gelöscht werden; die neuesten{" "}
+        {KEEP_NEWEST_BACKUPS} bleiben länger. Wird eines wiederhergestellt,
+        bleibt das Konto gelöscht.
       </li>
       <li>
         Der Zugang beim Login-Dienst des Vereins bleibt bestehen. Meldet sich

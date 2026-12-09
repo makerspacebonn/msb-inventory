@@ -1,8 +1,12 @@
+import { sql } from "drizzle-orm"
 import { type Database, db } from "../db"
 import {
+  ChangelogTable,
+  DeletedUserTable,
   ItemViewTable,
   MaintenanceTaskTable,
   SearchCountTable,
+  UserTable,
 } from "../drizzle/schema"
 
 /**
@@ -25,6 +29,18 @@ export const MAINTENANCE_TASKS: {
     // Views were counted whenever an item page loaded, crawlers included
     name: "stats-001-reset-item-views",
     run: (tx) => tx.delete(ItemViewTable),
+  },
+  {
+    // Accounts deleted before their ids were remembered: only those with
+    // changes can still be found. "admin" and "migration" never were accounts
+    name: "priv-006-remember-deleted-users",
+    run: (tx) =>
+      tx.execute(sql`
+        insert into ${DeletedUserTable} (user_id)
+        select distinct c.user_id from ${ChangelogTable} c
+        where c.user_id not in ('admin', 'migration')
+          and not exists (select 1 from ${UserTable} u where u.id = c.user_id)
+        on conflict do nothing`),
   },
 ]
 

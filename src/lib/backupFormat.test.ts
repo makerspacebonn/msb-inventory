@@ -48,6 +48,9 @@ describe("parseBackupData", () => {
           ],
           searchCounts: [{ day: "2026-02-01", count: 12 }],
           itemViews: [{ itemId: 7, day: "2026-02-01", count: 3 }],
+          deletedUsers: [
+            { userId: "u2", deletedAt: "2026-02-01T00:00:00.000Z" },
+          ],
         },
       }),
     )
@@ -64,6 +67,9 @@ describe("parseBackupData", () => {
     expect(data.tables.items[0].createdAt).toBeInstanceOf(Date)
     expect(data.tables.changelog[0].changedAt).toBeInstanceOf(Date)
     expect(data.tables.categories).toEqual([{ id: 3, name: "Werkzeug" }])
+    expect(data.tables.deletedUsers).toEqual([
+      { userId: "u2", deletedAt: new Date("2026-02-01T00:00:00.000Z") },
+    ])
   })
 
   it("restores old backups that only contain items and locations", () => {
@@ -85,6 +91,7 @@ describe("parseBackupData", () => {
     expect(data.formatVersion).toBe(1)
     expect(data.tables.users).toEqual([])
     expect(data.tables.changelog).toEqual([])
+    expect(data.tables.deletedUsers).toEqual([])
     // Restoring it leaves the current search counts alone
     expect(data.tables.searchCounts).toBeUndefined()
     expect(data.tables.locations).toHaveLength(1)

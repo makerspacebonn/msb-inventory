@@ -1,13 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { log } from "./log"
-import { scheduleSessionCleanup } from "./sessionCleanup"
-
-// Which sessions are removed is tested with a real database, in
-// e2e/tests/session-cleanup.spec.ts
+import { scheduleDaily } from "./scheduleDaily"
 
 const HOUR = 60 * 60 * 1000
 
-describe("scheduleSessionCleanup", () => {
+describe("scheduleDaily", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z") })
     vi.spyOn(log, "info").mockImplementation(() => {})
@@ -20,7 +17,7 @@ describe("scheduleSessionCleanup", () => {
 
   it("runs at the start and then once a day, until stopped", async () => {
     const runs: string[] = []
-    const stop = scheduleSessionCleanup(async (now) => {
+    const stop = scheduleDaily("expired sessions", async (now) => {
       runs.push(now.toISOString())
       return 0
     })
@@ -38,7 +35,7 @@ describe("scheduleSessionCleanup", () => {
 
   it("goes on after a failure, e.g. when the database is away", async () => {
     let runs = 0
-    const stop = scheduleSessionCleanup(async () => {
+    const stop = scheduleDaily("expired sessions", async () => {
       runs++
       if (runs === 1) throw new Error("no connection")
       return 2
