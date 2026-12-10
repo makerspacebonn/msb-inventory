@@ -1,4 +1,4 @@
-import { asc, count, desc, eq, max, min } from "drizzle-orm"
+import { and, asc, count, desc, eq, max, min } from "drizzle-orm"
 import { type Database, db as defaultDb } from "../db"
 import {
   AccountTable,
@@ -83,6 +83,15 @@ export class UserRepository {
    * and label sheet with it; the changelog keeps the changes. Its id is
    * remembered, so restoring a backup doesn't bring it back
    */
+  /** SEC-011: the next login with this service links again by email */
+  async removeLogin(userId: string, loginId: string): Promise<boolean> {
+    const removed = await this.db
+      .delete(AccountTable)
+      .where(and(eq(AccountTable.id, loginId), eq(AccountTable.userId, userId)))
+      .returning({ id: AccountTable.id })
+    return removed.length > 0
+  }
+
   async delete(userId: string): Promise<boolean> {
     return this.db.transaction(async (tx) => {
       const deleted = await tx

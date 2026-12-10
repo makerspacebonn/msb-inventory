@@ -53,6 +53,15 @@ To stop the app and postgres run this:
 bun dev:stop
 ```
 
+## Kanidm: what the app relies on
+
+Login is through Kanidm (OIDC); `scripts/setup-kanidm-oauth.sh` registers the app. The app relies on:
+
+- **`sub` is the member's permanent identity.** A login belongs to the app account linked to that `sub`, also when the email changes (SEC-011). Kanidm uses the person's UUID; it changes only if the person is created again in Kanidm. Members' ids did change once in July 2026, for a reason we don't know.
+- **`email` is real and verified.** It is used only for an identity the app doesn't know yet: it is then linked to the account with that email, but only if that account has no Kanidm link yet. Otherwise the login is refused, and an admin removes the old link on the person's page ("Login-Verknüpfungen", "Lösen"); the next login links again.
+- **`groups` contains `KANIDM_ADMIN_GROUP`** for admins, through a claim map (`.env_example`), and refresh tokens work, so admin rights can be confirmed every 15 minutes (SEC-010).
+- **Redirect URI** `{BETTER_AUTH_URL}/api/auth/callback/kanidm`, PKCE on, scopes `openid email profile`.
+
 ## used tools
 - [Bun](https://bun.sh/) - to run the app built in typescript
 - [Docker](https://www.docker.com/) - to run the app in a container

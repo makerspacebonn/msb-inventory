@@ -2,10 +2,11 @@ import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { admin, genericOAuth } from "better-auth/plugins"
 import { tanstackStartCookies } from "better-auth/tanstack-start"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { db } from "@/src/db"
 import * as schema from "@/src/drizzle/schema"
 import { roleFromIdToken } from "@/src/lib/adminConfirm"
+import { mayLinkKanidm } from "@/src/lib/kanidmBinding"
 import { log } from "@/src/lib/log"
 
 // Standard OIDC claims we read from IdP profiles. The conditional-spread
@@ -67,6 +68,36 @@ async function syncKanidmRole(account: {
   }
 }
 
+// SEC-011: a Kanidm identity better-auth matched by email is linked only to an
+// account without another Kanidm identity (kanidmBinding.ts). Returning false
+// stops the link; the login ends with `unable_to_link_account`.
+async function allowKanidmLink(account: {
+  providerId: string
+  accountId: string
+  userId: string
+}): Promise<boolean> {
+  if (account.providerId !== "kanidm") return true
+  const linked = await db
+    .select({ accountId: schema.AccountTable.accountId })
+    .from(schema.AccountTable)
+    .where(
+      and(
+        eq(schema.AccountTable.userId, account.userId),
+        eq(schema.AccountTable.providerId, "kanidm"),
+      ),
+    )
+  const allowed = mayLinkKanidm(
+    account.accountId,
+    linked.map((row) => row.accountId),
+  )
+  if (!allowed) {
+    log.warn("Kanidm login refused: account has another Kanidm identity", {
+      userId: account.userId,
+    })
+  }
+  return allowed
+}
+
 export const auth = betterAuth({
   logger: {
     // What comes with the message can contain account data
@@ -100,6 +131,9 @@ export const auth = betterAuth({
   databaseHooks: {
     account: {
       create: {
+        async before(account) {
+          if (!(await allowKanidmLink(account))) return false
+        },
         async after(account) {
           await syncKanidmRole(account)
         },

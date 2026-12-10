@@ -2,6 +2,14 @@
 
 One entry per decision between options: context, options, decision, evidence, revisit-when. Numbers follow the cross-project playbook where a decision was made there.
 
+## SEC-011: A new Kanidm identity takes over an account only if it has none (2026-12-10)
+
+- **Context:** better-auth finds a login by Kanidm's `sub` and, for a `sub` it doesn't know, links it to the account with the same email. A new person in Kanidm with an email someone else's account has would get that account, its history and its admin role.
+- **Options:** never link by email; link by email only to an account without a Kanidm link, otherwise refuse, and an admin removes the old link; the same without the admin button.
+- **Decision:** link by email only to an account without a Kanidm link. A refused login says to contact an admin, who removes the old link on the person's page; the next login links again. Members from before Kanidm still get their account at the first login.
+- **Evidence:** read in better-auth 1.7.30 (`oauth2/link-account.mjs`): lookup by `sub` first, email only after that. The rule is a `create.before` hook on accounts; unit tests in `src/lib/kanidmBinding.test.ts`. Members' ids changed once in July 2026 (cause unknown); those who haven't logged in since are refused once.
+- **Revisit when:** admins often have to remove links, or the app gets a second login service.
+
 ## SEC-010: Admin rights are confirmed with Kanidm every 15 minutes (2026-12-09)
 
 - **Context:** The app set the admin role only at login. Someone removed from Kanidm's admin group stayed admin as long as their login lasted, which better-auth extends on every visit.

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
+import { log } from "@/src/lib/log"
 import { adminGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { UserRepository } from "@/src/repositories/UserRepository"
 
@@ -17,6 +18,16 @@ export const fetchStoredUserData = createServerFn()
     const stored = await new UserRepository().findStoredData(userId)
     if (!stored) throw new AppError("NOT_FOUND", "Konto nicht gefunden")
     return stored
+  })
+
+export const removeLogin = createServerFn({ method: "POST" })
+  .middleware([adminGuardMiddleware])
+  .validator(z.object({ userId: userIdSchema, loginId: userIdSchema }))
+  .handler(async ({ data: { userId, loginId }, context }) => {
+    if (!(await new UserRepository().removeLogin(userId, loginId))) {
+      throw new AppError("NOT_FOUND", "Verknüpfung nicht gefunden")
+    }
+    log.info("Login link removed", { userId, by: context.userId })
   })
 
 export const deleteUser = createServerFn({ method: "POST" })

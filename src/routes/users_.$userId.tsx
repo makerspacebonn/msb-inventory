@@ -11,7 +11,11 @@ import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { toast } from "sonner"
-import { deleteUser, fetchStoredUserData } from "@/src/actions/userActions"
+import {
+  deleteUser,
+  fetchStoredUserData,
+  removeLogin,
+} from "@/src/actions/userActions"
 import { requireAdmin } from "@/src/lib/access"
 import {
   KEEP_BACKUPS_DAYS,
@@ -43,6 +47,7 @@ function UserPage() {
   const router = useRouter()
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
+  const [removingLogin, setRemovingLogin] = useState<string | null>(null)
   const name = user.name || user.email || "Ohne Namen"
 
   const handleDelete = async () => {
@@ -57,6 +62,19 @@ function UserPage() {
       showError(error, "Das Konto konnte nicht gelöscht werden.")
       setDeleting(false)
       setConfirming(false)
+    }
+  }
+
+  const handleRemoveLogin = async (loginId: string) => {
+    setRemovingLogin(loginId)
+    try {
+      await removeLogin({ data: { userId: user.id, loginId } })
+      toast.success("Verknüpfung gelöst")
+      await router.invalidate()
+    } catch (error) {
+      showError(error, "Die Verknüpfung konnte nicht gelöst werden.")
+    } finally {
+      setRemovingLogin(null)
     }
   }
 
@@ -116,12 +134,29 @@ function UserPage() {
       <Section title={`Login-Verknüpfungen (${logins.length})`}>
         <ul className="divide-y">
           {logins.map((login) => (
-            <li key={login.id} className="py-2">
-              <p>{LOGIN_NAMES[login.providerId] ?? login.providerId}</p>
-              <p className="text-sm break-all text-muted-foreground">
-                Kennung: {login.accountId} · seit{" "}
-                {formatMoment(login.createdAt)}
-              </p>
+            <li
+              key={login.id}
+              className="flex flex-wrap items-center justify-between gap-2 py-2"
+            >
+              <div className="min-w-0">
+                <p>{LOGIN_NAMES[login.providerId] ?? login.providerId}</p>
+                <p className="text-sm break-all text-muted-foreground">
+                  Kennung: {login.accountId} · seit{" "}
+                  {formatMoment(login.createdAt)}
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                className="min-h-11"
+                onClick={() => handleRemoveLogin(login.id)}
+                disabled={removingLogin !== null}
+                aria-label={`Verknüpfung ${login.accountId} lösen`}
+              >
+                {removingLogin === login.id && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                Lösen
+              </Button>
             </li>
           ))}
         </ul>
@@ -133,6 +168,12 @@ function UserPage() {
         ) : (
           <p>Keine Verknüpfungen</p>
         )}
+        <p className="text-muted-foreground">
+          Meldet sich die Person mit einem anderen Kanidm-Zugang an als dem
+          verknüpften, wird die Anmeldung abgelehnt. Ist der Zugang neu, löse
+          die alte Verknüpfung: Bei der nächsten Anmeldung wird der neue über
+          die E-Mail-Adresse verknüpft.
+        </p>
       </Section>
 
       <Section title={`Etikettenbogen (${collectedLabels.length})`}>

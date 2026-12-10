@@ -40,7 +40,12 @@ function SsoKanidm() {
     }
 
     signIn
-      .social({ provider: "kanidm", callbackURL: "/" })
+      .social({
+        provider: "kanidm",
+        callbackURL: "/",
+        // The login page explains why Kanidm's login didn't work
+        errorCallbackURL: "/login",
+      })
       .then((result) => {
         if (result?.error) {
           started.current = false

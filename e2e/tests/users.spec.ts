@@ -127,6 +127,33 @@ test("an admin sees what is stored about a person", async ({
   }
 })
 
+// SEC-011: a member with a new Kanidm identity is refused until an admin
+// removes the old link; the next login then links again by email
+test("an admin removes a login link", async ({ adminPage: page }) => {
+  const member = await aMember()
+  try {
+    await page.goto(`/users/${member.id}`, { waitUntil: "networkidle" })
+    const logins = page.getByRole("region", { name: /^Login-Verknüpfungen/ })
+    await expect(logins).toHaveAccessibleName("Login-Verknüpfungen (1)")
+
+    await logins
+      .getByRole("button", { name: `Verknüpfung kanidm-${member.id} lösen` })
+      .click()
+
+    await expect(page.getByText("Verknüpfung gelöst")).toBeVisible()
+    await expect(
+      page.getByRole("region", { name: "Login-Verknüpfungen (0)" }),
+    ).toContainText("Keine Verknüpfungen")
+    expect(
+      await db.$count(AccountTable, eq(AccountTable.userId, member.id)),
+    ).toBe(0)
+    // The account itself stays
+    expect(await db.$count(UserTable, eq(UserTable.id, member.id))).toBe(1)
+  } finally {
+    await removeMember(member)
+  }
+})
+
 test("an admin deletes an account after confirming", async ({
   adminPage: page,
   browser,

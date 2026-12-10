@@ -28,13 +28,25 @@ const devLogin = createServerFn({ method: "POST" })
 type LoginSearch = {
   redirect?: string // the page to return to
   auto?: true // go straight to the login service
+  error?: string // why the login service sent the user back
 }
+
+// better-auth's codes, sent back after a failed Kanidm login. Shown by code
+// only: the parameter is in the address and anyone can put text there
+const LOGIN_ERRORS: Record<string, string> = {
+  // SEC-011: another Kanidm identity is linked to the account with this email
+  unable_to_link_account:
+    "Dein Kanidm-Zugang gehört nicht zu dem Konto mit deiner E-Mail-Adresse. Bitte wende dich an einen Admin.",
+}
+const LOGIN_FAILED =
+  "Die Anmeldung mit Kanidm hat nicht geklappt. Bitte versuch es noch einmal."
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
   validateSearch: (search: Record<string, unknown>): LoginSearch => ({
     redirect: safeReturnPath(search.redirect),
     auto: search.auto === true ? true : undefined,
+    error: typeof search.error === "string" ? search.error : undefined,
   }),
   head: () => ({
     meta: [{ title: "Login | MSB Inventar" }],
@@ -50,8 +62,10 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const { showKanidm, showDevLogin } = Route.useLoaderData()
-  const { redirect = "/", auto } = Route.useSearch()
-  const [error, setError] = useState("")
+  const { redirect = "/", auto, error: returnedError } = Route.useSearch()
+  const [error, setError] = useState(
+    returnedError ? (LOGIN_ERRORS[returnedError] ?? LOGIN_FAILED) : "",
+  )
   const [loading, setLoading] = useState(false)
 
   const handleOAuthLogin = async (providerId: "kanidm", label: string) => {
@@ -62,6 +76,8 @@ function LoginPage() {
         provider: providerId,
         // With the origin: better-auth allows only some characters in paths
         callbackURL: new URL(redirect, window.location.origin).href,
+        // Back here with ?error=, not to better-auth's English error page
+        errorCallbackURL: new URL("/login", window.location.origin).href,
       })
       // If we get here without redirect, there was an error
       if (result?.error) {
@@ -105,7 +121,7 @@ function LoginPage() {
   return (
     <div className="max-w-md mx-auto mt-20 p-6">
       <h1 className="text-2xl font-bold mb-6 text-center">Anmelden</h1>
-      {error && <div>{error}</div>}
+      {error && <div role="alert">{error}</div>}
       <div className="flex flex-col gap-3">
         {showKanidm && (
           <Button

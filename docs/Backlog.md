@@ -829,16 +829,21 @@ A member's admin rights are only updated when they log in. Someone removed from 
 
 ---
 
-### SEC-011: Logins tied to the member's identity, not their email
+### SEC-011: Logins tied to the member's identity, not their email ✅ COMPLETED 2026-12-10
 **Priority:** Low
 
 **Description:**
 A Kanidm login is matched to an app account by email address. If an email address could be changed or reused, a login might end up in someone else's account. The match should rely on the member's permanent identity.
 
 **Acceptance Criteria:**
-- [ ] A Kanidm login always belongs to the same app account, even if the email changes
-- [ ] Existing members keep their accounts and history
-- [ ] It is documented which Kanidm settings the app relies on
+- [x] A Kanidm login always belongs to the same app account, even if the email changes
+- [x] Existing members keep their accounts and history
+- [x] It is documented which Kanidm settings the app relies on
+
+**Implementation Notes:**
+- better-auth 1.7.30 already finds a login by Kanidm's `sub` first; email only links an identity it doesn't know. A `create.before` hook on accounts (`allowKanidmLink` in `src/lib/auth.ts`, rule in `src/lib/kanidmBinding.ts`) allows that only for accounts without a Kanidm link
+- A refused login returns to `/login` with a German message; an admin removes the old link on the person's page ("Lösen"), and the next login links again. Members not logged in since the July 2026 id change are refused once
+- Kanidm settings the app relies on: `docs/Development.md`; decision: `docs/DECISIONS.md`
 
 ---
 
