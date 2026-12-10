@@ -479,6 +479,37 @@ On a slow device or connection, the form for an item is visible before the page 
 
 ---
 
+### UX-042: Usable with keyboard and screen reader
+**Priority:** Medium
+
+**Description:**
+Some parts of the app only work with a mouse or finger, or tell a screen reader too little. A marker on a location photo can't be placed with the keyboard. In the image cropper, choosing a picture when none is set can't be reached with the keyboard, and the edit buttons have no proper name. When a form has errors, the page scrolls to the first message, but focus stays where it was and the message isn't tied to its field. In the category picker, a screen reader doesn't hear which option is highlighted. The close button of dialogs is announced in English on a German page. Members who use a keyboard or a screen reader should be able to do everything others can. (Found in a review against Chrome's Modern Web Guidance, 2026-12-10.)
+
+**Acceptance Criteria:**
+- [ ] A marker on a location photo can be placed and moved with the keyboard alone
+- [ ] Choosing, replacing and editing a picture in the cropper works with the keyboard, and every button is announced with a German name
+- [ ] After sending a form with errors, focus is on the first invalid field, and a screen reader reads its error message together with the field
+- [ ] In the category picker, a screen reader announces the highlighted option while moving with the arrow keys
+- [ ] The close button of dialogs is announced in German
+- [ ] Checked with keyboard only and with VoiceOver on the add-item page, the location page and the category picker
+
+---
+
+### UX-043: Lists and previews load small images
+**Priority:** Medium
+
+**Description:**
+Small previews (the location browser, search results, item lists of a location, thumbnails on the item page) load each photo at full size, although the app already offers smaller versions. On a phone over mobile data this makes pages slow and uses data for nothing. The main photo of an item page also isn't treated as the most important image, so it may show up later than it could. Pages with many photos should load quickly and only fetch what they show. (Found in a review against Chrome's Modern Web Guidance, 2026-12-10.) Related: OPS-007 is about how large photos are stored; this item is about which size is shown.
+
+**Acceptance Criteria:**
+- [ ] Every preview and thumbnail loads an image no larger than it needs to look sharp, also on high-density screens
+- [ ] Photos further down a long list only load when they come near the screen
+- [ ] The main photo of an item page is loaded first and the page doesn't jump when it appears
+- [ ] A location page with many items transfers clearly less image data than before (measured before and after)
+- [ ] The full-size photo is still available where a user opens or zooms it
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.

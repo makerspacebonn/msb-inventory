@@ -2,16 +2,18 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**28 open items**
+**30 open items**
 
-## Medium (6)
+## Medium (8)
 
 - [UX-017: Report an item as used up](./Backlog.md#L106)
-- [AI-005: Check suggested links](./Backlog.md#L508)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L565)
-- [INV-001: Inventory check](./Backlog.md#L584)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L603)
-- [OPS-002: New version with every deployment](./Backlog.md#L988)
+- [UX-042: Usable with keyboard and screen reader](./Backlog.md#L482)
+- [UX-043: Lists and previews load small images](./Backlog.md#L498)
+- [AI-005: Check suggested links](./Backlog.md#L539)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L596)
+- [INV-001: Inventory check](./Backlog.md#L615)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L634)
+- [OPS-002: New version with every deployment](./Backlog.md#L1019)
 
 ## Low (22)
 
@@ -27,13 +29,13 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-037: Styleguide colours for changelog and statistics](./Backlog.md#L399)
 - [UX-038: Finish the styleguide look](./Backlog.md#L413)
 - [UX-039: Link items that belong together](./Backlog.md#L426)
-- [LEND-001: Lend out items](./Backlog.md#L525)
-- [PROMO-001: Promote items](./Backlog.md#L622)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L640)
-- [SEC-006: Every input is checked on the server](./Backlog.md#L759)
-- [SEC-007: Missing settings are reported at startup](./Backlog.md#L774)
-- [SEC-008: App runs without administrator rights](./Backlog.md#L788)
-- [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L801)
-- [PRIV-007: Names in the changelog](./Backlog.md#L970)
-- [OPS-004: Clean up unused images](./Backlog.md#L1002)
-- [OPS-007: Store smaller images](./Backlog.md#L1016)
+- [LEND-001: Lend out items](./Backlog.md#L556)
+- [PROMO-001: Promote items](./Backlog.md#L653)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L671)
+- [SEC-006: Every input is checked on the server](./Backlog.md#L790)
+- [SEC-007: Missing settings are reported at startup](./Backlog.md#L805)
+- [SEC-008: App runs without administrator rights](./Backlog.md#L819)
+- [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L832)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1001)
+- [OPS-004: Clean up unused images](./Backlog.md#L1033)
+- [OPS-007: Store smaller images](./Backlog.md#L1047)
