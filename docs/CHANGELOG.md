@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-10 (release 0.5.21)
+
+### Security
+- **SEC-011: Logins belong to the member's Kanidm identity** - A Kanidm login always opens the same account, even if the email changes. A new Kanidm identity is linked by email only to an account that has no Kanidm link yet; otherwise the login is refused with a note to contact an admin. Admins can remove an old link on the person's page ("Lösen"); the next login links again. Members who haven't logged in since Kanidm's ids changed in July may need this once
+
+---
+
 ## 2026-12-09 (release 0.5.20)
 
 ### Fixed
