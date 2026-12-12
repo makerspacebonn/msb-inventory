@@ -30,6 +30,7 @@ import {
   zoomAt,
   zoomTo,
 } from "@/src/lib/zoomView"
+import { MarkerRing } from "./MarkerRing"
 import { useZoomGestures } from "./useZoomGestures"
 
 export type ViewerPhoto = {
@@ -242,11 +243,9 @@ function ZoomStage({
           }}
         />
         {marker && (
-          <span
-            data-testid="marker"
-            aria-hidden="true"
-            className="pointer-events-none absolute size-9 -translate-1/2 rounded-full border-[3px] border-brand shadow-[0_0_0_2px_white]"
-            style={{
+          <MarkerRing
+            testId="marker"
+            at={{
               left: `calc(50% + ${marker.x}px)`,
               top: `calc(50% + ${marker.y}px)`,
             }}

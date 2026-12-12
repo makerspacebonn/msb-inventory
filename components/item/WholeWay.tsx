@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { ChevronRightIcon, XIcon } from "lucide-react"
 import { responsiveImage } from "@/src/lib/imageUrls"
 import { wayToItem } from "@/src/lib/wayToItem"
+import { MarkerRing } from "../photo/MarkerRing"
 
 /**
  * The whole way to the item, from the building to its place (UX-046): each
@@ -103,13 +104,8 @@ export function WholeWay({
                           alt={`Foto von ${location.name}`}
                         />
                         {marker && (
-                          <span
-                            aria-hidden="true"
-                            className="absolute size-9 -translate-1/2 rounded-full border-[3px] border-brand shadow-[0_0_0_2px_white]"
-                            style={{
-                              left: `${marker.x}%`,
-                              top: `${marker.y}%`,
-                            }}
+                          <MarkerRing
+                            at={{ left: `${marker.x}%`, top: `${marker.y}%` }}
                           />
                         )}
                       </div>
@@ -130,6 +126,9 @@ export function WholeWay({
   )
 }
 
+/** What the user does to look elsewhere */
+const USER_MOVES = ["wheel", "touchstart", "keydown", "pointerdown"] as const
+
 /**
  * Shows the step `id` at the top and focuses its link. Photos above it load
  * afterwards and would push it down, so it stays at the top while they do,
@@ -146,11 +145,9 @@ function keepInView(content: HTMLElement, id: number) {
   if (list) observer.observe(list)
   const stop = () => {
     observer.disconnect()
-    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
-      content.removeEventListener(type, stop)
-    }
+    for (const type of USER_MOVES) content.removeEventListener(type, stop)
   }
-  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"]) {
+  for (const type of USER_MOVES) {
     content.addEventListener(type, stop, { passive: true })
   }
   setTimeout(stop, 5000)
