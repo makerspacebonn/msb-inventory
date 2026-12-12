@@ -4,6 +4,17 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-12 (release 0.6.0)
+
+### Added
+- **OPS-004: Remove unused images** - On the backup page, admins find images that no item, location or changelog entry needs anymore, see how many and how much space, and delete them after confirming. Images that can still be shown or restored by undo stay, and so do images younger than a day
+- **OPS-002: Version follows from the changes** - A release with new features raises the middle number, one with only fixes the last; the changelog lists what each version contains
+
+### Changed
+- **OPS-007: Smaller stored images** - Photos are stored at most 1600 pixels on the longest side, enough for the largest view; larger ones are scaled down on the server, upright and without location data. Older photos can be shrunk with `scripts/shrink-images.ts` (reports only unless called with `--apply`)
+
+---
+
 ## 2026-12-10 (release 0.5.21)
 
 ### Security
