@@ -4,6 +4,9 @@ import { ChevronRightIcon, LayersIcon } from "lucide-react"
 import { imageUrl } from "@/src/lib/imageUrls"
 import { GROUP_KIND_LABEL, groupSummary } from "@/src/lib/itemGroups"
 
+/** The item whose page shows the groups */
+type PageItem = Pick<Item, "id" | "locationId">
+
 /**
  * The groups an item is in (UX-039), right below its location (UX-044): one
  * line each, saying what else belongs to it and where, and opening the
@@ -13,7 +16,7 @@ export function ItemGroups({
   item,
   groups,
 }: {
-  item: Pick<Item, "id" | "locationId">
+  item: PageItem
   groups: ItemGroupWithMembers[]
 }) {
   if (groups.length === 0) return null
@@ -38,7 +41,7 @@ function GroupLine({
   item,
 }: {
   group: ItemGroupWithMembers
-  item: Pick<Item, "id" | "locationId">
+  item: PageItem
 }) {
   // Another part with a photo shows what the group is about
   const pictured = group.members.find(
