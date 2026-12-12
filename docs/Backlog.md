@@ -495,18 +495,25 @@ Some parts of the app only work with a mouse or finger, or tell a screen reader 
 
 ---
 
-### UX-043: Lists and previews load small images
+### UX-043: Lists and previews load small images ✅ COMPLETED 2026-12-12
 **Priority:** Medium
 
 **Description:**
 Small previews (the location browser, search results, item lists of a location, thumbnails on the item page) load each photo at full size, although the app already offers smaller versions. On a phone over mobile data this makes pages slow and uses data for nothing. The main photo of an item page also isn't treated as the most important image, so it may show up later than it could. Pages with many photos should load quickly and only fetch what they show. (Found in a review against Chrome's Modern Web Guidance, 2026-12-10.) Related: OPS-007 is about how large photos are stored; this item is about which size is shown.
 
 **Acceptance Criteria:**
-- [ ] Every preview and thumbnail loads an image no larger than it needs to look sharp, also on high-density screens
-- [ ] Photos further down a long list only load when they come near the screen
-- [ ] The main photo of an item page is loaded first and the page doesn't jump when it appears
-- [ ] A location page with many items transfers clearly less image data than before (measured before and after)
-- [ ] The full-size photo is still available where a user opens or zooms it
+- [x] Every preview and thumbnail loads an image no larger than it needs to look sharp, also on high-density screens
+- [x] Photos further down a long list only load when they come near the screen
+- [x] The main photo of an item page is loaded first and the page doesn't jump when it appears
+- [x] A location page with many items transfers clearly less image data than before (measured before and after)
+- [x] The full-size photo is still available where a user opens or zooms it
+
+**Implementation notes:**
+- `src/lib/imageUrls.ts` builds image URLs per size (`s` 200 px, `m` 600 px, full 1000 px); the image route reads its sizes from the same place. `responsiveImage()` gives `src`/`srcSet`/`sizes`, so the browser picks the smallest sharp version
+- Thumbnails up to 64 px use `s`; grids and the location photos on the item page use `srcSet`; enlarged location photos and the marker editor keep the full size
+- Grid and list images load lazily; the item page's main photo has `fetchpriority="high"` and a fixed width and height
+- Measured on local data at 375 px, 3x: a location with 43 items went from 4,574 KB to 539 KB on load (1,606 KB scrolled to the end), an item page with 2 photos from 680 KB to 295 KB
+- E2E: with `srcset`, `naturalWidth` is scaled by the width descriptor; tests that tell photos apart by width load `currentSrc` on its own
 
 ---
 

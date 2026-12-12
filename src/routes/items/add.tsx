@@ -327,7 +327,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
           view={locationView}
           item={{
             name: form.getFieldValue("name"),
-            imageSrc: firstPicture && pictureSrc(firstPicture),
+            imageSrc: firstPicture && pictureSrc(firstPicture, "s"),
           }}
           isOpening={picking.opening !== null}
           onNavigate={openLocation}

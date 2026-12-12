@@ -2,6 +2,7 @@ import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ImageOffIcon, MapPinIcon, SearchXIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { responsiveImage } from "@/src/lib/imageUrls"
 
 // Matches the grid columns in ItemList, so the browser picks the smallest
 // image that is still sharp at the tile's size
@@ -16,8 +17,6 @@ export function ItemCard({
   /** Shown below the name, e.g. a button to complete the item */
   action?: ReactNode
 }) {
-  const imageUrl = `/img/items/${item.imagePath}`
-
   return (
     <div className="group">
       <Link
@@ -30,9 +29,7 @@ export function ItemCard({
             // The name below already labels the link, so the image is decorative
             <img
               className="h-full w-full object-cover transition-transform group-hover:scale-105"
-              src={`${imageUrl}?size=m`}
-              srcSet={`${imageUrl}?size=s 200w, ${imageUrl}?size=m 600w, ${imageUrl} 1000w`}
-              sizes={TILE_SIZES}
+              {...responsiveImage("items", item.imagePath, TILE_SIZES)}
               alt=""
               loading="lazy"
             />

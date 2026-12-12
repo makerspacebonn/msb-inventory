@@ -23,9 +23,21 @@ async function addPicture(page: Page, photo: { file: string }) {
   await expect(cropper).toBeHidden()
 }
 
+/**
+ * Width of the file the picture shows. With `srcset`, `naturalWidth` is
+ * scaled by the chosen width descriptor, so the file is loaded on its own
+ */
 async function expectWidth(image: Locator, width: number) {
   await expect
-    .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .poll(() =>
+      image.evaluate(async (img: HTMLImageElement) => {
+        if (!img.currentSrc) return 0
+        const file = new Image()
+        file.src = img.currentSrc
+        await file.decode()
+        return file.naturalWidth
+      }),
+    )
     .toBe(width)
 }
 
@@ -104,6 +116,34 @@ test.describe("Several pictures per item", () => {
     await expectWidth(page.getByRole("img", { name, exact: true }), 80)
     // A single picture needs no thumbnails
     await expect(page.getByRole("list", { name: "Bilder" })).toHaveCount(0)
+  })
+
+  test("loads small thumbnails and the main picture first", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = uniqueName("Picture Sizes")
+    await startItem(page, name)
+    await addPicture(page, large)
+    await addPicture(page, small)
+    await save(page)
+
+    const main = page.getByRole("img", { name, exact: true })
+    await expectWidth(main, large.width)
+    await expect(main).toHaveAttribute("fetchpriority", "high")
+    // Its space is known before it loads, so the page doesn't jump
+    await expect(main).toHaveAttribute("width", "512")
+    await expect(main).toHaveAttribute("height", "512")
+
+    const pictures = page.getByRole("list", { name: "Bilder" })
+    const thumbnails = pictures.locator("img")
+    await expect(thumbnails).toHaveCount(2)
+    for (const thumbnail of await thumbnails.all()) {
+      await expect
+        .poll(() =>
+          thumbnail.evaluate((img: HTMLImageElement) => img.currentSrc),
+        )
+        .toMatch(/\/img\/items\/[^/?]+\?size=s$/)
+    }
   })
 
   test("takes at most six pictures", async ({ authenticatedPage: page }) => {

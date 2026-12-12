@@ -1,6 +1,7 @@
 import type { Location } from "@server/app/types"
 import { MapPinIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
+import { imageUrl } from "@/src/lib/imageUrls"
 import {
   type ExistingMarker,
   LocationImageWithMarkers,
@@ -37,7 +38,7 @@ export function CurrentLocationCard({
             aria-label={enlarged ? "Bild verkleinern" : "Bild vergrößern"}
           >
             <img
-              src={`/img/locations/${location.imagePath}`}
+              src={imageUrl("locations", location.imagePath, "s")}
               alt={location.name}
               className="w-16 h-16 rounded-lg object-cover"
             />

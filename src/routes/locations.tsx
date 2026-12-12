@@ -43,6 +43,7 @@ import {
 } from "@/src/actions/locationActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
+import { GRID_TILE_SIZES, responsiveImage } from "@/src/lib/imageUrls"
 import { showError } from "@/src/lib/showError"
 
 type LocationSearch = {
@@ -311,7 +312,12 @@ function RouteComponent() {
                     >
                       {item.imagePath ? (
                         <img
-                          src={`/img/items/${item.imagePath}`}
+                          {...responsiveImage(
+                            "items",
+                            item.imagePath,
+                            GRID_TILE_SIZES,
+                          )}
+                          loading="lazy"
                           alt={item.name}
                           className="w-full aspect-square object-cover rounded-lg"
                         />

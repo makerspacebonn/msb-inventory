@@ -12,6 +12,7 @@ import { type ReactNode, useState } from "react"
 import type { RecentLocation } from "@/lib/recent-locations"
 import { cn } from "@/lib/utils"
 import { searchLocations } from "@/src/actions/locationActions"
+import { GRID_TILE_SIZES, imageUrl, responsiveImage } from "@/src/lib/imageUrls"
 import { RecentLocationsList } from "./RecentLocationsList"
 
 type LocationWithPath = Location & { path: string }
@@ -125,7 +126,8 @@ export function LocationBrowser({
                 >
                   {location.imagePath ? (
                     <img
-                      src={`/img/locations/${location.imagePath}`}
+                      src={imageUrl("locations", location.imagePath, "s")}
+                      loading="lazy"
                       alt=""
                       className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
                     />
@@ -205,7 +207,12 @@ export function LocationBrowser({
                 >
                   {location.imagePath ? (
                     <img
-                      src={`/img/locations/${location.imagePath}`}
+                      {...responsiveImage(
+                        "locations",
+                        location.imagePath,
+                        GRID_TILE_SIZES,
+                      )}
+                      loading="lazy"
                       alt=""
                       className="w-full aspect-square object-cover rounded-lg"
                     />

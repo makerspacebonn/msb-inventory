@@ -17,12 +17,13 @@ import {
 } from "lucide-react"
 import { type ChangeEvent, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { type ImageSize, imageUrl } from "@/src/lib/imageUrls"
 import { type ItemPicture, MAX_ITEM_PICTURES } from "@/src/lib/itemPictures"
 import { CropDialog, readImageFile, showUnreadablePhoto } from "./CropDialog"
 
 /** Where a picture of the form can be shown from */
-export const pictureSrc = (picture: ItemPicture) =>
-  "path" in picture ? `/img/items/${picture.path}` : picture.upload
+export const pictureSrc = (picture: ItemPicture, size?: ImageSize) =>
+  "path" in picture ? imageUrl("items", picture.path, size) : picture.upload
 
 /** Moves the picture at `from` to `to`, keeping the others in order */
 function move(pictures: ItemPicture[], from: number, to: number) {
@@ -192,7 +193,7 @@ export function ItemPicturesField({
               )}
             >
               <img
-                src={pictureSrc(picture)}
+                src={pictureSrc(picture, "s")}
                 alt=""
                 className="size-full object-cover"
               />

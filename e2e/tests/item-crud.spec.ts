@@ -76,7 +76,10 @@ test.describe("Item CRUD Operations", () => {
 
       await expect(page).toHaveURL(/\/i\/\d+$/)
       const image = page.getByRole("img", { name, exact: true })
-      await expect(image).toHaveAttribute("src", /^\/img\/items\/.+\.jpg$/)
+      await expect(image).toHaveAttribute(
+        "src",
+        /^\/img\/items\/.+\.jpg(\?size=[sm])?$/,
+      )
       // The stored file is served and decodes as an image
       await expect
         .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))

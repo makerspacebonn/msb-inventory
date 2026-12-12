@@ -3,16 +3,17 @@ import path from "node:path"
 import * as process from "node:process"
 import { createFileRoute } from "@tanstack/react-router"
 import sharp from "sharp"
+import { IMAGE_SIDES } from "@/src/lib/imageUrls"
 import { resolveInside } from "@/src/lib/safePath"
 
 const imageRootPath = process.env.SAVE_PATH || ""
 const cacheDir = path.join(imageRootPath, ".cache")
 
 const SIZE_CONFIG = {
-  default: { maxSize: 1000, quality: 80, cacheSubDir: "default" },
-  s: { maxSize: 200, quality: 60, cacheSubDir: "small" },
+  default: { maxSize: IMAGE_SIDES.full, quality: 80, cacheSubDir: "default" },
+  s: { maxSize: IMAGE_SIDES.s, quality: 60, cacheSubDir: "small" },
   // Item list tiles: sharp on high-density phone screens
-  m: { maxSize: 600, quality: 75, cacheSubDir: "medium" },
+  m: { maxSize: IMAGE_SIDES.m, quality: 75, cacheSubDir: "medium" },
 }
 
 /** Folders under SAVE_PATH that hold uploaded images. Everything else there

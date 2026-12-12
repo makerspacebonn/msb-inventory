@@ -8,6 +8,7 @@ import {
   Minimize2Icon,
 } from "lucide-react"
 import { useState } from "react"
+import { responsiveImage } from "@/src/lib/imageUrls"
 
 // One step of an item's location path: the photo zooms, the name below it
 // opens the location page. Two separate controls, so it's clear which does what.
@@ -19,7 +20,6 @@ export const LocationComponent = ({
   marker?: ParentLocationMarker | null
 }) => {
   const [enlarged, setEnlarged] = useState(false)
-  const image = `/img/locations/${location.imagePath}`
 
   return (
     <div
@@ -33,7 +33,18 @@ export const LocationComponent = ({
           aria-pressed={enlarged}
           onClick={() => setEnlarged(!enlarged)}
         >
-          <img className="w-full rounded-2xl" src={image} alt="" />
+          <img
+            className="w-full rounded-2xl"
+            {...responsiveImage(
+              "locations",
+              location.imagePath,
+              enlarged
+                ? "(min-width: 544px) 512px, 100vw"
+                : "(min-width: 544px) 256px, 50vw",
+            )}
+            loading="lazy"
+            alt=""
+          />
           {marker && (
             <div className="absolute inset-0 overflow-hidden rounded-2xl">
               <CircleIcon
