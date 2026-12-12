@@ -10,15 +10,16 @@ import {
   defaultStreamHandler,
 } from "@tanstack/react-start/server"
 import { db } from "./db"
-import { getAiConfig } from "./lib/aiConfig"
 import { BACKUPS_DIR, removeExpiredBackups } from "./lib/backupCleanup"
 import { withRequestLog } from "./lib/requestLog"
 import { scheduleDaily } from "./lib/scheduleDaily"
 import { NONCE_HEADER, newNonce, securityHeaders } from "./lib/securityHeaders"
 import { removeExpiredSessions } from "./lib/sessionCleanup"
+import { checkSettings } from "./lib/settings"
 
-// A mistake in the AI settings stops the start, not the first photo search
-getAiConfig()
+// A missing or wrong setting stops the start with a list of all problems,
+// instead of failing later (SEC-007)
+checkSettings(process.env, import.meta.env.PROD)
 
 // The dev server loads this file again after changes: one schedule at a time
 const cleanUps = [

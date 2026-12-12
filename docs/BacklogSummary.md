@@ -2,7 +2,7 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**26 open items**
+**25 open items**
 
 ## Medium (7)
 
@@ -14,7 +14,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [INV-001: Inventory check](./Backlog.md#L615)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L634)
 
-## Low (19)
+## Low (18)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -32,6 +32,5 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [PROMO-001: Promote items](./Backlog.md#L653)
 - [WISH-001: Submit purchase wishes](./Backlog.md#L671)
 - [SEC-006: Every input is checked on the server](./Backlog.md#L790)
-- [SEC-007: Missing settings are reported at startup](./Backlog.md#L805)
-- [SEC-008: App runs without administrator rights](./Backlog.md#L819)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1005)
+- [SEC-008: App runs without administrator rights](./Backlog.md#L824)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1010)

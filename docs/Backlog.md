@@ -802,17 +802,22 @@ Several server functions accept what the browser sends without checking it, and 
 
 ---
 
-### SEC-007: Missing settings are reported at startup
+### SEC-007: Missing settings are reported at startup ✅ COMPLETED 2026-12-12
 **Priority:** Low
 
 **Description:**
 When a required setting is missing or wrong, the app still starts and fails later in confusing ways, e.g. with empty links or a failing AI analysis. It should refuse to start and list everything that is missing, so a broken deployment is noticed right away.
 
 **Acceptance Criteria:**
-- [ ] The app checks all its settings when it starts
-- [ ] If anything required is missing or invalid, it doesn't start and lists every problem at once
-- [ ] Optional settings keep working when they are left out
-- [ ] The settings are documented in one place
+- [x] The app checks all its settings when it starts
+- [x] If anything required is missing or invalid, it doesn't start and lists every problem at once
+- [x] Optional settings keep working when they are left out
+- [x] The settings are documented in one place
+
+**Implementation Notes:**
+- `src/lib/settings.ts` checks every setting; `src/server.ts` calls it at startup instead of the AI-only check, and the server exits listing all problems (names only, no values)
+- Required: `DATABASE_URL`, `BASE_URL`, `SAVE_PATH`; in production also `BETTER_AUTH_SECRET` (32+ characters) and `BETTER_AUTH_URL`. Kanidm all three or none; MQTT, `DEV_LOGIN`, `PORT`, `LOG_LEVEL` and AI checked when set. Documented in `.env_example`
+- A missing `DATABASE_URL` still fails first in the migration, before the list
 
 ---
 

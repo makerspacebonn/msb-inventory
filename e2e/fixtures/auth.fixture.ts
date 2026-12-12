@@ -39,7 +39,8 @@ const E2E_ADMIN_SESSION_TOKEN = "e2e-admin-session-token-24680"
  * better-auth requires tokens to be signed in the format: {token}.{base64Signature}
  */
 function signSessionToken(token: string): string {
-  const secret = process.env.BETTER_AUTH_SECRET || "e2e-test-secret-key-12345"
+  const secret =
+    process.env.BETTER_AUTH_SECRET || "e2e-test-secret-key-at-least-32-chars"
   const signature = crypto
     .createHmac("sha256", secret)
     .update(token)

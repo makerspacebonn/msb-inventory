@@ -39,6 +39,21 @@ const isHttpUrl = (value: string) =>
 
 /** Reads the configuration; throws one error that lists every problem */
 export function parseAiConfig(env: Env): AiConfig {
+  const { config, problems } = readAiConfig(env)
+  if (problems.length > 0) {
+    throw new Error(
+      `AI configuration:\n${problems.map((p) => `- ${p}`).join("\n")}`,
+    )
+  }
+  return config
+}
+
+/** What is wrong with the AI settings, for the check at startup (SEC-007) */
+export function aiConfigProblems(env: Env): string[] {
+  return readAiConfig(env).problems
+}
+
+function readAiConfig(env: Env): { config: AiConfig; problems: string[] } {
   const problems: string[] = []
   const read = (name: string) => env[name]?.trim() || null
 
@@ -85,12 +100,10 @@ export function parseAiConfig(env: Env): AiConfig {
     problems.push("AI_TIMEOUT_SECONDS must be a number from 1 to 240")
   }
 
-  if (problems.length > 0) {
-    throw new Error(
-      `AI configuration:\n${[...new Set(problems)].map((p) => `- ${p}`).join("\n")}`,
-    )
+  return {
+    config: { models, timeoutMs: seconds * 1000 },
+    problems: [...new Set(problems)],
   }
-  return { models, timeoutMs: seconds * 1000 }
 }
 
 let config: AiConfig | undefined
