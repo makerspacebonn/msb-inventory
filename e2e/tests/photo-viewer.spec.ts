@@ -9,7 +9,6 @@ import { tooSmall } from "../fixtures/sizes"
 // (id 10) has a 4:3 photo
 
 const db = openDatabase()
-test.afterAll(() => db.$client.end())
 
 const PHONE = { width: 375, height: 812 }
 

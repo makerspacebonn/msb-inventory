@@ -55,6 +55,5 @@ test("removes sessions 30 days after they expired, and no others", async () => {
     expect(await removeExpiredSessions(db, now)).toBe(0)
   } finally {
     await db.delete(schema.UserTable).where(eq(schema.UserTable.id, userId))
-    await db.$client.end()
   }
 })

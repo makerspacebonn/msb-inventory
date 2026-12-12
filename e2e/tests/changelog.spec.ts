@@ -9,7 +9,6 @@ import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 
 const db = openDatabase()
-test.afterAll(() => db.$client.end())
 
 // Seeded changelog entries that no other test changes:
 // - item "Bohrmaschine Makita" created by the admin

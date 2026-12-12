@@ -16,7 +16,6 @@ import { tooSmall } from "../fixtures/sizes"
 // PRIV-002: admins see what is stored about a person and can delete it
 
 const db = openDatabase()
-test.afterAll(() => db.$client.end())
 
 const DAY = 24 * 60 * 60 * 1000
 

@@ -212,7 +212,6 @@ test.describe("Backup", () => {
       await db
         .delete(DeletedUserTable)
         .where(inArray(DeletedUserTable.userId, ids))
-      await db.$client.end()
     }
   })
 

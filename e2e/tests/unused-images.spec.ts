@@ -10,7 +10,6 @@ import { uniqueName } from "../fixtures/names"
 // OPS-004: admins remove images nothing needs anymore
 
 const db = openDatabase()
-test.afterAll(() => db.$client.end())
 
 function uploads(): string {
   const dir = process.env.E2E_UPLOADS
