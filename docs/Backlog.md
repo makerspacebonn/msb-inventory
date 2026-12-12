@@ -565,7 +565,7 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 
 ---
 
-### UX-045: Photos full screen with zoom
+### UX-045: Photos full screen with zoom ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
@@ -574,11 +574,18 @@ On a crowded shelf the marker is hard to place in a photo a few centimetres wide
 Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it.
 
 **Acceptance Criteria:**
-- [ ] Tapping the item photo opens all photos of the item full screen; swiping or arrows go to the next one
-- [ ] Tapping a location photo opens it full screen with its marker
-- [ ] Both can be zoomed with two fingers, by double tap and with buttons; a zoomed location photo zooms towards the marker
-- [ ] The marker stays visible and the same size while zooming
-- [ ] Closing returns to the same place on the page
+- [x] Tapping the item photo opens all photos of the item full screen; swiping or arrows go to the next one
+- [x] Tapping a location photo opens it full screen with its marker
+- [x] Both can be zoomed with two fingers, by double tap and with buttons; a zoomed location photo zooms towards the marker
+- [x] The marker stays visible and the same size while zooming
+- [x] Closing returns to the same place on the page
+
+**Implementation notes:**
+- `components/photo/PhotoViewer.tsx`: full-screen Radix dialog that owns its trigger (so focus returns to it on close); one `ZoomStage` per photo with pointer gestures (pinch, double tap, pan, swipe), wheel, − / + buttons, dots and arrows. The marker is drawn outside the zoomed photo, so it keeps its size
+- Zoom math in `src/lib/zoomView.ts` (pure, unit-tested): fit, clamp, zoom at a point, zoom to the marker, pan, marker on screen
+- The item photo in `ItemHeader` and the cropped location photo in `ItemWhere` open it; `components/ItemPictures.tsx` is gone. The viewer loads the full-size file
+- Fixed during testing: a first tap right after page load counted as a double tap (last tap started at 0)
+- E2E: `e2e/tests/photo-viewer.spec.ts` (pinch through synthetic pointer events), browsing in `item-pictures.spec.ts`
 
 ---
 

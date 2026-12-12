@@ -1,4 +1,5 @@
 import { LocationEmpty } from "@components/location/LocationEmpty"
+import { PhotoViewer } from "@components/photo/PhotoViewer"
 import type { Item, Location } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import {
@@ -36,7 +37,7 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
       </h2>
       {inner.imagePath ? (
         <div className="relative bg-muted">
-          <CroppedPhoto
+          <LocationPhoto
             imagePath={inner.imagePath}
             name={inner.name}
             marker={item.parentLocationMarker ?? undefined}
@@ -73,6 +74,39 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
       )}
       {way.length > 0 && <WayThere way={way} />}
     </section>
+  )
+}
+
+/** The cropped location photo, opening full screen with its marker (UX-045) */
+function LocationPhoto({
+  imagePath,
+  name,
+  marker,
+}: {
+  imagePath: string
+  name: string
+  marker?: Percent
+}) {
+  return (
+    <PhotoViewer
+      title={name}
+      photos={[
+        {
+          folder: "locations",
+          path: imagePath,
+          alt: `Foto von ${name}`,
+          marker,
+        },
+      ]}
+    >
+      <button
+        type="button"
+        aria-label={`Foto von ${name} im Vollbild`}
+        className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
+      >
+        <CroppedPhoto imagePath={imagePath} name={name} marker={marker} />
+      </button>
+    </PhotoViewer>
   )
 }
 

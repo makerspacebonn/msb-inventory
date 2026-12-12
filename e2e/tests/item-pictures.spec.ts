@@ -91,11 +91,42 @@ test.describe("Several pictures per item", () => {
     const photos = await openPhotos(page, name)
     const shown = photos.getByRole("img", { name, exact: true })
     await expectWidth(shown, small.width)
-    await photos.getByRole("button", { name: "Bild 2 anzeigen" }).click()
+    await photos.getByRole("button", { name: "Foto 2 zeigen" }).click()
     await expectWidth(
       photos.getByRole("img", { name: `${name}, Bild 2` }),
       large.width,
     )
+  })
+
+  test("goes through the pictures full screen", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = uniqueName("Browse Pictures")
+    await startItem(page, name)
+    await addPicture(page, large)
+    await addPicture(page, small)
+    await save(page)
+
+    const photos = await openPhotos(page, name)
+    const second = photos.getByRole("img", { name: `${name}, Bild 2` })
+    await photos.getByRole("button", { name: "Nächstes Foto" }).click()
+    await expect(second).toBeVisible()
+    await photos.getByRole("button", { name: "Nächstes Foto" }).click()
+    const first = photos.getByRole("img", { name, exact: true })
+    await expect(first).toBeVisible()
+
+    // Swiping to the left shows the next one
+    const box = await first.boundingBox()
+    if (!box) throw new Error("no picture")
+    const y = box.y + box.height / 2
+    await page.mouse.move(box.x + box.width - 20, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 20, y, { steps: 5 })
+    await page.mouse.up()
+    await expect(second).toBeVisible()
+
+    await page.keyboard.press("ArrowLeft")
+    await expect(first).toBeVisible()
   })
 
   test("removes a picture of a saved item", async ({
@@ -122,11 +153,13 @@ test.describe("Several pictures per item", () => {
 
     const photos = await openPhotos(page, name)
     await expectWidth(photos.getByRole("img", { name, exact: true }), 80)
-    // A single picture needs no thumbnails
-    await expect(photos.getByRole("list", { name: "Bilder" })).toHaveCount(0)
+    // A single picture needs no way to the next one
+    await expect(
+      photos.getByRole("button", { name: "Nächstes Foto" }),
+    ).toHaveCount(0)
   })
 
-  test("loads small thumbnails and the main picture first", async ({
+  test("loads a small preview first, the full picture when opened", async ({
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Picture Sizes")
@@ -145,21 +178,13 @@ test.describe("Several pictures per item", () => {
       .poll(() => preview.evaluate((img: HTMLImageElement) => img.currentSrc))
       .toMatch(/\/img\/items\/[^/?]+\?size=s$/)
 
+    // Full screen, zoomed in, it needs every pixel there is
     const photos = await openPhotos(page, name)
-    await expectWidth(
-      photos.getByRole("img", { name, exact: true }),
-      large.width,
-    )
-    const pictures = photos.getByRole("list", { name: "Bilder" })
-    const thumbnails = pictures.locator("img")
-    await expect(thumbnails).toHaveCount(2)
-    for (const thumbnail of await thumbnails.all()) {
-      await expect
-        .poll(() =>
-          thumbnail.evaluate((img: HTMLImageElement) => img.currentSrc),
-        )
-        .toMatch(/\/img\/items\/[^/?]+\?size=s$/)
-    }
+    const full = photos.getByRole("img", { name, exact: true })
+    await expectWidth(full, large.width)
+    await expect
+      .poll(() => full.evaluate((img: HTMLImageElement) => img.currentSrc))
+      .toMatch(/\/img\/items\/[^/?]+$/)
   })
 
   test("takes at most six pictures", async ({ authenticatedPage: page }) => {

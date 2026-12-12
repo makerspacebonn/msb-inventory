@@ -1,12 +1,4 @@
-import { ItemPictures } from "@components/ItemPictures"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@components/ui/dialog"
+import { PhotoViewer } from "@components/photo/PhotoViewer"
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { imageUrl } from "@/src/lib/imageUrls"
@@ -47,44 +39,38 @@ function ItemPhotos({ item }: { item: Item }) {
   const paths = picturePaths(item)
   if (paths.length === 0) return null
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <button
-          type="button"
-          aria-label={
-            paths.length === 1
-              ? "Foto ansehen"
-              : `${paths.length} Fotos ansehen`
-          }
-          className="relative size-22 shrink-0 overflow-hidden rounded-xl border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <img
-            src={imageUrl("items", paths[0], "s")}
-            alt={item.name}
-            width={88}
-            height={88}
-            fetchPriority="high"
-            className="size-full object-cover"
-          />
-          {paths.length > 1 && (
-            <span
-              className="absolute right-1 bottom-1 rounded-full bg-black/70 px-1.5 text-sm text-white"
-              aria-hidden="true"
-            >
-              {paths.length}
-            </span>
-          )}
-        </button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle className="wrap-anywhere">{item.name}</DialogTitle>
-          <DialogDescription className="sr-only">
-            Fotos des Items
-          </DialogDescription>
-        </DialogHeader>
-        <ItemPictures item={item} />
-      </DialogContent>
-    </Dialog>
+    <PhotoViewer
+      title={item.name}
+      photos={paths.map((path, i) => ({
+        folder: "items",
+        path,
+        alt: i === 0 ? item.name : `${item.name}, Bild ${i + 1}`,
+      }))}
+    >
+      <button
+        type="button"
+        aria-label={
+          paths.length === 1 ? "Foto ansehen" : `${paths.length} Fotos ansehen`
+        }
+        className="relative size-22 shrink-0 overflow-hidden rounded-xl border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
+        <img
+          src={imageUrl("items", paths[0], "s")}
+          alt={item.name}
+          width={88}
+          height={88}
+          fetchPriority="high"
+          className="size-full object-cover"
+        />
+        {paths.length > 1 && (
+          <span
+            className="absolute right-1 bottom-1 rounded-full bg-black/70 px-1.5 text-sm text-white"
+            aria-hidden="true"
+          >
+            {paths.length}
+          </span>
+        )}
+      </button>
+    </PhotoViewer>
   )
 }
