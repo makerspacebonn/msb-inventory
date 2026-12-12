@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { imageUrl, responsiveImage } from "./imageUrls"
+import { imageSizeFrom, imageUrl, responsiveImage } from "./imageUrls"
 
 describe("imageUrl", () => {
   it.each([
@@ -23,5 +23,25 @@ describe("responsiveImage", () => {
         "/img/locations/b.png?size=s 200w, /img/locations/b.png?size=m 600w, /img/locations/b.png 1000w",
       sizes: "50vw",
     })
+  })
+})
+
+describe("imageSizeFrom", () => {
+  it.each([
+    ["s", "s"],
+    ["m", "m"],
+    [null, "full"],
+    ["full", "full"],
+    ["xl", "full"],
+    ["", "full"],
+  ] as const)("%s → %s", (param, size) => {
+    expect(imageSizeFrom(param)).toBe(size)
+  })
+
+  it("round-trips every size through imageUrl", () => {
+    for (const size of ["s", "m", "full"] as const) {
+      const url = new URL(imageUrl("items", "a.jpg", size), "http://x")
+      expect(imageSizeFrom(url.searchParams.get("size"))).toBe(size)
+    }
   })
 })

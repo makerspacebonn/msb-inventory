@@ -12,6 +12,11 @@ export type ImageSize = keyof typeof IMAGE_SIDES
 
 const SIZES = Object.keys(IMAGE_SIDES) as ImageSize[]
 
+/** The size a `?size=` parameter asks for; anything else means full size */
+export function imageSizeFrom(param: string | null): ImageSize {
+  return param === "s" || param === "m" ? param : "full"
+}
+
 /** URL of an uploaded image in the given size */
 export function imageUrl(
   folder: ImageFolderName,

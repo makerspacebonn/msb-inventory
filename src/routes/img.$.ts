@@ -3,18 +3,19 @@ import path from "node:path"
 import * as process from "node:process"
 import { createFileRoute } from "@tanstack/react-router"
 import sharp from "sharp"
-import { IMAGE_SIDES } from "@/src/lib/imageUrls"
+import { IMAGE_SIDES, type ImageSize, imageSizeFrom } from "@/src/lib/imageUrls"
 import { resolveInside } from "@/src/lib/safePath"
 
 const imageRootPath = process.env.SAVE_PATH || ""
 const cacheDir = path.join(imageRootPath, ".cache")
 
-const SIZE_CONFIG = {
-  default: { maxSize: IMAGE_SIDES.full, quality: 80, cacheSubDir: "default" },
-  s: { maxSize: IMAGE_SIDES.s, quality: 60, cacheSubDir: "small" },
-  // Item list tiles: sharp on high-density phone screens
-  m: { maxSize: IMAGE_SIDES.m, quality: 75, cacheSubDir: "medium" },
-}
+/** How each size is encoded and where its resized copies are cached */
+const SIZE_CONFIG: Record<ImageSize, { quality: number; cacheSubDir: string }> =
+  {
+    full: { quality: 80, cacheSubDir: "default" },
+    s: { quality: 60, cacheSubDir: "small" },
+    m: { quality: 75, cacheSubDir: "medium" },
+  }
 
 /** Folders under SAVE_PATH that hold uploaded images. Everything else there
  * (backups, the resize cache) must never be served by this public route */
@@ -128,18 +129,15 @@ export const Route = createFileRoute("/img/$")({
 
         // Parse size parameter from URL
         const url = new URL(request.url)
-        const sizeParam = url.searchParams.get("size")
-        const config =
-          sizeParam === "s" || sizeParam === "m"
-            ? SIZE_CONFIG[sizeParam]
-            : SIZE_CONFIG.default
+        const size = imageSizeFrom(url.searchParams.get("size"))
+        const config = SIZE_CONFIG[size]
         const cachePath = path.join(cacheDir, config.cacheSubDir, relativePath)
 
         try {
           const buffer = await getResizedImage(
             originalPath,
             cachePath,
-            config.maxSize,
+            IMAGE_SIDES[size],
             config.quality,
           )
           return new Response(new Uint8Array(buffer), { headers })
