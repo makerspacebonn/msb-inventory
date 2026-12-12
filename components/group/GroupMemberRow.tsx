@@ -1,7 +1,8 @@
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { ImageOffIcon, MapPinIcon, TriangleAlertIcon } from "lucide-react"
+import { ImageOffIcon, MapPinIcon } from "lucide-react"
 import { imageUrl } from "@/src/lib/imageUrls"
+import { WarningNote } from "./WarningNote"
 
 /** An item of a group: photo, name and where it is (UX-039) */
 export function GroupMemberRow({
@@ -41,12 +42,7 @@ export function GroupMemberRow({
           <MapPinIcon className="size-3 shrink-0" aria-hidden="true" />
           <span className="truncate">{item.locationName ?? "Ohne Ort"}</span>
         </p>
-        {stray && (
-          <p className="flex items-center gap-1 text-sm font-medium text-warning">
-            <TriangleAlertIcon className="size-3 shrink-0" aria-hidden="true" />
-            Liegt woanders als der Rest
-          </p>
-        )}
+        {stray && <WarningNote>Liegt woanders als der Rest</WarningNote>}
       </div>
     </Link>
   )

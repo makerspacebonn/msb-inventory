@@ -2,12 +2,13 @@ import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import type { ItemGroupWithMembers } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { LayersIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { LayersIcon, XIcon } from "lucide-react"
 import { setItemGroupMember } from "@/src/actions/itemGroupActions"
 import { GROUP_KIND_LABEL, setPlacement } from "@/src/lib/itemGroups"
-import { useItemReport } from "../item/useItemReport"
+import { useSaveAndReload } from "../useSaveAndReload"
 import { AddToGroupDialog } from "./AddToGroupDialog"
 import { GroupMemberRow } from "./GroupMemberRow"
+import { WarningNote } from "./WarningNote"
 
 /** The groups an item is in, with the other items of each (UX-039) */
 export function ItemGroups({
@@ -56,7 +57,7 @@ function GroupCard({
   group: ItemGroupWithMembers
   canEdit: boolean
 }) {
-  const { saving, report } = useItemReport()
+  const { saving, save } = useSaveAndReload()
   const placement = group.kind === "set" ? setPlacement(group.members) : null
   const others = group.members.filter(({ id }) => id !== itemId)
   const thisStray = placement?.strayIds.has(itemId) ?? false
@@ -83,7 +84,7 @@ function GroupCard({
             aria-label={`Aus "${group.name}" entfernen`}
             disabled={saving}
             onClick={() =>
-              report(
+              save(
                 () =>
                   setItemGroupMember({
                     data: { groupId: group.id, itemId, member: false },
@@ -97,16 +98,14 @@ function GroupCard({
         )}
       </header>
       {thisStray && (
-        <p className="mt-2 flex items-center gap-1 text-sm font-medium text-warning">
-          <TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
+        <WarningNote className="mt-2">
           Dieses Item liegt woanders als der Rest des Sets
-        </p>
+        </WarningNote>
       )}
       {placement?.scattered && (
-        <p className="mt-2 flex items-center gap-1 text-sm font-medium text-warning">
-          <TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
+        <WarningNote className="mt-2">
           Die Teile des Sets liegen an verschiedenen Orten
-        </p>
+        </WarningNote>
       )}
       {others.length > 0 ? (
         <ul className="mt-2 grid gap-1">

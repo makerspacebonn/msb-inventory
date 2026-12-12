@@ -4,7 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { CheckIcon, MapPinIcon, SearchXIcon } from "lucide-react"
 import { setItemMissing } from "@/src/actions/itemActions"
 import { formatMoment } from "@/src/lib/formatMoment"
-import { useItemReport } from "./useItemReport"
+import { useSaveAndReload } from "../useSaveAndReload"
 
 /**
  * Whether the item is where the inventory says (UX-016): everyone sees that
@@ -17,9 +17,9 @@ export function ItemMissing({
   item: Item
   canEdit: boolean
 }) {
-  const { saving, report } = useItemReport()
-  const save = (missing: boolean) =>
-    report(
+  const { saving, save } = useSaveAndReload()
+  const mark = (missing: boolean) =>
+    save(
       () => setItemMissing({ data: { itemId: item.id, missing } }),
       missing ? "Danke, als vermisst gemeldet" : "Danke, Meldung entfernt",
     )
@@ -32,7 +32,7 @@ export function ItemMissing({
         variant="outline"
         className="mt-2 w-full"
         disabled={saving}
-        onClick={() => save(true)}
+        onClick={() => mark(true)}
       >
         <SearchXIcon />
         Nicht da
@@ -58,7 +58,7 @@ export function ItemMissing({
           <Button
             variant="outline"
             disabled={saving}
-            onClick={() => save(false)}
+            onClick={() => mark(false)}
           >
             <CheckIcon />
             Wieder da

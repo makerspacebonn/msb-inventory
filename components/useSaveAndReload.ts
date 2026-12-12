@@ -4,25 +4,31 @@ import { toast } from "sonner"
 import { showError } from "@/src/lib/showError"
 
 /**
- * Saves a report about an item (missing, used up) and reloads the page's
- * data; `saving` is true meanwhile, so buttons can't send it twice
+ * Saves a change (an item reported missing, a group renamed), reloads the
+ * page's data and thanks with a toast. `saving` is true meanwhile, so
+ * buttons can't send it twice; `save` tells whether it worked
  */
-export function useItemReport() {
+export function useSaveAndReload() {
   const router = useRouter()
   const [saving, setSaving] = useState(false)
 
-  const report = async (save: () => Promise<unknown>, thanks: string) => {
+  const save = async (
+    change: () => Promise<unknown>,
+    thanks: string,
+  ): Promise<boolean> => {
     setSaving(true)
     try {
-      await save()
+      await change()
       await router.invalidate()
       toast.success(thanks)
+      return true
     } catch (error) {
       showError(error, "Das konnte nicht gespeichert werden.")
+      return false
     } finally {
       setSaving(false)
     }
   }
 
-  return { saving, report }
+  return { saving, save }
 }

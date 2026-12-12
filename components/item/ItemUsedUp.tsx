@@ -3,7 +3,7 @@ import type { Item } from "@server/app/types"
 import { PackageCheckIcon, PackageXIcon } from "lucide-react"
 import { setItemUsedUp } from "@/src/actions/itemActions"
 import { formatMoment } from "@/src/lib/formatMoment"
-import { useItemReport } from "./useItemReport"
+import { useSaveAndReload } from "../useSaveAndReload"
 
 /**
  * Whether a consumable is used up (UX-017): everyone sees that it was
@@ -16,9 +16,9 @@ export function ItemUsedUp({
   item: Item
   canEdit: boolean
 }) {
-  const { saving, report } = useItemReport()
-  const save = (usedUp: boolean) =>
-    report(
+  const { saving, save } = useSaveAndReload()
+  const mark = (usedUp: boolean) =>
+    save(
       () => setItemUsedUp({ data: { itemId: item.id, usedUp } }),
       usedUp
         ? "Danke, zum Nachbestellen gemeldet"
@@ -32,7 +32,7 @@ export function ItemUsedUp({
         variant="outline"
         className="mt-2 w-full"
         disabled={saving}
-        onClick={() => save(true)}
+        onClick={() => mark(true)}
       >
         <PackageXIcon />
         Nachbestellen
@@ -57,7 +57,7 @@ export function ItemUsedUp({
           variant="outline"
           className="mt-3 w-full"
           disabled={saving}
-          onClick={() => save(false)}
+          onClick={() => mark(false)}
         >
           <PackageCheckIcon />
           Wieder aufgefüllt

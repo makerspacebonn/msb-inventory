@@ -9,10 +9,8 @@ import {
 } from "@components/ui/dialog"
 import { Input } from "@components/ui/input"
 import type { ItemGroup, ItemGroupKind } from "@server/app/types"
-import { useRouter } from "@tanstack/react-router"
 import { PlusIcon } from "lucide-react"
 import { type FormEvent, useState } from "react"
-import { toast } from "sonner"
 import {
   createItemGroup,
   fetchItemGroups,
@@ -20,6 +18,7 @@ import {
 } from "@/src/actions/itemGroupActions"
 import { GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
 import { showError } from "@/src/lib/showError"
+import { useSaveAndReload } from "../useSaveAndReload"
 import { GroupKindFields } from "./GroupKindFields"
 
 /**
@@ -34,12 +33,11 @@ export function AddToGroupDialog({
   /** Groups the item is in already */
   memberOf: number[]
 }) {
-  const router = useRouter()
   const [open, setOpen] = useState(false)
   const [groups, setGroups] = useState<ItemGroup[] | null>(null)
   const [name, setName] = useState("")
   const [kind, setKind] = useState<ItemGroupKind>("set")
-  const [saving, setSaving] = useState(false)
+  const { saving, save } = useSaveAndReload()
 
   const openDialog = async (next: boolean) => {
     setOpen(next)
@@ -53,18 +51,8 @@ export function AddToGroupDialog({
     }
   }
 
-  const save = async (action: () => Promise<unknown>, thanks: string) => {
-    setSaving(true)
-    try {
-      await action()
-      await router.invalidate()
-      setOpen(false)
-      toast.success(thanks)
-    } catch (error) {
-      showError(error, "Das konnte nicht gespeichert werden.")
-    } finally {
-      setSaving(false)
-    }
+  const join = async (change: () => Promise<unknown>, thanks: string) => {
+    if (await save(change, thanks)) setOpen(false)
   }
 
   const query = name.trim().toLowerCase()
@@ -79,7 +67,7 @@ export function AddToGroupDialog({
   const create = (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim()) return
-    void save(
+    void join(
       () => createItemGroup({ data: { name, kind, itemId } }),
       `Gruppe "${name.trim()}" angelegt`,
     )
@@ -132,7 +120,7 @@ export function AddToGroupDialog({
                       className="h-auto min-h-11 w-full justify-between whitespace-normal text-left"
                       disabled={saving}
                       onClick={() =>
-                        save(
+                        join(
                           () =>
                             setItemGroupMember({
                               data: { groupId: group.id, itemId, member: true },

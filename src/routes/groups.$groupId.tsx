@@ -1,29 +1,15 @@
-import { GroupKindFields } from "@components/group/GroupKindFields"
+import { DeleteGroupDialog } from "@components/group/DeleteGroupDialog"
+import { EditGroupDialog } from "@components/group/EditGroupDialog"
+import { WarningNote } from "@components/group/WarningNote"
 import { ItemList } from "@components/ItemList"
-import { useItemReport } from "@components/item/useItemReport"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
+import { useSaveAndReload } from "@components/useSaveAndReload"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { XIcon } from "lucide-react"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@components/ui/dialog"
-import { Input } from "@components/ui/input"
-import type { ItemGroupKind, ItemGroupWithMembers } from "@server/app/types"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
-import { PencilIcon, Trash2Icon, TriangleAlertIcon, XIcon } from "lucide-react"
-import { type FormEvent, useState } from "react"
-import { toast } from "sonner"
-import {
-  deleteItemGroup,
   fetchItemGroup,
   setItemGroupMember,
-  updateItemGroup,
 } from "@/src/actions/itemGroupActions"
 import { useAuth } from "@/src/context/AuthContext"
 import {
@@ -31,7 +17,6 @@ import {
   GROUP_KIND_LABEL,
   setPlacement,
 } from "@/src/lib/itemGroups"
-import { showError } from "@/src/lib/showError"
 
 // A group of items that belong together (UX-039)
 export const Route = createFileRoute("/groups/$groupId")({
@@ -83,10 +68,9 @@ function RouteComponent() {
         {GROUP_KIND_HINT[group.kind]}
       </p>
       {placement?.scattered && (
-        <p className="mt-3 flex items-center gap-1 font-medium text-warning">
-          <TriangleAlertIcon className="size-4 shrink-0" aria-hidden="true" />
+        <WarningNote className="mt-3">
           Die Teile des Sets liegen an verschiedenen Orten
-        </p>
+        </WarningNote>
       )}
 
       <h2 className="mt-6 mb-3 text-lg font-semibold">
@@ -131,14 +115,13 @@ function MemberAction({
   stray: boolean
   canEdit: boolean
 }) {
-  const { saving, report } = useItemReport()
+  const { saving, save } = useSaveAndReload()
   return (
     <>
       {stray && (
-        <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-warning">
-          <TriangleAlertIcon className="size-3 shrink-0" aria-hidden="true" />
+        <WarningNote className="mt-0.5">
           Liegt woanders als der Rest
-        </p>
+        </WarningNote>
       )}
       {canEdit && (
         <Button
@@ -148,7 +131,7 @@ function MemberAction({
           disabled={saving}
           aria-label={`${itemName} aus der Gruppe entfernen`}
           onClick={() =>
-            report(
+            save(
               () =>
                 setItemGroupMember({
                   data: { groupId, itemId, member: false },
@@ -162,109 +145,5 @@ function MemberAction({
         </Button>
       )}
     </>
-  )
-}
-
-function EditGroupDialog({ group }: { group: ItemGroupWithMembers }) {
-  const [open, setOpen] = useState(false)
-  const [name, setName] = useState(group.name)
-  const [kind, setKind] = useState<ItemGroupKind>(group.kind)
-  const { saving, report } = useItemReport()
-
-  const save = async (e: FormEvent) => {
-    e.preventDefault()
-    await report(
-      () => updateItemGroup({ data: { groupId: group.id, name, kind } }),
-      "Gruppe gespeichert",
-    )
-    setOpen(false)
-  }
-
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next)
-        setName(group.name)
-        setKind(group.kind)
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="outline">
-          <PencilIcon />
-          Bearbeiten
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Gruppe bearbeiten</DialogTitle>
-          <DialogDescription>Name und Art der Gruppe.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={save} className="grid gap-3">
-          <div className="grid gap-1.5">
-            <label htmlFor="group-name" className="text-sm font-medium">
-              Name
-            </label>
-            <Input
-              id="group-name"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              required
-            />
-          </div>
-          <GroupKindFields value={kind} onChange={setKind} />
-          <DialogFooter>
-            <Button type="submit" disabled={saving || !name.trim()}>
-              Speichern
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
-function DeleteGroupDialog({ group }: { group: ItemGroupWithMembers }) {
-  const navigate = useNavigate()
-  const remove = async () => {
-    try {
-      await deleteItemGroup({ data: { groupId: group.id } })
-      toast.success(`Gruppe "${group.name}" gelöscht`)
-      await navigate({ to: "/items" })
-    } catch (error) {
-      showError(error, "Die Gruppe konnte nicht gelöscht werden.")
-    }
-  }
-  return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button
-          variant="outline"
-          className="min-w-11"
-          aria-label="Gruppe löschen"
-        >
-          <Trash2Icon className="text-destructive" />
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Gruppe löschen</DialogTitle>
-          <DialogDescription>
-            Die Gruppe "{group.name}" wird gelöscht. Ihre Items bleiben. Im
-            Änderungsprotokoll lässt sich das rückgängig machen.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">Abbrechen</Button>
-          </DialogClose>
-          <DialogClose asChild>
-            <Button variant="destructive" onClick={remove}>
-              Löschen
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }
