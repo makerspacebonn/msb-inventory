@@ -32,6 +32,15 @@ describe("itemAnswerSchema", () => {
     expect(jsonSchema([]).properties?.kategorie).not.toHaveProperty("enum")
   })
 
+  it("asks whether the item is a consumable", () => {
+    expect(jsonSchema([]).properties?.verbrauchsmaterial).toMatchObject({
+      type: "boolean",
+    })
+    expect(buildItemPrompt({ categories: [], topTags: [] })).toContain(
+      '"verbrauchsmaterial"',
+    )
+  })
+
   it("requires every field and allows no others, for strict mode", () => {
     const schema = jsonSchema(["Löten"])
     expect(schema.required).toEqual(Object.keys(schema.properties ?? {}))
@@ -68,6 +77,7 @@ it("turns empty texts and the word null into null, and keeps the rest", () => {
     zustand: "gut" as const,
     beschreibung_kurz: "",
     schlagworte: [],
+    verbrauchsmaterial: false,
     bedienungsanleitungen: [],
     zusatzinfos: "Nullpunkt einstellbar",
   }

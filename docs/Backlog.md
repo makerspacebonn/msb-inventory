@@ -120,6 +120,7 @@ Consumables (glue, filament, screws, …) run out, and nobody notices until the 
 - `items.consumable` and `items.used_up_since` (migration 0004): the checkbox "Verbrauchsmaterial" in the item form sets the first; `setItemUsedUp` sets and clears the date for logged-in users, with a changelog entry, as `setItemMissing` does (UX-016). Unticking "Verbrauchsmaterial" clears an open report
 - "Nachbestellen", and once reported the notice "Leer" with "Wieder aufgefüllt", are in `components/item/ItemUsedUp.tsx`. Visitors see the notice without the button
 - `ist:leer` in the search query lists used-up items, as an on/off filter next to `ist:vermisst`; item tiles show "Leer". A real shopping list is STOCK-002
+- The AI analysis answers `verbrauchsmaterial` (`src/lib/aiItemPrompt.ts`); when true, the form suggests ticking "Verbrauchsmaterial". Not yet tried with a real model
 
 ---
 

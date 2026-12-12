@@ -49,6 +49,9 @@ Nicht verwenden:
 ${tagVocabulary}
 Beispiel für eine Akku-Bohrmaschine von Makita: ["Bohrmaschine", "Akku", "18V", "Schlagbohren"]
 
+"verbrauchsmaterial": true, wenn der Gegenstand beim Benutzen aufgebraucht wird und nachgekauft werden muss,
+z.B. Kleber, Filament, Lötzinn, Schrauben, Schleifpapier, Kabelbinder. false für Werkzeuge, Geräte und Bauteile, die bleiben.
+
 Wenn etwas unbekannt ist, verwende null.`
 }
 
@@ -69,6 +72,9 @@ export function itemAnswerSchema(categories: string[]) {
     zustand: z.enum(["neu", "gut", "gebraucht", "defekt"]),
     beschreibung_kurz: z.string(),
     schlagworte: z.array(z.string()),
+    verbrauchsmaterial: z
+      .boolean()
+      .describe("Wird beim Benutzen aufgebraucht und muss nachgekauft werden"),
     bedienungsanleitungen: z
       .array(z.string())
       .describe("Links zu Bedienungsanleitungen (PDF oder Webseite)"),

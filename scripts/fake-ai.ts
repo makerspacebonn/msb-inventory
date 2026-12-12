@@ -14,6 +14,8 @@ const answer = {
   zustand: "gut",
   beschreibung_kurz: "",
   schlagworte: ["Werkzeug", "Schrauben", "Elektro"],
+  // Not true of a cordless screwdriver, but lets the tests see the suggestion
+  verbrauchsmaterial: true,
   bedienungsanleitungen: [],
   zusatzinfos: null,
 }

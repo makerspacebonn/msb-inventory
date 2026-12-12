@@ -638,6 +638,18 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   Wird aufgebraucht, wie Kleber oder Schrauben. Dann kann man es
                   als leer melden.
                 </p>
+                {aiData?.verbrauchsmaterial &&
+                  !field.state.value &&
+                  !dismissedSuggestions.has("consumable") && (
+                    <InlineSuggestion
+                      value="Verbrauchsmaterial"
+                      onUse={() => {
+                        field.handleChange(true)
+                        dismissSuggestion("consumable")
+                      }}
+                      onDismiss={() => dismissSuggestion("consumable")}
+                    />
+                  )}
               </FieldContent>
             )}
           </form.Field>
@@ -842,14 +854,17 @@ function InlineSuggestion({
   onDismiss: () => void
 }) {
   return (
-    <div className="mt-1.5 pl-3 border-l-2 border-brand">
+    <fieldset
+      aria-label={`KI-Vorschlag: ${value}`}
+      className="mt-1.5 min-w-0 pl-3 border-l-2 border-brand"
+    >
       <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
         <SparklesIcon className="w-3 h-3 text-brand" />
         <span>KI-Vorschlag</span>
       </div>
       <p className="text-sm text-foreground/80 mb-2">{value}</p>
       <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
-    </div>
+    </fieldset>
   )
 }
 

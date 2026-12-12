@@ -1,8 +1,15 @@
+import path from "node:path"
+import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
 // Reporting a consumable as used up (UX-017). Each test uses its own item
+
+const photo = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../fixtures/photo-small.jpg",
+)
 
 /** Adds an item without a location and returns the path of its page */
 async function addItem(page: Page, name: string, consumable: boolean) {
@@ -105,5 +112,31 @@ test.describe("Consumables reported as used up", () => {
     await setConsumable(page, path, false)
     await expect(notice(page)).toHaveCount(0)
     await expect(reportButton(page)).toHaveCount(0)
+  })
+
+  test("the AI analysis suggests marking it as a consumable", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/items/add")
+    await page.getByLabel("Bild auswählen").setInputFiles(photo)
+    const cropper = page.getByRole("dialog", { name: "Bild zuschneiden" })
+    const use = cropper.getByRole("button", { name: "Nutzen" })
+    await expect(use).toBeEnabled()
+    await use.click()
+    await page.getByRole("button", { name: "KI-Analyse starten" }).click()
+    // The stubbed AI answer "Akkuschrauber" resembles a seeded item
+    await page
+      .getByRole("dialog", { name: "Ist es eins von diesen?" })
+      .getByRole("button", { name: "Keins davon" })
+      .click()
+
+    const checkbox = page.getByRole("checkbox", { name: "Verbrauchsmaterial" })
+    await expect(checkbox).not.toBeChecked()
+    const suggestion = page.getByRole("group", {
+      name: "KI-Vorschlag: Verbrauchsmaterial",
+    })
+    await suggestion.getByRole("button", { name: "Übernehmen" }).click()
+    await expect(checkbox).toBeChecked()
+    await expect(suggestion).toHaveCount(0)
   })
 })
