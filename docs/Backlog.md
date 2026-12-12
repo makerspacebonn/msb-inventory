@@ -688,7 +688,7 @@ The photo search is a separate button next to the search field, so many people d
 
 ---
 
-### UX-052: Groups on the item page as in the design
+### UX-052: Groups on the item page as in the design ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
@@ -697,9 +697,14 @@ The groups on the item page (UX-039) still look like the first version, not like
 Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D.
 
 **Acceptance Criteria:**
-- [ ] The groups on the item page look like in draft D
-- [ ] Each group's name opens the group page
-- [ ] Long group and item names still fit on a phone
+- [x] The groups on the item page look like in draft D
+- [x] Each group's name opens the group page
+- [x] Long group and item names still fit on a phone
+
+**Implementation notes:**
+- `components/group/ItemGroups.tsx`: one line per group ("Teil vom Set „…“." plus a summary and a member's photo), the whole line linking to the group page
+- The summary is `groupSummary` in `src/lib/itemGroups.ts` (table-tested): where a single other part is, or the count and, for a set, how many are elsewhere
+- The member list and "remove from group" are on the group page only now
 
 ---
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { setPlacement } from "./itemGroups"
+import { groupSummary, setPlacement } from "./itemGroups"
 
 const at = (id: number, locationId: number | null) => ({ id, locationId })
 
@@ -39,5 +39,75 @@ describe("setPlacement", () => {
     expect(setPlacement([at(1, 5)]).scattered).toBe(false)
     expect(setPlacement([]).scattered).toBe(false)
     expect(setPlacement([at(1, null)]).scattered).toBe(false)
+  })
+})
+
+describe("groupSummary", () => {
+  const member = (
+    id: number,
+    locationId: number | null,
+    name = `Teil ${id}`,
+  ) => ({
+    id,
+    locationId,
+    name,
+    locationName: locationId === null ? null : `Ort ${locationId}`,
+  })
+  const self = member(1, 5)
+
+  it.each([
+    ["alone", "set", [self], "Noch keine anderen Items."],
+    [
+      "one other, same place",
+      "set",
+      [self, member(2, 5, "Netzteil")],
+      "Netzteil liegt am selben Ort.",
+    ],
+    [
+      "one other, elsewhere",
+      "set",
+      [self, member(2, 7, "Netzteil")],
+      "Netzteil liegt in Ort 7.",
+    ],
+    [
+      "one other, no place",
+      "system",
+      [self, member(2, null, "Akku")],
+      "Akku hat keinen Ort.",
+    ],
+    [
+      "a system",
+      "system",
+      [self, member(2, 7), member(3, 8)],
+      "2 weitere Items.",
+    ],
+    [
+      "a set together",
+      "set",
+      [self, member(2, 5), member(3, 5)],
+      "2 weitere Items, alle am selben Ort.",
+    ],
+    [
+      "a set, one part elsewhere",
+      "set",
+      [self, member(2, 5), member(3, 9)],
+      "2 weitere Items, 1 davon woanders.",
+    ],
+    [
+      "a set, this one elsewhere",
+      "set",
+      [member(1, 9), member(2, 5), member(3, 5)],
+      "2 weitere Items; dieses liegt woanders als der Rest.",
+    ],
+    [
+      "a scattered set",
+      "set",
+      [self, member(2, 6), member(3, 7)],
+      "2 weitere Items, an verschiedenen Orten.",
+    ],
+  ] as const)("%s", (_, kind, members, expected) => {
+    expect(groupSummary({ kind, members: [...members] }, members[0])).toBe(
+      expected,
+    )
   })
 })

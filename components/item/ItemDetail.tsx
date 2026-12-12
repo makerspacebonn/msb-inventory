@@ -31,12 +31,7 @@ export function ItemDetail({
       <ItemMissing item={item} />
       <ItemUsedUp item={item} canEdit={canEdit} />
       <ItemWhere item={item} canEdit={canEdit} />
-      <ItemGroups
-        itemId={item.id}
-        locationId={item.locationId}
-        groups={groups}
-        canEdit={canEdit}
-      />
+      <ItemGroups item={item} groups={groups} />
       {item.description && (
         <p className="whitespace-pre-wrap">{item.description}</p>
       )}

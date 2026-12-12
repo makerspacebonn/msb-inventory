@@ -59,8 +59,11 @@ async function joinGroup(page: Page, name: string) {
   await expect(groupDialog(page)).toBeHidden()
 }
 
-const groupCard = (page: Page, name: string) =>
-  page.getByRole("article", { name, exact: true })
+/** On an item's page: the line of a group, leading to its page (UX-052) */
+const groupLine = (page: Page, name: string) =>
+  page
+    .getByRole("region", { name: "Gehört zusammen mit" })
+    .getByRole("link", { name: new RegExp(`„${name}“`) })
 
 test.describe("Item groups", () => {
   test("items in a group show each other with their location", async ({
@@ -72,33 +75,29 @@ test.describe("Item groups", () => {
     const power = uniqueName("Netzteil")
     const stationPath = await addItem(page, station, "Werkbank 2")
     await createGroup(page, group, "Set")
-    await expect(groupCard(page, group)).toContainText(
+    await expect(groupLine(page, group)).toContainText(
       "Noch keine anderen Items",
     )
 
     const powerPath = await addItem(page, power, "Werkbank 2")
     await joinGroup(page, group)
-    const card = groupCard(page, group)
-    await expect(card).toContainText("Set")
-    await expect(
-      card.getByRole("link", { name: new RegExp(station) }),
-    ).toContainText("Am selben Ort: Werkbank 2")
+    await expect(groupLine(page, group)).toHaveText(
+      `Teil vom Set „${group}“. ${station} liegt am selben Ort.`,
+    )
 
-    // Visitors see the group without the buttons
+    // Visitors see the group too
     const visitor = await browser.newPage()
     await visitor.goto(new URL(stationPath, page.url()).href)
-    const visitorCard = groupCard(visitor, group)
-    await expect(
-      visitorCard.getByRole("link", { name: new RegExp(power) }),
-    ).toBeVisible()
-    await expect(visitorCard.getByRole("button")).toHaveCount(0)
+    await expect(groupLine(visitor, group)).toContainText(
+      `${power} liegt am selben Ort.`,
+    )
     await expect(
       visitor.getByRole("button", { name: "Zu Gruppe hinzufügen" }),
     ).toHaveCount(0)
     await visitor.close()
 
-    // The group's page lists every item with its location
-    await card.getByRole("link", { name: group, exact: true }).click()
+    // The line leads to the group's page, which lists every item
+    await groupLine(page, group).click()
     await expect(
       page.getByRole("heading", { level: 1, name: group }),
     ).toBeVisible()
@@ -118,12 +117,15 @@ test.describe("Item groups", () => {
       .click()
     await expect(page).toHaveURL(/\/groups\/\d+$/)
 
-    // Taking an item out on its page
-    await page.goto(powerPath)
-    await groupCard(page, group)
-      .getByRole("button", { name: `Aus "${group}" entfernen` })
+    // Taking an item out on the group's page, where the search led
+    await page
+      .getByRole("button", { name: `${power} aus der Gruppe entfernen` })
       .click()
-    await expect(groupCard(page, group)).toHaveCount(0)
+    await page.goto(powerPath)
+    await expect(
+      page.getByRole("heading", { level: 1, name: power }),
+    ).toBeVisible()
+    await expect(groupLine(page, group)).toHaveCount(0)
   })
 
   test("a set points out parts stored somewhere else", async ({
@@ -134,16 +136,14 @@ test.describe("Item groups", () => {
     await createGroup(page, group, "Set")
     const lensPath = await addItem(page, uniqueName("Objektiv"), null)
     await joinGroup(page, group)
-    // Two parts in two places: none is "the" place
-    await expect(groupCard(page, group)).toContainText(
-      "liegen an verschiedenen Orten",
-    )
+    // Two parts in two places: the line says where the other one is
+    await expect(groupLine(page, group)).toContainText("liegt in Werkbank 2.")
 
     await addItem(page, uniqueName("Ersatzzelle"), "Werkbank 2")
     await joinGroup(page, group)
     await page.goto(lensPath)
-    await expect(groupCard(page, group)).toContainText(
-      "Dieses Item liegt woanders als der Rest des Sets",
+    await expect(groupLine(page, group)).toContainText(
+      "2 weitere Items; dieses liegt woanders als der Rest.",
     )
   })
 
@@ -155,9 +155,8 @@ test.describe("Item groups", () => {
     await createGroup(page, group, "System")
     await addItem(page, uniqueName("Wechselzelle 18V"), null)
     await joinGroup(page, group)
-    await expect(groupCard(page, group)).toContainText("System")
-    await expect(groupCard(page, group)).not.toContainText("woanders")
-    await expect(groupCard(page, group)).not.toContainText("verschiedenen")
+    await expect(groupLine(page, group)).toContainText("Teil vom System")
+    await expect(groupLine(page, group)).not.toContainText("woanders")
   })
 
   test("a group can be renamed and deleted; its items stay", async ({
@@ -167,9 +166,7 @@ test.describe("Item groups", () => {
     const item = uniqueName("Teil")
     const itemPath = await addItem(page, item, null)
     await createGroup(page, group, "Set")
-    await groupCard(page, group)
-      .getByRole("link", { name: group, exact: true })
-      .click()
+    await groupLine(page, group).click()
 
     await page.getByRole("button", { name: "Bearbeiten" }).click()
     const edit = page.getByRole("dialog", { name: "Gruppe bearbeiten" })
@@ -192,7 +189,7 @@ test.describe("Item groups", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: item }),
     ).toBeVisible()
-    await expect(groupCard(page, `${group} neu`)).toHaveCount(0)
+    await expect(groupLine(page, `${group} neu`)).toHaveCount(0)
   })
 
   test("deleting an item takes it out of its groups", async ({
@@ -231,9 +228,7 @@ test.describe("Item groups", () => {
     const item = uniqueName("Mitglied")
     const itemPath = await addItem(page, item, null)
     await createGroup(page, group, "Set")
-    await groupCard(page, group)
-      .getByRole("link", { name: group, exact: true })
-      .click()
+    await groupLine(page, group).click()
     await page.getByRole("button", { name: "Gruppe löschen" }).click()
     await page
       .getByRole("dialog", { name: "Gruppe löschen" })
@@ -258,6 +253,6 @@ test.describe("Item groups", () => {
     await expect(page.getByText("Änderung rückgängig gemacht")).toBeVisible()
 
     await page.goto(itemPath)
-    await expect(groupCard(page, group)).toBeVisible()
+    await expect(groupLine(page, group)).toBeVisible()
   })
 })

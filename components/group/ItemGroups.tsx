@@ -1,132 +1,74 @@
-import { Badge } from "@components/ui/badge"
-import { Button } from "@components/ui/button"
-import type { ItemGroupWithMembers } from "@server/app/types"
+import type { Item, ItemGroupWithMembers } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { LayersIcon, XIcon } from "lucide-react"
-import { setItemGroupMember } from "@/src/actions/itemGroupActions"
-import { GROUP_KIND_LABEL, setPlacement } from "@/src/lib/itemGroups"
-import { useSaveAndReload } from "../useSaveAndReload"
-import { GroupMemberRow } from "./GroupMemberRow"
-import { WarningNote } from "./WarningNote"
+import { ChevronRightIcon, LayersIcon } from "lucide-react"
+import { imageUrl } from "@/src/lib/imageUrls"
+import { GROUP_KIND_LABEL, groupSummary } from "@/src/lib/itemGroups"
 
 /**
- * The groups an item is in, with the other items of each (UX-039); right
- * below the item's location (UX-044). New groups come from the "Mehr" menu
+ * The groups an item is in (UX-039), right below its location (UX-044): one
+ * line each, saying what else belongs to it and where, and opening the
+ * group's page (UX-052). New groups come from the "Mehr" menu
  */
 export function ItemGroups({
-  itemId,
-  locationId,
+  item,
   groups,
-  canEdit,
 }: {
-  itemId: number
-  locationId: number | null
+  item: Pick<Item, "id" | "locationId">
   groups: ItemGroupWithMembers[]
-  canEdit: boolean
 }) {
   if (groups.length === 0) return null
   return (
-    <section aria-labelledby="item-groups" className="grid gap-3">
-      <h2
-        id="item-groups"
-        className="flex items-center gap-2 text-lg font-bold"
-      >
-        <LayersIcon className="size-5" aria-hidden="true" />
+    <section aria-labelledby="item-groups" className="grid gap-2">
+      <h2 id="item-groups" className="sr-only">
         Gehört zusammen mit
       </h2>
-      {groups.map((group) => (
-        <GroupCard
-          key={group.id}
-          itemId={itemId}
-          locationId={locationId}
-          group={group}
-          canEdit={canEdit}
-        />
-      ))}
+      <ul className="grid gap-2">
+        {groups.map((group) => (
+          <li key={group.id}>
+            <GroupLine group={group} item={item} />
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
 
-function GroupCard({
-  itemId,
-  locationId,
+function GroupLine({
   group,
-  canEdit,
+  item,
 }: {
-  itemId: number
-  locationId: number | null
   group: ItemGroupWithMembers
-  canEdit: boolean
+  item: Pick<Item, "id" | "locationId">
 }) {
-  const { saving, save } = useSaveAndReload()
-  const placement = group.kind === "set" ? setPlacement(group.members) : null
-  const others = group.members.filter(({ id }) => id !== itemId)
-  const thisStray = placement?.strayIds.has(itemId) ?? false
-
+  // Another part with a photo shows what the group is about
+  const pictured = group.members.find(
+    ({ id, imagePath }) => id !== item.id && imagePath,
+  )
   return (
-    <article aria-label={group.name} className="rounded-lg border p-3">
-      <header className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <Badge variant="secondary">{GROUP_KIND_LABEL[group.kind]}</Badge>
-          <h3 className="font-semibold wrap-anywhere">
-            <Link
-              to="/groups/$groupId"
-              params={{ groupId: group.id.toString() }}
-              className="block min-h-11 py-2 underline-offset-4 hover:underline"
-            >
-              {group.name}
-            </Link>
-          </h3>
-        </div>
-        {canEdit && (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={`Aus "${group.name}" entfernen`}
-            disabled={saving}
-            onClick={() =>
-              save(
-                () =>
-                  setItemGroupMember({
-                    data: { groupId: group.id, itemId, member: false },
-                  }),
-                `Aus "${group.name}" entfernt`,
-              )
-            }
-          >
-            <XIcon />
-          </Button>
-        )}
-      </header>
-      {thisStray && (
-        <WarningNote className="mt-2">
-          Dieses Item liegt woanders als der Rest des Sets
-        </WarningNote>
+    <Link
+      to="/groups/$groupId"
+      params={{ groupId: group.id.toString() }}
+      className="flex min-h-14 items-center gap-3 rounded-xl bg-brand-surface px-3 py-2 text-sm hover:underline"
+    >
+      <LayersIcon
+        className="size-5 shrink-0 text-brand-text"
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1 wrap-anywhere">
+        <strong className="font-semibold">
+          Teil vom {GROUP_KIND_LABEL[group.kind]} „{group.name}“.
+        </strong>{" "}
+        {groupSummary(group, item)}
+      </span>
+      {pictured?.imagePath && (
+        <img
+          src={imageUrl("items", pictured.imagePath, "s")}
+          alt=""
+          loading="lazy"
+          className="size-10 shrink-0 rounded-md object-cover"
+        />
       )}
-      {placement?.scattered && (
-        <WarningNote className="mt-2">
-          Die Teile des Sets liegen an verschiedenen Orten
-        </WarningNote>
-      )}
-      {others.length > 0 ? (
-        <ul className="mt-2 grid gap-1">
-          {others.map((member) => (
-            <li key={member.id}>
-              <GroupMemberRow
-                item={member}
-                stray={placement?.strayIds.has(member.id) ?? false}
-                samePlace={
-                  locationId !== null && member.locationId === locationId
-                }
-              />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-sm text-muted-foreground">
-          Noch keine anderen Items in dieser Gruppe.
-        </p>
-      )}
-    </article>
+      <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
+    </Link>
   )
 }

@@ -50,3 +50,37 @@ export function setPlacement(members: Placed[]): SetPlacement {
     scattered: false,
   }
 }
+
+type Member = Placed & { name: string; locationName?: string | null }
+
+/**
+ * One line on what else is in a group, seen from one item's page (UX-052):
+ * where a single other part is, or how many there are and, for a set, how
+ * many are kept elsewhere
+ */
+export function groupSummary(
+  group: { kind: ItemGroupKind; members: Member[] },
+  item: Placed,
+): string {
+  const others = group.members.filter(({ id }) => id !== item.id)
+  if (others.length === 0) return "Noch keine anderen Items."
+  if (others.length === 1) {
+    const [other] = others
+    if (other.locationId === null) return `${other.name} hat keinen Ort.`
+    if (other.locationId === item.locationId) {
+      return `${other.name} liegt am selben Ort.`
+    }
+    return `${other.name} liegt in ${other.locationName ?? "einem anderen Ort"}.`
+  }
+  const count = `${others.length} weitere Items`
+  if (group.kind === "system") return `${count}.`
+  const placement = setPlacement(group.members)
+  if (placement.strayIds.has(item.id)) {
+    return `${count}; dieses liegt woanders als der Rest.`
+  }
+  const elsewhere = others.filter(({ id }) => placement.strayIds.has(id))
+  if (placement.scattered) return `${count}, an verschiedenen Orten.`
+  if (elsewhere.length > 0)
+    return `${count}, ${elsewhere.length} davon woanders.`
+  return `${count}, alle am selben Ort.`
+}

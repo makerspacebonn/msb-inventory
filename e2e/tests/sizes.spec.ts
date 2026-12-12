@@ -157,7 +157,9 @@ test.describe("on a phone", () => {
     await expect(dialog).toBeHidden()
 
     await open(page, itemPath)
-    await expect(page.getByRole("article", { name: group })).toBeVisible()
+    await expect(
+      page.getByRole("link", { name: new RegExp(`„${group}“`) }),
+    ).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
 
     await open(page, `/items?q=${encodeURIComponent(item)}`)
