@@ -4,6 +4,18 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-12 (release 0.9.0)
+
+### Added
+- **UX-039: Items that belong together** - Items can go into named groups, a set (kept together, like a soldering station with its power supply and tips) or a system (parts that fit together, like one battery type for several tools). An item can be in several groups. Its page shows the other items with photo and location and points out a set's parts stored somewhere else; each group has its own page, and search results name the groups. Group changes appear in the changelog and can be undone; backups include the groups. Long item and group names now wrap on phones
+- **UX-017: Report a consumable as used up** - Items marked as consumable get a "Nachbestellen" button; a used-up item shows this on its page and can be found with a search filter. The AI suggests marking an item as consumable
+- **AI-005: Links the AI suggests are checked** - Product and manual links the AI suggests are tried before they are offered; links that don't open are left out
+
+### Upgrade
+- Two database migrations run at start: one for consumables, one for item groups. Backups now use format 5; older backups still restore
+
+---
+
 ## 2026-12-12 (release 0.8.0)
 
 ### Changed
