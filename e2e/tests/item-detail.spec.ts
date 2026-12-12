@@ -44,25 +44,13 @@ test.describe("Item Detail Page", () => {
     }
   })
 
-  test("opens a location from the location path", async ({ page }) => {
-    await page.getByRole("link", { name: "Werkbank 1", exact: true }).click()
+  test("opens the innermost location from its name", async ({ page }) => {
+    await page.getByRole("link", { name: "Schublade 1", exact: true }).click()
 
-    await expect(page).toHaveURL("/locations?id=10")
+    await expect(page).toHaveURL("/locations?id=100")
     await expect(
-      page.getByRole("heading", { name: "Werkbank 1", exact: true }),
+      page.getByRole("heading", { name: "Schublade 1", exact: true }),
     ).toBeVisible()
-  })
-
-  test("offers opening every location in the path", async ({ page }) => {
-    for (const [name, id] of [
-      ["Werkstatt", 1],
-      ["Werkbank 1", 10],
-      ["Schublade 1", 100],
-    ] as const) {
-      await expect(
-        page.getByRole("link", { name, exact: true }),
-      ).toHaveAttribute("href", `/locations?id=${id}`)
-    }
   })
 
   test("shows the way to the location from the outside inwards", async ({

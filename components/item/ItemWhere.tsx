@@ -8,9 +8,10 @@ import {
   MapPinIcon,
   PencilIcon,
 } from "lucide-react"
-import { useState } from "react"
+import { type MouseEvent, useRef, useState } from "react"
 import { cropAround, type Percent } from "@/src/lib/cropAround"
 import { imageUrl, responsiveImage } from "@/src/lib/imageUrls"
+import { WholeWay } from "./WholeWay"
 
 const FRAME = 4 / 3
 
@@ -86,7 +87,7 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
           Hier lag es zuletzt. Schau auch in der Nähe.
         </p>
       )}
-      {way.length > 0 && <WayThere way={way} />}
+      {way.length > 0 && <WayThere way={way} item={item} />}
     </section>
   )
 }
@@ -225,18 +226,40 @@ function ChangeLocation({
   )
 }
 
-/** The outer locations, outermost first, each opening its page */
-function WayThere({ way }: { way: Location[] }) {
+/**
+ * The outer locations, outermost first; each opens the whole way at that
+ * step (UX-046)
+ */
+function WayThere({ way, item }: { way: Location[]; item: Item }) {
+  const [at, setAt] = useState<number | "start" | null>(null)
+  // Focus returns to the button that opened the whole way
+  const opener = useRef<HTMLButtonElement | null>(null)
+  const open =
+    (step: number | "start") => (event: MouseEvent<HTMLButtonElement>) => {
+      opener.current = event.currentTarget
+      setAt(step)
+    }
   return (
-    <div className="p-3">
-      <p className="mb-2 text-sm text-muted-foreground">Weg dorthin</p>
+    <div className="px-3 pb-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">Weg dorthin</p>
+        <button
+          type="button"
+          onClick={open("start")}
+          className="flex min-h-11 items-center gap-0.5 text-sm font-semibold text-brand-text hover:underline"
+        >
+          Ganzen Weg zeigen
+          <ChevronRightIcon className="size-4" aria-hidden="true" />
+        </button>
+      </div>
       <ol className="flex gap-2 overflow-x-auto">
         {way.map((location) => (
           <li key={location.id} className="w-[calc((100%-1.5rem)/4)] shrink-0">
-            <Link
-              to="/locations"
-              search={{ id: location.id }}
-              className="block rounded-lg text-center text-sm hover:underline"
+            <button
+              type="button"
+              onClick={open(location.id)}
+              aria-label={`${location.name} auf dem Weg zeigen`}
+              className="block w-full rounded-lg text-center text-sm hover:underline"
             >
               {location.imagePath ? (
                 <img
@@ -256,10 +279,18 @@ function WayThere({ way }: { way: Location[] }) {
               <span className="line-clamp-2 block hyphens-auto wrap-break-word">
                 {location.name}
               </span>
-            </Link>
+            </button>
           </li>
         ))}
       </ol>
+      <WholeWay
+        item={item}
+        at={at}
+        onClose={() => {
+          setAt(null)
+          opener.current?.focus()
+        }}
+      />
     </div>
   )
 }

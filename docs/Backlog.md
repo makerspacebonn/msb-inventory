@@ -589,7 +589,7 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 
 ---
 
-### UX-046: Show the whole way to an item
+### UX-046: Show the whole way to an item ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
@@ -598,9 +598,15 @@ The item page shows only the innermost location large (UX-044). Someone new to t
 Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it, view "Ganzer Weg".
 
 **Acceptance Criteria:**
-- [ ] From the item page, one tap opens the whole way, from the outermost location to the innermost
-- [ ] Each step shows its name and photo; the marker shows where the next step is
-- [ ] Each step opens its location page; going back returns to the item
+- [x] From the item page, one tap opens the whole way, from the outermost location to the innermost
+- [x] Each step shows its name and photo; the marker shows where the next step is
+- [x] Each step opens its location page; going back returns to the item
+- [x] Each small location picture on the item page opens the whole way at that step (added on request)
+
+**Implementation notes:**
+- Steps from `wayToItem` (`src/lib/wayToItem.ts`, unit-tested): the chain reversed, each step's marker taken from the location inside it, the last one's from the item
+- `components/item/WholeWay.tsx`: full-screen dialog, opened from "Ganzen Weg zeigen" or a strip picture (`at` = location id). `keepInView` holds the tapped step at the top while photos above it load, until the user scrolls or touches. Tapping a step closes the dialog at once, so "back" from a slow location page doesn't find it still open
+- E2E: `e2e/tests/whole-way.spec.ts`
 
 ---
 
