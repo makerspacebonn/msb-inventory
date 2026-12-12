@@ -538,6 +538,74 @@ Small previews (the location browser, search results, item lists of a location, 
 
 ---
 
+### UX-044: Item page shows where it is first
+**Priority:** Medium
+
+**Description:**
+Most people open an item page because they want to find the thing, often after scanning its label. Today the page shows name, a large photo, the description, details and tags first; "Wo finde ich es?" only starts after one and a half phone screens, followed by five equally large location photos. Edit, delete, label printing and the QR code compete with that for space. The page should answer "where is it?" on the first screen and keep everything else within reach but out of the way.
+
+Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it.
+
+**Acceptance Criteria:**
+- [ ] On a phone, name, a small item photo and the photo of the innermost location with its marker are visible without scrolling
+- [ ] The outer levels of the location appear as a small strip of named pictures, from the building inwards, each opening its location
+- [ ] Groups the item belongs to appear right below the location, with a hint when the other parts of a set are stored elsewhere or in the same place
+- [ ] Description stays visible; manufacturer, model, category, links and further information can be unfolded; tags come last
+- [ ] The actions logged-in users need most stay at the bottom of the screen while scrolling; editing is one of them, the rarer ones (labels, QR code, groups, removing the location, deleting) are in a "more" menu
+- [ ] Changing the location is possible straight from the location photo
+- [ ] Items without photo, without location or without groups don't leave empty space
+
+---
+
+### UX-045: Photos full screen with zoom
+**Priority:** Medium
+
+**Description:**
+On a crowded shelf the marker is hard to place in a photo a few centimetres wide, and details of an item (labels, connectors, model plates) are too small to read. Item photos and location photos should open full screen and allow zooming.
+
+Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it.
+
+**Acceptance Criteria:**
+- [ ] Tapping the item photo opens all photos of the item full screen; swiping or arrows go to the next one
+- [ ] Tapping a location photo opens it full screen with its marker
+- [ ] Both can be zoomed with two fingers, by double tap and with buttons; a zoomed location photo zooms towards the marker
+- [ ] The marker stays visible and the same size while zooming
+- [ ] Closing returns to the same place on the page
+
+---
+
+### UX-046: Show the whole way to an item
+**Priority:** Low
+
+**Description:**
+The item page shows only the innermost location large (UX-044). Someone new to the space may need the whole way: building, floor, room, row, cupboard. It should be possible to see all steps at once, in walking order, each with its photo and the marker that leads to the next step.
+
+Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it, view "Ganzer Weg".
+
+**Acceptance Criteria:**
+- [ ] From the item page, one tap opens the whole way, from the outermost location to the innermost
+- [ ] Each step shows its name and photo; the marker shows where the next step is
+- [ ] Each step opens its location page; going back returns to the item
+
+---
+
+### UX-047: Clearer reports for missing and used-up items
+**Priority:** Medium
+
+**Description:**
+"Nicht da" reports an item as missing with one tap, even when it was only put somewhere else. The reports themselves ("Vermisst", "Leer") appear between the location heading and its photos, where they are easy to miss. Visitors who aren't logged in see nothing they can do. Reports should be clear for everyone, and reporting should ask what happened.
+
+Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it, views "Nicht da", "Vermisst", "Verbrauchsmaterial", "Leer" and "Ohne Anmeldung".
+
+**Acceptance Criteria:**
+- [ ] "Nicht da" first asks: not found (report as missing) or stored somewhere else (choose the new location)
+- [ ] A missing or used-up item shows its report right below the name, with when it was reported
+- [ ] For a missing item the location reads as the place it was last seen; the actions to resolve it ("Wieder da", "Woanders") take the place of the usual ones
+- [ ] For consumables, "Nachbestellen" is the main action; once reported, "Wieder aufgefüllt" is
+- [ ] Visitors who aren't logged in see a short note that they can report problems after logging in, with a way to log in
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
