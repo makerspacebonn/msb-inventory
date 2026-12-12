@@ -58,16 +58,16 @@ export function ItemActionBar({
     setDialog(name)
   }
 
+  const hasLocation = item.locationId !== null
   // Without a location there is no place where it could be missing
-  const canReportMissing = item.locationId !== null && !item.missingSince
+  const canReportMissing = hasLocation && !item.missingSince
   const canReportUsedUp = item.consumable && !item.usedUpSince
-  const hasLocation = (item.locationChain?.length ?? 0) > 0
 
   return (
     <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgb(0_0_0/0.06)]">
       {canReportUsedUp && (
-        <Button
-          className="h-12 flex-1"
+        <ReportButton
+          icon={<PackageXIcon />}
           disabled={saving}
           onClick={() =>
             save(
@@ -76,14 +76,13 @@ export function ItemActionBar({
             )
           }
         >
-          <PackageXIcon />
           Nachbestellen
-        </Button>
+        </ReportButton>
       )}
       {canReportMissing && (
-        <Button
+        <ReportButton
+          icon={<SearchXIcon />}
           variant="outline"
-          className="h-12 flex-1"
           disabled={saving}
           onClick={() =>
             save(
@@ -93,9 +92,8 @@ export function ItemActionBar({
             )
           }
         >
-          <SearchXIcon />
           Nicht da
-        </Button>
+        </ReportButton>
       )}
       {/* Next to "Nachbestellen" editing only fits as an icon */}
       <Button
@@ -156,23 +154,7 @@ export function ItemActionBar({
         </DialogContent>
       </Dialog>
 
-      <Dialog {...dialogProps("qr")}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>QR-Code und Etikett</DialogTitle>
-            <DialogDescription>
-              Führt zu dieser Seite. Zum Aufkleben auf das Item.
-            </DialogDescription>
-          </DialogHeader>
-          <QRCodeLabel
-            url={`${baseUrl}/i/${item.id}`}
-            name={item.name}
-            caption={`ID: ${item.id}`}
-            printedId={item.id.toString()}
-            fileName={`qr-${item.id}-${item.name.replace(/[^a-zA-Z0-9]/g, "-")}`}
-          />
-        </DialogContent>
-      </Dialog>
+      <ItemQrDialog item={item} baseUrl={baseUrl} {...dialogProps("qr")} />
       <AddToGroupDialog
         itemId={item.id}
         memberOf={groupIds}
@@ -188,6 +170,64 @@ export function ItemActionBar({
         {...dialogProps("delete")}
       />
     </div>
+  )
+}
+
+function ReportButton({
+  icon,
+  variant = "default",
+  disabled,
+  onClick,
+  children,
+}: {
+  icon: ReactNode
+  variant?: "default" | "outline"
+  disabled: boolean
+  onClick: () => void
+  children: ReactNode
+}) {
+  return (
+    <Button
+      variant={variant}
+      className="h-12 flex-1"
+      disabled={disabled}
+      onClick={onClick}
+    >
+      {icon}
+      {children}
+    </Button>
+  )
+}
+
+function ItemQrDialog({
+  item,
+  baseUrl,
+  open,
+  onOpenChange,
+}: {
+  item: Item
+  baseUrl: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>QR-Code und Etikett</DialogTitle>
+          <DialogDescription>
+            Führt zu dieser Seite. Zum Aufkleben auf das Item.
+          </DialogDescription>
+        </DialogHeader>
+        <QRCodeLabel
+          url={`${baseUrl}/i/${item.id}`}
+          name={item.name}
+          caption={`ID: ${item.id}`}
+          printedId={item.id.toString()}
+          fileName={`qr-${item.id}-${item.name.replace(/[^a-zA-Z0-9]/g, "-")}`}
+        />
+      </DialogContent>
+    </Dialog>
   )
 }
 

@@ -1,5 +1,5 @@
-import { ItemDetail } from "@components/ItemDetail"
 import { ItemActionBar } from "@components/item/ItemActionBar"
+import { ItemDetail } from "@components/item/ItemDetail"
 import { LabelSheetToggle } from "@components/labels/LabelSheetButtons"
 import { Button } from "@components/ui/button"
 import {

@@ -556,7 +556,7 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 - [x] Items without photo, without location or without groups don't leave empty space
 
 **Implementation notes:**
-- Page composed in `components/ItemDetail.tsx` from `ItemHeader` (name, sub-line, 88 px photo opening `ItemPictures` in a dialog), `ItemMissing`/`ItemUsedUp` (notices only), `ItemWhere`, `ItemGroups`, a `<details>` around `AdditionalInfo`, and `Tags`
+- Page composed in `components/item/ItemDetail.tsx` from `ItemHeader` (name, sub-line, 88 px photo opening `ItemPictures` in a dialog), `ItemMissing`/`ItemUsedUp` (notices only), `ItemWhere`, `ItemGroups`, a `<details>` around `AdditionalInfo`, and `Tags`
 - `ItemWhere`: innermost location photo in a 4:3 frame filling the width, cropped around the marker by `src/lib/cropAround.ts` (pure, unit-tested); without a photo a one-line row. Pencil on the photo changes the location. Outer levels as a strip, four per row, names hyphenated
 - `ItemActionBar`: sticky bottom bar (Nachbestellen / Nicht da, Bearbeiten, Mehr); "Mehr" dialog holds QR code and label, add to group, remove location, delete. Delete, remove-location and add-to-group dialogs are now controlled (`ItemDeleteDialog`, `ItemLocationDeleteDialog`)
 - Group members in the same place say "Am selben Ort: …" (`GroupMemberRow` `samePlace`)

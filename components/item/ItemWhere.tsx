@@ -41,14 +41,10 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
             name={inner.name}
             marker={item.parentLocationMarker ?? undefined}
           />
-          <Link
-            to="/locations"
-            search={{ id: inner.id }}
-            className="absolute bottom-2.5 left-2.5 flex min-h-11 max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-lg bg-black/75 px-3 text-lg font-bold text-white hover:bg-black/90"
-          >
-            <span className="truncate">{inner.name}</span>
-            <ChevronRightIcon className="size-5 shrink-0" aria-hidden="true" />
-          </Link>
+          <LocationName
+            location={inner}
+            className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-1.25rem)] rounded-lg bg-black/75 px-3 text-white hover:bg-black/90"
+          />
           {canEdit && (
             <ChangeLocation
               itemId={item.id}
@@ -63,14 +59,10 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
             className="size-5 shrink-0 text-muted-foreground"
             aria-hidden="true"
           />
-          <Link
-            to="/locations"
-            search={{ id: inner.id }}
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-1 text-lg font-bold hover:underline"
-          >
-            <span className="truncate">{inner.name}</span>
-            <ChevronRightIcon className="size-5 shrink-0" aria-hidden="true" />
-          </Link>
+          <LocationName
+            location={inner}
+            className="min-w-0 flex-1 hover:underline"
+          />
           {canEdit && (
             <ChangeLocation
               itemId={item.id}
@@ -86,7 +78,7 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
 
 /**
  * The location photo fills a 4:3 frame, cropped so the marker is as close to
- * the middle as possible; the whole photo is one tap away
+ * the middle as possible
  */
 function CroppedPhoto({
   imagePath,
@@ -140,6 +132,26 @@ function CroppedPhoto({
         />
       )}
     </div>
+  )
+}
+
+/** The innermost location's name, opening its page */
+function LocationName({
+  location,
+  className,
+}: {
+  location: Location
+  className: string
+}) {
+  return (
+    <Link
+      to="/locations"
+      search={{ id: location.id }}
+      className={`flex min-h-11 items-center gap-1 text-lg font-bold ${className}`}
+    >
+      <span className="truncate">{location.name}</span>
+      <ChevronRightIcon className="size-5 shrink-0" aria-hidden="true" />
+    </Link>
   )
 }
 
