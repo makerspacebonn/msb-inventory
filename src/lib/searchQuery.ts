@@ -29,7 +29,12 @@ const FLAG_TERMS: Record<SearchFlag, string> = {
   missing: "ist:vermisst",
   usedUp: "ist:leer",
 }
-const FLAG_TERM = /(?<!\S)(?:ohne:ort|ist:vermisst|ist:leer)(?!\S)/gi
+const FLAGS = Object.keys(FLAG_TERMS) as SearchFlag[]
+// The terms hold no regex characters but ":", so they can go in as they are
+const FLAG_TERM = new RegExp(
+  `(?<!\\S)(?:${Object.values(FLAG_TERMS).join("|")})(?!\\S)`,
+  "gi",
+)
 
 export function parseSearchQuery(query: string): ParsedSearch {
   const categories: string[] = []
@@ -52,14 +57,10 @@ export function parseSearchQuery(query: string): ParsedSearch {
     })
     .replace(/\s+/g, " ")
     .trim()
-  return {
-    text,
-    categories,
-    tags,
-    withoutLocation: flags.has(FLAG_TERMS.withoutLocation),
-    missing: flags.has(FLAG_TERMS.missing),
-    usedUp: flags.has(FLAG_TERMS.usedUp),
-  }
+  const flagValues = Object.fromEntries(
+    FLAGS.map((flag) => [flag, flags.has(FLAG_TERMS[flag])]),
+  ) as Record<SearchFlag, boolean>
+  return { text, categories, tags, ...flagValues }
 }
 
 /** The search term that finds all items of one category */
@@ -73,18 +74,10 @@ export function tagSearchTerm(tag: string): string {
 }
 
 /** Builds a query string from filters and free text */
-export function buildSearchQuery({
-  text,
-  categories,
-  tags,
-  withoutLocation,
-  missing,
-  usedUp,
-}: ParsedSearch): string {
+export function buildSearchQuery(search: ParsedSearch): string {
+  const { text, categories, tags } = search
   return [
-    withoutLocation ? FLAG_TERMS.withoutLocation : "",
-    missing ? FLAG_TERMS.missing : "",
-    usedUp ? FLAG_TERMS.usedUp : "",
+    ...FLAGS.filter((flag) => search[flag]).map((flag) => FLAG_TERMS[flag]),
     ...categories.map(categorySearchTerm),
     ...tags.map(tagSearchTerm),
     text,

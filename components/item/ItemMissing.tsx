@@ -1,12 +1,10 @@
 import { Button } from "@components/ui/button"
 import type { Item } from "@server/app/types"
-import { Link, useRouter } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import { CheckIcon, MapPinIcon, SearchXIcon } from "lucide-react"
-import { useState } from "react"
-import { toast } from "sonner"
 import { setItemMissing } from "@/src/actions/itemActions"
 import { formatMoment } from "@/src/lib/formatMoment"
-import { showError } from "@/src/lib/showError"
+import { useItemReport } from "./useItemReport"
 
 /**
  * Whether the item is where the inventory says (UX-016): everyone sees that
@@ -19,23 +17,12 @@ export function ItemMissing({
   item: Item
   canEdit: boolean
 }) {
-  const router = useRouter()
-  const [saving, setSaving] = useState(false)
-
-  const save = async (missing: boolean) => {
-    setSaving(true)
-    try {
-      await setItemMissing({ data: { itemId: item.id, missing } })
-      await router.invalidate()
-      toast.success(
-        missing ? "Danke, als vermisst gemeldet" : "Danke, Meldung entfernt",
-      )
-    } catch (error) {
-      showError(error, "Das konnte nicht gespeichert werden.")
-    } finally {
-      setSaving(false)
-    }
-  }
+  const { saving, report } = useItemReport()
+  const save = (missing: boolean) =>
+    report(
+      () => setItemMissing({ data: { itemId: item.id, missing } }),
+      missing ? "Danke, als vermisst gemeldet" : "Danke, Meldung entfernt",
+    )
 
   if (!item.missingSince) {
     // Without a location there is no place where it could be missing
