@@ -2,9 +2,9 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**30 open items**
+**29 open items**
 
-## Medium (8)
+## Medium (7)
 
 - [UX-017: Report an item as used up](./Backlog.md#L106)
 - [UX-042: Usable with keyboard and screen reader](./Backlog.md#L482)
@@ -13,7 +13,6 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [BRIEF-001: Items that require a briefing](./Backlog.md#L596)
 - [INV-001: Inventory check](./Backlog.md#L615)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L634)
-- [OPS-002: New version with every deployment](./Backlog.md#L1019)
 
 ## Low (22)
 
@@ -37,5 +36,5 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [SEC-008: App runs without administrator rights](./Backlog.md#L819)
 - [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L832)
 - [PRIV-007: Names in the changelog](./Backlog.md#L1001)
-- [OPS-004: Clean up unused images](./Backlog.md#L1033)
-- [OPS-007: Store smaller images](./Backlog.md#L1047)
+- [OPS-004: Clean up unused images](./Backlog.md#L1037)
+- [OPS-007: Store smaller images](./Backlog.md#L1051)

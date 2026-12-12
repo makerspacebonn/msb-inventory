@@ -1016,17 +1016,21 @@ The changelog stores who changed what and shows it to all logged-in members, wit
 
 Backups, releases and running the app.
 
-### OPS-002: New version with every deployment
+### OPS-002: New version with every deployment ✅ COMPLETED 2026-12-12
 **Priority:** Medium
 
 **Description:**
 Every deployment should get its own version number, shown in the app, so it's clear which state is running. The type of version change should follow from the changes since the last version (e.g. derived from conventional commits: fixes → patch, features → minor).
 
 **Acceptance Criteria:**
-- [ ] Every deployment has a new, unique version
-- [ ] The running version is visible in the app
-- [ ] The version change type is derived from the changes since the last version
-- [ ] It's traceable which changes are in which version
+- [x] Every deployment has a new, unique version
+- [x] The running version is visible in the app
+- [x] The version change type is derived from the changes since the last version
+- [x] It's traceable which changes are in which version
+
+**Implementation Notes:**
+- Every deployment is a version tag; CI builds the image for it. The footer shows the version from `package.json`
+- `bun run release:version` (`scripts/releaseVersion.ts`) derives the step from the commits since the last tag: breaking → major (minor below 1.0.0), `feat` → minor, else patch; `/release` uses it, takes an override and writes the changelog section for the version
 
 ---
 

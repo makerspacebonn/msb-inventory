@@ -1,7 +1,7 @@
 ---
 description: Commit changes, pull, push, and create a version tag (patch/minor/major)
 argument-hint: [patch|minor|major]
-allowed-tools: Bash(git:*), Read
+allowed-tools: Bash(git:*), Bash(bun run release:version:*), Bash(npm version:*), Read, Edit
 ---
 
 # Release Workflow
@@ -10,9 +10,8 @@ Create a release by committing staged changes, syncing with remote, and tagging 
 
 ## Arguments
 
-- No argument or `patch`: Increment patch version (1.2.3 → 1.2.4)
-- `minor`: Increment minor version (1.2.3 → 1.3.0)
-- `major`: Increment major version (1.2.3 → 2.0.0)
+- No argument: the step follows from the commits since the last version (OPS-002): a breaking change (`type!:` or a `BREAKING CHANGE:` footer) → major, a `feat` → minor, anything else → patch. Below 1.0.0 a breaking change is a minor step
+- `patch`, `minor` or `major`: use this step instead (e.g. `major` for 1.0.0)
 
 The argument is: `$ARGUMENTS`
 
@@ -22,23 +21,19 @@ Execute these steps in order. **Stop immediately if any step fails.**
 
 ### Step 1: Check for Changes
 
-Run `git status` to see what will be committed. If there are no staged or unstaged changes, inform the user and stop.
+Run `git status` to see what will be committed. If there are no changes and no commits since the last version tag, inform the user and stop.
 
 ### Step 2: Determine and Update Version
 
-1. Get the latest version tag (semantic version format X.Y.Z):
+1. Get the next version and why (pass the argument through, if any):
 ```bash
-git tag --list '[0-9]*.[0-9]*.[0-9]*' --sort=-version:refname | head -1
+bun run release:version $ARGUMENTS
 ```
+It prints e.g. `0.6.0 minor: breaking 0, features 1, other 2 (3 commits since 0.5.21)`. Show that line to the user. It exits 1 when there is nothing to release: stop then.
 
-2. If no tags exist, start with `0.1.0`
+2. Add a section for the new version at the top of `docs/CHANGELOG.md` (`## YYYY-MM-DD (release X.Y.Z)`, then `### Added` / `### Fixed` / `### Security` …), one line per user-visible change since the last version, with its backlog ID. This keeps it traceable which changes are in which version
 
-3. Parse the current version and calculate the next version based on the argument:
-   - **patch** (default): Increment the third number, e.g., 1.2.3 → 1.2.4
-   - **minor**: Increment the second number, reset third to 0, e.g., 1.2.3 → 1.3.0
-   - **major**: Increment the first number, reset second and third to 0, e.g., 1.2.3 → 2.0.0
-
-4. Update `package.json` version field to match the new version:
+3. Update `package.json` version field to match the new version:
 ```bash
 npm version X.Y.Z --no-git-tag-version --allow-same-version
 ```
@@ -47,7 +42,7 @@ This updates the version in package.json without creating a git tag (we'll do th
 ### Step 3: Create Commit
 
 If there are changes:
-1. Stage `package.json` plus the changed files the user confirms, by path (`git add <paths>`). Never `git add -A`: it is blocked globally and can sweep in another session's work
+1. Stage `package.json`, `docs/CHANGELOG.md` plus the changed files the user confirms, by path (`git add <paths>`). Never `git add -A`: it is blocked globally and can sweep in another session's work
 2. Run `git diff --cached` to see what's being committed
 3. Analyze the changes and create a meaningful commit message following conventional commits format
 4. Create the commit using:
@@ -64,7 +59,7 @@ EOF
 
 ### Step 4: Pull Latest Changes
 
-Run `git pull --rebase` to fetch and rebase on top of the latest remote changes.
+Run `git fetch` and `git rev-list --count HEAD..@{u}`. If it is 0, there is nothing to pull: go on (this also works with someone else's uncommitted changes in the tree). Otherwise run `git pull --rebase` to rebase on top of the latest remote changes.
 
 **CRITICAL: If there are merge conflicts:**
 1. Run `git status` to show the conflicting files

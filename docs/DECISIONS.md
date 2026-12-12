@@ -2,6 +2,14 @@
 
 One entry per decision between options: context, options, decision, evidence, revisit-when. Numbers follow the cross-project playbook where a decision was made there.
 
+## OPS-002: The version step follows from the commit types (2026-12-12)
+
+- **Context:** `/release` raised the patch number unless told otherwise, so features shipped as patches (SEC-011 in 0.5.21).
+- **Options:** keep choosing by hand; a release tool (semantic-release, release-please); a small script over the conventional commits since the last tag.
+- **Decision:** the script (`bun run release:version`): breaking → major, `feat` → minor, anything else → patch; an argument overrides it. Below 1.0.0 a breaking change is a minor step, so 1.0.0 is only ever chosen on purpose. `/release` shows the derived line and writes the changelog section for the version.
+- **Evidence:** unit tests in `scripts/releaseVersion.test.ts`; no new dependency, and releases stay a local, confirmed step.
+- **Revisit when:** releases should happen without a person, e.g. on every merge to main.
+
 ## SEC-011: A new Kanidm identity takes over an account only if it has none (2026-12-10)
 
 - **Context:** better-auth finds a login by Kanidm's `sub` and, for a `sub` it doesn't know, links it to the account with the same email. A new person in Kanidm with an email someone else's account has would get that account, its history and its admin role.
