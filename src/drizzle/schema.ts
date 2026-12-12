@@ -7,6 +7,7 @@ import {
 import {
   type AnyPgColumn,
   boolean,
+  check,
   customType,
   date,
   index,
@@ -19,7 +20,12 @@ import {
   timestamp,
   varchar,
 } from "drizzle-orm/pg-core"
-import type { ItemLink, JsonObject, ParentLocationMarker } from "../app/types"
+import type {
+  ItemGroupKind,
+  ItemLink,
+  JsonObject,
+  ParentLocationMarker,
+} from "../app/types"
 
 const tsVector = customType<{ data: string }>({
   dataType() {
@@ -270,3 +276,47 @@ export const LabelSheetTable = pgTable("label_sheets", {
   state: json("state").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 })
+
+export const ITEM_GROUP_KINDS = [
+  "set",
+  "system",
+] as const satisfies readonly ItemGroupKind[]
+
+// Items that belong together (UX-039). A set is kept together physically,
+// a system is parts that fit each other; an item can be in several groups
+export const ItemGroupTable = pgTable(
+  "item_groups",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    name: varchar("name").notNull(),
+    kind: varchar("kind", { enum: ITEM_GROUP_KINDS }).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at"),
+  },
+  (t) => [check("item_groups_kind", sql`${t.kind} IN ('set', 'system')`)],
+)
+
+export type ItemGroupSelect = InferSelectModel<typeof ItemGroupTable>
+export type ItemGroupInsert = InferInsertModel<typeof ItemGroupTable>
+
+export const ItemGroupMemberTable = pgTable(
+  "item_group_members",
+  {
+    groupId: integer("group_id")
+      .notNull()
+      .references(() => ItemGroupTable.id, { onDelete: "cascade" }),
+    // Deleting an item takes it out of its groups
+    itemId: integer("item_id")
+      .notNull()
+      .references(() => ItemTable.id, { onDelete: "cascade" }),
+    addedAt: timestamp("added_at").defaultNow().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.groupId, t.itemId] }),
+    index("idx_item_group_members_item").on(t.itemId),
+  ],
+)
+
+export type ItemGroupMemberInsert = InferInsertModel<
+  typeof ItemGroupMemberTable
+>

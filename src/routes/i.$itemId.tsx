@@ -1,3 +1,4 @@
+import { ItemGroups } from "@components/group/ItemGroups"
 import { ItemDetail } from "@components/ItemDetail"
 import { ItemDeleteButton } from "@components/item/ItemDeleteButton"
 import { LabelSheetToggle } from "@components/labels/LabelSheetButtons"
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/i/$itemId")({
 })
 
 function RouteComponent() {
-  const { item, baseUrl } = Route.useLoaderData()
+  const { item, baseUrl, groups } = Route.useLoaderData()
   const router = useRouter()
   const navigate = useNavigate()
   const { isLoggedIn } = useAuth()
@@ -92,6 +93,7 @@ function RouteComponent() {
         onDeleteLocation={handleDeleteLocation}
         canEdit={isLoggedIn}
       />
+      <ItemGroups itemId={item.id} groups={groups} canEdit={isLoggedIn} />
       <QRCodeLabel
         url={`${baseUrl}/i/${item.id}`}
         name={item.name}

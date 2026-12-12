@@ -2,6 +2,7 @@ import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import {
   ImageOffIcon,
+  LayersIcon,
   MapPinIcon,
   PackageXIcon,
   SearchXIcon,
@@ -48,7 +49,7 @@ export function ItemCard({
             </div>
           )}
         </div>
-        <p className="mt-2 line-clamp-2 text-sm font-semibold leading-snug group-hover:underline">
+        <p className="mt-2 line-clamp-2 text-sm font-semibold leading-snug wrap-anywhere group-hover:underline">
           {item.name}
         </p>
       </Link>
@@ -69,6 +70,22 @@ export function ItemCard({
           <PackageXIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
           Leer
         </p>
+      )}
+      {item.groups && item.groups.length > 0 && (
+        <ul aria-label="Gruppen" className="mt-1 grid min-w-0">
+          {item.groups.map((group) => (
+            <li key={group.id} className="min-w-0">
+              <Link
+                to="/groups/$groupId"
+                params={{ groupId: group.id.toString() }}
+                className="flex min-h-11 min-w-0 items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
+              >
+                <LayersIcon className="size-3 shrink-0" aria-hidden="true" />
+                <span className="truncate">{group.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       {action}
     </div>

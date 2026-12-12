@@ -6,6 +6,10 @@ import {
   ChangelogTable,
   type DeletedUserInsert,
   DeletedUserTable,
+  type ItemGroupInsert,
+  type ItemGroupMemberInsert,
+  ItemGroupMemberTable,
+  ItemGroupTable,
   type ItemInsert,
   ItemTable,
   type ItemViewInsert,
@@ -18,8 +22,9 @@ import {
 import { AppError } from "./errors"
 
 // v1 backups (no formatVersion) only contained items and locations;
-// v2 had no search counts and item views; v3 had no deleted accounts
-export const BACKUP_FORMAT_VERSION = 4
+// v2 had no search counts and item views; v3 had no deleted accounts;
+// v4 had no item groups
+export const BACKUP_FORMAT_VERSION = 5
 
 // Every table in the schema must appear in exactly one of these lists,
 // so a new table can't be silently left out of backups.
@@ -32,6 +37,8 @@ export const BACKED_UP_TABLES = [
   "changelog",
   "search_counts",
   "item_views",
+  "item_groups",
+  "item_group_members",
 ] as const
 
 export const EXCLUDED_TABLES = {
@@ -58,6 +65,10 @@ export interface BackupTables {
   searchCounts?: SearchCountInsert[]
   /** Missing in backups before v3 */
   itemViews?: ItemViewInsert[]
+  /** Empty in backups before v5 */
+  itemGroups: (ItemGroupInsert & { id?: number })[]
+  /** Empty in backups before v5 */
+  itemGroupMembers: ItemGroupMemberInsert[]
 }
 
 export interface BackupData {
@@ -133,6 +144,14 @@ export function parseBackupData(json: string): BackupData {
       ),
       searchCounts: raw.tables.searchCounts as SearchCountInsert[] | undefined,
       itemViews: raw.tables.itemViews as ItemViewInsert[] | undefined,
+      itemGroups: reviveDates<ItemGroupInsert>(
+        ItemGroupTable,
+        raw.tables.itemGroups,
+      ),
+      itemGroupMembers: reviveDates<ItemGroupMemberInsert>(
+        ItemGroupMemberTable,
+        raw.tables.itemGroupMembers,
+      ),
     },
   }
 }

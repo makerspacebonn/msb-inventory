@@ -81,6 +81,78 @@ test.describe("on a phone", () => {
     expect(await tooSmall(page)).toEqual([])
   })
 
+  test("long item and group names (UX-039)", async ({
+    authenticatedPage: page,
+  }) => {
+    test.setTimeout(25_000)
+    // Long words without spaces can't wrap on their own
+    const long = "Donaudampfschifffahrtsgesellschaftskapitänsmützenhalterung"
+    const item = uniqueName(`${long} Lötstationsnetzteil`)
+    const other = uniqueName(`${long} Ersatzspitze`)
+    const group = uniqueName(`${long} Werkzeuggruppe`)
+    const dialog = page.getByRole("dialog", { name: "Zu Gruppe hinzufügen" })
+
+    await startNewItem(page, other)
+    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
+    await expect(page).toHaveURL(/\/i\/\d+$/)
+    await startNewItem(page, item)
+    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
+    // Its name resembles the first one's
+    await page
+      .getByRole("dialog", { name: "Ist es eins von diesen?" })
+      .getByRole("button", { name: "Keins davon" })
+      .click()
+    await expect(page).toHaveURL(/\/i\/\d+$/)
+    const itemPath = new URL(page.url()).pathname
+    await page.setViewportSize(PHONE)
+
+    await page.getByRole("button", { name: "Zu Gruppe hinzufügen" }).click()
+    await dialog.getByLabel("Name der Gruppe").fill(group)
+    expect(await tooSmall(page)).toEqual([])
+    await dialog
+      .getByRole("button", { name: "Als neue Gruppe anlegen" })
+      .click()
+    await expect(dialog).toBeHidden()
+
+    await page.goto(`/items?q=${encodeURIComponent(other)}`)
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: other, exact: true })
+      .click()
+    await page.getByRole("button", { name: "Zu Gruppe hinzufügen" }).click()
+    await dialog.getByLabel("Name der Gruppe").fill(group.slice(0, 20))
+    await expect(
+      dialog.getByRole("list", { name: "Vorhandene Gruppen" }),
+    ).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
+    await dialog
+      .getByRole("list", { name: "Vorhandene Gruppen" })
+      .getByRole("button", { name: new RegExp(group) })
+      .click()
+    await expect(dialog).toBeHidden()
+
+    await open(page, itemPath)
+    await expect(page.getByRole("article", { name: group })).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
+
+    await open(page, `/items?q=${encodeURIComponent(item)}`)
+    // Both items match: their names share the long word
+    const groups = page.getByRole("list", { name: "Gruppen" })
+    await expect(groups).toHaveCount(2)
+    expect(await tooSmall(page)).toEqual([])
+
+    await groups.first().getByRole("link").click()
+    await expect(
+      page.getByRole("heading", { level: 1, name: group }),
+    ).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
+    await page.getByRole("button", { name: "Bearbeiten" }).click()
+    await expect(
+      page.getByRole("dialog", { name: "Gruppe bearbeiten" }),
+    ).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
+  })
+
   test("an item's form with photo, AI suggestions, links and tags", async ({
     authenticatedPage: page,
   }) => {

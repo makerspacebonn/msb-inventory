@@ -102,7 +102,7 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <p className="text-sm text-muted-foreground">
+        <p className="min-w-0 text-sm text-muted-foreground wrap-anywhere">
           {text ? `${resultCount} für "${text}"` : resultCount}
         </p>
         {FLAG_FILTERS.filter(({ flag }) => parsed[flag]).map(

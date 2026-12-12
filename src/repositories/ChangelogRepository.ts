@@ -10,6 +10,7 @@ import type {
 import { type Database, db as defaultDb } from "../db"
 import {
   ChangelogTable,
+  ItemGroupTable,
   ItemTable,
   LocationTable,
   UserTable,
@@ -215,6 +216,25 @@ export class ChangelogRepository {
 
     const itemMap = new Map(items.map((i) => [i.id, i.name]))
     const locationMap = new Map(locations.map((l) => [l.id, l.name]))
+    const groupIdsInLog = [
+      ...new Set(
+        entries
+          .filter((e) => e.entityType === "itemGroup")
+          .map((e) => e.entityId),
+      ),
+    ]
+    const itemGroups =
+      groupIdsInLog.length > 0
+        ? await this.db
+            .select({ id: ItemGroupTable.id, name: ItemGroupTable.name })
+            .from(ItemGroupTable)
+            .where(inArray(ItemGroupTable.id, groupIdsInLog))
+        : []
+    const names: Record<EntityType, Map<number, string>> = {
+      item: itemMap,
+      location: locationMap,
+      itemGroup: new Map(itemGroups.map((g) => [g.id, g.name])),
+    }
 
     const groupIds = [
       ...new Set(entries.flatMap((e) => (e.groupId ? [e.groupId] : []))),
@@ -231,7 +251,7 @@ export class ChangelogRepository {
 
     return entries.map((e) => {
       // Try to get name from current entity, fall back to stored values
-      const entityMap = e.entityType === "item" ? itemMap : locationMap
+      const entityMap = names[e.entityType as EntityType] ?? itemMap
       const currentName = entityMap.get(e.entityId)
       const entityName =
         currentName ||
@@ -260,7 +280,7 @@ export class ChangelogRepository {
 }
 
 /**
- * Records a change to an item or location. `before`/`after` are the full
+ * Records a change to an item, location or group of items. `before`/`after` are the full
  * entity snapshots (null for the side that doesn't exist on create/delete).
  */
 export function recordChange(

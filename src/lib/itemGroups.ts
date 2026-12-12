@@ -1,0 +1,52 @@
+import type { ItemGroupKind } from "@/src/app/types"
+
+export const GROUP_KIND_LABEL: Record<ItemGroupKind, string> = {
+  set: "Set",
+  system: "System",
+}
+
+export const GROUP_KIND_HINT: Record<ItemGroupKind, string> = {
+  set: "Gehört zusammen und wird zusammen aufbewahrt",
+  system: "Teile, die zueinander passen, aber an verschiedenen Orten liegen",
+}
+
+type Placed = { id: number; locationId: number | null }
+
+export type SetPlacement = {
+  /** Where most of the set is; null when no place has more than the others */
+  usualLocationId: number | null
+  /** Members stored somewhere else than most of the set */
+  strayIds: Set<number>
+  /** The members are spread over places with no usual one */
+  scattered: boolean
+}
+
+/**
+ * Where a set's members are stored (UX-039). A member without a location
+ * counts as being somewhere else too
+ */
+export function setPlacement(members: Placed[]): SetPlacement {
+  const counts = new Map<number | null, number>()
+  for (const { locationId } of members) {
+    counts.set(locationId, (counts.get(locationId) ?? 0) + 1)
+  }
+  const [first, second] = [...counts.entries()].sort((a, b) => b[1] - a[1])
+  const usual =
+    first && first[0] !== null && (!second || first[1] > second[1])
+      ? first[0]
+      : null
+  if (usual === null) {
+    return {
+      usualLocationId: null,
+      strayIds: new Set(),
+      scattered: counts.size > 1,
+    }
+  }
+  return {
+    usualLocationId: usual,
+    strayIds: new Set(
+      members.filter((m) => m.locationId !== usual).map(({ id }) => id),
+    ),
+    scattered: false,
+  }
+}

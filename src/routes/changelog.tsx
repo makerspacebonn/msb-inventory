@@ -15,6 +15,7 @@ import {
   BoxIcon,
   ChevronDownIcon,
   ExternalLinkIcon,
+  LayersIcon,
   Loader2Icon,
   MapPinIcon,
   MinusIcon,
@@ -38,6 +39,7 @@ import { requireLogin } from "@/src/lib/access"
 import { changeAuthor } from "@/src/lib/changeAuthor"
 import { type EntryGroup, groupEntries } from "@/src/lib/changelogGroups"
 import { formatMoment } from "@/src/lib/formatMoment"
+import { GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
 
 export const Route = createFileRoute("/changelog")({
   component: ChangelogPage,
@@ -242,7 +244,7 @@ function ChangelogEntryCard({
     if (entry.groupSize > 1) {
       return `Diese Änderung gehört zu einer gemeinsamen Aktion: Alle ${entry.groupSize} Einträge werden zusammen rückgängig gemacht.`
     }
-    const entityLabel = entry.entityType === "item" ? "Item" : "Location"
+    const entityLabel = ENTITY_LABEL[entry.entityType]
     const entityName = entry.entityName || `#${entry.entityId}`
     switch (entry.changeType) {
       case "create":
@@ -366,34 +368,36 @@ function ChangelogEntryCard({
   )
 }
 
-/** An icon that opens the page of the changed item or location */
+/** An icon that opens the page of the changed item, location or group */
 function EntityLink({ entry }: { entry: ChangelogEntryWithUser }) {
   const id = String(entry.entityId)
   const className =
     "grid size-11 shrink-0 place-items-center rounded text-muted-foreground hover:text-foreground hover:bg-muted"
   const label = `${entry.entityName || `#${id}`} öffnen`
   const icon = <ExternalLinkIcon className="w-4 h-4" aria-hidden="true" />
-  return entry.entityType === "item" ? (
-    <Link
-      to="/i/$itemId"
-      params={{ itemId: id }}
-      className={className}
-      aria-label={label}
-      title={label}
-    >
-      {icon}
-    </Link>
-  ) : (
-    <Link
-      to="/l/$locationId"
-      params={{ locationId: id }}
-      className={className}
-      aria-label={label}
-      title={label}
-    >
-      {icon}
-    </Link>
-  )
+  const linkProps = { className, "aria-label": label, title: label }
+  switch (entry.entityType) {
+    case "item":
+      return (
+        <Link to="/i/$itemId" params={{ itemId: id }} {...linkProps}>
+          {icon}
+        </Link>
+      )
+    case "location":
+      return (
+        <Link to="/l/$locationId" params={{ locationId: id }} {...linkProps}>
+          {icon}
+        </Link>
+      )
+    case "itemGroup":
+      return (
+        <Link to="/groups/$groupId" params={{ groupId: id }} {...linkProps}>
+          {icon}
+        </Link>
+      )
+    default:
+      return entry.entityType satisfies never
+  }
 }
 
 function ChangeTypeBadge({ type }: { type: ChangeType }) {
@@ -435,19 +439,21 @@ function ChangeTypeBadge({ type }: { type: ChangeType }) {
   )
 }
 
-function EntityTypeBadge({ type }: { type: EntityType }) {
-  const config = {
-    item: {
-      icon: BoxIcon,
-      text: "Item",
-    },
-    location: {
-      icon: MapPinIcon,
-      text: "Location",
-    },
-  }
+const ENTITY_LABEL: Record<EntityType, string> = {
+  item: "Item",
+  location: "Location",
+  itemGroup: "Gruppe",
+}
 
-  const { icon: Icon, text } = config[type] || { icon: BoxIcon, text: "Item" }
+const ENTITY_ICON: Record<EntityType, typeof BoxIcon> = {
+  item: BoxIcon,
+  location: MapPinIcon,
+  itemGroup: LayersIcon,
+}
+
+function EntityTypeBadge({ type }: { type: EntityType }) {
+  const Icon = ENTITY_ICON[type] ?? BoxIcon
+  const text = ENTITY_LABEL[type] ?? "Item"
 
   return (
     <span className="text-muted-foreground">
@@ -475,6 +481,8 @@ function formatFieldName(field: string): string {
     missingSince: "Vermisst seit",
     consumable: "Verbrauchsmaterial",
     usedUpSince: "Leer seit",
+    kind: "Art",
+    memberIds: "Items (Nummern)",
   }
   return fieldLabels[field] || field
 }
@@ -587,6 +595,8 @@ function DiffRow({
     )
       return formatMoment(new Date(value))
     if (typeof value === "boolean") return value ? "ja" : "nein"
+    if (field === "kind" && (value === "set" || value === "system"))
+      return GROUP_KIND_LABEL[value]
     if (typeof value === "string") return value || "(leer)"
     if (Array.isArray(value)) {
       if (value.length === 0) return "(leer)"

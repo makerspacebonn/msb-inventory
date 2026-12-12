@@ -430,25 +430,33 @@ After the switch to the MakerSpace styleguide, a few parts still look like the o
 
 ---
 
-### UX-039: Group items that belong together
+### UX-039: Group items that belong together ✅ COMPLETED 2026-12-12
 **Priority:** Low
 
 **Description:**
 Some items only make sense together: a soldering station with its power supply and tips, a battery type that fits many tools of one system. Today nothing in the inventory shows that, so whoever finds one part can't find the others. Items should be put into named groups, and an item can be in several groups. A **set** belongs together physically and should be kept together; a **system** is parts that fit each other but are stored in different places.
 
 **Acceptance Criteria:**
-- [ ] Logged-in users can create a group with a name and its kind (set or system), and add items to it or remove them
-- [ ] An item can be in several groups
-- [ ] The item page shows its groups with the other members, each with photo and location, and opens them
-- [ ] For a set, the item page points out members that are stored somewhere else than the others
-- [ ] A group has its own page that lists all members with their locations
-- [ ] Search results show which groups an item is in, linking to the group page
-- [ ] Deleting an item removes it from its groups; a group can be renamed and deleted
-- [ ] Changes to groups are traceable in the changelog
+- [x] Logged-in users can create a group with a name and its kind (set or system), and add items to it or remove them
+- [x] An item can be in several groups
+- [x] The item page shows its groups with the other members, each with photo and location, and opens them
+- [x] For a set, the item page points out members that are stored somewhere else than the others
+- [x] A group has its own page that lists all members with their locations
+- [x] Search results show which groups an item is in, linking to the group page
+- [x] Deleting an item removes it from its groups; a group can be renamed and deleted
+- [x] Changes to groups are traceable in the changelog
 
 **Open Questions:**
 - Does a group need a photo or description of its own?
 - Should lending a set (Lending) offer to lend the whole set?
+
+**Implementation notes:**
+- `item_groups` (name, kind `set`/`system`) and `item_group_members` (migration 0005); deleting an item or group removes its memberships through the foreign keys. `ItemGroupRepository` reads a group with `memberIds`, which is also its changelog snapshot, so undo uses the same store as items and locations (entity type `itemGroup`)
+- Item page: `components/group/ItemGroups.tsx`, below the location; items are added on their own page ("Zu Gruppe hinzufügen": pick a group by name or create one). Group page `/groups/$groupId` with rename, kind, remove and delete
+- "Stored somewhere else" (`setPlacement`, `src/lib/itemGroups.ts`): the location most members of a set share; members elsewhere or without a location are flagged. Without a single such place the set is marked as spread
+- Search results (`searchItems`) carry the item's groups; tiles link to them
+- Backups include both tables (format v5); older backups restore without groups
+- Not done: undoing an item's deletion doesn't put it back into its groups; the changelog shows members as item numbers
 
 ---
 

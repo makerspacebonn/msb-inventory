@@ -22,6 +22,8 @@ export type Item = {
   missingSince: Date | null
   /** Something that gets used up, like glue or screws */
   consumable: boolean
+  /** Groups the item is in; only filled in search results (UX-039) */
+  groups?: ItemGroupRef[]
   /** When it was reported as used up, else null */
   usedUpSince: Date | null
   createdAt: Date
@@ -64,7 +66,27 @@ export type PaginatedResult<T> = {
   totalPages: number
 }
 
-export type EntityType = "item" | "location"
+export type EntityType = "item" | "location" | "itemGroup"
+
+/** What holds a group of items together (UX-039) */
+export type ItemGroupKind = "set" | "system"
+
+/** A group of items that belong together; also its changelog snapshot */
+export type ItemGroup = {
+  readonly id: number
+  name: string
+  kind: ItemGroupKind
+  /** Ids of the items in the group */
+  memberIds: number[]
+  createdAt: Date
+  updatedAt: Date | null
+}
+
+/** A group as named next to an item, e.g. in search results */
+export type ItemGroupRef = Pick<ItemGroup, "id" | "name" | "kind">
+
+/** A group with its items and their direct locations */
+export type ItemGroupWithMembers = ItemGroup & { members: Item[] }
 export type ChangeType = "create" | "update" | "delete"
 
 /** A value as stored in a JSON column */

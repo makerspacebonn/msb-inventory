@@ -72,6 +72,35 @@ describe("parseBackupData", () => {
     ])
   })
 
+  it("reads item groups with their dates", () => {
+    const data = parseBackupData(
+      JSON.stringify({
+        formatVersion: BACKUP_FORMAT_VERSION,
+        exportedAt: "2026-12-12T10:00:00.000Z",
+        tables: {
+          itemGroups: [
+            {
+              id: 2,
+              name: "Lötstation",
+              kind: "set",
+              createdAt: "2026-12-12T09:00:00.000Z",
+              updatedAt: null,
+            },
+          ],
+          itemGroupMembers: [
+            { groupId: 2, itemId: 7, addedAt: "2026-12-12T09:00:00.000Z" },
+          ],
+        },
+      }),
+    )
+    expect(data.tables.itemGroups[0]?.createdAt).toEqual(
+      new Date("2026-12-12T09:00:00.000Z"),
+    )
+    expect(data.tables.itemGroupMembers).toEqual([
+      { groupId: 2, itemId: 7, addedAt: new Date("2026-12-12T09:00:00.000Z") },
+    ])
+  })
+
   it("restores old backups that only contain items and locations", () => {
     const data = parseBackupData(
       JSON.stringify({
@@ -92,6 +121,8 @@ describe("parseBackupData", () => {
     expect(data.tables.users).toEqual([])
     expect(data.tables.changelog).toEqual([])
     expect(data.tables.deletedUsers).toEqual([])
+    expect(data.tables.itemGroups).toEqual([])
+    expect(data.tables.itemGroupMembers).toEqual([])
     // Restoring it leaves the current search counts alone
     expect(data.tables.searchCounts).toBeUndefined()
     expect(data.tables.locations).toHaveLength(1)

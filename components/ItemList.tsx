@@ -55,7 +55,7 @@ export function ItemList({
     <div className="space-y-6">
       <ul className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
         {items.map((item) => (
-          <li key={item.id}>
+          <li key={item.id} className="min-w-0">
             <ItemCard item={item} action={renderAction?.(item)} />
           </li>
         ))}

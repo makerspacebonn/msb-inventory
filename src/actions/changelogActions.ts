@@ -4,6 +4,7 @@ import type {
   ChangelogEntry,
   ChangelogEntryWithUser,
   EntityType,
+  ItemGroup,
   PaginatedResult,
   UndoResult,
 } from "@/src/app/types"
@@ -20,6 +21,7 @@ import {
   ChangelogRepository,
   recordChange,
 } from "@/src/repositories/ChangelogRepository"
+import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 
@@ -163,6 +165,23 @@ const undoStores: Record<
       update: (id, fields) => locations.update(id, fields),
       restore: (data) =>
         locations.restore(data as Parameters<typeof locations.restore>[0]),
+    }
+  },
+  itemGroup: (database) => {
+    const groups = new ItemGroupRepository(database)
+    return {
+      entityType: "itemGroup",
+      label: "Gruppe",
+      findById: (id) => groups.findById(id),
+      delete: (id) => groups.delete(id),
+      update: (id, fields) => groups.update(id, fields),
+      restore: (data) => groups.restore(data as ItemGroup),
+      // The snapshot holds its dates as strings
+      prepareRestore: ({ createdAt, updatedAt, ...rest }) => ({
+        ...rest,
+        createdAt: new Date(String(createdAt)),
+        updatedAt: updatedAt ? new Date(String(updatedAt)) : null,
+      }),
     }
   },
 }

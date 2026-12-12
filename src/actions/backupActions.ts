@@ -11,6 +11,8 @@ import {
   CategoryTable,
   ChangelogTable,
   DeletedUserTable,
+  ItemGroupMemberTable,
+  ItemGroupTable,
   ItemTable,
   ItemViewTable,
   LocationTable,
@@ -71,6 +73,8 @@ async function createBackup(): Promise<BackupInfo> {
     changelog,
     searchCounts,
     itemViews,
+    itemGroups,
+    itemGroupMembers,
   ] = await Promise.all([
     db.select().from(UserTable),
     db.select().from(DeletedUserTable),
@@ -80,6 +84,8 @@ async function createBackup(): Promise<BackupInfo> {
     db.select().from(ChangelogTable),
     db.select().from(SearchCountTable),
     db.select().from(ItemViewTable),
+    db.select().from(ItemGroupTable),
+    db.select().from(ItemGroupMemberTable),
   ])
 
   const databaseExport: BackupData = {
@@ -94,6 +100,8 @@ async function createBackup(): Promise<BackupInfo> {
       changelog,
       searchCounts,
       itemViews,
+      itemGroups,
+      itemGroupMembers,
     },
   }
 
@@ -251,6 +259,8 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
     changelog,
     searchCounts,
     itemViews,
+    itemGroups,
+    itemGroupMembers,
   } = backupData.tables
 
   // All-or-nothing: if any insert fails, the current data stays untouched
@@ -281,6 +291,8 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
       await tx.delete(ChangelogTable)
       // Item views belong to the items being replaced
       await tx.delete(ItemViewTable)
+      // Members go with their groups
+      await tx.delete(ItemGroupTable)
       await tx.delete(ItemTable)
       await tx.delete(LocationTable)
       await tx.delete(CategoryTable)
@@ -317,6 +329,13 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
         await tx.insert(ItemViewTable).values(rows)
       }
 
+      for (const rows of chunk(itemGroups)) {
+        await tx.insert(ItemGroupTable).overridingSystemValue().values(rows)
+      }
+      for (const rows of chunk(itemGroupMembers)) {
+        await tx.insert(ItemGroupMemberTable).values(rows)
+      }
+
       // Older backups have no search counts: the current ones stay
       if (searchCounts) {
         await tx.delete(SearchCountTable)
@@ -326,7 +345,13 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
       }
 
       // Continue ids after the highest restored one
-      for (const table of ["categories", "locations", "items", "changelog"]) {
+      for (const table of [
+        "categories",
+        "locations",
+        "items",
+        "changelog",
+        "item_groups",
+      ]) {
         await tx.execute(
           sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,
         )

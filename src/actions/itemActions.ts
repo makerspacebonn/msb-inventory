@@ -27,6 +27,7 @@ import {
 } from "@/src/middleware/authMiddleware"
 import { CategoryRepository } from "@/src/repositories/CategoryRepository"
 import { recordChange } from "@/src/repositories/ChangelogRepository"
+import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 import { recordItemView } from "@/src/repositories/StatsRepository"
@@ -38,7 +39,12 @@ import { recordItemView } from "@/src/repositories/StatsRepository"
 export const searchItems = createServerFn()
   .validator(input(searchTextSchema))
   .handler(async ({ data: query }): Promise<Item[]> => {
-    return new ItemRepository().search(query)
+    const items = await new ItemRepository().search(query)
+    // Results show which groups an item is in (UX-039)
+    const groups = await new ItemGroupRepository().refsForItems(
+      items.map(({ id }) => id),
+    )
+    return items.map((item) => ({ ...item, groups: groups.get(item.id) }))
   })
 
 /**
@@ -78,8 +84,11 @@ export const fetchItemWithLocation = createServerFn()
         item.locationId,
       )
     }
+    const groups = item
+      ? await new ItemGroupRepository().findForItem(item.id)
+      : []
     const baseUrl = process.env.BASE_URL || ""
-    return { item, baseUrl }
+    return { item, baseUrl, groups }
   })
 
 /**
