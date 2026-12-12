@@ -4,6 +4,16 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-12 (release 0.7.0)
+
+### Security
+- **SEC-006: Every input is checked** - The server checks everything the browser sends and refuses invalid values with a message that names the field, instead of a general error. Marker positions only accept places on the photo
+- **SEC-007: Settings checked at startup** - The server refuses to start when a setting is missing or wrong, and lists every problem at once. Required in production: `DATABASE_URL`, `BASE_URL`, `SAVE_PATH`, `BETTER_AUTH_URL` and a `BETTER_AUTH_SECRET` of at least 32 characters; Kanidm needs all three of its settings or none (see `.env_example`)
+- **SEC-008: The app no longer runs as administrator** - Inside its container the app runs as the normal user `bun`. Existing image files are handed to it at start; commands run in the container that write files use `docker compose exec -u bun`
+- **SEC-009: No test helpers in the app** - Routes that only the automated tests used are gone
+
+---
+
 ## 2026-12-12 (release 0.6.0)
 
 ### Added
