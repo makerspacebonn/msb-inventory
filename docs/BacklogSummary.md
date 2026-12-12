@@ -2,7 +2,7 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**29 open items**
+**28 open items**
 
 ## Medium (7)
 
@@ -14,7 +14,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [INV-001: Inventory check](./Backlog.md#L615)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L634)
 
-## Low (22)
+## Low (21)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -37,4 +37,3 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [SEC-009: Test helpers can't be switched on in production](./Backlog.md#L832)
 - [PRIV-007: Names in the changelog](./Backlog.md#L1001)
 - [OPS-004: Clean up unused images](./Backlog.md#L1037)
-- [OPS-007: Store smaller images](./Backlog.md#L1051)

@@ -3,6 +3,7 @@ import path from "node:path"
 import sharp from "sharp"
 import { v7 as uuidv7 } from "uuid"
 import { AppError } from "./errors"
+import { shrinkImage } from "./imageShrink"
 import { takeUpload } from "./usageLimits"
 
 /** Subfolders of SAVE_PATH that hold uploaded images */
@@ -70,8 +71,10 @@ export async function storeImage(
   folder: ImageFolder,
   userId: string | null,
 ): Promise<string> {
-  const { extension, buffer } = await readImageUpload(dataUrl)
+  const upload = await readImageUpload(dataUrl)
   takeUpload(userId)
+  const { extension } = upload
+  const buffer = (await shrinkImage(upload.buffer)) ?? upload.buffer
   const dir = folderPath(folder)
   await fs.promises.mkdir(dir, { recursive: true })
   const fileName = `${uuidv7()}.${extension}`

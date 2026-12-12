@@ -3,6 +3,8 @@ import os from "node:os"
 import path from "node:path"
 import sharp from "sharp"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { shrinkImage } from "./imageShrink"
+import { MAX_IMAGE_SIDE } from "./imageSize"
 import { MAX_UPLOAD_BYTES, readImageUpload, storeImage } from "./imageUtils"
 import { UPLOAD_LIMITS } from "./usageLimits"
 
@@ -62,6 +64,52 @@ describe("readImageUpload", () => {
   })
 })
 
+// OPS-007
+describe("shrinkImage", () => {
+  it.each([
+    ["jpeg", 4032, 3024, [1600, 1200]],
+    ["webp", 2000, 4000, [800, 1600]],
+    ["png", 3000, 100, [1600, 53]],
+  ] as const)(
+    "scales a large %s down to the largest view",
+    async (format, width, height, [w, h]) => {
+      const image = await blank(width, height).toFormat(format).toBuffer()
+      const shrunk = await shrinkImage(image)
+      expect(shrunk).not.toBeNull()
+      const meta = await sharp(shrunk ?? undefined).metadata()
+      expect([meta.format, meta.width, meta.height]).toEqual([format, w, h])
+    },
+  )
+
+  it("leaves images that are small enough as they are", async () => {
+    const side = MAX_IMAGE_SIDE
+    expect(
+      await shrinkImage(await blank(side, side).jpeg().toBuffer()),
+    ).toBeNull()
+  })
+
+  it("keeps GIFs, which would lose their animation", async () => {
+    expect(await shrinkImage(await blank(2000, 10).gif().toBuffer())).toBeNull()
+  })
+
+  it("turns a photo upright and drops its EXIF data", async () => {
+    // Stored sideways, shown upright: orientation 6 turns it by 90°
+    const sideways = await blank(3200, 1600)
+      .jpeg()
+      .withMetadata({ orientation: 6 })
+      .toBuffer()
+    const meta = await sharp(
+      (await shrinkImage(sideways)) ?? undefined,
+    ).metadata()
+    expect([meta.width, meta.height, meta.orientation, meta.exif]).toEqual([
+      800,
+      1600,
+      undefined,
+      undefined,
+    ])
+  })
+})
+
 describe("storeImage", () => {
   let saveDir: string
   const originalSavePath = process.env.SAVE_PATH
@@ -82,6 +130,13 @@ describe("storeImage", () => {
     expect(fileName).toMatch(/\.png$/)
     const stored = fs.readFileSync(path.join(saveDir, "locations", fileName))
     expect(stored.equals(image)).toBe(true)
+  })
+
+  it("stores a photo larger than the app shows scaled down (OPS-007)", async () => {
+    const image = await blank(4032, 3024).jpeg().toBuffer()
+    const fileName = await storeImage(dataUrl(image), "items", "large")
+    const meta = await sharp(path.join(saveDir, "items", fileName)).metadata()
+    expect([meta.width, meta.height]).toEqual([1600, 1200])
   })
 
   it("writes nothing for something that isn't an image", async () => {

@@ -69,6 +69,10 @@ COPY src/lib/maintenance.ts ./src/lib/maintenance.ts
 COPY scripts/migrate.ts ./scripts/migrate.ts
 COPY scripts/maintenance.ts ./scripts/maintenance.ts
 
+# Shrinks images stored before uploads were shrunk, when an admin runs it (OPS-007)
+COPY src/lib/imageSize.ts src/lib/imageShrink.ts ./src/lib/
+COPY scripts/shrink-images.ts ./scripts/shrink-images.ts
+
 EXPOSE 80
 
 CMD ["run.sh"]

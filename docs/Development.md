@@ -62,6 +62,17 @@ Login is through Kanidm (OIDC); `scripts/setup-kanidm-oauth.sh` registers the ap
 - **`groups` contains `KANIDM_ADMIN_GROUP`** for admins, through a claim map (`.env_example`), and refresh tokens work, so admin rights can be confirmed every 15 minutes (SEC-010).
 - **Redirect URI** `{BETTER_AUTH_URL}/api/auth/callback/kanidm`, PKCE on, scopes `openid email profile`.
 
+## Shrinking stored images
+
+Uploads are stored at most 1600 px on the longest side (`MAX_IMAGE_SIDE`); the browser shrinks them, the server shrinks whatever arrives larger. Images stored before 2026-11-15 can be bigger. `scripts/shrink-images.ts` shrinks those under their own names (OPS-007); it only reports unless called with `--apply`:
+
+```bash
+docker compose exec <app> bun scripts/shrink-images.ts          # what would change
+docker compose exec <app> bun scripts/shrink-images.ts --apply  # shrink them
+```
+
+Backups made before keep the originals until they are deleted.
+
 ## used tools
 - [Bun](https://bun.sh/) - to run the app built in typescript
 - [Docker](https://www.docker.com/) - to run the app in a container

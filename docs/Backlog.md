@@ -1048,14 +1048,18 @@ Images of deleted items and locations, and images that were replaced, stay on th
 
 ---
 
-### OPS-007: Store smaller images
+### OPS-007: Store smaller images ✅ COMPLETED 2026-12-12
 **Priority:** Low
 
 **Description:**
 Photos taken with a phone are stored in full size, although the app never shows them that large. They fill the server, make backups bigger and take longer to load and process. Images should be stored in a size that is enough for everything the app shows.
 
 **Acceptance Criteria:**
-- [ ] New item and location photos are stored no larger than the app needs to show them sharply
-- [ ] Photos still look sharp in the largest view, also on high-density screens
-- [ ] Uploading from a phone gets faster, not slower
-- [ ] Existing images keep working; shrinking them is optional
+- [x] New item and location photos are stored no larger than the app needs to show them sharply
+- [x] Photos still look sharp in the largest view, also on high-density screens
+- [x] Uploading from a phone gets faster, not slower
+- [x] Existing images keep working; shrinking them is optional
+
+**Implementation Notes:**
+- The browser has shrunk cropped photos to 1600 px since 2026-11-15 (`imageSize.ts`); the server now also shrinks anything larger before storing it (`src/lib/imageShrink.ts`), in its own format, upright and without EXIF data. GIFs stay as they are
+- `scripts/shrink-images.ts` shrinks older stored images under their own names; it reports only unless called with `--apply` (`docs/Development.md`). On the dev copy: 390 of 631 images, 378 MB → 130 MB
