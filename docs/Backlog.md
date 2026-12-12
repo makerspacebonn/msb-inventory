@@ -430,21 +430,27 @@ After the switch to the MakerSpace styleguide, a few parts still look like the o
 
 ---
 
-### UX-039: Link items that belong together
+### UX-039: Group items that belong together
 **Priority:** Low
 
 **Description:**
-Some items only make sense together: a power supply belongs to a soldering station, a lens to a camera, a charger to a drill. Today nothing in the inventory shows that. Items should be linkable, e.g. "belongs to", so whoever finds one part can see and find the others.
+Some items only make sense together: a soldering station with its power supply and tips, a battery type that fits many tools of one system. Today nothing in the inventory shows that, so whoever finds one part can't find the others. Items should be put into named groups, and an item can be in several groups. A **set** belongs together physically and should be kept together; a **system** is parts that fit each other but are stored in different places.
 
 **Acceptance Criteria:**
-- [ ] An item can be linked to another item as "belongs to"
-- [ ] Both item pages show the link, and the linked item can be opened from there with its location
-- [ ] A link can be removed again
-- [ ] Deleting an item doesn't leave broken links on other items
+- [ ] Logged-in users can create a group with a name and its kind (set or system), and add items to it or remove them
+- [ ] An item can be in several groups
+- [ ] The item page shows its groups with the other members, each with photo and location, and opens them
+- [ ] For a set, the item page points out members that are stored somewhere else than the others
+- [ ] A group has its own page that lists all members with their locations
+- [ ] Search results show which groups an item is in, linking to the group page
+- [ ] Deleting an item removes it from its groups; a group can be renamed and deleted
+- [ ] Changes to groups are traceable in the changelog
 
 **Open Questions:**
-- Are other kinds of links needed besides "belongs to" (e.g. "replaces", "goes well with")?
-- Should linked items show up together in the search?
+- Does a group need a photo or description of its own?
+- Should lending a set (Lending) offer to lend the whole set?
+
+---
 
 ### UX-040: Items land where the user chose ✅ COMPLETED 2026-12-08
 **Priority:** Medium
