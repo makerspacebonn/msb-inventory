@@ -15,6 +15,11 @@ export const DOUBLE_TAP_SCALE = 2.5
 
 export const FITTED: View = { scale: 1, x: 0, y: 0 }
 
+/** Zoomed in noticeably; pinching back rarely lands on exactly 1 */
+export function isZoomed(view: View): boolean {
+  return view.scale > 1.01
+}
+
 /** The photo's size when it fits into the stage as a whole */
 export function fitInto(aspect: number, stage: Size): Size {
   return aspect > stage.width / stage.height

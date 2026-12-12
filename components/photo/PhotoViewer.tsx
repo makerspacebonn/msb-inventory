@@ -7,8 +7,8 @@ import {
   XIcon,
 } from "lucide-react"
 import {
-  type PointerEvent,
   type ReactNode,
+  type RefObject,
   useEffect,
   useRef,
   useState,
@@ -19,6 +19,8 @@ import {
   DOUBLE_TAP_SCALE,
   FITTED,
   fitInto,
+  isZoomed,
+  MAX_SCALE,
   onScreen,
   type Point,
   panBy,
@@ -28,6 +30,7 @@ import {
   zoomAt,
   zoomTo,
 } from "@/src/lib/zoomView"
+import { useZoomGestures } from "./useZoomGestures"
 
 export type ViewerPhoto = {
   folder: ImageFolderName
@@ -37,12 +40,10 @@ export type ViewerPhoto = {
   marker?: Point
 }
 
-/** A finger moving at most this far is a tap */
-const TAP_SLOP = 10
-/** Two taps within this time zoom */
-const DOUBLE_TAP_MS = 300
-/** A swipe this long goes to the next photo */
-const SWIPE = 60
+/** One step of the mouse wheel */
+const WHEEL_STEP = 1.15
+/** The buttons zoom around the middle of the stage */
+const MIDDLE: Point = { x: 0, y: 0 }
 
 /**
  * Photos full screen (UX-045): zoom with two fingers, a double tap, the
@@ -175,110 +176,34 @@ function ZoomStage({
   onSwipe?: (step: number) => void
 }) {
   const stageRef = useRef<HTMLDivElement>(null)
-  const [stage, setStage] = useState<Size>({ width: 0, height: 0 })
+  const stage = useSize(stageRef)
   const [aspect, setAspect] = useState<number | null>(null)
   const [view, setView] = useState<View>(FITTED)
-  const fingers = useRef(new Map<number, Point>())
-  // No tap yet: the first one can never be the second of a double tap
-  const gesture = useRef({ moved: 0, startX: 0, lastTap: -Infinity })
-
-  useEffect(() => {
-    const element = stageRef.current
-    if (!element) return
-    const observer = new ResizeObserver(([entry]) =>
-      setStage({
-        width: entry.contentRect.width,
-        height: entry.contentRect.height,
-      }),
-    )
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [])
-
   const fitted = aspect === null ? stage : fitInto(aspect, stage)
-  const zoomed = view.scale > 1.01
+  const zoomed = isZoomed(view)
 
-  /** A point of the event relative to the middle of the stage */
-  const fromMiddle = (x: number, y: number): Point => {
-    const box = stageRef.current?.getBoundingClientRect()
-    return box
-      ? { x: x - box.left - box.width / 2, y: y - box.top - box.height / 2 }
-      : { x: 0, y: 0 }
-  }
-
-  /** Zooms towards the marker if there is one, else towards `at` */
-  const zoomToward = (scale: number, at: Point) =>
+  /** Zooms by `factor`, keeping `at` in place */
+  const zoomBy = (factor: number, at: Point) =>
     setView((current) =>
-      photo.marker && current.scale <= 1.01
+      zoomAt(current, current.scale * factor, at, fitted, stage),
+    )
+  /** Zooms in to `scale`, towards the marker if there is one, else `at` */
+  const zoomIn = (scale: number, at: Point) =>
+    setView((current) =>
+      photo.marker && !isZoomed(current)
         ? zoomTo(photo.marker, scale, fitted, stage)
         : zoomAt(current, scale, at, fitted, stage),
     )
 
-  const onPointerDown = (event: PointerEvent) => {
-    // Keeps the gesture when a finger leaves the stage; not every pointer
-    // can be captured
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId)
-    } catch {}
-    fingers.current.set(event.pointerId, { x: event.clientX, y: event.clientY })
-    if (fingers.current.size === 1) {
-      gesture.current.moved = 0
-      gesture.current.startX = event.clientX
-    }
-  }
-
-  const onPointerMove = (event: PointerEvent) => {
-    const before = fingers.current.get(event.pointerId)
-    if (!before) return
-    const now = { x: event.clientX, y: event.clientY }
-    const others = [...fingers.current.entries()].filter(
-      ([id]) => id !== event.pointerId,
-    )
-    fingers.current.set(event.pointerId, now)
-    gesture.current.moved += Math.hypot(now.x - before.x, now.y - before.y)
-
-    if (others.length === 1) {
-      // Two fingers: zoom by how far they spread, around their middle
-      const other = others[0][1]
-      const spread =
-        Math.hypot(now.x - other.x, now.y - other.y) /
-        Math.max(1, Math.hypot(before.x - other.x, before.y - other.y))
-      const middle = fromMiddle((now.x + other.x) / 2, (now.y + other.y) / 2)
-      setView((current) =>
-        zoomAt(current, current.scale * spread, middle, fitted, stage),
-      )
-    } else if (others.length === 0 && zoomed) {
-      setView((current) =>
-        panBy(
-          current,
-          { x: now.x - before.x, y: now.y - before.y },
-          fitted,
-          stage,
-        ),
-      )
-    }
-  }
-
-  const onPointerUp = (event: PointerEvent) => {
-    const wasOne = fingers.current.size === 1
-    fingers.current.delete(event.pointerId)
-    if (!wasOne) return
-    const swipe = event.clientX - gesture.current.startX
-    if (!zoomed && onSwipe && Math.abs(swipe) > SWIPE) {
-      onSwipe(swipe < 0 ? 1 : -1)
-      return
-    }
-    if (gesture.current.moved > TAP_SLOP) return
-    const time = event.timeStamp
-    if (time - gesture.current.lastTap < DOUBLE_TAP_MS) {
-      gesture.current.lastTap = -Infinity
-      if (zoomed) setView(FITTED)
-      else
-        zoomToward(DOUBLE_TAP_SCALE, fromMiddle(event.clientX, event.clientY))
-    } else {
-      gesture.current.lastTap = time
-    }
-  }
+  const { fromMiddle, handlers } = useZoomGestures(stageRef, {
+    pinch: zoomBy,
+    pan: (by) =>
+      zoomed && setView((current) => panBy(current, by, fitted, stage)),
+    // A zoomed photo moves instead
+    swipe: zoomed ? undefined : onSwipe,
+    doubleTap: (at) =>
+      zoomed ? setView(FITTED) : zoomIn(DOUBLE_TAP_SCALE, at),
+  })
 
   const marker =
     photo.marker && aspect !== null
@@ -291,22 +216,13 @@ function ZoomStage({
         ref={stageRef}
         role="presentation"
         className="relative min-h-0 flex-1 touch-none overflow-hidden select-none"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={(event) => fingers.current.delete(event.pointerId)}
-        onWheel={(event) => {
-          const at = fromMiddle(event.clientX, event.clientY)
-          setView((current) =>
-            zoomAt(
-              current,
-              current.scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15),
-              at,
-              fitted,
-              stage,
-            ),
+        {...handlers}
+        onWheel={(event) =>
+          zoomBy(
+            event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP,
+            fromMiddle(event.clientX, event.clientY),
           )
-        }}
+        }
       >
         <img
           src={imageUrl(photo.folder, photo.path)}
@@ -341,11 +257,7 @@ function ZoomStage({
         <ZoomButton
           label="Verkleinern"
           disabled={!zoomed}
-          onClick={() =>
-            setView((v) =>
-              zoomAt(v, v.scale / STEP, { x: 0, y: 0 }, fitted, stage),
-            )
-          }
+          onClick={() => zoomBy(1 / STEP, MIDDLE)}
         >
           <MinusIcon className="size-6" aria-hidden="true" />
         </ZoomButton>
@@ -354,14 +266,32 @@ function ZoomStage({
         </output>
         <ZoomButton
           label="Vergrößern"
-          disabled={view.scale >= 5}
-          onClick={() => zoomToward(view.scale * STEP, { x: 0, y: 0 })}
+          disabled={view.scale >= MAX_SCALE}
+          onClick={() => zoomIn(view.scale * STEP, MIDDLE)}
         >
           <PlusIcon className="size-6" aria-hidden="true" />
         </ZoomButton>
       </div>
     </>
   )
+}
+
+/** An element's size, kept up to date */
+function useSize(ref: RefObject<HTMLElement | null>): Size {
+  const [size, setSize] = useState<Size>({ width: 0, height: 0 })
+  useEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const observer = new ResizeObserver(([entry]) =>
+      setSize({
+        width: entry.contentRect.width,
+        height: entry.contentRect.height,
+      }),
+    )
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [ref])
+  return size
 }
 
 function ZoomButton({
