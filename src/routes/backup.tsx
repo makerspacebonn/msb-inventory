@@ -1,3 +1,4 @@
+import { UnusedImages } from "@components/UnusedImages"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -192,6 +193,8 @@ function BackupPage() {
           ))}
         </div>
       )}
+
+      <UnusedImages />
 
       <Dialog
         open={confirmingRestore !== null}

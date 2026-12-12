@@ -1034,17 +1034,22 @@ Every deployment should get its own version number, shown in the app, so it's cl
 
 ---
 
-### OPS-004: Clean up unused images
+### OPS-004: Clean up unused images ✅ COMPLETED 2026-12-12
 **Priority:** Low
 
 **Description:**
 Images of deleted items and locations, and images that were replaced, stay on the server so that undoing a change from the changelog brings the image back. Over time, images that nothing can restore anymore pile up. An admin should be able to free that space without breaking anything that's still shown or can still be undone.
 
 **Acceptance Criteria:**
-- [ ] An admin can remove images that no item, location or changelog entry refers to
-- [ ] Images that are shown or can be restored via undo are never removed
-- [ ] The admin sees how many images and how much space would be freed before confirming
-- [ ] Backups and restores keep working as before
+- [x] An admin can remove images that no item, location or changelog entry refers to
+- [x] Images that are shown or can be restored via undo are never removed
+- [x] The admin sees how many images and how much space would be freed before confirming
+- [x] Backups and restores keep working as before
+
+**Implementation Notes:**
+- Section "Ungenutzte Bilder" on `/backup` (`components/UnusedImages.tsx`, `src/actions/imageActions.ts`): search shows count and space, deleting asks first and works the list out again at that moment; resized copies in `.cache` go too
+- Kept: every name in items, locations and changelog values (`ImageReferenceRepository`), and images younger than a day (a save stores pictures before its row). With images but no names at all, nothing is removed (`src/lib/imageCleanup.ts`)
+- Backups still contain all images. On the dev copy: 99 of 631 images, 63 MB. The e2e app and runner share an uploads volume for the test
 
 ---
 
