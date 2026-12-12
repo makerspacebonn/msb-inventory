@@ -15,6 +15,7 @@ Moved here from the CLAUDE.md "Session Learnings" log on 2026-11-12. Where the o
 | change the auth schema | better-auth needs 4 tables: `users`, `sessions`, `accounts`, `verifications`, with its column names | better-auth migration | better-auth ≤1.7.18 · 2026-01-17 |
 | delete users | sessions and accounts FK to users with `ON DELETE CASCADE`; no manual cleanup | better-auth migration | better-auth ≤1.7.18 · 2026-01-17 |
 | touch the users table | keep `role`, `banned`, `banReason`, `banExpires` (admin plugin, RBAC, AUTH-005) | better-auth migration | better-auth ≤1.7.18 · 2026-01-17 |
+| run a command in the app container (`docker compose exec`) that writes files | add `-u bun`: exec runs as root, and the app (user `bun`, SEC-008) can't add to a folder root created; the next start hands such files back | su-exec in `run.sh`; e2e seed made `locations/` root's | 2026-12-12 |
 | store an image name somewhere new (a column, or a key in changelog values) | add it to `ImageReferenceRepository.findReferencedNames` | the cleanup on the backup page deletes every image older than a day that this query doesn't name (OPS-004) | 2026-12-12 |
 | remove a schema column | grep for it across repositories and inline types; derive types from the schema instead of writing them inline | `discordName` was removed from UserTable, but `ChangelogRepository` still selected it and broke `/changelog` | drizzle-orm ≤0.45.4 · 2026-01-17 |
 

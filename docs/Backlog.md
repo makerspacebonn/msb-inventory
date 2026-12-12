@@ -821,16 +821,20 @@ When a required setting is missing or wrong, the app still starts and fails late
 
 ---
 
-### SEC-008: App runs without administrator rights
+### SEC-008: App runs without administrator rights ✅ COMPLETED 2026-12-12
 **Priority:** Low
 
 **Description:**
 Inside its container the app runs with full administrator rights. If an attacker ever found a way to run code in the app, those rights would make further damage easier.
 
 **Acceptance Criteria:**
-- [ ] The app runs as a normal user in its container
-- [ ] Uploads, backups and migrations keep working
-- [ ] Existing deployments can be updated without manual steps, or the steps are documented
+- [x] The app runs as a normal user in its container
+- [x] Uploads, backups and migrations keep working
+- [x] Existing deployments can be updated without manual steps, or the steps are documented
+
+**Implementation Notes:**
+- `run.sh` starts as root only to hand `SAVE_PATH` to the user `bun`, then runs migrations, maintenance and the server as `bun` via `su-exec` (no capabilities left). Files root wrote earlier are handed over at each start, so updating needs no manual step
+- The image starts `run.sh` with `/bin/sh` (the base image ran it in Bun's shell, which has no `exec`). Commands that write files in the container run with `docker compose exec -u bun` (`docs/runtime-traps.md`)
 
 ---
 

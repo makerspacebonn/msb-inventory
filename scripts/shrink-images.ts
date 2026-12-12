@@ -6,7 +6,7 @@
  *   bun scripts/shrink-images.ts            # what would change
  *   bun scripts/shrink-images.ts --apply    # shrink them
  *
- * In production: docker compose exec <app> bun scripts/shrink-images.ts
+ * In production: docker compose exec -u bun <app> bun scripts/shrink-images.ts
  */
 import path from "node:path"
 import { shrinkStoredImages } from "../src/lib/imageShrink"

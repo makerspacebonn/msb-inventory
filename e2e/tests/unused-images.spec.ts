@@ -20,6 +20,9 @@ function uploads(): string {
 
 const LONG_AGO = new Date("2026-01-01T00:00:00Z")
 
+/** uid and gid of the user the app runs as */
+const APP_USER = 1000
+
 /** An image file in the app's items folder, written `when` */
 function anImage(when = LONG_AGO): string {
   const name = `${randomUUID()}.jpg`
@@ -27,6 +30,10 @@ function anImage(when = LONG_AGO): string {
   fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, "not decoded here")
   fs.utimesSync(file, when, when)
+  // The tests run as root, the app as "bun" (SEC-008): as if it had stored them
+  for (const written of [path.dirname(file), file]) {
+    fs.chownSync(written, APP_USER, APP_USER)
+  }
   return name
 }
 

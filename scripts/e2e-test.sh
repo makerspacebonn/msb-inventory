@@ -78,7 +78,8 @@ main() {
 
     # 4. Run database seed
     log_step "Seeding test database..."
-    docker compose -p "$E2E_PROJECT_NAME" -f "$COMPOSE_FILE" exec -T app-e2e \
+    # As the app's user: files it writes as root, the app couldn't add to (SEC-008)
+    docker compose -p "$E2E_PROJECT_NAME" -f "$COMPOSE_FILE" exec -T -u bun app-e2e \
         bun run /usr/src/scripts/seed-e2e-data.ts || {
         log_error "Database seeding failed"
         exit 1

@@ -67,8 +67,8 @@ Login is through Kanidm (OIDC); `scripts/setup-kanidm-oauth.sh` registers the ap
 Uploads are stored at most 1600 px on the longest side (`MAX_IMAGE_SIDE`); the browser shrinks them, the server shrinks whatever arrives larger. Images stored before 2026-11-15 can be bigger. `scripts/shrink-images.ts` shrinks those under their own names (OPS-007); it only reports unless called with `--apply`:
 
 ```bash
-docker compose exec <app> bun scripts/shrink-images.ts          # what would change
-docker compose exec <app> bun scripts/shrink-images.ts --apply  # shrink them
+docker compose exec -u bun <app> bun scripts/shrink-images.ts          # what would change
+docker compose exec -u bun <app> bun scripts/shrink-images.ts --apply  # shrink them
 ```
 
 Backups made before keep the originals until they are deleted.

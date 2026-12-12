@@ -38,7 +38,8 @@ COPY --from=production-deps /app/node_modules ./node_modules
 # Alpine updates (e.g. openssl), so a new release picks up what the weekly
 # image scan (.github/workflows/audit.yml) reports
 # The log has the time of the build in it and would make each layer different
-RUN apk upgrade --no-cache && rm -f /var/log/apk.log
+# su-exec: run.sh hands the app to the user "bun" (SEC-008)
+RUN apk upgrade --no-cache && apk add --no-cache su-exec && rm -f /var/log/apk.log
 
 ENV NODE_ENV=production
 
@@ -75,4 +76,5 @@ COPY scripts/shrink-images.ts ./scripts/shrink-images.ts
 
 EXPOSE 80
 
-CMD ["run.sh"]
+# With sh: the base image would hand a bare script to Bun, whose shell has no exec
+CMD ["/bin/sh", "/app/run.sh"]
