@@ -20,6 +20,10 @@ export type Item = {
   morestuff: string | null
   /** When it was reported as not being at its location, else null */
   missingSince: Date | null
+  /** Something that gets used up, like glue or screws */
+  consumable: boolean
+  /** When it was reported as used up, else null */
+  usedUpSince: Date | null
   createdAt: Date
   updatedAt: Date | null
 }

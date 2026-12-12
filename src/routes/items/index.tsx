@@ -5,6 +5,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import {
   MapPinOffIcon,
   MapPinPlusIcon,
+  PackageXIcon,
   PlusIcon,
   SearchXIcon,
   XIcon,
@@ -69,6 +70,12 @@ const FLAG_FILTERS: {
     label: "Vermisst",
     linkLabel: "Nur vermisste Items anzeigen",
     icon: SearchXIcon,
+  },
+  {
+    flag: "usedUp",
+    label: "Leer",
+    linkLabel: "Nur leere Items anzeigen",
+    icon: PackageXIcon,
   },
 ]
 

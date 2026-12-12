@@ -473,6 +473,8 @@ function formatFieldName(field: string): string {
     morestuff: "Weitere Infos",
     parentId: "Übergeordnet",
     missingSince: "Vermisst seit",
+    consumable: "Verbrauchsmaterial",
+    usedUpSince: "Leer seit",
   }
   return fieldLabels[field] || field
 }
@@ -579,8 +581,12 @@ function DiffRow({
 }) {
   const formatValue = (value: unknown): string => {
     if (value === null || value === undefined) return "(leer)"
-    if (field === "missingSince" && typeof value === "string")
+    if (
+      (field === "missingSince" || field === "usedUpSince") &&
+      typeof value === "string"
+    )
       return formatMoment(new Date(value))
+    if (typeof value === "boolean") return value ? "ja" : "nein"
     if (typeof value === "string") return value || "(leer)"
     if (Array.isArray(value)) {
       if (value.length === 0) return "(leer)"

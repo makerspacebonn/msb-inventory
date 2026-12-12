@@ -125,7 +125,7 @@ export class ItemRepository {
    * next to free text, see searchQuery.ts.
    */
   async search(query: string): Promise<Item[]> {
-    const { text, categories, tags, withoutLocation, missing } =
+    const { text, categories, tags, withoutLocation, missing, usedUp } =
       parseSearchQuery(query)
 
     if (
@@ -133,7 +133,8 @@ export class ItemRepository {
       categories.length === 0 &&
       tags.length === 0 &&
       !withoutLocation &&
-      !missing
+      !missing &&
+      !usedUp
     ) {
       return this.findLatest()
     }
@@ -161,6 +162,7 @@ export class ItemRepository {
       ...tagFilters,
       withoutLocation ? isNull(ItemTable.locationId) : undefined,
       missing ? isNotNull(ItemTable.missingSince) : undefined,
+      usedUp ? isNotNull(ItemTable.usedUpSince) : undefined,
     )
 
     const results = this.db

@@ -16,6 +16,7 @@ describe("parseSearchQuery", () => {
       tags: [],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     })
   })
 
@@ -26,6 +27,7 @@ describe("parseSearchQuery", () => {
       tags: [],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     })
   })
 
@@ -36,6 +38,7 @@ describe("parseSearchQuery", () => {
       tags: [],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     })
   })
 
@@ -48,6 +51,7 @@ describe("parseSearchQuery", () => {
       tags: [],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     })
   })
 
@@ -58,6 +62,7 @@ describe("parseSearchQuery", () => {
       tags: [],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     })
   })
 
@@ -68,6 +73,7 @@ describe("parseSearchQuery", () => {
       tags: [],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     })
   })
 })
@@ -82,6 +88,7 @@ describe("parseSearchQuery with tags", () => {
       tags: ["Akku Pack", "Schrauben"],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     })
   })
 })
@@ -94,6 +101,7 @@ describe("buildSearchQuery", () => {
       tags: ["Bohren", "Elektro"],
       withoutLocation: false,
       missing: false,
+      usedUp: false,
     }
     const query = buildSearchQuery(parsed)
     expect(query).toBe(
@@ -122,6 +130,7 @@ describe("on/off filters", () => {
       tags: [],
       withoutLocation,
       missing: false,
+      usedUp: false,
     })
   })
 
@@ -135,7 +144,26 @@ describe("on/off filters", () => {
       tags: [],
       withoutLocation: false,
       missing: true,
+      usedUp: false,
     })
+  })
+
+  it.each([
+    { query: "ist:leer", text: "" },
+    { query: "kleber IST:Leer", text: "kleber" },
+  ])("reads $query as reported used up", ({ query, text }) => {
+    expect(parseSearchQuery(query)).toEqual({
+      text,
+      categories: [],
+      tags: [],
+      withoutLocation: false,
+      missing: false,
+      usedUp: true,
+    })
+  })
+
+  it("keeps words that only start like the filter as text", () => {
+    expect(parseSearchQuery("ist:leere").text).toBe("ist:leere")
   })
 
   it("round-trips together with the other filters", () => {
@@ -145,9 +173,12 @@ describe("on/off filters", () => {
       tags: ["Bohren"],
       withoutLocation: true,
       missing: true,
+      usedUp: true,
     }
     const query = buildSearchQuery(parsed)
-    expect(query).toBe('ohne:ort ist:vermisst cat:"Elektro*" tag:"Bohren" akku')
+    expect(query).toBe(
+      'ohne:ort ist:vermisst ist:leer cat:"Elektro*" tag:"Bohren" akku',
+    )
     expect(parseSearchQuery(query)).toEqual(parsed)
   })
 })

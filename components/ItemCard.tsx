@@ -1,6 +1,11 @@
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { ImageOffIcon, MapPinIcon, SearchXIcon } from "lucide-react"
+import {
+  ImageOffIcon,
+  MapPinIcon,
+  PackageXIcon,
+  SearchXIcon,
+} from "lucide-react"
 import type { ReactNode } from "react"
 import { responsiveImage } from "@/src/lib/imageUrls"
 
@@ -57,6 +62,12 @@ export function ItemCard({
         <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-warning">
           <SearchXIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
           Vermisst
+        </p>
+      )}
+      {item.usedUpSince && (
+        <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-warning">
+          <PackageXIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+          Leer
         </p>
       )}
       {action}

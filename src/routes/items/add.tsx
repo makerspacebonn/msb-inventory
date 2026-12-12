@@ -251,6 +251,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       manufacturer: existingItem?.manufacturer ?? undefined,
       model: existingItem?.model ?? undefined,
       category: existingItem?.category ?? undefined,
+      consumable: existingItem?.consumable ?? false,
       links: existingItem?.links ?? [],
       morestuff: existingItem?.morestuff ?? undefined,
     } as ItemFormData,
@@ -611,6 +612,32 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                     onDismiss={() => dismissSuggestion("category")}
                   />
                 )}
+              </FieldContent>
+            )}
+          </form.Field>
+
+          <form.Field name="consumable">
+            {(field) => (
+              <FieldContent>
+                <label className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0"
+                    name={field.name}
+                    checked={field.state.value ?? false}
+                    onBlur={field.handleBlur}
+                    onChange={(e) => field.handleChange(e.target.checked)}
+                    aria-describedby="consumable-hint"
+                  />
+                  Verbrauchsmaterial
+                </label>
+                <p
+                  id="consumable-hint"
+                  className="text-sm text-muted-foreground"
+                >
+                  Wird aufgebraucht, wie Kleber oder Schrauben. Dann kann man es
+                  als leer melden.
+                </p>
               </FieldContent>
             )}
           </form.Field>

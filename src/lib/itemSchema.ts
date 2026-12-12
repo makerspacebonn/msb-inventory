@@ -42,6 +42,8 @@ export const itemSchema = z.object({
   manufacturer: line.optional(),
   model: line.optional(),
   category: line.optional(),
+  // Only consumables can be reported as used up (UX-017)
+  consumable: z.boolean().optional(),
   links: z.array(linkSchema).optional(),
   morestuff: text.optional(),
 })

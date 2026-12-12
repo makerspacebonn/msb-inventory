@@ -165,6 +165,11 @@ export const saveItem = createServerFn({ method: "POST" })
         item.missingSince = null
       }
 
+      // Only consumables can be used up
+      if (item.consumable === false && beforeItem?.usedUpSince) {
+        item.usedUpSince = null
+      }
+
       const [savedItem] = (await itemRepo.upsert(item)) || []
       if (!savedItem) {
         return { success: true }
@@ -313,6 +318,51 @@ export const setItemMissing = createServerFn({ method: "POST" })
           before,
           after,
           changedFields: ["missingSince"],
+        },
+        tx,
+      )
+    })
+  })
+
+/**
+ * Reports that a consumable is used up, or that it was refilled (UX-017).
+ * Repeating either changes nothing, so the first report's date stays
+ */
+export const setItemUsedUp = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(
+    input(
+      z.object({ itemId: z.number().int().positive(), usedUp: z.boolean() }),
+    ),
+  )
+  .handler(async ({ data: { itemId, usedUp }, context }) => {
+    await db.transaction(async (tx) => {
+      const items = new ItemRepository(tx)
+      const before = await items.findById(itemId)
+      if (!before) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      if (usedUp === (before.usedUpSince !== null)) return
+      if (usedUp && !before.consumable) {
+        throw new AppError(
+          "INVALID_INPUT",
+          "Das Item ist kein Verbrauchsmaterial",
+        )
+      }
+
+      const [after] =
+        (await items.upsert({
+          id: itemId,
+          usedUpSince: usedUp ? new Date() : null,
+        })) ?? []
+      if (!after) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      await recordChange(
+        {
+          entityType: "item",
+          entityId: itemId,
+          changeType: "update",
+          userId: context.userId,
+          before,
+          after,
+          changedFields: ["usedUpSince"],
         },
         tx,
       )

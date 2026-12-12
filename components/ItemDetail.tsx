@@ -2,6 +2,7 @@ import { ItemPictures } from "@components/ItemPictures"
 import { AdditionalInfo } from "@components/item/AdditionalInfo"
 import { ItemLocationDeleteButton } from "@components/item/ItemLocationDeleteButton"
 import { ItemMissing } from "@components/item/ItemMissing"
+import { ItemUsedUp } from "@components/item/ItemUsedUp"
 import { Tags } from "@components/item/Tags"
 import { LocationComponent } from "@components/LocationComponent"
 import { LocationEmpty } from "@components/location/LocationEmpty"
@@ -53,6 +54,7 @@ export const ItemDetail = ({
         )}
       </h3>
       <ItemMissing item={item} canEdit={canEdit} />
+      <ItemUsedUp item={item} canEdit={canEdit} />
 
       {item?.locationChain && item.locationChain.length > 0 ? (
         <div className="flex flex-col items-center w-full">

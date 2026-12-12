@@ -2,7 +2,7 @@
 //   cat:"Elektrowerkzeug" tag:Akku bosch   or   cat:Elektro*
 // A `*` matches any characters; matching ignores case.
 // `ohne:ort` finds only items without a location, `ist:vermisst` only items
-// reported missing.
+// reported missing, `ist:leer` only items reported used up.
 
 export type ParsedSearch = {
   /** The free search text, with all filters removed */
@@ -15,18 +15,21 @@ export type ParsedSearch = {
   withoutLocation: boolean
   /** Only items reported as not being at their location */
   missing: boolean
+  /** Only items reported as used up */
+  usedUp: boolean
 }
 
 /** The filters that are either on or off */
-export type SearchFlag = "withoutLocation" | "missing"
+export type SearchFlag = "withoutLocation" | "missing" | "usedUp"
 
 // A filter must start a word, so e.g. "bobcat:x" stays plain text
 const FILTER_TERM = /(?<!\S)(cat|tag):(?:"([^"]*)"|(\S+))/gi
 const FLAG_TERMS: Record<SearchFlag, string> = {
   withoutLocation: "ohne:ort",
   missing: "ist:vermisst",
+  usedUp: "ist:leer",
 }
-const FLAG_TERM = /(?<!\S)(?:ohne:ort|ist:vermisst)(?!\S)/gi
+const FLAG_TERM = /(?<!\S)(?:ohne:ort|ist:vermisst|ist:leer)(?!\S)/gi
 
 export function parseSearchQuery(query: string): ParsedSearch {
   const categories: string[] = []
@@ -55,6 +58,7 @@ export function parseSearchQuery(query: string): ParsedSearch {
     tags,
     withoutLocation: flags.has(FLAG_TERMS.withoutLocation),
     missing: flags.has(FLAG_TERMS.missing),
+    usedUp: flags.has(FLAG_TERMS.usedUp),
   }
 }
 
@@ -75,10 +79,12 @@ export function buildSearchQuery({
   tags,
   withoutLocation,
   missing,
+  usedUp,
 }: ParsedSearch): string {
   return [
     withoutLocation ? FLAG_TERMS.withoutLocation : "",
     missing ? FLAG_TERMS.missing : "",
+    usedUp ? FLAG_TERMS.usedUp : "",
     ...categories.map(categorySearchTerm),
     ...tags.map(tagSearchTerm),
     text,

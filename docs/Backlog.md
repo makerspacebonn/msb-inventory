@@ -103,17 +103,23 @@ Users regularly go to an item's location and find it isn't there. Today there's 
 
 ---
 
-### UX-017: Report an item as used up
+### UX-017: Report an item as used up ✅ COMPLETED 2026-12-12
 **Priority:** Medium
 
 **Description:**
-Consumables (glue, filament, screws, …) run out, and nobody notices until the next person needs them. An item should have a "Leer" button so users can report it as used up and it can be refilled or reordered.
+Consumables (glue, filament, screws, …) run out, and nobody notices until the next person needs them. An item should have a button so users can report it as used up and it can be refilled or reordered.
 
 **Acceptance Criteria:**
-- [ ] An item can be reported as used up with one click
-- [ ] The item's page shows that it's used up, and when it was reported
-- [ ] Used-up items can be listed, e.g. as a shopping list
-- [ ] The report can be removed once the item is refilled
+- [x] An item can be marked as a consumable; only consumables can be reported as used up (added 2026-12-12)
+- [x] An item can be reported as used up with one click
+- [x] The item's page shows that it's used up, and when it was reported
+- [x] Used-up items can be listed, e.g. as a shopping list
+- [x] The report can be removed once the item is refilled
+
+**Implementation notes:**
+- `items.consumable` and `items.used_up_since` (migration 0004): the checkbox "Verbrauchsmaterial" in the item form sets the first; `setItemUsedUp` sets and clears the date for logged-in users, with a changelog entry, as `setItemMissing` does (UX-016). Unticking "Verbrauchsmaterial" clears an open report
+- "Nachbestellen", and once reported the notice "Leer" with "Wieder aufgefüllt", are in `components/item/ItemUsedUp.tsx`. Visitors see the notice without the button
+- `ist:leer` in the search query lists used-up items, as an on/off filter next to `ist:vermisst`; item tiles show "Leer". A real shopping list is STOCK-002
 
 ---
 
@@ -650,6 +656,21 @@ Consumables and small parts (screws, filament, …) exist in quantities. Items s
 - [ ] A minimum stock can be set per item
 - [ ] Items below their minimum stock are flagged and can be listed
 - [ ] Changes to the quantity are traceable in the changelog
+
+---
+
+### STOCK-002: Shopping list for the space
+**Priority:** Medium
+
+**Description:**
+Used-up consumables can be listed with a search filter, but whoever goes shopping or places an order needs more than that: what to buy, how much, and where it is usually bought, in one place they can work through. Without that, items reported as used up stay used up until someone happens to look. Related to UX-017 (report an item as used up) and STOCK-001 (stock counts).
+
+**Acceptance Criteria:**
+- [ ] A shopping list page shows every consumable that was reported as used up, reachable from the main menu
+- [ ] Each entry shows what is needed and where it was bought before, if known
+- [ ] Items can be ticked off as ordered, so two people don't buy the same thing
+- [ ] Bought items can be marked as refilled from the list
+- [ ] The list works on a phone while standing in a shop
 
 ---
 

@@ -138,6 +138,10 @@ export const ItemTable = pgTable(
     morestuff: text("morestuff"),
     // When the item was reported as not being at its location; null: it's there
     missingSince: timestamp("missing_since"),
+    // Consumables can be reported as used up (UX-017)
+    consumable: boolean("consumable").notNull().default(false),
+    // When the item was reported as used up; null: there is some left
+    usedUpSince: timestamp("used_up_since"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at"),
     searchVector: tsVector("search_vector", {
