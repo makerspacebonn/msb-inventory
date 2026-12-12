@@ -231,6 +231,27 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     setDismissedSuggestions((prev) => new Set([...prev, key]))
   }
 
+  /**
+   * The AI's suggestion for one field, until it is used or dismissed;
+   * `label` is what is shown, if not the value itself
+   */
+  const suggestion = (
+    key: string,
+    value: string | null | undefined,
+    use: (value: string) => void,
+    label = value,
+  ) =>
+    value && label && !dismissedSuggestions.has(key) ? (
+      <InlineSuggestion
+        value={label}
+        onUse={() => {
+          use(value)
+          dismissSuggestion(key)
+        }}
+        onDismiss={() => dismissSuggestion(key)}
+      />
+    ) : null
+
   // The AI picks from the list, or proposes a new category if nothing fits
   const aiCategory = aiData?.kategorie_neu || aiData?.kategorie
 
@@ -430,16 +451,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   {!field.state.meta.isValid && (
                     <FieldError errors={field.state.meta.errors} />
                   )}
-                  {aiData?.bezeichnung && !dismissedSuggestions.has("name") && (
-                    <InlineSuggestion
-                      value={aiData.bezeichnung}
-                      onUse={() => {
-                        field.handleChange(aiData.bezeichnung)
-                        dismissSuggestion("name")
-                      }}
-                      onDismiss={() => dismissSuggestion("name")}
-                    />
-                  )}
+                  {suggestion("name", aiData?.bezeichnung, field.handleChange)}
                 </FieldContent>
               </>
             )}
@@ -464,21 +476,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   {!field.state.meta.isValid && (
                     <FieldError errors={field.state.meta.errors} />
                   )}
-                  {aiData?.beschreibung_kurz &&
-                    !dismissedSuggestions.has("description") && (
-                      <InlineSuggestion
-                        value={aiData.beschreibung_kurz}
-                        onUse={() => {
-                          field.handleChange(aiData.beschreibung_kurz)
-                          dismissSuggestion("description")
-                          setTimeout(
-                            () => resizeTextarea(descriptionRef.current),
-                            0,
-                          )
-                        }}
-                        onDismiss={() => dismissSuggestion("description")}
-                      />
-                    )}
+                  {suggestion("description", aiData?.beschreibung_kurz, (v) => {
+                    field.handleChange(v)
+                    setTimeout(() => resizeTextarea(descriptionRef.current), 0)
+                  })}
                 </FieldContent>
               </>
             )}
@@ -536,17 +537,11 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 {!field.state.meta.isValid && (
                   <FieldError errors={field.state.meta.errors} />
                 )}
-                {aiData?.hersteller &&
-                  !dismissedSuggestions.has("manufacturer") && (
-                    <InlineSuggestion
-                      value={aiData.hersteller}
-                      onUse={() => {
-                        field.handleChange(aiData.hersteller ?? "")
-                        dismissSuggestion("manufacturer")
-                      }}
-                      onDismiss={() => dismissSuggestion("manufacturer")}
-                    />
-                  )}
+                {suggestion(
+                  "manufacturer",
+                  aiData?.hersteller,
+                  field.handleChange,
+                )}
               </FieldContent>
             )}
           </form.Field>
@@ -565,16 +560,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 {!field.state.meta.isValid && (
                   <FieldError errors={field.state.meta.errors} />
                 )}
-                {aiData?.modell && !dismissedSuggestions.has("model") && (
-                  <InlineSuggestion
-                    value={aiData.modell}
-                    onUse={() => {
-                      field.handleChange(aiData.modell ?? "")
-                      dismissSuggestion("model")
-                    }}
-                    onDismiss={() => dismissSuggestion("model")}
-                  />
-                )}
+                {suggestion("model", aiData?.modell, field.handleChange)}
               </FieldContent>
             )}
           </form.Field>
@@ -593,19 +579,13 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 {!field.state.meta.isValid && (
                   <FieldError errors={field.state.meta.errors} />
                 )}
-                {aiCategory && !dismissedSuggestions.has("category") && (
-                  <InlineSuggestion
-                    value={
-                      aiData?.kategorie_neu
-                        ? `Neue Kategorie: ${aiCategory}`
-                        : aiCategory
-                    }
-                    onUse={() => {
-                      field.handleChange(aiCategory)
-                      dismissSuggestion("category")
-                    }}
-                    onDismiss={() => dismissSuggestion("category")}
-                  />
+                {suggestion(
+                  "category",
+                  aiCategory,
+                  field.handleChange,
+                  aiData?.kategorie_neu
+                    ? `Neue Kategorie: ${aiCategory}`
+                    : aiCategory,
                 )}
               </FieldContent>
             )}
@@ -633,18 +613,13 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   Wird aufgebraucht, wie Kleber oder Schrauben. Dann kann man es
                   als leer melden.
                 </p>
-                {aiData?.verbrauchsmaterial &&
-                  !field.state.value &&
-                  !dismissedSuggestions.has("consumable") && (
-                    <InlineSuggestion
-                      value="Verbrauchsmaterial"
-                      onUse={() => {
-                        field.handleChange(true)
-                        dismissSuggestion("consumable")
-                      }}
-                      onDismiss={() => dismissSuggestion("consumable")}
-                    />
-                  )}
+                {suggestion(
+                  "consumable",
+                  aiData?.verbrauchsmaterial && !field.state.value
+                    ? "Verbrauchsmaterial"
+                    : null,
+                  () => field.handleChange(true),
+                )}
               </FieldContent>
             )}
           </form.Field>
@@ -758,21 +733,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 {!field.state.meta.isValid && (
                   <FieldError errors={field.state.meta.errors} />
                 )}
-                {aiData?.zusatzinfos &&
-                  !dismissedSuggestions.has("morestuff") && (
-                    <InlineSuggestion
-                      value={aiData.zusatzinfos}
-                      onUse={() => {
-                        field.handleChange(aiData.zusatzinfos ?? "")
-                        dismissSuggestion("morestuff")
-                        setTimeout(
-                          () => resizeTextarea(morestuffRef.current),
-                          0,
-                        )
-                      }}
-                      onDismiss={() => dismissSuggestion("morestuff")}
-                    />
-                  )}
+                {suggestion("morestuff", aiData?.zusatzinfos, (v) => {
+                  field.handleChange(v)
+                  setTimeout(() => resizeTextarea(morestuffRef.current), 0)
+                })}
               </FieldContent>
             )}
           </form.Field>
