@@ -16,6 +16,11 @@ import {
   isImageFileName,
   MAX_ITEM_PICTURES,
 } from "@/src/lib/itemPictures"
+import {
+  checkLink,
+  networkLinkCheck,
+  parseAllowedHosts,
+} from "@/src/lib/linkCheck"
 import { rankPhotoMatches, toPhotoDescription } from "@/src/lib/photoMatch"
 import { cleanTags } from "@/src/lib/tagRules"
 import { takeAiRequest } from "@/src/lib/usageLimits"
@@ -130,3 +135,22 @@ async function describeItemImages(images: string[]) {
   })
   return postProcess(withRealNulls(description), categories)
 }
+
+/** Most links the AI suggests at once; more are left unchecked */
+const MAX_CHECKED_LINKS = 10
+
+/**
+ * Checks whether the links the AI suggested exist (AI-005). Called after
+ * the analysis, so a slow site doesn't hold up the other suggestions
+ */
+export const checkSuggestedLinks = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(z.array(z.string().max(2000)).max(MAX_CHECKED_LINKS)))
+  .handler(async ({ data: links }) => {
+    const deps = networkLinkCheck(
+      parseAllowedHosts(process.env.LINK_CHECK_ALLOWED_HOSTS) ?? new Set(),
+    )
+    return Promise.all(
+      links.map(async (url) => ({ url, status: await checkLink(url, deps) })),
+    )
+  })

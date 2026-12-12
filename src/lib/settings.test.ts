@@ -31,6 +31,7 @@ describe("settingsProblems", () => {
       LOG_LEVEL: "warn",
       AI_MODELS: "gemini/gemini-3.8-flash",
       GEMINI_API_KEY: "key",
+      LINK_CHECK_ALLOWED_HOSTS: "wiki, docs.intern:8080",
     })
     expect(settingsProblems(env, true)).toEqual([])
   })
@@ -47,6 +48,11 @@ describe("settingsProblems", () => {
     ["DEV_LOGIN", "yes", 'DEV_LOGIN must be "true" or "false"'],
     ["PORT", "80a", "PORT is not a port number"],
     ["LOG_LEVEL", "loud", "LOG_LEVEL"],
+    [
+      "LINK_CHECK_ALLOWED_HOSTS",
+      "http://wiki/",
+      "LINK_CHECK_ALLOWED_HOSTS must be host names",
+    ],
     ["AI_MODELS", "ollama/llama", "OLLAMA_BASE_URL is missing"],
   ])("%s=%j: %s", (name, value, problem) => {
     const problems = settingsProblems(anEnv({ [name]: value }), true)

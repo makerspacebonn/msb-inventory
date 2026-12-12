@@ -5,6 +5,7 @@
  * described in `.env_example`. Messages name settings, never their values.
  */
 import { aiConfigProblems } from "./aiConfig"
+import { parseAllowedHosts } from "./linkCheck"
 import { parseLogLevel } from "./log"
 
 type Env = Record<string, string | undefined>
@@ -83,6 +84,10 @@ export function settingsProblems(env: Env, production: boolean): string[] {
   } catch (error) {
     problems.push(error instanceof Error ? error.message : "LOG_LEVEL")
   }
+  optional("LINK_CHECK_ALLOWED_HOSTS", [
+    (v) => parseAllowedHosts(v) !== null,
+    'must be host names, like "wiki,docs:8080", separated by commas',
+  ])
   problems.push(...aiConfigProblems(env))
   return problems
 }

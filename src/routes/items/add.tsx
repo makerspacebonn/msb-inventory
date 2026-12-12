@@ -3,6 +3,8 @@ import {
   ItemPicturesField,
   pictureSrc,
 } from "@components/form/ItemPicturesField"
+import { LinkSuggestions } from "@components/form/LinkSuggestions"
+import { SuggestionButtons } from "@components/form/SuggestionButtons"
 import { TagPicker } from "@components/form/TagPicker"
 import { SimilarItemsDialog } from "@components/item/SimilarItemsDialog"
 import {
@@ -13,14 +15,7 @@ import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import {
-  CheckIcon,
-  Loader2Icon,
-  PlusIcon,
-  SparklesIcon,
-  TrashIcon,
-  XIcon,
-} from "lucide-react"
+import { Loader2Icon, PlusIcon, SparklesIcon, TrashIcon } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import z from "zod/v4"
@@ -724,42 +719,21 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 {aiData?.bedienungsanleitungen &&
                   aiData.bedienungsanleitungen.length > 0 &&
                   !dismissedSuggestions.has("links") && (
-                    <div className="mt-1.5 pl-3 border-l-2 border-brand">
-                      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
-                        <SparklesIcon className="w-3 h-3 text-brand" />
-                        <span>KI-Vorschlag</span>
-                      </div>
-                      <div className="space-y-1 mb-2">
-                        {aiData.bedienungsanleitungen.map((url) => (
-                          <a
-                            key={url}
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block py-3 text-sm break-all text-brand-text hover:underline"
-                          >
-                            {url}
-                          </a>
-                        ))}
-                      </div>
-                      <SuggestionButtons
-                        onUse={() => {
-                          const newLinks = aiData.bedienungsanleitungen.map(
-                            (url) => ({
-                              name: "Bedienungsanleitung",
-                              url,
-                              type: "manual",
-                            }),
-                          )
-                          field.handleChange([
-                            ...(field.state.value ?? []),
-                            ...newLinks,
-                          ])
-                          dismissSuggestion("links")
-                        }}
-                        onDismiss={() => dismissSuggestion("links")}
-                      />
-                    </div>
+                    <LinkSuggestions
+                      urls={aiData.bedienungsanleitungen}
+                      onUse={(urls) => {
+                        field.handleChange([
+                          ...(field.state.value ?? []),
+                          ...urls.map((url) => ({
+                            name: "Bedienungsanleitung",
+                            url,
+                            type: "manual",
+                          })),
+                        ])
+                        dismissSuggestion("links")
+                      }}
+                      onDismiss={() => dismissSuggestion("links")}
+                    />
                   )}
               </FieldContent>
             )}
@@ -820,27 +794,6 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
         </FieldGroup>
       </form>
     </>
-  )
-}
-
-function SuggestionButtons({
-  onUse,
-  onDismiss,
-}: {
-  onUse: () => void
-  onDismiss: () => void
-}) {
-  return (
-    <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" size="sm" onClick={onUse}>
-        <CheckIcon />
-        Übernehmen
-      </Button>
-      <Button type="button" variant="ghost" size="sm" onClick={onDismiss}>
-        <XIcon />
-        Verwerfen
-      </Button>
-    </div>
   )
 }
 

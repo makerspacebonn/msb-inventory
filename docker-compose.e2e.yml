@@ -39,6 +39,8 @@ services:
       # The first model always fails, so the second one has to take over
       - AI_MODELS=fake/broken,fake/good
       - FAKE_BASE_URL=http://ai-e2e:8080/v1
+      # Serves the manuals the fake AI suggests, on the internal network
+      - LINK_CHECK_ALLOWED_HOSTS=ai-e2e:8080
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/"]
       interval: 5s

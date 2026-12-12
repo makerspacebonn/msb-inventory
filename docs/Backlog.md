@@ -550,16 +550,22 @@ Item descriptions and photo search only work with Google Gemini. Being able to u
 
 ---
 
-### AI-005: Check suggested links
+### AI-005: Check suggested links ✅ COMPLETED 2026-12-12
 **Priority:** Medium
 
 **Description:**
 The AI suggests links for an item, such as the manufacturer page or a manual, but it sometimes suggests addresses that don't exist. Users only notice when they open a link later. Suggested links should be checked before they are offered, so only working links end up on an item.
 
 **Acceptance Criteria:**
-- [ ] Links suggested by the AI are checked to see whether they exist
-- [ ] Links that don't exist are not offered, or are clearly marked
-- [ ] A slow or failing check doesn't block the rest of the AI analysis
+- [x] Links suggested by the AI are checked to see whether they exist
+- [x] Links that don't exist are not offered, or are clearly marked
+- [x] A slow or failing check doesn't block the rest of the AI analysis
+
+**Implementation notes:**
+- `checkSuggestedLinks` (logged-in, at most 10 links) runs after the analysis; `components/form/LinkSuggestions.tsx` shows each link as "wird geprüft …", "gefunden", "existiert nicht" (crossed out, left out of "Übernehmen") or "nicht prüfbar" (still offered)
+- `src/lib/linkCheck.ts`: HEAD, GET when HEAD is refused, follows up to 5 redirects, 5 s per link. 404/410 and unknown domains are "missing"; 401/403/429/5xx and timeouts "unknown"
+- Only public addresses on the default ports are contacted, checked again on every redirect; `LINK_CHECK_ALLOWED_HOSTS` lists internal hosts that may be checked anyway (the e2e fake AI serves its manuals that way). The address is resolved before the request, so a domain changing its address in between could still make one blind request inside the network; closing that needs an HTTP client with a fixed address
+- A site that redirects unknown pages to its home page counts as found
 
 ---
 

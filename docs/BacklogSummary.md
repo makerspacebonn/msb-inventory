@@ -2,16 +2,15 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**22 open items**
+**21 open items**
 
-## Medium (6)
+## Medium (5)
 
 - [UX-042: Usable with keyboard and screen reader](./Backlog.md#L489)
-- [AI-005: Check suggested links](./Backlog.md#L553)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L610)
-- [INV-001: Inventory check](./Backlog.md#L629)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L648)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L663)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L616)
+- [INV-001: Inventory check](./Backlog.md#L635)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L654)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L669)
 
 ## Low (16)
 
@@ -27,7 +26,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-037: Styleguide colours for changelog and statistics](./Backlog.md#L406)
 - [UX-038: Finish the styleguide look](./Backlog.md#L420)
 - [UX-039: Link items that belong together](./Backlog.md#L433)
-- [LEND-001: Lend out items](./Backlog.md#L570)
-- [PROMO-001: Promote items](./Backlog.md#L682)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L700)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1048)
+- [LEND-001: Lend out items](./Backlog.md#L576)
+- [PROMO-001: Promote items](./Backlog.md#L688)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L706)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1054)

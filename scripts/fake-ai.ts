@@ -2,7 +2,8 @@
  * Stands in for an AI provider in the e2e tests (docker-compose.e2e.yml),
  * with the OpenAI chat completions API. The model "broken" always fails, so
  * every AI test also covers the fallback to the next model; any other one
- * recognizes each photo as the same "Akkuschrauber".
+ * recognizes each photo as the same "Akkuschrauber". Of the two manuals it
+ * suggests, it serves only the first, so the link check finds one (AI-005).
  */
 const answer = {
   bezeichnung: "Akkuschrauber",
@@ -16,7 +17,10 @@ const answer = {
   schlagworte: ["Werkzeug", "Schrauben", "Elektro"],
   // Not true of a cordless screwdriver, but lets the tests see the suggestion
   verbrauchsmaterial: true,
-  bedienungsanleitungen: [],
+  bedienungsanleitungen: [
+    "http://ai-e2e:8080/manuals/akkuschrauber.pdf",
+    "http://ai-e2e:8080/manuals/gibt-es-nicht.pdf",
+  ],
   zusatzinfos: null,
 }
 
@@ -36,5 +40,9 @@ Bun.serve({
         })
       },
     },
+    "/manuals/akkuschrauber.pdf": new Response("%PDF-1.4", {
+      headers: { "Content-Type": "application/pdf" },
+    }),
   },
+  fetch: () => new Response("Not found", { status: 404 }),
 })
