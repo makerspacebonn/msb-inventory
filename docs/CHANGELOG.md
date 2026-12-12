@@ -4,6 +4,13 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-12 (release 0.8.0)
+
+### Changed
+- **UX-043: Pages with photos load faster** - Lists and previews load small versions of the photos, and photos further down only load when they come near the screen. A location with 43 items loads about 0.5 MB of images instead of 4.6 MB. The main photo of an item page loads first, and the page no longer jumps when it appears
+
+---
+
 ## 2026-12-12 (release 0.7.0)
 
 ### Security
