@@ -8,6 +8,7 @@ import type {
   UndoResult,
 } from "@/src/app/types"
 import { type Database, db } from "@/src/db"
+import { idSchema, input } from "@/src/lib/input"
 import { reviveItemDates } from "@/src/lib/itemDates"
 import { pageSchema } from "@/src/lib/listLimits"
 import { type UndoStore, undoEntries } from "@/src/lib/undoEntityChange"
@@ -24,7 +25,7 @@ import { LocationRepository } from "@/src/repositories/LocationRepository"
 
 export const fetchChangelogPaginated = createServerFn()
   .middleware([authGuardMiddleware])
-  .validator(pageSchema(50))
+  .validator(input(pageSchema(50)))
   .handler(
     async ({ data }): Promise<PaginatedResult<ChangelogEntryWithUser>> => {
       return new ChangelogRepository().findPaginated(data.page, data.pageSize)
@@ -33,7 +34,7 @@ export const fetchChangelogPaginated = createServerFn()
 
 export const fetchChangelogEntry = createServerFn()
   .middleware([authGuardMiddleware])
-  .validator((changelogId: number) => changelogId)
+  .validator(input(idSchema))
   .handler(async ({ data: changelogId }): Promise<ChangelogEntry | null> => {
     return (await new ChangelogRepository().findById(changelogId)) ?? null
   })
@@ -62,7 +63,7 @@ async function loadUndoTarget(changelogId: number) {
 
 export const checkUndoConflict = createServerFn()
   .middleware([adminGuardMiddleware])
-  .validator((changelogId: number) => changelogId)
+  .validator(input(idSchema))
   .handler(
     async ({
       data: changelogId,
@@ -96,7 +97,7 @@ class UndoFailed extends Error {
 
 export const undoChange = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
-  .validator((changelogId: number) => changelogId)
+  .validator(input(idSchema))
   .handler(async ({ data: changelogId, context }): Promise<UndoResult> => {
     const target = await loadUndoTarget(changelogId)
     if (!target) {

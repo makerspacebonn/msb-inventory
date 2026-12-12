@@ -34,3 +34,22 @@ describe("server functions", () => {
     expect(changing.filter((fn) => fn.method !== "POST")).toEqual([])
   })
 })
+
+// SEC-006: a hand-written validator like `(id: number) => id` only names a
+// type; at runtime anything passes. Every server function checks its input
+// with a schema through `input()` (src/lib/input.ts)
+describe("server function input", () => {
+  it("is checked with input(schema)", () => {
+    const unchecked: string[] = []
+    for (const file of fs.readdirSync(__dirname)) {
+      if (!file.endsWith("Actions.ts")) continue
+      const source = fs.readFileSync(path.join(__dirname, file), "utf8")
+      for (const match of source.matchAll(/\.validator\(\s*([^\n]{0,40})/g)) {
+        if (!match[1].startsWith("input(")) {
+          unchecked.push(`${file}: .validator(${match[1]}`)
+        }
+      }
+    }
+    expect(unchecked).toEqual([])
+  })
+})

@@ -49,7 +49,7 @@ Requires Docker. Create `.env` from `.env_example` before running. More setup no
 1. **Server Functions** - Type-safe RPC via `createServerFn()` from `@tanstack/react-start`
    ```typescript
    export const fetchItem = createServerFn()
-     .validator((itemId: number) => itemId)
+     .validator(input(idSchema)) // always a schema via input() (SEC-006, fitness test)
      .handler(async ({ data: itemId }) => {
        return new ItemRepository().findById(itemId)
      })

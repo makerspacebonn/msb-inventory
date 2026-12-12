@@ -3,6 +3,7 @@ import mqtt from "mqtt"
 import { v4 as uuidv4 } from "uuid"
 import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
+import { input } from "@/src/lib/input"
 import {
   canPrint,
   listPrinterOptions,
@@ -30,7 +31,7 @@ type PrintResult = {
 
 export const printLabelFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(printLabelSchema)
+  .validator(input(printLabelSchema))
   .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
     const brokerUrl = process.env.MQTT_BROKER_URL
     const username = process.env.MQTT_USERNAME

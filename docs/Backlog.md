@@ -787,18 +787,23 @@ Some requests are costly (AI analysis, photo search, large uploads, long lists) 
 
 ---
 
-### SEC-006: Every input is checked on the server
+### SEC-006: Every input is checked on the server ✅ COMPLETED 2026-12-12
 **Priority:** Low
 
 **Description:**
 Several server functions accept what the browser sends without checking it, and some data from outside (AI answers, restored backups) is used without being checked either. Unchecked input can cause confusing errors, break pages or show manipulated content to other visitors.
 
 **Acceptance Criteria:**
-- [ ] Every server function checks its input and rejects invalid values with a clear message
-- [ ] Positions of markers on location photos only accept valid positions
-- [ ] AI answers are checked before they are used, and a slow AI service doesn't block the request forever
-- [ ] A restored backup is checked before it replaces any data
-- [ ] A test makes sure new server functions can't skip the check
+- [x] Every server function checks its input and rejects invalid values with a clear message
+- [x] Positions of markers on location photos only accept valid positions
+- [x] AI answers are checked before they are used, and a slow AI service doesn't block the request forever
+- [x] A restored backup is checked before it replaces any data
+- [x] A test makes sure new server functions can't skip the check
+
+**Implementation Notes:**
+- Every server function validates with `.validator(input(schema))` (`src/lib/input.ts`): invalid input is refused as INVALID_INPUT with zod's German message and the field. Before, 18 validators were typed pass-throughs, and zod's own failures reached users as unexpected errors
+- Markers use one schema everywhere (positive id, x/y 0–100). AI answers (schema + timeout, AI-004) and restored backups (`parseBackupData`) were already checked
+- `serverFnMethods.test.ts` fails on a validator that doesn't use `input()`
 
 ---
 

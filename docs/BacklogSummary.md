@@ -2,7 +2,7 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**24 open items**
+**23 open items**
 
 ## Medium (7)
 
@@ -14,7 +14,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [INV-001: Inventory check](./Backlog.md#L615)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L634)
 
-## Low (17)
+## Low (16)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -31,5 +31,4 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [LEND-001: Lend out items](./Backlog.md#L556)
 - [PROMO-001: Promote items](./Backlog.md#L653)
 - [WISH-001: Submit purchase wishes](./Backlog.md#L671)
-- [SEC-006: Every input is checked on the server](./Backlog.md#L790)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1014)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1019)

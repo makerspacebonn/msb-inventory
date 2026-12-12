@@ -10,6 +10,7 @@ import {
   withRealNulls,
 } from "@/src/lib/aiItemPrompt"
 import { readImageUpload } from "@/src/lib/imageUtils"
+import { input } from "@/src/lib/input"
 import {
   imageMimeType,
   isImageFileName,
@@ -59,7 +60,7 @@ const imageInputSchema = z.object({
 
 export const describeImageFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(imageInputSchema)
+  .validator(input(imageInputSchema))
   .handler(async ({ data, context }) => {
     // Pictures the item already has are read from disk
     const images = await Promise.all(
@@ -84,7 +85,9 @@ export const describeImageFn = createServerFn({ method: "POST" })
  */
 export const searchByPhotoFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(z.object({ base64Image: z.string().startsWith("data:image/") }))
+  .validator(
+    input(z.object({ base64Image: z.string().startsWith("data:image/") })),
+  )
   .handler(async ({ data, context }) => {
     await readImageUpload(data.base64Image)
     takeAiRequest(context.userId)

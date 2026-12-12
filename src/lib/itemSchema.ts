@@ -1,4 +1,5 @@
 import z from "zod/v4"
+import { markerSchema } from "./input"
 import { MAX_ITEM_PICTURES } from "./itemPictures"
 import { MAX_LINE_LENGTH, MAX_TEXT_LENGTH, tooLongMessage } from "./textLimits"
 
@@ -29,14 +30,7 @@ export const itemSchema = z.object({
     .optional(),
   // Where a new item goes, saved with it, so it's one change in the changelog
   locationId: z.number().int().positive().optional(),
-  parentLocationMarker: z
-    .object({
-      id: z.number(),
-      x: z.number().min(0).max(100),
-      y: z.number().min(0).max(100),
-    })
-    .nullable()
-    .optional(),
+  parentLocationMarker: markerSchema.nullable().optional(),
   // Checked as a whole, so the message appears at the tags field
   tags: z
     .array(z.string())

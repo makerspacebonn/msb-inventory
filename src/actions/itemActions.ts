@@ -9,6 +9,7 @@ import { db } from "@/src/db"
 import { diffFields } from "@/src/lib/changelogUtils"
 import { AppError, errorMessage } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
+import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
 import { itemSchema } from "@/src/lib/itemSchema"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
@@ -35,7 +36,7 @@ import { recordItemView } from "@/src/repositories/StatsRepository"
  * typing. Not counted here: see countSearch
  */
 export const searchItems = createServerFn()
-  .validator(searchTextSchema)
+  .validator(input(searchTextSchema))
   .handler(async ({ data: query }): Promise<Item[]> => {
     return new ItemRepository().search(query)
   })
@@ -46,7 +47,7 @@ export const searchItems = createServerFn()
  */
 export const fetchSimilarItems = createServerFn()
   .middleware([authGuardMiddleware])
-  .validator(similarItemsInputSchema)
+  .validator(input(similarItemsInputSchema))
   .handler(async ({ data }): Promise<Item[]> => {
     if (!hasSimilarityInput(data)) return []
     const candidates = await new ItemRepository().findSimilarCandidates(data)
@@ -56,20 +57,20 @@ export const fetchSimilarItems = createServerFn()
   })
 
 export const fetchPaginatedItems = createServerFn()
-  .validator(pageSchema(24))
+  .validator(input(pageSchema(24)))
   .handler(async ({ data }): Promise<PaginatedResult<Item>> => {
     return new ItemRepository().findPaginated(data.page, data.pageSize)
   })
 
 export const fetchItem = createServerFn()
-  .validator((itemId: number) => itemId)
+  .validator(input(idSchema))
   .handler(async ({ data: itemId }) => {
     return new ItemRepository().findById(itemId)
   })
 
 /** Item with its full location chain, plus the base URL for QR codes */
 export const fetchItemWithLocation = createServerFn()
-  .validator(z.object({ itemId: z.number() }))
+  .validator(input(z.object({ itemId: idSchema })))
   .handler(async ({ data: { itemId } }) => {
     const item = await new ItemRepository().findById(itemId)
     if (item?.locationId) {
@@ -88,7 +89,7 @@ export const fetchItemWithLocation = createServerFn()
  */
 export const countItemView = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ itemId: z.number().int().positive() }))
+  .validator(input(z.object({ itemId: z.number().int().positive() })))
   .handler(async ({ data: { itemId }, context }) => {
     const visitor = await currentVisitor(context.userId)
     if (!visitor) return
@@ -99,7 +100,7 @@ export const countItemView = createServerFn({ method: "POST" })
 /** Creates a new item or updates an existing one (when `id` is set) */
 export const saveItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(itemSchema)
+  .validator(input(itemSchema))
   .handler(
     async ({
       data,
@@ -252,11 +253,13 @@ async function updateItemLocation(
 export const setItemLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(
-    (data: {
-      itemId: number
-      locationId: number
-      parentLocationMarker: ParentLocationMarker | null
-    }) => data,
+    input(
+      z.object({
+        itemId: idSchema,
+        locationId: idSchema,
+        parentLocationMarker: markerSchema.nullable(),
+      }),
+    ),
   )
   .handler(async ({ data, context }) =>
     updateItemLocation(
@@ -269,7 +272,7 @@ export const setItemLocation = createServerFn({ method: "POST" })
 
 export const removeItemLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator((itemId: number) => itemId)
+  .validator(input(idSchema))
   .handler(async ({ data: itemId, context }) =>
     updateItemLocation(itemId, null, null, context.userId),
   )
@@ -281,7 +284,9 @@ export const removeItemLocation = createServerFn({ method: "POST" })
 export const setItemMissing = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(
-    z.object({ itemId: z.number().int().positive(), missing: z.boolean() }),
+    input(
+      z.object({ itemId: z.number().int().positive(), missing: z.boolean() }),
+    ),
   )
   .handler(async ({ data: { itemId, missing }, context }) => {
     await db.transaction(async (tx) => {
@@ -316,7 +321,7 @@ export const setItemMissing = createServerFn({ method: "POST" })
 
 export const deleteItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator((itemId: number) => itemId)
+  .validator(input(idSchema))
   .handler(async ({ data: itemId, context }) => {
     const itemRepo = new ItemRepository()
     const item = await itemRepo.findById(itemId)

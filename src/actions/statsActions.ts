@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import { count, isNotNull, sql } from "drizzle-orm"
+import { z } from "zod"
 import type { Item } from "@/src/app/types"
 import { db } from "@/src/db"
 import { ItemTable, LocationTable } from "@/src/drizzle/schema"
@@ -11,6 +12,7 @@ import {
   summarizeActivity,
   viewPeriodStart,
 } from "@/src/lib/activityStats"
+import { input } from "@/src/lib/input"
 import { currentVisitor } from "@/src/lib/visitor"
 import { authMiddleware } from "@/src/middleware/authMiddleware"
 import {
@@ -89,7 +91,7 @@ export const fetchInventoryStats = createServerFn().handler(
  */
 export const fetchActivityStats = createServerFn()
   .middleware([authMiddleware])
-  .validator((period: number) => parsePeriod(period))
+  .validator(input(z.number().transform(parsePeriod)))
   .handler(async ({ data: period, context }): Promise<ActivityStats> => {
     const days = lastDays(period)
     const stats = new StatsRepository()
@@ -110,10 +112,19 @@ const MOST_VIEWED_LIST = 50
 
 /** The items viewed most in a period, either a preview or the full list */
 export const fetchMostViewedItems = createServerFn()
-  .validator((input: { period?: unknown; preview?: boolean }) => ({
-    period: parseViewPeriod(input.period),
-    preview: input.preview === true,
-  }))
+  .validator(
+    input(
+      z
+        .object({
+          period: z.unknown().optional(),
+          preview: z.boolean().optional(),
+        })
+        .transform(({ period, preview }) => ({
+          period: parseViewPeriod(period),
+          preview: preview === true,
+        })),
+    ),
+  )
   .handler(async ({ data }): Promise<MostViewedItem[]> => {
     return new StatsRepository().mostViewedSince(
       viewPeriodStart(data.period),

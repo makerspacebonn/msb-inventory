@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
+import { input } from "@/src/lib/input"
 import { log } from "@/src/lib/log"
 import { adminGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { UserRepository } from "@/src/repositories/UserRepository"
@@ -13,7 +14,7 @@ export const fetchUsers = createServerFn()
 
 export const fetchStoredUserData = createServerFn()
   .middleware([adminGuardMiddleware])
-  .validator(userIdSchema)
+  .validator(input(userIdSchema))
   .handler(async ({ data: userId }) => {
     const stored = await new UserRepository().findStoredData(userId)
     if (!stored) throw new AppError("NOT_FOUND", "Konto nicht gefunden")
@@ -22,7 +23,7 @@ export const fetchStoredUserData = createServerFn()
 
 export const removeLogin = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
-  .validator(z.object({ userId: userIdSchema, loginId: userIdSchema }))
+  .validator(input(z.object({ userId: userIdSchema, loginId: userIdSchema })))
   .handler(async ({ data: { userId, loginId }, context }) => {
     if (!(await new UserRepository().removeLogin(userId, loginId))) {
       throw new AppError("NOT_FOUND", "Verknüpfung nicht gefunden")
@@ -32,7 +33,7 @@ export const removeLogin = createServerFn({ method: "POST" })
 
 export const deleteUser = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
-  .validator(userIdSchema)
+  .validator(input(userIdSchema))
   .handler(async ({ data: userId, context }) => {
     if (userId === context.userId) {
       throw new AppError(

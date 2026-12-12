@@ -4,6 +4,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { eq, sql } from "drizzle-orm"
 import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
+import { input } from "@/src/lib/input"
 import { adminGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { db } from "../db"
 import {
@@ -128,7 +129,7 @@ export const startBackup = createServerFn({ method: "POST" })
 
 export const checkBackup = createServerFn()
   .middleware([adminGuardMiddleware])
-  .validator(taskIdSchema)
+  .validator(input(taskIdSchema))
   .handler(({ data: taskId }) => backupTasks.check(taskId))
 
 export const listBackups = createServerFn()
@@ -162,7 +163,7 @@ export const listBackups = createServerFn()
 
 export const deleteBackup = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
-  .validator((filename: string) => filename)
+  .validator(input(z.string().min(1).max(255)))
   .handler(async ({ data: filename }): Promise<{ success: boolean }> => {
     // Security: the file must be a .zip inside the backups directory
     const filePath = resolveInside(BACKUPS_DIR, filename)
@@ -208,7 +209,7 @@ function chunk<T>(rows: T[]): T[][] {
 /** Starts restoring a backup; `checkRestore` has the result */
 export const startRestore = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
-  .validator(z.string().min(1).max(255))
+  .validator(input(z.string().min(1).max(255)))
   .handler(async ({ data: filename }) =>
     restoreTasks.start(filename, () =>
       keepDuring(filename, () => restoreBackup(filename)),
@@ -217,7 +218,7 @@ export const startRestore = createServerFn({ method: "POST" })
 
 export const checkRestore = createServerFn()
   .middleware([adminGuardMiddleware])
-  .validator(taskIdSchema)
+  .validator(input(taskIdSchema))
   .handler(({ data: taskId }) => restoreTasks.check(taskId))
 
 async function restoreBackup(filename: string): Promise<RestoreResult> {

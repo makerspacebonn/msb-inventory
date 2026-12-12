@@ -5,3 +5,6 @@ import { z } from "zod"
 // first in src/router.tsx: the probe runs when a schema is created, i.e.
 // while the route modules load
 z.config({ jitless: true })
+
+// German messages for invalid input, as the app speaks German (SEC-006)
+z.config(z.locales.de())

@@ -6,6 +6,13 @@ import { db } from "@/src/db"
 import { isSameValue } from "@/src/lib/changelogUtils"
 import { AppError } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
+import {
+  idSchema,
+  imageDataSchema,
+  input,
+  markerPosition,
+  markerSchema,
+} from "@/src/lib/input"
 import { searchTextSchema } from "@/src/lib/listLimits"
 import { type CurrentMarker, planMarkerUpdates } from "@/src/lib/markerUpdates"
 import { checkLocationTexts } from "@/src/lib/textLimits"
@@ -19,13 +26,13 @@ export const fetchRootLocations = createServerFn().handler(async () => {
 })
 
 export const fetchLocationById = createServerFn()
-  .validator((locationId: number) => locationId)
+  .validator(input(idSchema))
   .handler(async ({ data: locationId }) => {
     return new LocationRepository().findById(locationId)
   })
 
 export const fetchLocationChain = createServerFn()
-  .validator((locationId: number) => locationId)
+  .validator(input(idSchema))
   .handler(async ({ data: locationId }) => {
     const chain = await new LocationRepository().findChainForId(locationId)
     // Chain is returned as [current, parent, grandparent, ...root]
@@ -34,7 +41,7 @@ export const fetchLocationChain = createServerFn()
   })
 
 export const fetchChildLocations = createServerFn()
-  .validator((parentId: number | undefined) => parentId)
+  .validator(input(idSchema.optional()))
   .handler(async ({ data: parentId }) => {
     return new LocationRepository().findByParentId(parentId)
   })
@@ -43,7 +50,7 @@ export const fetchChildLocations = createServerFn()
 // its full path (root → current), its sublocations and its items.
 // Without a locationId (or for an unknown one) the root level is returned.
 export const fetchLocationView = createServerFn()
-  .validator((locationId: number | undefined) => locationId)
+  .validator(input(idSchema.optional()))
   .handler(async ({ data: locationId }) => {
     const locationRepo = new LocationRepository()
     // For QR code labels, which link to the app's public address
@@ -77,7 +84,7 @@ export const fetchLocationView = createServerFn()
   })
 
 export const searchLocations = createServerFn()
-  .validator(searchTextSchema)
+  .validator(input(searchTextSchema))
   .handler(async ({ data: query }) => {
     if (!query.trim()) return []
     const repo = new LocationRepository()
@@ -100,13 +107,15 @@ export const searchLocations = createServerFn()
 export const createLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(
-    (data: {
-      name: string
-      description?: string
-      image?: string
-      parentId: number | null
-      parentLocationMarker: ParentLocationMarker | null
-    }) => data,
+    input(
+      z.object({
+        name: z.string(),
+        description: z.string().optional(),
+        image: imageDataSchema.optional(),
+        parentId: idSchema.nullable(),
+        parentLocationMarker: markerSchema.nullable(),
+      }),
+    ),
   )
   .handler(async ({ data, context }) => {
     checkLocationTexts(data)
@@ -144,14 +153,16 @@ export const createLocation = createServerFn({ method: "POST" })
 export const updateLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(
-    (data: {
-      id: number
-      name?: string
-      description?: string
-      image?: string
-      parentId?: number | null
-      parentLocationMarker?: ParentLocationMarker | null
-    }) => data,
+    input(
+      z.object({
+        id: idSchema,
+        name: z.string().optional(),
+        description: z.string().optional(),
+        image: imageDataSchema.optional(),
+        parentId: idSchema.nullable().optional(),
+        parentLocationMarker: markerSchema.nullable().optional(),
+      }),
+    ),
   )
   .handler(async ({ data, context }) => {
     checkLocationTexts(data)
@@ -251,11 +262,6 @@ export const updateLocation = createServerFn({ method: "POST" })
     return { success: true, location: updatedLocation }
   })
 
-const markerPosition = z.object({
-  x: z.number().min(0).max(100),
-  y: z.number().min(0).max(100),
-})
-
 /**
  * Replaces a location's image and moves the markers on it, as one action:
  * either everything is saved or nothing, and undoing any of the changelog
@@ -264,17 +270,19 @@ const markerPosition = z.object({
 export const replaceLocationImage = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(
-    z.object({
-      locationId: z.number(),
-      image: z.string().startsWith("data:image/"),
-      markers: z.array(
-        z.object({
-          kind: z.enum(["item", "location"]),
-          id: z.number(),
-          marker: markerPosition.nullable(),
-        }),
-      ),
-    }),
+    input(
+      z.object({
+        locationId: idSchema,
+        image: z.string().startsWith("data:image/"),
+        markers: z.array(
+          z.object({
+            kind: z.enum(["item", "location"]),
+            id: idSchema,
+            marker: markerPosition.nullable(),
+          }),
+        ),
+      }),
+    ),
   )
   .handler(async ({ data, context }) => {
     const groupId = uuidv7()
@@ -364,7 +372,7 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
 
 export const deleteLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator((locationId: number) => locationId)
+  .validator(input(idSchema))
   .handler(async ({ data: locationId, context }) => {
     const locationRepo = new LocationRepository()
     const location = await locationRepo.findById(locationId)

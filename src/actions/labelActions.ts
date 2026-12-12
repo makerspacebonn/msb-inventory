@@ -3,6 +3,7 @@ import { inArray } from "drizzle-orm"
 import z from "zod/v4"
 import { db } from "@/src/db"
 import { ItemTable } from "@/src/drizzle/schema"
+import { input } from "@/src/lib/input"
 import { labelSheetChangeSchema } from "@/src/lib/labelSheetState"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { LabelSheetRepository } from "@/src/repositories/LabelSheetRepository"
@@ -16,7 +17,7 @@ const idList = z.array(z.number().int().positive()).max(1000)
  */
 export const fetchLabelData = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(z.object({ itemIds: idList, locationIds: idList }))
+  .validator(input(z.object({ itemIds: idList, locationIds: idList })))
   .handler(async ({ data }) => {
     const [items, locations] = await Promise.all([
       data.itemIds.length > 0
@@ -33,7 +34,7 @@ export const fetchLabelData = createServerFn({ method: "POST" })
 /** A location and all its sublocations, for labelling a whole shelf */
 export const fetchLocationSubtree = createServerFn()
   .middleware([authGuardMiddleware])
-  .validator(z.number().int().positive())
+  .validator(input(z.number().int().positive()))
   .handler(async ({ data: locationId }) =>
     new LocationRepository().findSubtree(locationId),
   )
@@ -41,7 +42,7 @@ export const fetchLocationSubtree = createServerFn()
 /** All items in a location and its sublocations, e.g. everything on a shelf */
 export const fetchItemsInLocation = createServerFn()
   .middleware([authGuardMiddleware])
-  .validator(z.number().int().positive())
+  .validator(input(z.number().int().positive()))
   .handler(async ({ data: locationId }) =>
     new LocationRepository().findItemsInSubtree(locationId),
   )
@@ -56,7 +57,7 @@ export const fetchLabelSheet = createServerFn()
 /** Changes the logged-in user's label sheet and returns the new one */
 export const changeLabelSheet = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(labelSheetChangeSchema)
+  .validator(input(labelSheetChangeSchema))
   .handler(async ({ context, data }) =>
     new LabelSheetRepository().change(userIdOf(context), data),
   )

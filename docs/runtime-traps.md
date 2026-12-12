@@ -26,6 +26,7 @@ Moved here from the CLAUDE.md "Session Learnings" log on 2026-11-12. Where the o
 | add an API route | use `createFileRoute` with `server.handlers`, exported as `Route` (not `createAPIFileRoute` / `APIRoute`); `/api/auth/*` is served by `src/routes/api/auth/$.ts` via `auth.handler(request)` | better-auth implementation | @tanstack/react-start ≤1.169.4 · 2026-01-17 |
 | need the request in a server fn | it's `getRequest()` from `@tanstack/react-start/server`, not `getWebRequest()`; older docs are wrong | auth context | @tanstack/react-start ≥1.150 · 2026-01-17 |
 | import server-only code (anything reading `process.env`, e.g. `src/lib/auth.ts`) from a client component or route file | wrap it in a `createServerFn` handler with a dynamic `await import()` (pattern below) | route files are bundled for client and server; a static import gives "Buffer is not defined" | @tanstack/react-start ≤1.169.4 · 2026-01-17 |
+| add a server function with input | `.validator(input(schema))` from `src/lib/input.ts`, never `(x: T) => x` | a typed arrow function checks nothing at runtime; and with a bare zod schema TanStack turns its issues into a plain `Error`, which reaches the user as an unexpected error. `input()` throws INVALID_INPUT with zod's German message (SEC-006) | @tanstack/react-start 1.169.4, zod 4.6.7 · 2026-12-12 |
 | provide auth state to child routes | the root route uses `createRootRouteWithContext<RouterContext>()` with `beforeLoad` calling a server fn | auth context | @tanstack/react-start ≤1.169.4 · 2026-01-17 |
 
 ```typescript
