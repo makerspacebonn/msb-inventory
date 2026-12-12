@@ -604,7 +604,7 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 
 ---
 
-### UX-047: Clearer reports for missing and used-up items
+### UX-047: Clearer reports for missing and used-up items ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
@@ -613,11 +613,17 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it, views "Nicht da", "Vermisst", "Verbrauchsmaterial", "Leer" and "Ohne Anmeldung".
 
 **Acceptance Criteria:**
-- [ ] "Nicht da" first asks: not found (report as missing) or stored somewhere else (choose the new location)
-- [ ] A missing or used-up item shows its report right below the name, with when it was reported
-- [ ] For a missing item the location reads as the place it was last seen; the actions to resolve it ("Wieder da", "Woanders") take the place of the usual ones
-- [ ] For consumables, "Nachbestellen" is the main action; once reported, "Wieder aufgefüllt" is
-- [ ] Visitors who aren't logged in see a short note that they can report problems after logging in, with a way to log in
+- [x] "Nicht da" first asks: not found (report as missing) or stored somewhere else (choose the new location)
+- [x] A missing or used-up item shows its report right below the name, with when it was reported
+- [x] For a missing item the location reads as the place it was last seen; the actions to resolve it ("Wieder da", "Woanders") take the place of the usual ones
+- [x] For consumables, "Nachbestellen" is the main action; once reported, "Wieder aufgefüllt" is
+- [x] Visitors who aren't logged in see a short note that they can report problems after logging in, with a way to log in
+
+**Implementation notes:**
+- Which buttons the bar shows is one pure function, `barButtons` in `src/lib/itemBarActions.ts` (table-tested): a missing item gets "Wieder da" / "Woanders", a used-up one "Wieder aufgefüllt", a consumable "Nachbestellen" first. `ItemActionBar` renders from it
+- "Nicht da" opens `NotHereDialog`: "Ich finde es nicht" reports it missing, "Es liegt woanders" opens the location choice
+- `ItemMissing` / `ItemUsedUp` are text-only notices (`ReportNotice`) below the name. For a missing item `ItemWhere` heads the location "Zuletzt hier gesehen" and fades its photo
+- Visitors get `VisitorBar` with a login link that returns to the item. The missing item's bar keeps "Mehr" (not in the design), so deleting or printing still works
 
 ---
 

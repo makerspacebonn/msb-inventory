@@ -28,7 +28,7 @@ export function ItemDetail({
   return (
     <div className="grid gap-4">
       <ItemHeader item={item} />
-      <ItemMissing item={item} canEdit={canEdit} />
+      <ItemMissing item={item} />
       <ItemUsedUp item={item} canEdit={canEdit} />
       <ItemWhere item={item} canEdit={canEdit} />
       <ItemGroups

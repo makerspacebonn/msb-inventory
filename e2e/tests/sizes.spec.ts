@@ -91,6 +91,19 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: "Mehr", exact: true }).click()
     await expect(page.getByRole("dialog", { name: "Mehr" })).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Nicht da", exact: true }).click()
+    await expect(
+      page.getByRole("dialog", { name: "Nicht in Werkbank 1?" }),
+    ).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
+  })
+
+  test("an item's page for visitors (UX-047)", async ({ page }) => {
+    await page.setViewportSize(PHONE)
+    await open(page, "/i/2")
+    await expect(page.getByText("Melde dich an")).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
   })
 
   test("long item and group names (UX-039)", async ({

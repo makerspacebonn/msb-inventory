@@ -1,4 +1,4 @@
-import { ItemActionBar } from "@components/item/ItemActionBar"
+import { ItemActionBar, VisitorBar } from "@components/item/ItemActionBar"
 import { ItemDetail } from "@components/item/ItemDetail"
 import { LabelSheetToggle } from "@components/labels/LabelSheetButtons"
 import { Button } from "@components/ui/button"
@@ -83,7 +83,7 @@ function RouteComponent() {
       )}
       <ItemDetail item={item} groups={groups} canEdit={isLoggedIn} />
       <div className="h-6 shrink-0" />
-      {isLoggedIn && (
+      {isLoggedIn ? (
         <ItemActionBar
           item={item}
           baseUrl={baseUrl}
@@ -91,6 +91,8 @@ function RouteComponent() {
           onDelete={handleDelete}
           onDeleteLocation={handleDeleteLocation}
         />
+      ) : (
+        <VisitorBar />
       )}
     </div>
   )

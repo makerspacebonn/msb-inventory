@@ -25,8 +25,13 @@ const reportButton = (page: Page) =>
   page.getByRole("button", { name: "Nicht da", exact: true })
 const notice = (page: Page) => page.getByRole("region", { name: "Vermisst" })
 
+/** "Nicht da" asks first (UX-047); this answers that it can't be found */
 async function report(page: Page) {
   await reportButton(page).click()
+  await page
+    .getByRole("dialog", { name: "Nicht in Werkbank 2?" })
+    .getByRole("button", { name: /Ich finde es nicht/ })
+    .click()
   await expect(notice(page)).toBeVisible()
 }
 
@@ -42,19 +47,42 @@ test.describe("Items reported missing", () => {
     )
     await expect(reportButton(page)).toHaveCount(0)
 
-    // Visitors see the report, but can't change it
+    // The location is where it was seen last
+    await expect(
+      page.getByRole("heading", { name: "Zuletzt hier gesehen" }),
+    ).toBeVisible()
+
+    // Visitors see the report, and that logging in lets them report
     const visitor = await browser.newPage()
     await visitor.goto(new URL(path, page.url()).href)
     await expect(notice(visitor)).toBeVisible()
     await expect(notice(visitor).getByRole("button")).toHaveCount(0)
-    await expect(notice(visitor).getByRole("link")).toHaveCount(0)
+    const loginNote = visitor.getByText("Melde dich an").locator("..")
+    await expect(
+      loginNote.getByRole("link", { name: "Anmelden", exact: true }),
+    ).toHaveAttribute("href", `/login?redirect=${encodeURIComponent(path)}`)
     await visitor.close()
 
-    await notice(page).getByRole("button", { name: "Wieder da" }).click()
+    await page.getByRole("button", { name: "Wieder da" }).click()
     await expect(reportButton(page)).toBeVisible()
     await page.reload()
     await expect(reportButton(page)).toBeVisible()
     await expect(notice(page)).toHaveCount(0)
+  })
+
+  test("asks first: put somewhere else leads to choosing the location", async ({
+    authenticatedPage: page,
+  }) => {
+    await addItem(page, uniqueName("Verlegt"))
+    await reportButton(page).click()
+    const ask = page.getByRole("dialog", { name: "Nicht in Werkbank 2?" })
+    await ask.getByRole("button", { name: "Abbrechen" }).click()
+    await expect(ask).toBeHidden()
+    await expect(notice(page)).toHaveCount(0)
+
+    await reportButton(page).click()
+    await ask.getByRole("link", { name: /Es liegt woanders/ }).click()
+    await expect(page).toHaveURL(/\/items\/\d+\/location\/add$/)
   })
 
   test("the item list can show only missing items", async ({
@@ -97,7 +125,7 @@ test.describe("Items reported missing", () => {
     await expect(page.getByText("Kein Ort hinterlegt")).toBeVisible()
     await expect(notice(page)).toBeVisible()
 
-    await notice(page).getByRole("link", { name: "Woanders" }).click()
+    await page.getByRole("link", { name: "Woanders" }).click()
     // Adding the item made it a recent location. Going through "Werkstatt"
     // would show it twice, as soon as the sublocations are loaded
     await page
@@ -133,7 +161,7 @@ test.describe("Items reported missing", () => {
     const reported = await notice(page)
       .getByText(/gemeldet am/)
       .textContent()
-    await notice(page).getByRole("button", { name: "Wieder da" }).click()
+    await page.getByRole("button", { name: "Wieder da" }).click()
     await expect(reportButton(page)).toBeVisible()
 
     // The newest of the two changes comes first

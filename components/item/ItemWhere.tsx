@@ -26,21 +26,30 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
   // The chain starts with the innermost location
   const [inner, ...outer] = chain
   const way = [...outer].reverse()
+  // A missing item isn't where the photo shows; it was there last (UX-047)
+  const missing = item.missingSince !== null
 
   return (
     <section
       aria-labelledby="item-where"
       className="overflow-hidden rounded-2xl border bg-card"
     >
-      <h2 id="item-where" className="sr-only">
-        Wo finde ich es?
-      </h2>
+      {missing ? (
+        <h2 id="item-where" className="px-4 pt-2.5 pb-2 text-sm font-semibold">
+          Zuletzt hier gesehen
+        </h2>
+      ) : (
+        <h2 id="item-where" className="sr-only">
+          Wo finde ich es?
+        </h2>
+      )}
       {inner.imagePath ? (
         <div className="relative bg-muted">
           <LocationPhoto
             imagePath={inner.imagePath}
             name={inner.name}
             marker={item.parentLocationMarker ?? undefined}
+            faded={missing}
           />
           <LocationName
             location={inner}
@@ -72,6 +81,11 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
           )}
         </div>
       )}
+      {missing && (
+        <p className="border-b px-4 py-2.5 text-sm text-muted-foreground">
+          Hier lag es zuletzt. Schau auch in der Nähe.
+        </p>
+      )}
       {way.length > 0 && <WayThere way={way} />}
     </section>
   )
@@ -82,10 +96,13 @@ function LocationPhoto({
   imagePath,
   name,
   marker,
+  faded,
 }: {
   imagePath: string
   name: string
   marker?: Percent
+  /** For a missing item: it was here, it isn't now */
+  faded: boolean
 }) {
   return (
     <PhotoViewer
@@ -102,7 +119,7 @@ function LocationPhoto({
       <button
         type="button"
         aria-label={`Foto von ${name} im Vollbild`}
-        className="block w-full cursor-zoom-in focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
+        className={`block w-full cursor-zoom-in ${faded ? "opacity-60" : ""} focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring`}
       >
         <CroppedPhoto imagePath={imagePath} name={name} marker={marker} />
       </button>

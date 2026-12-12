@@ -71,9 +71,7 @@ test.describe("Consumables reported as used up", () => {
     await expect(notice(visitor).getByRole("button")).toHaveCount(0)
     await visitor.close()
 
-    await notice(page)
-      .getByRole("button", { name: "Wieder aufgefüllt" })
-      .click()
+    await page.getByRole("button", { name: "Wieder aufgefüllt" }).click()
     await expect(reportButton(page)).toBeVisible()
     await page.reload()
     await expect(reportButton(page)).toBeVisible()
