@@ -538,7 +538,7 @@ Small previews (the location browser, search results, item lists of a location, 
 
 ---
 
-### UX-044: Item page shows where it is first
+### UX-044: Item page shows where it is first ✅ COMPLETED 2026-12-12
 **Priority:** Medium
 
 **Description:**
@@ -547,13 +547,21 @@ Most people open an item page because they want to find the thing, often after s
 Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D and the views next to it.
 
 **Acceptance Criteria:**
-- [ ] On a phone, name, a small item photo and the photo of the innermost location with its marker are visible without scrolling
-- [ ] The outer levels of the location appear as a small strip of named pictures, from the building inwards, each opening its location
-- [ ] Groups the item belongs to appear right below the location, with a hint when the other parts of a set are stored elsewhere or in the same place
-- [ ] Description stays visible; manufacturer, model, category, links and further information can be unfolded; tags come last
-- [ ] The actions logged-in users need most stay at the bottom of the screen while scrolling; editing is one of them, the rarer ones (labels, QR code, groups, removing the location, deleting) are in a "more" menu
-- [ ] Changing the location is possible straight from the location photo
-- [ ] Items without photo, without location or without groups don't leave empty space
+- [x] On a phone, name, a small item photo and the photo of the innermost location with its marker are visible without scrolling
+- [x] The outer levels of the location appear as a small strip of named pictures, from the building inwards, each opening its location
+- [x] Groups the item belongs to appear right below the location, with a hint when the other parts of a set are stored elsewhere or in the same place
+- [x] Description stays visible; manufacturer, model, category, links and further information can be unfolded; tags come last
+- [x] The actions logged-in users need most stay at the bottom of the screen while scrolling; editing is one of them, the rarer ones (labels, QR code, groups, removing the location, deleting) are in a "more" menu
+- [x] Changing the location is possible straight from the location photo
+- [x] Items without photo, without location or without groups don't leave empty space
+
+**Implementation notes:**
+- Page composed in `components/ItemDetail.tsx` from `ItemHeader` (name, sub-line, 88 px photo opening `ItemPictures` in a dialog), `ItemMissing`/`ItemUsedUp` (notices only), `ItemWhere`, `ItemGroups`, a `<details>` around `AdditionalInfo`, and `Tags`
+- `ItemWhere`: innermost location photo in a 4:3 frame filling the width, cropped around the marker by `src/lib/cropAround.ts` (pure, unit-tested); without a photo a one-line row. Pencil on the photo changes the location. Outer levels as a strip, four per row, names hyphenated
+- `ItemActionBar`: sticky bottom bar (Nachbestellen / Nicht da, Bearbeiten, Mehr); "Mehr" dialog holds QR code and label, add to group, remove location, delete. Delete, remove-location and add-to-group dialogs are now controlled (`ItemDeleteDialog`, `ItemLocationDeleteDialog`)
+- Group members in the same place say "Am selben Ort: …" (`GroupMemberRow` `samePlace`)
+- The page fills the screen so the bar sits at its bottom; the app bar's height is `--app-bar-height` in `src/styles.css`. Item and group pages no longer add padding on top of the layout's
+- E2E: `e2e/tests/item-page.spec.ts`, menu helper `e2e/fixtures/itemPage.ts`
 
 ---
 

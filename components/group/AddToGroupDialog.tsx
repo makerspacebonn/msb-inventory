@@ -5,12 +5,11 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@components/ui/dialog"
 import { Input } from "@components/ui/input"
 import type { ItemGroup, ItemGroupKind } from "@server/app/types"
 import { PlusIcon } from "lucide-react"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useEffect, useState } from "react"
 import {
   createItemGroup,
   fetchItemGroups,
@@ -28,28 +27,29 @@ import { GroupKindFields } from "./GroupKindFields"
 export function AddToGroupDialog({
   itemId,
   memberOf,
+  open,
+  onOpenChange: setOpen,
 }: {
   itemId: number
   /** Groups the item is in already */
   memberOf: number[]
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
-  const [open, setOpen] = useState(false)
   const [groups, setGroups] = useState<ItemGroup[] | null>(null)
   const [name, setName] = useState("")
   const [kind, setKind] = useState<ItemGroupKind>("set")
   const { saving, save } = useSaveAndReload()
 
-  const openDialog = async (next: boolean) => {
-    setOpen(next)
-    if (!next) return
+  // Each time it opens: empty name, the groups as they are now
+  useEffect(() => {
+    if (!open) return
     setName("")
     setGroups(null)
-    try {
-      setGroups(await fetchItemGroups())
-    } catch (error) {
-      showError(error, "Die Gruppen konnten nicht geladen werden.")
-    }
-  }
+    fetchItemGroups().then(setGroups, (error) =>
+      showError(error, "Die Gruppen konnten nicht geladen werden."),
+    )
+  }, [open])
 
   const join = async (change: () => Promise<unknown>, thanks: string) => {
     if (await save(change, thanks)) setOpen(false)
@@ -74,13 +74,7 @@ export function AddToGroupDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={openDialog}>
-      <DialogTrigger asChild>
-        <Button variant="outline" className="w-full">
-          <PlusIcon />
-          Zu Gruppe hinzufügen
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Zu Gruppe hinzufügen</DialogTitle>

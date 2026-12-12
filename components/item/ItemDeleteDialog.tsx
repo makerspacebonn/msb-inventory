@@ -7,39 +7,28 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@components/ui/dialog"
-import { Trash2Icon } from "lucide-react"
-import { useAuth } from "@/src/context/AuthContext"
 
-type ItemDeleteButtonProps = {
-  itemName: string
-  onDelete: () => void
-}
-
-export function ItemDeleteButton({
+/** Asks before deleting the item; opened from the item's "more" menu */
+export function ItemDeleteDialog({
   itemName,
   onDelete,
-}: ItemDeleteButtonProps) {
-  const { isLoggedIn } = useAuth()
-
-  if (!isLoggedIn) {
-    return null
-  }
-
+  open,
+  onOpenChange,
+}: {
+  itemName: string
+  onDelete: () => void
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
   return (
-    <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label="Item löschen">
-          <Trash2Icon className="w-4 h-4 text-destructive" />
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Item löschen</DialogTitle>
           <DialogDescription>
-            Möchtest du "{itemName}" wirklich löschen? Diese Aktion kann nicht
-            rückgängig gemacht werden.
+            Möchtest du "{itemName}" wirklich löschen? Im Änderungsprotokoll
+            lässt sich das rückgängig machen.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>

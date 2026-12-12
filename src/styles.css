@@ -26,6 +26,8 @@
   --kreide: #ede8de; /* text on Grün 800/900 */
   --gruen-800: #325725; /* brand surfaces: head, foot, signs */
   --rot: #c62828; /* Sicherheitsrot: warning fills with white text */
+  /* The app bar's height; pages that fill the screen subtract it */
+  --app-bar-height: 3.3125rem;
 }
 
 /* Light (Hell) roles. The app bar always uses the dark roles (class `dark`

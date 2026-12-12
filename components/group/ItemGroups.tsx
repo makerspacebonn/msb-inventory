@@ -6,26 +6,30 @@ import { LayersIcon, XIcon } from "lucide-react"
 import { setItemGroupMember } from "@/src/actions/itemGroupActions"
 import { GROUP_KIND_LABEL, setPlacement } from "@/src/lib/itemGroups"
 import { useSaveAndReload } from "../useSaveAndReload"
-import { AddToGroupDialog } from "./AddToGroupDialog"
 import { GroupMemberRow } from "./GroupMemberRow"
 import { WarningNote } from "./WarningNote"
 
-/** The groups an item is in, with the other items of each (UX-039) */
+/**
+ * The groups an item is in, with the other items of each (UX-039); right
+ * below the item's location (UX-044). New groups come from the "Mehr" menu
+ */
 export function ItemGroups({
   itemId,
+  locationId,
   groups,
   canEdit,
 }: {
   itemId: number
+  locationId: number | null
   groups: ItemGroupWithMembers[]
   canEdit: boolean
 }) {
-  if (groups.length === 0 && !canEdit) return null
+  if (groups.length === 0) return null
   return (
-    <section aria-labelledby="item-groups" className="mt-6 grid gap-3">
+    <section aria-labelledby="item-groups" className="grid gap-3">
       <h2
         id="item-groups"
-        className="flex items-center gap-2 text-xl font-bold"
+        className="flex items-center gap-2 text-lg font-bold"
       >
         <LayersIcon className="size-5" aria-hidden="true" />
         Gehört zusammen mit
@@ -34,26 +38,23 @@ export function ItemGroups({
         <GroupCard
           key={group.id}
           itemId={itemId}
+          locationId={locationId}
           group={group}
           canEdit={canEdit}
         />
       ))}
-      {canEdit && (
-        <AddToGroupDialog
-          itemId={itemId}
-          memberOf={groups.map(({ id }) => id)}
-        />
-      )}
     </section>
   )
 }
 
 function GroupCard({
   itemId,
+  locationId,
   group,
   canEdit,
 }: {
   itemId: number
+  locationId: number | null
   group: ItemGroupWithMembers
   canEdit: boolean
 }) {
@@ -114,6 +115,9 @@ function GroupCard({
               <GroupMemberRow
                 item={member}
                 stray={placement?.strayIds.has(member.id) ?? false}
+                samePlace={
+                  locationId !== null && member.locationId === locationId
+                }
               />
             </li>
           ))}

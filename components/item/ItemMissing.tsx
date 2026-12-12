@@ -7,8 +7,8 @@ import { formatMoment } from "@/src/lib/formatMoment"
 import { useSaveAndReload } from "../useSaveAndReload"
 
 /**
- * Whether the item is where the inventory says (UX-016): everyone sees that
- * it was reported missing; logged-in users report it and take the report back
+ * That the item was reported missing (UX-016): everyone sees it, logged-in
+ * users take the report back. Reporting is in the item's action bar (UX-044)
  */
 export function ItemMissing({
   item,
@@ -24,26 +24,12 @@ export function ItemMissing({
       missing ? "Danke, als vermisst gemeldet" : "Danke, Meldung entfernt",
     )
 
-  if (!item.missingSince) {
-    // Without a location there is no place where it could be missing
-    if (!canEdit || !item.locationId) return null
-    return (
-      <Button
-        variant="outline"
-        className="mt-2 w-full"
-        disabled={saving}
-        onClick={() => mark(true)}
-      >
-        <SearchXIcon />
-        Nicht da
-      </Button>
-    )
-  }
+  if (!item.missingSince) return null
 
   return (
     <section
       aria-label="Vermisst"
-      className="mt-2 rounded-lg bg-warning-surface p-3"
+      className="rounded-lg bg-warning-surface p-3"
     >
       <p className="flex items-center gap-2 font-semibold text-warning">
         <SearchXIcon className="h-5 w-5 shrink-0" aria-hidden="true" />

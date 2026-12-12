@@ -3,20 +3,21 @@ import { ExternalLinkIcon } from "lucide-react"
 import type { Item } from "@/src/app/types"
 import { categorySearchTerm } from "@/src/lib/searchQuery"
 
-export function AdditionalInfo({ item }: { item: Item }) {
-  const hasAdditionalInfos = (item: Item) => {
-    return (
-      item.manufacturer ||
+/** Whether the item has anything for its "Details" */
+export const hasAdditionalInfo = (item: Item): boolean =>
+  Boolean(
+    item.manufacturer ||
       item.model ||
       item.category ||
       item.morestuff ||
-      (item.links && item.links.length > 0)
-    )
-  }
+      (item.links && item.links.length > 0),
+  )
 
+/** Manufacturer, model, category, links and further notes of an item */
+export function AdditionalInfo({ item }: { item: Item }) {
   return (
-    hasAdditionalInfos(item) && (
-      <div className="mb-4 space-y-2 border rounded-lg p-4 bg-muted/30">
+    hasAdditionalInfo(item) && (
+      <div className="space-y-2">
         {item.manufacturer && (
           <div className="flex gap-2 text-sm">
             <span className="text-muted-foreground font-medium">

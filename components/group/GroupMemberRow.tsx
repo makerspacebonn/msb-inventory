@@ -8,10 +8,13 @@ import { WarningNote } from "./WarningNote"
 export function GroupMemberRow({
   item,
   stray,
+  samePlace = false,
 }: {
   item: Item
   /** Stored somewhere else than most of its set */
   stray: boolean
+  /** Stored where the item of the page is (UX-044) */
+  samePlace?: boolean
 }) {
   return (
     <Link
@@ -38,9 +41,14 @@ export function GroupMemberRow({
       </div>
       <div className="min-w-0">
         <p className="font-medium wrap-anywhere">{item.name}</p>
-        <p className="flex items-center gap-1 truncate text-sm text-muted-foreground">
+        <p
+          className={`flex items-center gap-1 truncate text-sm ${samePlace ? "text-brand-text" : "text-muted-foreground"}`}
+        >
           <MapPinIcon className="size-3 shrink-0" aria-hidden="true" />
-          <span className="truncate">{item.locationName ?? "Ohne Ort"}</span>
+          <span className="truncate">
+            {samePlace ? "Am selben Ort: " : ""}
+            {item.locationName ?? "Ohne Ort"}
+          </span>
         </p>
         {stray && <WarningNote>Liegt woanders als der Rest</WarningNote>}
       </div>

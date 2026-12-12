@@ -6,8 +6,9 @@ import { formatMoment } from "@/src/lib/formatMoment"
 import { useSaveAndReload } from "../useSaveAndReload"
 
 /**
- * Whether a consumable is used up (UX-017): everyone sees that it was
- * reported; logged-in users report it and take the report back once refilled
+ * That a consumable was reported used up (UX-017): everyone sees it,
+ * logged-in users take it back once refilled. Reporting is in the item's
+ * action bar (UX-044)
  */
 export function ItemUsedUp({
   item,
@@ -25,26 +26,10 @@ export function ItemUsedUp({
         : "Danke, als aufgefüllt vermerkt",
     )
 
-  if (!item.usedUpSince) {
-    if (!canEdit || !item.consumable) return null
-    return (
-      <Button
-        variant="outline"
-        className="mt-2 w-full"
-        disabled={saving}
-        onClick={() => mark(true)}
-      >
-        <PackageXIcon />
-        Nachbestellen
-      </Button>
-    )
-  }
+  if (!item.usedUpSince) return null
 
   return (
-    <section
-      aria-label="Leer"
-      className="mt-2 rounded-lg bg-warning-surface p-3"
-    >
+    <section aria-label="Leer" className="rounded-lg bg-warning-surface p-3">
       <p className="flex items-center gap-2 font-semibold text-warning">
         <PackageXIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
         Leer

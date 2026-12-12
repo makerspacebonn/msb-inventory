@@ -8,12 +8,10 @@ export function Tags(props: { tags: string[] | null }) {
   return (
     <>
       {props.tags && props.tags.length > 0 && (
-        <>
-          <h3 className="my-5 font-bold text-brand-text">Schlagworte</h3>
-          <div className="flex flex-wrap gap-x-2 gap-y-4 mb-6">
-            {props.tags.map((tag) => (
+        <ul aria-label="Schlagworte" className="flex flex-wrap gap-x-2 gap-y-4">
+          {props.tags.map((tag) => (
+            <li key={tag}>
               <Link
-                key={tag}
                 to="/items"
                 search={{ q: tagSearchTerm(tag) }}
                 title="Alle Items mit diesem Schlagwort anzeigen"
@@ -26,9 +24,9 @@ export function Tags(props: { tags: string[] | null }) {
               >
                 {tag}
               </Link>
-            ))}
-          </div>
-        </>
+            </li>
+          ))}
+        </ul>
       )}
     </>
   )

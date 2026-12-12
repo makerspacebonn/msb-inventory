@@ -1,0 +1,202 @@
+import { LocationEmpty } from "@components/location/LocationEmpty"
+import type { Item, Location } from "@server/app/types"
+import { Link } from "@tanstack/react-router"
+import {
+  ChevronRightIcon,
+  CircleIcon,
+  MapPinIcon,
+  PencilIcon,
+} from "lucide-react"
+import { useState } from "react"
+import { cropAround, type Percent } from "@/src/lib/cropAround"
+import { imageUrl, responsiveImage } from "@/src/lib/imageUrls"
+
+const FRAME = 4 / 3
+
+/**
+ * Where the item is (UX-044): the photo of its innermost location with the
+ * marker, and the outer locations as a small strip from the building inwards
+ */
+export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
+  const chain = item.locationChain ?? []
+  if (chain.length === 0) {
+    return <LocationEmpty itemId={item.id} canAdd={canEdit} />
+  }
+  // The chain starts with the innermost location
+  const [inner, ...outer] = chain
+  const way = [...outer].reverse()
+
+  return (
+    <section
+      aria-labelledby="item-where"
+      className="overflow-hidden rounded-2xl border bg-card"
+    >
+      <h2 id="item-where" className="sr-only">
+        Wo finde ich es?
+      </h2>
+      {inner.imagePath ? (
+        <div className="relative bg-muted">
+          <CroppedPhoto
+            imagePath={inner.imagePath}
+            name={inner.name}
+            marker={item.parentLocationMarker ?? undefined}
+          />
+          <Link
+            to="/locations"
+            search={{ id: inner.id }}
+            className="absolute bottom-2.5 left-2.5 flex min-h-11 max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-lg bg-black/75 px-3 text-lg font-bold text-white hover:bg-black/90"
+          >
+            <span className="truncate">{inner.name}</span>
+            <ChevronRightIcon className="size-5 shrink-0" aria-hidden="true" />
+          </Link>
+          {canEdit && (
+            <ChangeLocation
+              itemId={item.id}
+              className="absolute top-2 left-2 rounded-full bg-black/65 text-white hover:bg-black/80"
+            />
+          )}
+        </div>
+      ) : (
+        // Without a photo the name is all there is to show
+        <div className="flex items-center gap-2 border-b p-2 pl-4">
+          <MapPinIcon
+            className="size-5 shrink-0 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Link
+            to="/locations"
+            search={{ id: inner.id }}
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-1 text-lg font-bold hover:underline"
+          >
+            <span className="truncate">{inner.name}</span>
+            <ChevronRightIcon className="size-5 shrink-0" aria-hidden="true" />
+          </Link>
+          {canEdit && (
+            <ChangeLocation
+              itemId={item.id}
+              className="rounded-lg bg-muted hover:bg-accent"
+            />
+          )}
+        </div>
+      )}
+      {way.length > 0 && <WayThere way={way} />}
+    </section>
+  )
+}
+
+/**
+ * The location photo fills a 4:3 frame, cropped so the marker is as close to
+ * the middle as possible; the whole photo is one tap away
+ */
+function CroppedPhoto({
+  imagePath,
+  name,
+  marker,
+}: {
+  imagePath: string
+  name: string
+  marker?: Percent
+}) {
+  // Known once loaded; until then the photo is centred and the marker waits
+  const [aspect, setAspect] = useState<number | null>(null)
+  const measure = (img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth > 0) {
+      setAspect(img.naturalWidth / img.naturalHeight)
+    }
+  }
+  const crop = aspect === null ? null : cropAround(aspect, FRAME, marker)
+  return (
+    <div className="relative aspect-4/3 w-full overflow-hidden">
+      <img
+        ref={measure}
+        onLoad={(event) => measure(event.currentTarget)}
+        className={crop ? "absolute max-w-none" : "size-full object-cover"}
+        style={
+          crop
+            ? {
+                left: `${crop.photo.left}%`,
+                top: `${crop.photo.top}%`,
+                width: `${crop.photo.width}%`,
+                height: `${crop.photo.height}%`,
+              }
+            : undefined
+        }
+        {...responsiveImage(
+          "locations",
+          imagePath,
+          "(min-width: 544px) 512px, 100vw",
+        )}
+        alt={`Foto von ${name}`}
+      />
+      {crop && marker && (
+        <CircleIcon
+          className="absolute size-8 text-brand drop-shadow-[0_0_2px_white]"
+          strokeWidth={3}
+          aria-hidden="true"
+          style={{
+            top: `calc(${crop.marker.y}% - 1rem)`,
+            left: `calc(${crop.marker.x}% - 1rem)`,
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function ChangeLocation({
+  itemId,
+  className,
+}: {
+  itemId: number
+  className: string
+}) {
+  return (
+    <Link
+      to="/items/$itemId/location/add"
+      params={{ itemId: itemId.toString() }}
+      aria-label="Ort ändern"
+      className={`grid size-11 shrink-0 place-items-center ${className}`}
+    >
+      <PencilIcon className="size-4" aria-hidden="true" />
+    </Link>
+  )
+}
+
+/** The outer locations, outermost first, each opening its page */
+function WayThere({ way }: { way: Location[] }) {
+  return (
+    <div className="p-3">
+      <p className="mb-2 text-sm text-muted-foreground">Weg dorthin</p>
+      <ol className="flex gap-2 overflow-x-auto">
+        {way.map((location) => (
+          <li key={location.id} className="w-[calc((100%-1.5rem)/4)] shrink-0">
+            <Link
+              to="/locations"
+              search={{ id: location.id }}
+              className="block rounded-lg text-center text-sm hover:underline"
+            >
+              {location.imagePath ? (
+                <img
+                  src={imageUrl("locations", location.imagePath, "s")}
+                  alt=""
+                  loading="lazy"
+                  className="mb-1 aspect-square w-full rounded-lg bg-black object-cover"
+                />
+              ) : (
+                <span
+                  className="mb-1 flex aspect-square w-full items-center justify-center rounded-lg bg-muted text-muted-foreground"
+                  aria-hidden="true"
+                >
+                  <MapPinIcon className="size-6" />
+                </span>
+              )}
+              <span className="line-clamp-2 block hyphens-auto wrap-break-word">
+                {location.name}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}

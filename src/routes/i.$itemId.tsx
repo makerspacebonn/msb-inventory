@@ -1,8 +1,6 @@
-import { ItemGroups } from "@components/group/ItemGroups"
 import { ItemDetail } from "@components/ItemDetail"
-import { ItemDeleteButton } from "@components/item/ItemDeleteButton"
+import { ItemActionBar } from "@components/item/ItemActionBar"
 import { LabelSheetToggle } from "@components/labels/LabelSheetButtons"
-import { QRCodeLabel } from "@components/QRCodeLabel"
 import { Button } from "@components/ui/button"
 import {
   createFileRoute,
@@ -10,7 +8,6 @@ import {
   useNavigate,
   useRouter,
 } from "@tanstack/react-router"
-import { PencilIcon } from "lucide-react"
 import { useEffect } from "react"
 import {
   countItemView,
@@ -75,32 +72,26 @@ function RouteComponent() {
   }
 
   return (
-    <div className="max-w-128 mx-auto p-4">
+    // The layout pads the page already. At least as tall as the screen and
+    // reaching into the bottom padding, so the action bar is at its bottom
+    <div className="mx-auto -mb-4 flex min-h-[calc(100dvh-var(--app-bar-height)-1rem)] max-w-128 flex-col">
       {isLoggedIn && (
-        <div className="flex flex-wrap justify-end gap-2 mb-4">
+        // Only shows while collecting labels for a sheet
+        <div className="mb-2 flex justify-end empty:hidden">
           <LabelSheetToggle kind="item" id={item.id} name={item.name} />
-          <Button asChild variant="outline">
-            <Link to="/items/add" search={{ itemId: item.id }}>
-              <PencilIcon className="w-4 h-4 mr-2" />
-              Bearbeiten
-            </Link>
-          </Button>
-          <ItemDeleteButton itemName={item.name} onDelete={handleDelete} />
         </div>
       )}
-      <ItemDetail
-        item={item}
-        onDeleteLocation={handleDeleteLocation}
-        canEdit={isLoggedIn}
-      />
-      <ItemGroups itemId={item.id} groups={groups} canEdit={isLoggedIn} />
-      <QRCodeLabel
-        url={`${baseUrl}/i/${item.id}`}
-        name={item.name}
-        caption={`ID: ${item.id}`}
-        printedId={item.id.toString()}
-        fileName={`qr-${item.id}-${item.name.replace(/[^a-zA-Z0-9]/g, "-")}`}
-      />
+      <ItemDetail item={item} groups={groups} canEdit={isLoggedIn} />
+      <div className="h-6 shrink-0" />
+      {isLoggedIn && (
+        <ItemActionBar
+          item={item}
+          baseUrl={baseUrl}
+          groupIds={groups.map(({ id }) => id)}
+          onDelete={handleDelete}
+          onDeleteLocation={handleDeleteLocation}
+        />
+      )}
     </div>
   )
 }

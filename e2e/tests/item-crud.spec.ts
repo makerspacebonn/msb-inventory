@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { endLogin, expect, test } from "../fixtures/auth.fixture"
+import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 
 const photo = path.join(
@@ -129,7 +130,7 @@ test.describe("Item CRUD Operations", () => {
       const name = uniqueName("Delete Test")
       const id = await createItem(page, name)
 
-      await page.getByRole("button", { name: "Item löschen" }).click()
+      await chooseMore(page, "Item löschen")
       const dialog = page.getByRole("dialog")
       await expect(dialog).toContainText(name)
 
@@ -148,7 +149,7 @@ test.describe("Item CRUD Operations", () => {
     }) => {
       const id = await createItem(page, uniqueName("Delete Me"))
 
-      await page.getByRole("button", { name: "Item löschen" }).click()
+      await chooseMore(page, "Item löschen")
       await page
         .getByRole("dialog")
         .getByRole("button", { name: "Löschen" })

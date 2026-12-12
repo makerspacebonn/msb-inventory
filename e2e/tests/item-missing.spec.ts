@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 
 // Reporting an item that isn't at its location (UX-016). Each test uses its
@@ -91,7 +92,7 @@ test.describe("Items reported missing", () => {
     const path = await addItem(page, uniqueName("Umgezogen"))
     await report(page)
 
-    await page.getByRole("button", { name: "Location entfernen" }).click()
+    await chooseMore(page, "Ort entfernen")
     await page.getByRole("button", { name: "Entfernen", exact: true }).click()
     await expect(page.getByText("Kein Ort hinterlegt")).toBeVisible()
     await expect(notice(page)).toBeVisible()

@@ -27,6 +27,12 @@ async function addPicture(page: Page, photo: { file: string }) {
  * Width of the file the picture shows. With `srcset`, `naturalWidth` is
  * scaled by the chosen width descriptor, so the file is loaded on its own
  */
+/** On an item's page: opens its photos, which the small photo stands for */
+async function openPhotos(page: Page, name: string): Promise<Locator> {
+  await page.getByRole("button", { name: /Fotos? ansehen/ }).click()
+  return page.getByRole("dialog", { name })
+}
+
 async function expectWidth(image: Locator, width: number) {
   await expect
     .poll(() =>
@@ -82,11 +88,12 @@ test.describe("Several pictures per item", () => {
 
     await save(page)
 
-    const shown = page.getByRole("img", { name, exact: true })
+    const photos = await openPhotos(page, name)
+    const shown = photos.getByRole("img", { name, exact: true })
     await expectWidth(shown, small.width)
-    await page.getByRole("button", { name: "Bild 2 anzeigen" }).click()
+    await photos.getByRole("button", { name: "Bild 2 anzeigen" }).click()
     await expectWidth(
-      page.getByRole("img", { name: `${name}, Bild 2` }),
+      photos.getByRole("img", { name: `${name}, Bild 2` }),
       large.width,
     )
   })
@@ -113,9 +120,10 @@ test.describe("Several pictures per item", () => {
     await expectWidth(page.getByRole("img", { name: "Bild 1 von 1" }), 80)
     await save(page)
 
-    await expectWidth(page.getByRole("img", { name, exact: true }), 80)
+    const photos = await openPhotos(page, name)
+    await expectWidth(photos.getByRole("img", { name, exact: true }), 80)
     // A single picture needs no thumbnails
-    await expect(page.getByRole("list", { name: "Bilder" })).toHaveCount(0)
+    await expect(photos.getByRole("list", { name: "Bilder" })).toHaveCount(0)
   })
 
   test("loads small thumbnails and the main picture first", async ({
@@ -127,14 +135,22 @@ test.describe("Several pictures per item", () => {
     await addPicture(page, small)
     await save(page)
 
-    const main = page.getByRole("img", { name, exact: true })
-    await expectWidth(main, large.width)
-    await expect(main).toHaveAttribute("fetchpriority", "high")
+    // The page shows a small version of the main picture, loaded first
+    const preview = page.getByRole("img", { name, exact: true })
+    await expect(preview).toHaveAttribute("fetchpriority", "high")
     // Its space is known before it loads, so the page doesn't jump
-    await expect(main).toHaveAttribute("width", "512")
-    await expect(main).toHaveAttribute("height", "512")
+    await expect(preview).toHaveAttribute("width", "88")
+    await expect(preview).toHaveAttribute("height", "88")
+    await expect
+      .poll(() => preview.evaluate((img: HTMLImageElement) => img.currentSrc))
+      .toMatch(/\/img\/items\/[^/?]+\?size=s$/)
 
-    const pictures = page.getByRole("list", { name: "Bilder" })
+    const photos = await openPhotos(page, name)
+    await expectWidth(
+      photos.getByRole("img", { name, exact: true }),
+      large.width,
+    )
+    const pictures = photos.getByRole("list", { name: "Bilder" })
     const thumbnails = pictures.locator("img")
     await expect(thumbnails).toHaveCount(2)
     for (const thumbnail of await thumbnails.all()) {

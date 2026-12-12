@@ -235,7 +235,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               show only the cube; the full logo is then in the footer */}
           {/* `dark`: buttons, search field and focus ring use the dark
               roles, as on the bar's background */}
-          <header className="dark sticky top-0 z-40 bg-sidebar text-sidebar-foreground py-1 px-4 border-b border-sidebar-border">
+          <header className="dark sticky top-0 z-40 flex h-(--app-bar-height) flex-col justify-center bg-sidebar text-sidebar-foreground py-1 px-4 border-b border-sidebar-border">
             <div className="flex flex-row items-center gap-1 md:gap-4">
               <Link
                 to="/"

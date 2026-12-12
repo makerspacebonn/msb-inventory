@@ -15,10 +15,15 @@ test.describe("Item Detail Page", () => {
     ).toBeVisible()
   })
 
-  test("shows manufacturer and model", async ({ page }) => {
-    await expect(page.getByText("Hersteller")).toBeVisible()
-    await expect(page.getByText("Makita", { exact: true })).toBeVisible()
-    await expect(page.getByText("HR2470")).toBeVisible()
+  test("names manufacturer and model under the name", async ({ page }) => {
+    await expect(page.getByText("Makita · HR2470")).toBeVisible()
+  })
+
+  test("folds the details away until asked", async ({ page }) => {
+    await expect(page.getByText("Hersteller:")).toBeHidden()
+    await page.getByText("Details", { exact: true }).click()
+    await expect(page.getByText("Hersteller:")).toBeVisible()
+    await expect(page.getByText("HR2470", { exact: true })).toBeVisible()
   })
 
   test("shows the description", async ({ page }) => {
@@ -60,36 +65,28 @@ test.describe("Item Detail Page", () => {
     }
   })
 
-  test("zooms a location image without leaving the page", async ({ page }) => {
-    // Werkbank 1 is the only seeded location with an image
-    const zoom = page.getByRole("button", {
-      name: "Bild von Werkbank 1 vergrößern",
-    })
-    await expect(zoom).toHaveAttribute("aria-pressed", "false")
-
-    await zoom.click()
-
-    const shrink = page.getByRole("button", {
-      name: "Bild von Werkbank 1 verkleinern",
-    })
-    await expect(shrink).toHaveAttribute("aria-pressed", "true")
-    await expect(page).toHaveURL("/i/1")
-
-    await shrink.click()
-    await expect(zoom).toHaveAttribute("aria-pressed", "false")
-  })
-
-  test("offers no zoom for locations without an image", async ({ page }) => {
+  test("shows the way to the location from the outside inwards", async ({
+    page,
+  }) => {
+    const way = page.getByRole("region", { name: "Wo finde ich es?" })
+    // The innermost location is large, the outer ones lead there
     await expect(
-      page.getByRole("link", { name: "Werkstatt", exact: true }),
+      way.getByRole("link", { name: "Schublade 1", exact: true }),
     ).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: /^Bild von Werkstatt/ }),
-    ).toHaveCount(0)
+    await expect(way.getByRole("listitem")).toHaveText([
+      "Werkstatt",
+      "Werkbank 1",
+    ])
   })
 
-  test("shows the QR code section", async ({ page }) => {
-    await expect(page.getByRole("heading", { name: "QR-Code" })).toBeVisible()
+  test("shows no QR code to visitors", async ({ page }) => {
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Bohrmaschine Makita" }),
+    ).toBeVisible()
+    await expect(page.getByRole("heading", { name: "QR-Code" })).toHaveCount(0)
+    await expect(
+      page.getByRole("button", { name: "Mehr", exact: true }),
+    ).toHaveCount(0)
   })
 
   test("does not offer editing when unauthenticated", async ({ page }) => {
@@ -107,16 +104,18 @@ test.describe("Item Detail Page", () => {
 test.describe("Item location buttons", () => {
   const locationHeading = (page: import("@playwright/test").Page) =>
     page.getByRole("heading", { name: "Wo finde ich es?" })
+  const remove = (page: import("@playwright/test").Page) =>
+    page
+      .getByRole("dialog", { name: "Mehr" })
+      .getByRole("button", { name: "Ort entfernen" })
 
   test("aren't shown to visitors", async ({ page }) => {
     await page.goto("/i/1")
     await expect(locationHeading(page)).toBeVisible()
 
+    await expect(page.getByRole("link", { name: "Ort ändern" })).toHaveCount(0)
     await expect(
-      page.getByRole("link", { name: "Location ändern" }),
-    ).toHaveCount(0)
-    await expect(
-      page.getByRole("button", { name: "Location entfernen" }),
+      page.getByRole("button", { name: "Mehr", exact: true }),
     ).toHaveCount(0)
   })
 
@@ -125,12 +124,30 @@ test.describe("Item location buttons", () => {
     await expect(locationHeading(authenticatedPage)).toBeVisible()
 
     await expect(
-      authenticatedPage.getByRole("link", { name: "Location ändern" }),
+      authenticatedPage.getByRole("link", { name: "Ort ändern" }),
     ).toBeVisible()
-    await expect(
-      authenticatedPage.getByRole("button", { name: "Location entfernen" }),
-    ).toBeVisible()
+    await authenticatedPage
+      .getByRole("button", { name: "Mehr", exact: true })
+      .click()
+    await expect(remove(authenticatedPage)).toBeVisible()
   })
+
+  authTest(
+    "keep the QR code and label in the menu",
+    async ({ authenticatedPage: page }) => {
+      await page.goto("/i/1")
+      await page.getByRole("button", { name: "Mehr", exact: true }).click()
+      await page
+        .getByRole("dialog", { name: "Mehr" })
+        .getByRole("button", { name: "QR-Code und Etikett" })
+        .click()
+      await expect(
+        page
+          .getByRole("dialog", { name: "QR-Code und Etikett" })
+          .getByRole("button", { name: "PNG herunterladen" }),
+      ).toBeVisible()
+    },
+  )
 })
 
 test.describe("Missing Item", () => {

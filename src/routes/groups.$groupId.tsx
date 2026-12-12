@@ -40,7 +40,7 @@ function RouteComponent() {
 
   if (!group) {
     return (
-      <div className="mx-auto max-w-128 p-4 text-center">
+      <div className="mx-auto max-w-128 text-center">
         <h1 className="mb-2 text-2xl font-bold">Gruppe nicht gefunden</h1>
         <p className="mb-4 text-muted-foreground">
           Diese Gruppe gibt es nicht oder sie wurde gelöscht.
@@ -55,7 +55,7 @@ function RouteComponent() {
   const placement = group.kind === "set" ? setPlacement(group.members) : null
 
   return (
-    <div className="mx-auto max-w-5xl p-4">
+    <div className="mx-auto max-w-5xl">
       {isLoggedIn && (
         <div className="mb-4 flex flex-wrap justify-end gap-2">
           <EditGroupDialog group={group} />

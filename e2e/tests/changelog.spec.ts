@@ -5,6 +5,7 @@ import { ChangelogTable } from "../../src/drizzle/schema"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
+import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 
 const db = openDatabase()
@@ -151,7 +152,7 @@ test.describe("Changelog: links", () => {
     }
 
     await page.goto(itemPath)
-    await page.getByRole("button", { name: "Item löschen" }).click()
+    await chooseMore(page, "Item löschen")
     await page
       .getByRole("dialog")
       .getByRole("button", { name: "Löschen" })

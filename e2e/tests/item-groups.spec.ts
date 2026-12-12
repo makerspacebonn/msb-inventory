@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 
 // Groups of items that belong together (UX-039). Each test uses its own
@@ -36,7 +37,7 @@ const groupDialog = (page: Page) =>
 
 /** On an item's page: puts it into a new group */
 async function createGroup(page: Page, name: string, kind: "Set" | "System") {
-  await page.getByRole("button", { name: "Zu Gruppe hinzufügen" }).click()
+  await chooseMore(page, "Zu Gruppe hinzufügen")
   await groupDialog(page).getByLabel("Name der Gruppe").fill(name)
   await groupDialog(page)
     .getByRole("radio", { name: new RegExp(`^${kind}`) })
@@ -49,7 +50,7 @@ async function createGroup(page: Page, name: string, kind: "Set" | "System") {
 
 /** On an item's page: puts it into an existing group */
 async function joinGroup(page: Page, name: string) {
-  await page.getByRole("button", { name: "Zu Gruppe hinzufügen" }).click()
+  await chooseMore(page, "Zu Gruppe hinzufügen")
   await groupDialog(page).getByLabel("Name der Gruppe").fill(name)
   await groupDialog(page)
     .getByRole("list", { name: "Vorhandene Gruppen" })
@@ -81,7 +82,7 @@ test.describe("Item groups", () => {
     await expect(card).toContainText("Set")
     await expect(
       card.getByRole("link", { name: new RegExp(station) }),
-    ).toContainText("Werkbank 2")
+    ).toContainText("Am selben Ort: Werkbank 2")
 
     // Visitors see the group without the buttons
     const visitor = await browser.newPage()
@@ -205,7 +206,7 @@ test.describe("Item groups", () => {
     await addItem(page, gone, null)
     await joinGroup(page, group)
 
-    await page.getByRole("button", { name: "Item löschen" }).click()
+    await chooseMore(page, "Item löschen")
     await page
       .getByRole("dialog", { name: "Item löschen" })
       .getByRole("button", { name: "Löschen" })

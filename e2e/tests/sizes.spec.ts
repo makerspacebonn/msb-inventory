@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
+import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 import { tooSmall } from "../fixtures/sizes"
 
@@ -81,6 +82,17 @@ test.describe("on a phone", () => {
     expect(await tooSmall(page)).toEqual([])
   })
 
+  test("an item's page for members, with its menu (UX-044)", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.setViewportSize(PHONE)
+    await open(page, "/i/2")
+    expect(await tooSmall(page)).toEqual([])
+    await page.getByRole("button", { name: "Mehr", exact: true }).click()
+    await expect(page.getByRole("dialog", { name: "Mehr" })).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
+  })
+
   test("long item and group names (UX-039)", async ({
     authenticatedPage: page,
   }) => {
@@ -106,7 +118,7 @@ test.describe("on a phone", () => {
     const itemPath = new URL(page.url()).pathname
     await page.setViewportSize(PHONE)
 
-    await page.getByRole("button", { name: "Zu Gruppe hinzufügen" }).click()
+    await chooseMore(page, "Zu Gruppe hinzufügen")
     await dialog.getByLabel("Name der Gruppe").fill(group)
     expect(await tooSmall(page)).toEqual([])
     await dialog
@@ -119,7 +131,7 @@ test.describe("on a phone", () => {
       .getByRole("main")
       .getByRole("link", { name: other, exact: true })
       .click()
-    await page.getByRole("button", { name: "Zu Gruppe hinzufügen" }).click()
+    await chooseMore(page, "Zu Gruppe hinzufügen")
     await dialog.getByLabel("Name der Gruppe").fill(group.slice(0, 20))
     await expect(
       dialog.getByRole("list", { name: "Vorhandene Gruppen" }),

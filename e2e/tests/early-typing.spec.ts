@@ -61,7 +61,9 @@ test("a new item keeps what was typed before the page started", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: `${name} weiter` }),
   ).toBeVisible()
-  await expect(page.getByText("Früh GmbH")).toBeVisible()
+  // Further information is folded away under "Details" (UX-044)
+  await page.getByText("Details", { exact: true }).click()
+  await expect(page.getByText("Früh GmbH", { exact: true })).toBeVisible()
   await expect(page.getByText("Zweite Zeile")).toBeVisible()
   await expect(page.getByText("Im Zug notiert")).toBeVisible()
 })
