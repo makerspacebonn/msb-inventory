@@ -633,6 +633,117 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 
 ---
 
+### UX-048: Find an item by its ID
+**Priority:** Medium
+
+**Description:**
+Every label shows the item's ID, but typing that number into the search doesn't find the item. Someone holding an item with a damaged QR code, or reading an ID from a list, should get to the item by entering its number.
+
+**Acceptance Criteria:**
+- [ ] Entering an item's ID in the search shows that item first
+- [ ] Items whose name or description contains the number are still found as before
+- [ ] An ID that doesn't exist finds nothing special and no error
+
+---
+
+### UX-049: One item in several places
+**Priority:** Low
+
+**Description:**
+Some things exist many times and are kept in several places: batteries, cutters, tape. Entering each copy as its own item clutters the inventory, but an item can only have one location. Such an item should be able to have several locations, so everyone finds the nearest one.
+
+**Acceptance Criteria:**
+- [ ] An item can have more than one location, each with its own place in the photo
+- [ ] The item page shows all its locations, and each one can be opened
+- [ ] Every location page lists the item
+- [ ] Locations can be added to and removed from an item one by one
+- [ ] Reporting an item as missing says at which of its locations it wasn't found
+
+---
+
+### UX-050: Item details from a product barcode
+**Priority:** Low
+
+**Description:**
+Many bought items carry a product barcode (EAN). Typing manufacturer, model and description by hand takes time, and the AI analysis of a photo doesn't always get the exact model right. When adding an item, scanning its barcode should fill in what is known about the product.
+
+**Acceptance Criteria:**
+- [ ] When adding or editing an item, the barcode can be scanned with the phone camera or typed in
+- [ ] Known products fill in name, manufacturer, model and a description, which can be changed before saving
+- [ ] An unknown barcode says so and leaves the form as it was
+- [ ] Nothing that was already typed is overwritten without asking
+
+---
+
+### UX-051: Start the photo search from the search field
+**Priority:** Low
+
+**Description:**
+The photo search is a separate button next to the search field, so many people don't notice that they can search with a photo. It should be where people search anyway: inside the search field.
+
+**Acceptance Criteria:**
+- [ ] The search field has a camera icon that starts the photo search
+- [ ] The icon is easy to hit on a phone and has a clear name for screen readers
+- [ ] Without an AI model configured, the icon isn't shown
+
+---
+
+### UX-052: Groups on the item page as in the design
+**Priority:** Low
+
+**Description:**
+The groups on the item page (UX-039) still look like the first version, not like the calmer design chosen for the item page. They should match it, and the group itself should lead to its page.
+
+Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ), draft D.
+
+**Acceptance Criteria:**
+- [ ] The groups on the item page look like in draft D
+- [ ] Each group's name opens the group page
+- [ ] Long group and item names still fit on a phone
+
+---
+
+### UX-053: A clearer group page
+**Priority:** Low
+
+**Description:**
+The group page lists its members but looks plain next to the reworked item page: it's hard to see at a glance what the group is, what belongs to it and where each part is. It should be as clear and calm as the item page.
+
+**Acceptance Criteria:**
+- [ ] The group page shows its name, kind and description at the top
+- [ ] Each member shows its photo, name and location, and opens its page
+- [ ] For a set, members kept elsewhere stand out
+- [ ] Renaming, changing the kind and deleting are within reach but out of the way
+- [ ] It works on a phone without horizontal scrolling
+
+---
+
+### UX-054: Ask before removing an item from a group
+**Priority:** Low
+
+**Description:**
+One tap removes an item from a group, without a question. A slip of the finger quietly breaks a set, and nobody notices until a part is missing.
+
+**Acceptance Criteria:**
+- [ ] Removing an item from a group asks first, naming the item and the group
+- [ ] Cancelling leaves the group as it was
+- [ ] The removal can still be undone in the changelog
+
+---
+
+### UX-055: A set is used and lent together
+**Priority:** Low
+
+**Description:**
+A "set" (UX-039) is defined as parts that are stored together, and the item page warns when one is kept somewhere else. In practice what matters is that the parts are used and lent together; where each one is kept can differ. The meaning of a set should change to that.
+
+**Acceptance Criteria:**
+- [ ] Where the kind of a group is chosen, a set is explained as parts that are used and lent together
+- [ ] Parts of a set in different places are shown with their places, not as a problem
+- [ ] Once items can be lent (LEND-001), lending a part of a set offers lending the whole set
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
@@ -1230,3 +1341,17 @@ Photos taken with a phone are stored in full size, although the app never shows 
 **Implementation Notes:**
 - The browser has shrunk cropped photos to 1600 px since 2026-11-15 (`imageSize.ts`); the server now also shrinks anything larger before storing it (`src/lib/imageShrink.ts`), in its own format, upright and without EXIF data. GIFs stay as they are
 - `scripts/shrink-images.ts` shrinks older stored images under their own names; it reports only unless called with `--apply` (`docs/Development.md`). On the dev copy: 390 of 631 images, 378 MB → 130 MB
+
+---
+
+### OPS-008: Don't publish an image whose tests fail
+**Priority:** Medium
+
+**Description:**
+After a push, the Docker image is built and published independently of the end-to-end tests. An image can be published while its tests are red, and a release may ship broken code. Building and testing should still run at the same time, so nothing gets slower, but a failing test must stop the image from being published.
+
+**Acceptance Criteria:**
+- [ ] Build and tests run in parallel after a push
+- [ ] The image is published only when all tests passed
+- [ ] A failed test run is visible on the commit and says which tests failed
+- [ ] A release tag whose tests fail publishes no image
