@@ -1,7 +1,14 @@
+import { randomUUID } from "node:crypto"
 import type { Page } from "@playwright/test"
+import { and, desc, eq } from "drizzle-orm"
+import { ChangelogTable } from "../../src/drizzle/schema"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { gotoSeededEntry } from "../fixtures/changelog"
+import { openDatabase } from "../fixtures/database"
 import { uniqueName } from "../fixtures/names"
+
+const db = openDatabase()
+test.afterAll(() => db.$client.end())
 
 // Seeded changelog entries that no other test changes:
 // - item "Bohrmaschine Makita" created by the admin
@@ -248,15 +255,42 @@ test.describe("Changelog: undo", () => {
       return id
     }
 
-    async function groupChanges(
-      page: Page,
-      itemIds: number[],
-      addMissingItem = false,
-    ) {
-      const response = await page.request.post("/api/e2e/group-changes", {
-        data: { itemIds, addMissingItem },
-      })
-      expect(response.status(), await response.text()).toBe(200)
+    /**
+     * Puts the newest changelog entry of each item into one group, as if
+     * they were one action. `addMissingItem` adds an older entry for an item
+     * that doesn't exist, which makes undoing the group fail halfway
+     */
+    async function groupChanges(itemIds: number[], addMissingItem = false) {
+      const groupId = randomUUID()
+      for (const itemId of itemIds) {
+        const [newest] = await db
+          .select({ id: ChangelogTable.id })
+          .from(ChangelogTable)
+          .where(
+            and(
+              eq(ChangelogTable.entityType, "item"),
+              eq(ChangelogTable.entityId, itemId),
+            ),
+          )
+          .orderBy(desc(ChangelogTable.id))
+          .limit(1)
+        await db
+          .update(ChangelogTable)
+          .set({ groupId })
+          .where(eq(ChangelogTable.id, newest.id))
+      }
+      if (addMissingItem) {
+        await db.insert(ChangelogTable).values({
+          entityType: "item",
+          entityId: 999_999_999,
+          changeType: "update",
+          changedAt: new Date("2000-01-01"),
+          beforeValues: { name: "Gibt es nicht" },
+          afterValues: { name: "Gibt es nicht" },
+          changedFields: ["name"],
+          groupId,
+        })
+      }
     }
 
     async function expectItemName(page: Page, id: number, name: string) {
@@ -271,7 +305,7 @@ test.describe("Changelog: undo", () => {
     }) => {
       const [a, b] = [uniqueName("Gruppe A"), uniqueName("Gruppe B")]
       const ids = [await editedItem(page, a), await editedItem(page, b)]
-      await groupChanges(page, ids)
+      await groupChanges(ids)
 
       await page.goto("/changelog")
       // One line for the action; the other entry opens below it
@@ -315,7 +349,7 @@ test.describe("Changelog: undo", () => {
     }) => {
       const name = uniqueName("Gruppe Fehler")
       const id = await editedItem(page, name)
-      await groupChanges(page, [id], true)
+      await groupChanges([id], true)
 
       await page.goto("/changelog")
       await undo(page, changeEntry(page, "Geändert", "Item", `${name} neu`))
@@ -330,7 +364,7 @@ test.describe("Changelog: undo", () => {
     }) => {
       const [a, b] = [uniqueName("Konflikt A"), uniqueName("Konflikt B")]
       const ids = [await editedItem(page, a), await editedItem(page, b)]
-      await groupChanges(page, ids)
+      await groupChanges(ids)
 
       // Another change to B only, on the same field
       await page.goto(`/items/add?itemId=${ids[1]}`)

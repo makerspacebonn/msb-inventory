@@ -829,15 +829,19 @@ Inside its container the app runs with full administrator rights. If an attacker
 
 ---
 
-### SEC-009: Test helpers can't be switched on in production
+### SEC-009: Test helpers can't be switched on in production ✅ COMPLETED 2026-12-12
 **Priority:** Low
 
 **Description:**
 Some routes exist only for the automated tests. They are off in production, but one wrong setting would switch one of them on without any login. Test helpers shouldn't be part of the production app at all.
 
 **Acceptance Criteria:**
-- [ ] Routes for tests are not available in the production app, whatever its settings
-- [ ] The automated tests keep working
+- [x] Routes for tests are not available in the production app, whatever its settings
+- [x] The automated tests keep working
+
+**Implementation Notes:**
+- The test routes under `/api/e2e/` are removed: one was unused, the other's test now writes to the database itself (`e2e/tests/changelog.spec.ts`); `E2E_TEST_API` is gone
+- `scripts/testRoutes.test.ts` fails on a route made for tests or switched on by a test setting
 
 ---
 

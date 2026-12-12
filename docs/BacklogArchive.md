@@ -182,7 +182,7 @@ When a location's picture is replaced (e.g. after rearranging a shelf), all exis
 - Reference points only correct for the camera, so each marker can be moved afterwards (tap or drag); its old position stays highlighted on the old image, small and pinned on phones
 - `replaceLocationImage` saves in one transaction and refuses when the markers changed in the meantime (`src/lib/markerUpdates.ts`); stored markers carry an extra `id`, so only `x` and `y` are compared
 - Undo: changelog entries of one action share a `group_id`, one entry per record, and are undone together in a transaction (`undoEntries`); a newer change to any of them blocks it. Repositories accept a transaction for this. The changelog folds a group into one line (`src/lib/changelogGroups.ts`)
-- `/api/e2e/group-changes` only works with `E2E_TEST_API=1`, set only in `docker-compose.e2e.yml`; `NODE_ENV` can't guard this, as the build fixes it to "production"
+- `/api/e2e/group-changes` only works with `E2E_TEST_API=1`, set only in `docker-compose.e2e.yml`; `NODE_ENV` can't guard this, as the build fixes it to "production" (superseded by SEC-009: the test routes were removed; the test writes to the database itself)
 - E2E: `e2e/tests/location-image.spec.ts`, group undo in `changelog.spec.ts`
 
 ---

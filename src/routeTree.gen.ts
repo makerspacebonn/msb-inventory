@@ -30,8 +30,6 @@ import { Route as LoginDoneRouteImport } from './routes/login_.done'
 import { Route as SsoKanidmRouteImport } from './routes/sso.kanidm'
 import { Route as UsersUserIdRouteImport } from './routes/users_.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
-import { Route as ApiE2eCreateSessionRouteImport } from './routes/api/e2e/create-session'
-import { Route as ApiE2eGroupChangesRouteImport } from './routes/api/e2e/group-changes'
 import { Route as BackupDownloadSplatRouteImport } from './routes/backup.download.$'
 import { Route as LocationsLocationIdEditRouteImport } from './routes/locations_.$locationId.edit'
 import { Route as LocationsLocationIdImageRouteImport } from './routes/locations_.$locationId.image'
@@ -142,16 +140,6 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiE2eCreateSessionRoute = ApiE2eCreateSessionRouteImport.update({
-  id: '/api/e2e/create-session',
-  path: '/api/e2e/create-session',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiE2eGroupChangesRoute = ApiE2eGroupChangesRouteImport.update({
-  id: '/api/e2e/group-changes',
-  path: '/api/e2e/group-changes',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const BackupDownloadSplatRoute = BackupDownloadSplatRouteImport.update({
   id: '/download/$',
   path: '/download/$',
@@ -196,8 +184,6 @@ export interface FileRoutesByFullPath {
   '/users/$userId': typeof UsersUserIdRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/e2e/create-session': typeof ApiE2eCreateSessionRoute
-  '/api/e2e/group-changes': typeof ApiE2eGroupChangesRoute
   '/backup/download/$': typeof BackupDownloadSplatRoute
   '/locations/$locationId/edit': typeof LocationsLocationIdEditRoute
   '/locations/$locationId/image': typeof LocationsLocationIdImageRoute
@@ -225,8 +211,6 @@ export interface FileRoutesByTo {
   '/users/$userId': typeof UsersUserIdRoute
   '/items': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/e2e/create-session': typeof ApiE2eCreateSessionRoute
-  '/api/e2e/group-changes': typeof ApiE2eGroupChangesRoute
   '/backup/download/$': typeof BackupDownloadSplatRoute
   '/locations/$locationId/edit': typeof LocationsLocationIdEditRoute
   '/locations/$locationId/image': typeof LocationsLocationIdImageRoute
@@ -255,8 +239,6 @@ export interface FileRoutesById {
   '/users_/$userId': typeof UsersUserIdRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
-  '/api/e2e/create-session': typeof ApiE2eCreateSessionRoute
-  '/api/e2e/group-changes': typeof ApiE2eGroupChangesRoute
   '/backup/download/$': typeof BackupDownloadSplatRoute
   '/locations_/$locationId/edit': typeof LocationsLocationIdEditRoute
   '/locations_/$locationId/image': typeof LocationsLocationIdImageRoute
@@ -286,8 +268,6 @@ export interface FileRouteTypes {
     | '/users/$userId'
     | '/items/'
     | '/api/auth/$'
-    | '/api/e2e/create-session'
-    | '/api/e2e/group-changes'
     | '/backup/download/$'
     | '/locations/$locationId/edit'
     | '/locations/$locationId/image'
@@ -315,8 +295,6 @@ export interface FileRouteTypes {
     | '/users/$userId'
     | '/items'
     | '/api/auth/$'
-    | '/api/e2e/create-session'
-    | '/api/e2e/group-changes'
     | '/backup/download/$'
     | '/locations/$locationId/edit'
     | '/locations/$locationId/image'
@@ -344,8 +322,6 @@ export interface FileRouteTypes {
     | '/users_/$userId'
     | '/items/'
     | '/api/auth/$'
-    | '/api/e2e/create-session'
-    | '/api/e2e/group-changes'
     | '/backup/download/$'
     | '/locations_/$locationId/edit'
     | '/locations_/$locationId/image'
@@ -374,8 +350,6 @@ export interface RootRouteChildren {
   UsersUserIdRoute: typeof UsersUserIdRoute
   ItemsIndexRoute: typeof ItemsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
-  ApiE2eCreateSessionRoute: typeof ApiE2eCreateSessionRoute
-  ApiE2eGroupChangesRoute: typeof ApiE2eGroupChangesRoute
   LocationsLocationIdEditRoute: typeof LocationsLocationIdEditRoute
   LocationsLocationIdImageRoute: typeof LocationsLocationIdImageRoute
   ItemsItemIdLocationAddRoute: typeof ItemsItemIdLocationAddRoute
@@ -530,20 +504,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/e2e/create-session': {
-      id: '/api/e2e/create-session'
-      path: '/api/e2e/create-session'
-      fullPath: '/api/e2e/create-session'
-      preLoaderRoute: typeof ApiE2eCreateSessionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/e2e/group-changes': {
-      id: '/api/e2e/group-changes'
-      path: '/api/e2e/group-changes'
-      fullPath: '/api/e2e/group-changes'
-      preLoaderRoute: typeof ApiE2eGroupChangesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/backup/download/$': {
       id: '/backup/download/$'
       path: '/download/$'
@@ -608,8 +568,6 @@ const rootRouteChildren: RootRouteChildren = {
   UsersUserIdRoute: UsersUserIdRoute,
   ItemsIndexRoute: ItemsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
-  ApiE2eCreateSessionRoute: ApiE2eCreateSessionRoute,
-  ApiE2eGroupChangesRoute: ApiE2eGroupChangesRoute,
   LocationsLocationIdEditRoute: LocationsLocationIdEditRoute,
   LocationsLocationIdImageRoute: LocationsLocationIdImageRoute,
   ItemsItemIdLocationAddRoute: ItemsItemIdLocationAddRoute,
