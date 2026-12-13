@@ -192,6 +192,8 @@ test.describe("Item groups", () => {
   test("a set's parts may be kept in different places (UX-055)", async ({
     authenticatedPage: page,
   }) => {
+    // Three items go through the form: 9–11 s in CI, over the default 10 s
+    test.setTimeout(20_000)
     const group = uniqueName("Kamera-Set")
     const camera = uniqueName("Kamera")
     const lens = uniqueName("Objektiv")
