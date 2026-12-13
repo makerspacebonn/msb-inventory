@@ -1,4 +1,5 @@
-const SITE_NAME = "MSB Inventar"
+import { imageUrl } from "./imageUrls"
+import { pageTitle, SITE_NAME } from "./pageTitle"
 
 /** Chat apps show about two lines; longer text only makes the page larger */
 const MAX_DESCRIPTION_LENGTH = 200
@@ -31,11 +32,11 @@ export function itemMeta(
   const base = baseUrl.replace(/\/+$/, "")
   const image =
     base && item.imagePath
-      ? `${base}/img/items/${encodeURIComponent(item.imagePath)}`
+      ? `${base}${imageUrl("items", encodeURIComponent(item.imagePath))}`
       : null
 
   return [
-    { title: `${item.name} | ${SITE_NAME}` },
+    { title: pageTitle(item.name) },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: SITE_NAME },
     { property: "og:title", content: item.name },

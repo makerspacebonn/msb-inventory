@@ -10,6 +10,7 @@ import {
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ImageOffIcon, MapPinIcon } from "lucide-react"
+import { imageUrl } from "@/src/lib/imageUrls"
 
 /**
  * "Is it one of those?" while adding an item (UX-020): similar existing
@@ -72,7 +73,7 @@ function SimilarItemRow({ item }: { item: Item }) {
           // The name next to it labels the link, so the image is decorative
           <img
             className="h-full w-full object-cover"
-            src={`/img/items/${item.imagePath}?size=s`}
+            src={imageUrl("items", item.imagePath, "s")}
             alt=""
             loading="lazy"
           />

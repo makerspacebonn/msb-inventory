@@ -19,6 +19,7 @@ import {
   isAnnounced,
   isOverdue,
 } from "@/src/lib/lending"
+import { titleHead } from "@/src/lib/pageTitle"
 import type { AnyLending } from "@/src/repositories/LendingRepository"
 
 // Everything lent out or announced, for those who keep track of it
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/lendings_/all")({
   component: AllLendingsPage,
   beforeLoad: ({ context }) => requireLendingAdmin(context),
   loader: async () => byUrgency(await fetchAllLendings(), new Date()),
-  head: () => ({ meta: [{ title: "Alle Ausleihen | MSB Inventar" }] }),
+  head: () => titleHead("Alle Ausleihen"),
 })
 
 function AllLendingsPage() {

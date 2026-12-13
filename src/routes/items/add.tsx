@@ -44,6 +44,7 @@ import { isAppError } from "@/src/lib/errors"
 import { picturePaths } from "@/src/lib/itemPictures"
 import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
 import { DEFAULT_LENDING_DAYS } from "@/src/lib/lending"
+import { pageTitle } from "@/src/lib/pageTitle"
 import { toPhotoDescription } from "@/src/lib/photoMatch"
 import { showError } from "@/src/lib/showError"
 import { addTags, suggestionsFor } from "@/src/lib/tagInput"
@@ -80,8 +81,8 @@ export const Route = createFileRoute("/items/add")({
     meta: [
       {
         title: loaderData
-          ? `${loaderData.name} bearbeiten | MSB Inventar`
-          : "Item hinzufügen | MSB Inventar",
+          ? pageTitle(`${loaderData.name} bearbeiten`)
+          : pageTitle("Item hinzufügen"),
       },
     ],
   }),

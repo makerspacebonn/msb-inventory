@@ -28,6 +28,7 @@ import {
 } from "@/src/lib/backupRetention"
 import { errorMessage } from "@/src/lib/errors"
 import { formatMoment } from "@/src/lib/formatMoment"
+import { titleHead } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 import { waitForTask } from "@/src/lib/waitForTask"
 
@@ -35,9 +36,7 @@ export const Route = createFileRoute("/backup")({
   component: BackupPage,
   beforeLoad: ({ context }) => requireAdmin(context),
   loader: () => listBackups(),
-  head: () => ({
-    meta: [{ title: "Backup | MSB Inventar" }],
-  }),
+  head: () => titleHead("Backup"),
 })
 
 function BackupPage() {

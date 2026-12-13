@@ -7,6 +7,7 @@ import { fetchLendingCandidates, lendItems } from "@/src/actions/lendingActions"
 import { useLendingList } from "@/src/hooks/useLendingList"
 import { requireLogin } from "@/src/lib/access"
 import { lendingListParam, parseLendingParam } from "@/src/lib/lendingList"
+import { titleHead } from "@/src/lib/pageTitle"
 
 // Lending several items together, all or none: a set, or what was
 // collected for an event (LEND-006). The items are in the address
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/lend")({
   loaderDeps: ({ search: { items } }) => ({ items }),
   loader: ({ deps: { items } }) =>
     fetchLendingCandidates({ data: { itemIds: parseLendingParam(items) } }),
-  head: () => ({ meta: [{ title: "Zusammen ausleihen | MSB Inventar" }] }),
+  head: () => titleHead("Zusammen ausleihen"),
   component: LendTogetherPage,
 })
 

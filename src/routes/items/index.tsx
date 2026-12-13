@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 import { fetchPaginatedItems, searchItems } from "@/src/actions/itemActions"
 import type { Item, PaginatedResult } from "@/src/app/types"
 import { useAuth } from "@/src/context/AuthContext"
+import { pageTitle } from "@/src/lib/pageTitle"
 import {
   buildSearchQuery,
   narrowingTags,
@@ -47,8 +48,8 @@ export const Route = createFileRoute("/items/")({
     meta: [
       {
         title: loaderData?.q
-          ? `Suche "${loaderData.q}" | Items | MSB Inventar`
-          : "Items | MSB Inventar",
+          ? pageTitle(`Suche "${loaderData.q}" | Items`)
+          : pageTitle("Items"),
       },
     ],
   }),

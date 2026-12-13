@@ -21,29 +21,10 @@ import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 import { tracked, trackedIn } from "@/src/repositories/tracked"
 
-export const fetchRootLocations = createServerFn().handler(async () => {
-  return new LocationRepository().findRootLocations()
-})
-
 export const fetchLocationById = createServerFn()
   .validator(input(idSchema))
   .handler(async ({ data: locationId }) => {
     return new LocationRepository().findById(locationId)
-  })
-
-export const fetchLocationChain = createServerFn()
-  .validator(input(idSchema))
-  .handler(async ({ data: locationId }) => {
-    const chain = await new LocationRepository().findChainForId(locationId)
-    // Chain is returned as [current, parent, grandparent, ...root]
-    // We need it as [root, ..., grandparent, parent] (without current)
-    return chain.slice(1).reverse()
-  })
-
-export const fetchChildLocations = createServerFn()
-  .validator(input(idSchema.optional()))
-  .handler(async ({ data: parentId }) => {
-    return new LocationRepository().findByParentId(parentId)
   })
 
 // Everything needed to render one location level: the location itself,

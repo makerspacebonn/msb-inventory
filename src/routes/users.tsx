@@ -2,12 +2,13 @@ import { Badge } from "@components/ui/badge"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { fetchUsers } from "@/src/actions/userActions"
 import { requireAdmin } from "@/src/lib/access"
+import { titleHead } from "@/src/lib/pageTitle"
 import { isAdmin } from "@/src/lib/roles"
 
 export const Route = createFileRoute("/users")({
   beforeLoad: ({ context }) => requireAdmin(context),
   loader: () => fetchUsers(),
-  head: () => ({ meta: [{ title: "Konten | MSB Inventar" }] }),
+  head: () => titleHead("Konten"),
   component: UsersPage,
 })
 

@@ -139,17 +139,25 @@ The storage folder is read in seven places in three different ways, the public a
 
 ---
 
-### ARCH-016: Keep shared building blocks in use, and remove dead code
+### ARCH-016: Keep shared building blocks in use, and remove dead code ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 Most duplication found in the review bypasses something the project already has: image addresses, Bonn time formatting, saving with a reload, error messages, page titles, item thumbnails. Without a check, new code keeps copying instead of reusing. The review also found code nothing uses: server steps, data access methods, two unused database columns, login helpers in the tests and package scripts. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] The test run fails when new code builds image addresses, formats dates, shows raw error texts or writes the page title by hand
-- [ ] Existing places that bypass the shared building blocks use them
-- [ ] Unused server steps, methods, columns, test helpers and scripts are removed
-- [ ] The app works as before
+- [x] The test run fails when new code builds image addresses, formats dates, shows raw error texts or writes the page title by hand
+- [x] Existing places that bypass the shared building blocks use them
+- [x] Unused server steps, methods, columns, test helpers and scripts are removed
+- [x] The app works as before
+
+**Implementation notes:**
+- `src/lib/buildingBlocks.test.ts` checks image addresses (`imageUrl`), date formatting (`bonnTime`, `formatMoment`, `lending`), raw `error.message` on screens, the site name (`pageTitle`, `titleHead` in `src/lib/pageTitle.ts`) and `router.invalidate()` outside `useSaveAndReload`; each names the files allowed to do it
+- `useSaveAndReload` takes an optional failure text; the item page, the account page and the lending right switch use it
+- `LocationWithImage` and `hasImage` in `src/app/types.ts`: marker and photo views only take a location that has a photo
+- Migration `0014_drop_additional_info` drops the empty `additionalInfo` columns (see UX-057 for what they were probably meant for)
+- Removed: `fetchRootLocations`, `fetchLocationChain`, `fetchChildLocations`, `fetchChangelogEntry`, `ItemImageDescription`, `userIdOf`, `findRecentItems`, `findByEntity`, the UI login helpers in `auth.fixture.ts`, the `flip` option of the crop, and the `db:migrate`, `test:e2e:ui`, `test:e2e:seed` scripts
+- Item thumbnails are left for ARCH-017
 
 ---
 
@@ -950,6 +958,21 @@ On the item page, the text on the location photos is too large. It covers much o
 **Acceptance Criteria:**
 - [ ] The captions on the location photos are smaller and cover less of the photo
 - [ ] They stay readable on a phone
+
+---
+
+### UX-057: Extra details that only some items have
+**Priority:** Medium
+
+**Description:**
+Many items have details that matter only for their kind: a computer's operating system and RAM, a drill bit's diameter, a part's weight, a cable's length. Today these end up in the free text, where they are hard to find and compare, so a member looking for "a 6 mm drill bit" or "a laptop with 16 GB" has to read through descriptions. The empty column removed in ARCH-016 was probably once meant for this.
+
+**Acceptance Criteria:**
+- [ ] An item can have any number of named details with a value, for example "Durchmesser: 6 mm"
+- [ ] Details that already exist on other items are suggested, so the same detail gets the same name
+- [ ] The search finds items by these details
+- [ ] The item page shows the details, and items without any look as before
+- [ ] Details are recorded in the changelog and kept in backups like other fields
 
 ---
 

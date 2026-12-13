@@ -1,7 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import { v7 as uuidv7 } from "uuid"
 import type {
-  ChangelogEntry,
   ChangelogEntryWithUser,
   PaginatedResult,
   UndoResult,
@@ -29,13 +28,6 @@ export const fetchChangelogPaginated = createServerFn()
       return new ChangelogRepository().findPaginated(data.page, data.pageSize)
     },
   )
-
-export const fetchChangelogEntry = createServerFn()
-  .middleware([authGuardMiddleware])
-  .validator(input(idSchema))
-  .handler(async ({ data: changelogId }): Promise<ChangelogEntry | null> => {
-    return (await new ChangelogRepository().findById(changelogId)) ?? null
-  })
 
 /**
  * What undoing an entry would touch: the entry and everything undone with

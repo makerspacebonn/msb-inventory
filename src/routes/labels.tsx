@@ -30,11 +30,12 @@ import {
   labelsPerSheet,
   nextFreeLabel,
 } from "@/src/lib/labelSheets"
+import { titleHead } from "@/src/lib/pageTitle"
 
 export const Route = createFileRoute("/labels")({
   component: LabelsPage,
   beforeLoad: ({ context }) => requireLogin(context),
-  head: () => ({ meta: [{ title: "Etiketten drucken | MSB Inventar" }] }),
+  head: () => titleHead("Etiketten drucken"),
 })
 
 // Per-device settings: the chosen sheet type and the printer correction for

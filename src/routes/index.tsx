@@ -15,11 +15,10 @@ import {
   type MostViewedItem,
 } from "@/src/actions/statsActions"
 import { formatMoment } from "@/src/lib/formatMoment"
+import { titleHead } from "@/src/lib/pageTitle"
 
 export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [{ title: "Startseite | MSB Inventar" }],
-  }),
+  head: () => titleHead("Startseite"),
   loader: async () => {
     const [stats, mostViewed] = await Promise.all([
       fetchInventoryStats(),

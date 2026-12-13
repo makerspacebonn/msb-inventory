@@ -10,6 +10,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
 import { byUrgency, isAnnounced } from "@/src/lib/lending"
+import { titleHead } from "@/src/lib/pageTitle"
 import type { MyLending } from "@/src/repositories/LendingRepository"
 
 // What the user has borrowed and not brought back yet (LEND-001), and
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/lendings")({
   component: MyLendingsPage,
   beforeLoad: ({ context }) => requireLogin(context),
   loader: async () => byUrgency(await fetchMyLendings(), new Date()),
-  head: () => ({ meta: [{ title: "Meine Ausleihen | MSB Inventar" }] }),
+  head: () => titleHead("Meine Ausleihen"),
 })
 
 function MyLendingsPage() {

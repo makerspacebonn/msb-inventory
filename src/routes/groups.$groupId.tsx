@@ -8,6 +8,7 @@ import { fetchItemGroup } from "@/src/actions/itemGroupActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { GROUP_KIND_HINT, GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
 import { lendingListParam } from "@/src/lib/lendingList"
+import { pageTitle } from "@/src/lib/pageTitle"
 
 // A group of items that belong together (UX-039), laid out like an item's
 // page (UX-053)
@@ -19,8 +20,8 @@ export const Route = createFileRoute("/groups/$groupId")({
     meta: [
       {
         title: loaderData
-          ? `${loaderData.name} | Gruppe | MSB Inventar`
-          : "Gruppe | MSB Inventar",
+          ? pageTitle(`${loaderData.name} | Gruppe`)
+          : pageTitle("Gruppe"),
       },
     ],
   }),

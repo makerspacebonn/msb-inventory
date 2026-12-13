@@ -52,7 +52,7 @@ export const fetchItemsInLocation = createServerFn()
 export const fetchLabelSheet = createServerFn()
   .middleware([authGuardMiddleware])
   .handler(async ({ context }) =>
-    new LabelSheetRepository().find(userIdOf(context)),
+    new LabelSheetRepository().find(context.userId),
   )
 
 /** Changes the logged-in user's label sheet and returns the new one */
@@ -60,11 +60,5 @@ export const changeLabelSheet = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(labelSheetChangeSchema))
   .handler(async ({ context, data }) =>
-    new LabelSheetRepository().change(userIdOf(context), data),
+    new LabelSheetRepository().change(context.userId, data),
   )
-
-function userIdOf(context: { userId: string | null }): string {
-  // authGuardMiddleware only lets logged-in users through
-  if (!context.userId) throw new Error("Label sheet without a user")
-  return context.userId
-}

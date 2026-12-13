@@ -7,6 +7,7 @@ import {
   VIEW_PERIODS,
   type ViewPeriod,
 } from "@/src/lib/activityStats"
+import { titleHead } from "@/src/lib/pageTitle"
 
 const PERIOD_LABELS: Record<ViewPeriod, string> = {
   "7": "7 Tage",
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/most-viewed")({
   }),
   loaderDeps: ({ search: { period } }) => ({ period }),
   loader: ({ deps: { period } }) => fetchMostViewedItems({ data: { period } }),
-  head: () => ({ meta: [{ title: "Meistgesehen | MSB Inventar" }] }),
+  head: () => titleHead("Meistgesehen"),
   component: MostViewedPage,
 })
 

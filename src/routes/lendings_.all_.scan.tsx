@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { fetchAllLendings, takeBackItems } from "@/src/actions/lendingActions"
 import { requireLendingAdmin } from "@/src/lib/access"
 import { borrowerName, isAnnounced } from "@/src/lib/lending"
+import { titleHead } from "@/src/lib/pageTitle"
 
 // A lending admin takes back several items by scanning their labels,
 // whoever had them, e.g. after an event of an external party (LEND-011)
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/lendings_/all_/scan")({
   component: ScanTakeBackPage,
   beforeLoad: ({ context }) => requireLendingAdmin(context),
   loader: () => fetchAllLendings(),
-  head: () => ({ meta: [{ title: "Per Scan zurücknehmen | MSB Inventar" }] }),
+  head: () => titleHead("Per Scan zurücknehmen"),
 })
 
 function ScanTakeBackPage() {

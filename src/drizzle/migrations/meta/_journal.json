@@ -99,6 +99,13 @@
       "when": 1797158707547,
       "tag": "0013_lending_title",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797171360902,
+      "tag": "0014_drop_additional_info",
+      "breakpoints": true
     }
   ]
 }

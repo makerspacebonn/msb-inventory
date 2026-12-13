@@ -1,9 +1,10 @@
 import { MyCropper } from "@components/form/MyCropper"
 import { Button } from "@components/ui/button"
-import type { Location } from "@server/app/types"
+import type { LocationWithImage } from "@server/app/types"
 import { ChevronLeftIcon, Undo2Icon, XIcon } from "lucide-react"
 import { type ReactNode, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
+import { imageUrl } from "@/src/lib/imageUrls"
 import { percentPosition } from "@/src/lib/loupe"
 import {
   buildReview,
@@ -480,7 +481,7 @@ export function ReplaceImageSteps({
   onSave,
   onCancel,
 }: {
-  location: Location
+  location: LocationWithImage
   markers: ReviewSource[]
   saving: boolean
   onSave: (image: string, updates: MarkerUpdate[]) => void
@@ -492,7 +493,7 @@ export function ReplaceImageSteps({
   const [pending, setPending] = useState<Point | null>(null)
   const [byHand, setByHand] = useState(false)
 
-  const oldImage = `/img/locations/${location.imagePath}`
+  const oldImage = imageUrl("locations", location.imagePath)
 
   const initialReview = useMemo(() => {
     const result = createMarkerTransform(pairs)

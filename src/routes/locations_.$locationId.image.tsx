@@ -1,5 +1,6 @@
 import { collectMarkers } from "@components/location/LocationMarkers"
 import { ReplaceImageSteps } from "@components/location/ReplaceImageSteps"
+import { hasImage } from "@server/app/types"
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -9,6 +10,7 @@ import {
 } from "@/src/actions/locationActions"
 import { requireLogin } from "@/src/lib/access"
 import type { MarkerUpdate } from "@/src/lib/markerUpdates"
+import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
 export const Route = createFileRoute("/locations_/$locationId/image")({
@@ -20,7 +22,7 @@ export const Route = createFileRoute("/locations_/$locationId/image")({
     const location = view.currentLocation
     const markers = collectMarkers(view.childLocations, view.items)
     // Nothing to carry over: the simple dialog on the location's page does
-    if (!location?.imagePath || markers.length === 0) {
+    if (!location || !hasImage(location) || markers.length === 0) {
       throw redirect({ to: "/locations", search: { id } })
     }
     return { location, markers }
@@ -29,8 +31,8 @@ export const Route = createFileRoute("/locations_/$locationId/image")({
     meta: [
       {
         title: loaderData
-          ? `${loaderData.location.name}: Bild ersetzen | MSB Inventar`
-          : "Bild ersetzen | MSB Inventar",
+          ? pageTitle(`${loaderData.location.name}: Bild ersetzen`)
+          : pageTitle("Bild ersetzen"),
       },
     ],
   }),

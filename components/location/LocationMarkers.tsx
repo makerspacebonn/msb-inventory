@@ -1,7 +1,8 @@
 import { Button } from "@components/ui/button"
-import type { Item, Location } from "@server/app/types"
+import type { Item, Location, LocationWithImage } from "@server/app/types"
 import { CheckIcon, ChevronLeftIcon, CrosshairIcon } from "lucide-react"
 import { useState } from "react"
+import { imageUrl } from "@/src/lib/imageUrls"
 import type { MarkerOwner } from "@/src/lib/markerUpdates"
 import { PlacementSurface } from "./PlacementSurface"
 
@@ -66,13 +67,13 @@ export function LocationImageWithMarkers({
   location,
   markers,
 }: {
-  location: Location
+  location: LocationWithImage
   markers: ExistingMarker[]
 }) {
   return (
     <div className="relative w-full">
       <img
-        src={`/img/locations/${location.imagePath}`}
+        src={imageUrl("locations", location.imagePath)}
         alt={location.name}
         className="w-full rounded-lg"
       />
@@ -87,14 +88,14 @@ function LocationMarkerPicker({
   markerPosition,
   onChange,
 }: {
-  location: Location
+  location: LocationWithImage
   markers: ExistingMarker[]
   markerPosition: MarkerPosition | null
   onChange: (position: MarkerPosition) => void
 }) {
   return (
     <PlacementSurface
-      src={`/img/locations/${location.imagePath}`}
+      src={imageUrl("locations", location.imagePath)}
       label={location.name}
       onPlace={onChange}
       at={markerPosition}
@@ -126,7 +127,7 @@ export function MarkerStep({
   onConfirm,
   onCancel,
 }: {
-  location: Location
+  location: LocationWithImage
   markers: ExistingMarker[]
   description: string
   initialPosition?: MarkerPosition | null // e.g. the marker being changed

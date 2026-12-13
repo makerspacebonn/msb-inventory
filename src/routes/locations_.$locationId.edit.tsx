@@ -9,6 +9,7 @@ import { Button } from "@components/ui/button"
 import { Input } from "@components/ui/input"
 import { Textarea } from "@components/ui/textarea"
 import type { Location, ParentLocationMarker } from "@server/app/types"
+import { hasImage } from "@server/app/types"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import {
   CheckIcon,
@@ -25,6 +26,7 @@ import {
 import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
 import { LOCATION_CYCLE_MESSAGE } from "@/src/lib/errors"
+import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
 type LocationView = Awaited<ReturnType<typeof fetchLocationView>>
@@ -56,8 +58,8 @@ export const Route = createFileRoute("/locations_/$locationId/edit")({
     meta: [
       {
         title: loaderData
-          ? `${loaderData.location.name} bearbeiten | MSB Inventar`
-          : "Location bearbeiten | MSB Inventar",
+          ? pageTitle(`${loaderData.location.name} bearbeiten`)
+          : pageTitle("Location bearbeiten"),
       },
     ],
   }),
@@ -149,8 +151,8 @@ function RouteComponent() {
   }
 
   // View: mark the position on the chosen parent
-  if (step.step === "marker" && step.view.currentLocation) {
-    const target = step.view.currentLocation
+  const target = step.step === "marker" ? step.view.currentLocation : null
+  if (step.step === "marker" && target && hasImage(target)) {
     const isCurrentParent = target.id === parent?.id
     return (
       <MarkerStep

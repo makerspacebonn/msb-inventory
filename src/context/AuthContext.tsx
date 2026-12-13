@@ -76,11 +76,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const isAdminUser = isAdmin(user)
 
   const logout = async () => {
-    // signOut reports failures (e.g. a rejected origin) instead of throwing
+    // signOut reports failures (e.g. a rejected origin) instead of throwing;
+    // its text is for developers, the page says that logging out failed
     const { error } = await signOut()
-    if (error) {
-      throw new Error(error.message ?? "Abmelden fehlgeschlagen")
-    }
+    if (error) throw new Error("Abmelden fehlgeschlagen")
     setLeftId(session?.session.id ?? null)
     await refetch()
   }

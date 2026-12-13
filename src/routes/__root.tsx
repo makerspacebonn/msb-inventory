@@ -21,6 +21,7 @@ import { AuthProvider, useAuth } from "@/src/context/AuthContext"
 import { LabelSheetProvider } from "@/src/context/LabelSheetContext"
 import { earlyInputScript } from "@/src/hooks/useEarlyInput"
 import { returnTo } from "@/src/lib/loginReturn"
+import { pageTitle, SITE_NAME } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 import { themeScript } from "@/src/lib/theme"
 import appCss from "../styles.css?url"
@@ -52,7 +53,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
         content: "width=device-width, initial-scale=1",
       },
       {
-        title: "MSB Inventar",
+        title: pageTitle(),
       },
       {
         // Browser bar in the header colour (styleguide: Tannenschwarz)
@@ -279,7 +280,9 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               alt="MakerSpace Bonn"
               className="hidden h-5 w-auto dark:block"
             />
-            <span>MSB Inventar v{__APP_VERSION__}</span>
+            <span>
+              {SITE_NAME} v{__APP_VERSION__}
+            </span>
           </footer>
         </div>
         <Scripts />

@@ -1,23 +1,22 @@
 import type { Area } from "react-easy-crop"
 import { encodeWithinBudget, fitWithin } from "@/src/lib/imageSize"
 
-export const createImage = (url: string) =>
+const createImage = (url: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image()
     image.addEventListener("load", () => resolve(image))
     image.addEventListener("error", (error) => reject(error))
-    image.setAttribute("crossOrigin", "anonymous") // needed to avoid cross-origin issues on CodeSandbox
     image.src = url
   })
 
-export function getRadianAngle(degreeValue: number): number {
+function getRadianAngle(degreeValue: number): number {
   return (degreeValue * Math.PI) / 180
 }
 
 /**
  * Returns the new bounding area of a rotated rectangle.
  */
-export function rotateSize(width: number, height: number, rotation: number) {
+function rotateSize(width: number, height: number, rotation: number) {
   const rotRad = getRadianAngle(rotation)
 
   return {
@@ -38,7 +37,6 @@ export async function getCroppedImg(
   imageSrc: string,
   pixelCrop: Area,
   rotation = 0,
-  flip = { horizontal: false, vertical: false },
 ): Promise<string | null> {
   const image = await createImage(imageSrc)
   const canvas = document.createElement("canvas")
@@ -69,7 +67,6 @@ export async function getCroppedImg(
     ctx.scale(output.width / pixelCrop.width, output.height / pixelCrop.height)
     ctx.translate(bBoxWidth / 2 - pixelCrop.x, bBoxHeight / 2 - pixelCrop.y)
     ctx.rotate(getRadianAngle(rotation))
-    ctx.scale(flip.horizontal ? -1 : 1, flip.vertical ? -1 : 1)
     ctx.drawImage(image, -image.width / 2, -image.height / 2)
     return canvas.toDataURL("image/jpeg", quality)
   })

@@ -116,7 +116,6 @@ export const LocationTable = pgTable("locations", {
   ),
   parentLocationMarker: json().$type<ParentLocationMarker | null>(),
   imagePath: varchar("image_path"),
-  additionalInfo: json().$type<null>(),
 })
 
 export type LocationSelect = InferSelectModel<typeof LocationTable>
@@ -138,7 +137,6 @@ export const ItemTable = pgTable(
       .array()
       .notNull()
       .default(sql`'{}'::varchar[]`),
-    additionalInfo: json().$type<(ParentLocationMarker | ItemLink)[] | null>(),
     tags: varchar("tags").array(),
     manufacturer: varchar("manufacturer"),
     model: varchar("model"),

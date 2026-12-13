@@ -16,6 +16,7 @@ import { useRef, useState } from "react"
 import { searchByPhotoFn } from "@/src/actions/aiActions"
 import { requireAi, requireLogin } from "@/src/lib/access"
 import { errorMessage } from "@/src/lib/errors"
+import { titleHead } from "@/src/lib/pageTitle"
 import { categorySearchTerm } from "@/src/lib/searchQuery"
 
 export const Route = createFileRoute("/items/photo")({
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/items/photo")({
     requireLogin(context)
     requireAi(context)
   },
-  head: () => ({ meta: [{ title: "Mit Foto suchen | MSB Inventar" }] }),
+  head: () => titleHead("Mit Foto suchen"),
 })
 
 type SearchResult = Awaited<ReturnType<typeof searchByPhotoFn>>

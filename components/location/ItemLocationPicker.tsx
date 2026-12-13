@@ -11,6 +11,7 @@ import {
 } from "@components/location/LocationMarkers"
 import { Button } from "@components/ui/button"
 import type { Location } from "@server/app/types"
+import { hasImage } from "@server/app/types"
 import { CheckIcon, ChevronLeftIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { toast } from "sonner"
@@ -116,7 +117,11 @@ export function ItemLocationPicker({
     )
 
   // View: Place marker for the item on the chosen location
-  if (currentLocation && markerStepFor === currentLocation.id) {
+  if (
+    currentLocation &&
+    hasImage(currentLocation) &&
+    markerStepFor === currentLocation.id
+  ) {
     return (
       <MarkerStep
         location={currentLocation}
@@ -129,7 +134,11 @@ export function ItemLocationPicker({
   }
 
   // View: Place marker for a new sublocation on the current location
-  if (create.state.step === "marker" && currentLocation) {
+  if (
+    create.state.step === "marker" &&
+    currentLocation &&
+    hasImage(currentLocation)
+  ) {
     return (
       <MarkerStep
         location={currentLocation}

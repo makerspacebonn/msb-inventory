@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { fetchMyLendings, returnItems } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
 import { isAnnounced } from "@/src/lib/lending"
+import { titleHead } from "@/src/lib/pageTitle"
 
 // A member gives back several items by scanning their labels one after the
 // other (LEND-011): collected first, given back together
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/lendings_/scan")({
   component: ScanReturnPage,
   beforeLoad: ({ context }) => requireLogin(context),
   loader: () => fetchMyLendings(),
-  head: () => ({ meta: [{ title: "Per Scan zurückgeben | MSB Inventar" }] }),
+  head: () => titleHead("Per Scan zurückgeben"),
 })
 
 function ScanReturnPage() {

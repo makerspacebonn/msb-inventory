@@ -6,6 +6,7 @@ import { signIn } from "@/src/lib/auth-client"
 import { errorMessage } from "@/src/lib/errors"
 import { LOGIN_ERRORS, LOGIN_FAILED } from "@/src/lib/loginErrors"
 import { safeReturnPath } from "@/src/lib/loginReturn"
+import { titleHead } from "@/src/lib/pageTitle"
 import type { Role } from "@/src/lib/roles"
 
 type LoginSearch = {
@@ -21,9 +22,7 @@ export const Route = createFileRoute("/login")({
     auto: search.auto === true ? true : undefined,
     error: typeof search.error === "string" ? search.error : undefined,
   }),
-  head: () => ({
-    meta: [{ title: "Login | MSB Inventar" }],
-  }),
+  head: () => titleHead("Login"),
   loader: async () => {
     const config = await getAuthConfig()
     return {

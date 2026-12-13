@@ -3,14 +3,13 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { useAuth } from "@/src/context/AuthContext"
 import { LOGIN_CHANNEL } from "@/src/lib/auth-client"
+import { titleHead } from "@/src/lib/pageTitle"
 
 // End of a login in a second tab (LoginEndedDialog): tells the tab the user
 // came from and closes this one
 export const Route = createFileRoute("/login_/done")({
   component: LoginDone,
-  head: () => ({
-    meta: [{ title: "Angemeldet | MSB Inventar" }],
-  }),
+  head: () => titleHead("Angemeldet"),
 })
 
 function LoginDone() {

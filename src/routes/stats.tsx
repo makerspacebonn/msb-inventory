@@ -9,6 +9,7 @@ import {
   STATS_PERIODS,
   type StatsPeriod,
 } from "@/src/lib/activityStats"
+import { titleHead } from "@/src/lib/pageTitle"
 
 export const Route = createFileRoute("/stats")({
   validateSearch: (search: Record<string, unknown>): { days: StatsPeriod } => ({
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/stats")({
   }),
   loaderDeps: ({ search: { days } }) => ({ days }),
   loader: ({ deps: { days } }) => fetchActivityStats({ data: days }),
-  head: () => ({ meta: [{ title: "Aktivität | MSB Inventar" }] }),
+  head: () => titleHead("Aktivität"),
   component: StatsPage,
 })
 

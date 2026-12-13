@@ -144,24 +144,6 @@ export class ChangelogRepository {
     return null
   }
 
-  async findByEntity(
-    entityType: EntityType,
-    entityId: number,
-  ): Promise<ChangelogEntry[]> {
-    const results = await this.db
-      .select()
-      .from(ChangelogTable)
-      .where(
-        and(
-          eq(ChangelogTable.entityType, entityType),
-          eq(ChangelogTable.entityId, entityId),
-        ),
-      )
-      .orderBy(desc(ChangelogTable.changedAt))
-
-    return results as ChangelogEntry[]
-  }
-
   private async resolveEntityNames(
     entries: Array<{
       id: number

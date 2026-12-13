@@ -221,9 +221,6 @@ bun run test:e2e --headed
 
 # Open HTML report
 bun run test:e2e:report
-
-# Run Playwright UI mode (local only)
-bun run test:e2e:ui
 ```
 
 ### File Locations

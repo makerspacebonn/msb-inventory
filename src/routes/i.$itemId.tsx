@@ -2,6 +2,7 @@ import { ItemActionBar, VisitorBar } from "@components/item/ItemActionBar"
 import { ItemDetail } from "@components/item/ItemDetail"
 import { LabelSheetToggle } from "@components/labels/LabelSheetButtons"
 import { Button } from "@components/ui/button"
+import { useSaveAndReload } from "@components/useSaveAndReload"
 import {
   createFileRoute,
   Link,
@@ -17,6 +18,7 @@ import {
 } from "@/src/actions/itemActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { itemMeta } from "@/src/lib/itemMeta"
+import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
 export const Route = createFileRoute("/i/$itemId")({
@@ -28,13 +30,13 @@ export const Route = createFileRoute("/i/$itemId")({
   head: ({ loaderData }) => ({
     meta: loaderData?.item
       ? itemMeta(loaderData.item, loaderData.baseUrl)
-      : [{ title: "Item | MSB Inventar" }],
+      : [{ title: pageTitle("Item") }],
   }),
 })
 
 function RouteComponent() {
   const { item, baseUrl, groups, lendings } = Route.useLoaderData()
-  const router = useRouter()
+  const _router = useRouter()
   const navigate = useNavigate()
   const { isLoggedIn } = useAuth()
 
@@ -44,14 +46,14 @@ function RouteComponent() {
     if (itemId) void countItemView({ data: { itemId } })
   }, [itemId])
 
+  const { save } = useSaveAndReload()
   const handleDeleteLocation = async () => {
     if (!item) return
-    try {
-      await removeItemLocation({ data: item.id })
-      router.invalidate()
-    } catch (error) {
-      showError(error, "Der Ort konnte nicht entfernt werden.")
-    }
+    await save(
+      () => removeItemLocation({ data: item.id }),
+      "Ort entfernt",
+      "Der Ort konnte nicht entfernt werden.",
+    )
   }
 
   const handleDelete = async () => {

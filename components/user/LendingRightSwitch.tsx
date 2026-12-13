@@ -1,8 +1,6 @@
-import { useRouter } from "@tanstack/react-router"
+import { useSaveAndReload } from "@components/useSaveAndReload"
 import { useState } from "react"
-import { toast } from "sonner"
 import { setLendingRight } from "@/src/actions/userActions"
-import { showError } from "@/src/lib/showError"
 
 /**
  * Gives or takes the right to manage all lendings (LEND-003). Admins have
@@ -17,28 +15,20 @@ export function LendingRightSwitch({
   allowed: boolean
   isAdmin: boolean
 }) {
-  const router = useRouter()
-  const [saving, setSaving] = useState(false)
+  const { saving, save } = useSaveAndReload()
   // Shown at once, and set back if saving fails
   const [checked, setChecked] = useState(allowed)
 
   const change = async (next: boolean) => {
-    setSaving(true)
     setChecked(next)
-    try {
-      await setLendingRight({ data: { userId, allowed: next } })
-      toast.success(
-        next
-          ? "Darf jetzt Ausleihen verwalten"
-          : "Darf keine Ausleihen mehr verwalten",
-      )
-      await router.invalidate()
-    } catch (error) {
-      setChecked(!next)
-      showError(error, "Das Recht konnte nicht geändert werden.")
-    } finally {
-      setSaving(false)
-    }
+    const saved = await save(
+      () => setLendingRight({ data: { userId, allowed: next } }),
+      next
+        ? "Darf jetzt Ausleihen verwalten"
+        : "Darf keine Ausleihen mehr verwalten",
+      "Das Recht konnte nicht geändert werden.",
+    )
+    if (!saved) setChecked(!next)
   }
 
   return (

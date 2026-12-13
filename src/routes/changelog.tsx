@@ -41,6 +41,7 @@ import { changeAuthor } from "@/src/lib/changeAuthor"
 import { type EntryGroup, groupEntries } from "@/src/lib/changelogGroups"
 import { formatMoment } from "@/src/lib/formatMoment"
 import { GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
+import { titleHead } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
 export const Route = createFileRoute("/changelog")({
@@ -57,9 +58,7 @@ export const Route = createFileRoute("/changelog")({
   loader: async ({ deps }) => {
     return fetchChangelogPaginated({ data: { page: deps.page, pageSize: 50 } })
   },
-  head: () => ({
-    meta: [{ title: "Changelog | MSB Inventar" }],
-  }),
+  head: () => titleHead("Changelog"),
 })
 
 function ChangelogPage() {

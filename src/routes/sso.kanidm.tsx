@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
 import { signIn } from "@/src/lib/auth-client"
 import { LOGIN_FAILED } from "@/src/lib/loginErrors"
+import { titleHead } from "@/src/lib/pageTitle"
 
 // SSO landing route for Kanidm's app portal ("IdP-initiated" launch).
 //
@@ -17,9 +18,7 @@ import { LOGIN_FAILED } from "@/src/lib/loginErrors"
 // already logged in.
 export const Route = createFileRoute("/sso/kanidm")({
   component: SsoKanidm,
-  head: () => ({
-    meta: [{ title: "Anmeldung… | MSB Inventar" }],
-  }),
+  head: () => titleHead("Anmeldung…"),
 })
 
 function SsoKanidm() {

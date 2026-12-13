@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { fetchItem, setItemLocation } from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
 import { requireLogin } from "@/src/lib/access"
+import { imageUrl } from "@/src/lib/imageUrls"
 import { showError } from "@/src/lib/showError"
 
 type LocationPickerSearch = {
@@ -62,7 +63,9 @@ function RouteComponent() {
       item={{
         id: item?.id,
         name: item?.name ?? "",
-        imageSrc: item?.imagePath ? `/img/items/${item.imagePath}` : undefined,
+        imageSrc: item?.imagePath
+          ? imageUrl("items", item.imagePath)
+          : undefined,
       }}
       isOpening={isOpening}
       onNavigate={(locationId) =>

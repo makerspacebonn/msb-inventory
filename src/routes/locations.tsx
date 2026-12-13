@@ -28,6 +28,7 @@ import {
   DialogTrigger,
 } from "@components/ui/dialog"
 import type { Location } from "@server/app/types"
+import { hasImage } from "@server/app/types"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import {
   ImagePlusIcon,
@@ -44,6 +45,7 @@ import {
 import { useAuth } from "@/src/context/AuthContext"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
 import { GRID_TILE_SIZES, responsiveImage } from "@/src/lib/imageUrls"
+import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
 type LocationSearch = {
@@ -65,8 +67,8 @@ export const Route = createFileRoute("/locations")({
     meta: [
       {
         title: loaderData?.currentLocation
-          ? `${loaderData.currentLocation.name} | Locations | MSB Inventar`
-          : "Locations | MSB Inventar",
+          ? pageTitle(`${loaderData.currentLocation.name} | Locations`)
+          : pageTitle("Locations"),
       },
     ],
   }),
@@ -133,7 +135,12 @@ function RouteComponent() {
     goToLocation(index === -1 ? undefined : locationPath[index].id)
 
   // View: Marker placement on parent location
-  if (isLoggedIn && create.state.step === "marker" && currentLocation) {
+  if (
+    isLoggedIn &&
+    create.state.step === "marker" &&
+    currentLocation &&
+    hasImage(currentLocation)
+  ) {
     return (
       <MarkerStep
         location={currentLocation}

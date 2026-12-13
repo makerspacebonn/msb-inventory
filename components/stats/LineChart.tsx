@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react"
+import { formatLongDay, formatShortDay } from "@/src/lib/formatMoment"
 
 export type ChartSeries = {
   key: string
@@ -22,30 +23,13 @@ const PAD = { top: 12, right: 12, bottom: 24, left: 36 }
 const GRID = "var(--chart-grid)"
 const BASELINE = "var(--chart-baseline)"
 
-/** "05.11." */
-function shortDate(day: string) {
-  const [, month, date] = day.split("-")
-  return `${date}.${month}.`
-}
-
-/** "Do., 05.11.2026" */
-function longDate(day: string) {
-  return new Date(`${day}T12:00:00Z`).toLocaleDateString("de-DE", {
-    weekday: "short",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    timeZone: "UTC",
-  })
-}
-
 /** "Do., 05.11.2026: 3 Hinzugefügt, 1 Geändert" */
 function dayText(days: string[], series: ChartSeries[], index: number) {
   if (!days[index]) return ""
   const values = series
     .map((s) => `${(s.values[index] ?? 0).toLocaleString("de-DE")} ${s.label}`)
     .join(", ")
-  return `${longDate(days[index])}: ${values}`
+  return `${formatLongDay(days[index])}: ${values}`
 }
 
 /** Clean axis steps (1, 2, 5 × 10^n) with at most five ticks above zero */
@@ -213,7 +197,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
                 textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
                 className="fill-muted-foreground text-sm tabular-nums"
               >
-                {shortDate(days[i])}
+                {formatShortDay(days[i])}
               </text>
             ))}
 
@@ -269,7 +253,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
             style={{ left: tooltipLeft }}
           >
             <div className="mb-1 text-sm text-muted-foreground">
-              {longDate(days[shown])}
+              {formatLongDay(days[shown])}
             </div>
             {series.map((s) => (
               <div key={s.key} className="flex items-center gap-2">
@@ -317,7 +301,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
                 return (
                   <tr key={day} className="border-t">
                     <th scope="row" className="py-1 pr-4 font-normal">
-                      {longDate(day)}
+                      {formatLongDay(day)}
                     </th>
                     {series.map((s) => (
                       <td key={s.key} className="py-1 pr-4 text-right">

@@ -1,4 +1,5 @@
 import type { Location } from "@server/app/types"
+import { hasImage } from "@server/app/types"
 import { MapPinIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { imageUrl } from "@/src/lib/imageUrls"
@@ -59,7 +60,7 @@ export function CurrentLocationCard({
         {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
       </div>
 
-      {enlarged && location.imagePath && (
+      {enlarged && hasImage(location) && (
         <button
           type="button"
           className="block w-full"

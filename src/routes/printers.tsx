@@ -31,6 +31,7 @@ import type {
   LabelPrinterState,
 } from "@/src/lib/labelPrinterMonitor"
 import { isDeviceOnline, OFFLINE_AFTER_MS } from "@/src/lib/labelPrinterTargets"
+import { titleHead } from "@/src/lib/pageTitle"
 import { printerErrorMessage } from "@/src/lib/printerErrors"
 import {
   type PrinterOverview,
@@ -44,9 +45,7 @@ export const Route = createFileRoute("/printers")({
   component: PrintersPage,
   beforeLoad: ({ context }) => requireLogin(context),
   loader: () => fetchLabelPrinterStatus(),
-  head: () => ({
-    meta: [{ title: "Labelprinter | MSB Inventar" }],
-  }),
+  head: () => titleHead("Labelprinter"),
 })
 
 function formatAge(ms: number): string {

@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@components/ui/dialog"
 import { LendingRightSwitch } from "@components/user/LendingRightSwitch"
+import { useSaveAndReload } from "@components/useSaveAndReload"
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
 import { type ReactNode, useState } from "react"
@@ -23,6 +24,7 @@ import {
   KEEP_NEWEST_BACKUPS,
 } from "@/src/lib/backupRetention"
 import { formatMoment } from "@/src/lib/formatMoment"
+import { titleHead } from "@/src/lib/pageTitle"
 import { isAdmin } from "@/src/lib/roles"
 import { KEEP_EXPIRED_SESSIONS_DAYS } from "@/src/lib/sessionRetention"
 import { showError } from "@/src/lib/showError"
@@ -33,7 +35,7 @@ export const Route = createFileRoute("/users_/$userId")({
     ...(await fetchStoredUserData({ data: params.userId })),
     isSelf: params.userId === context.userId,
   }),
-  head: () => ({ meta: [{ title: "Konto | MSB Inventar" }] }),
+  head: () => titleHead("Konto"),
   component: UserPage,
 })
 
@@ -49,6 +51,7 @@ function UserPage() {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [removingLogin, setRemovingLogin] = useState<string | null>(null)
+  const { save } = useSaveAndReload()
   const name = user.name || user.email || "Ohne Namen"
 
   const handleDelete = async () => {
@@ -68,15 +71,12 @@ function UserPage() {
 
   const handleRemoveLogin = async (loginId: string) => {
     setRemovingLogin(loginId)
-    try {
-      await removeLogin({ data: { userId: user.id, loginId } })
-      toast.success("Verknüpfung gelöst")
-      await router.invalidate()
-    } catch (error) {
-      showError(error, "Die Verknüpfung konnte nicht gelöst werden.")
-    } finally {
-      setRemovingLogin(null)
-    }
+    await save(
+      () => removeLogin({ data: { userId: user.id, loginId } }),
+      "Verknüpfung gelöst",
+      "Die Verknüpfung konnte nicht gelöst werden.",
+    )
+    setRemovingLogin(null)
   }
 
   return (

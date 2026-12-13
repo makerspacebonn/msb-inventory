@@ -1,5 +1,6 @@
 import { ImageIcon, PencilIcon } from "lucide-react"
 import { type ChangeEvent, useEffect, useRef, useState } from "react"
+import { imageUrl } from "@/src/lib/imageUrls"
 import { CropDialog, readImageFile, showUnreadablePhoto } from "./CropDialog"
 
 interface MyCropperProps {
@@ -78,7 +79,7 @@ export function MyCropper({
   const shown = croppedImage
     ? { src: croppedImage, alt: "Gewähltes Bild" }
     : existingImagePath
-      ? { src: `/img/items/${existingImagePath}`, alt: "Aktuelles Bild" }
+      ? { src: imageUrl("items", existingImagePath), alt: "Aktuelles Bild" }
       : null
 
   if (shown) {

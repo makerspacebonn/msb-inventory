@@ -94,16 +94,6 @@ export class ItemRepository {
       totalPages,
     }
   }
-  async findRecentItems(limit = 50): Promise<Item[]> {
-    const oneMonthAgo = new Date()
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1)
-
-    return this.db.query.ItemTable.findMany({
-      where: (items, { gte }) => gte(items.createdAt, oneMonthAgo),
-      orderBy: (items, { desc }) => [desc(items.createdAt)],
-      limit,
-    })
-  }
   async findByLocationId(locationId: number): Promise<Item[]> {
     return this.db.query.ItemTable.findMany({
       where: (items, { eq }) => eq(items.locationId, locationId),

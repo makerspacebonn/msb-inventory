@@ -5,7 +5,6 @@ export type Item = {
   locationChain?: Location[] | undefined | null
   locationId: number | null
   parentLocationMarker?: ParentLocationMarker | null
-  additionalInfo: (ParentLocationMarker | ItemLink)[] | null
   /** The main picture, shown in lists */
   imagePath: string | null
   /** Further pictures after the main one, in their order */
@@ -41,19 +40,18 @@ export type Location = {
   imagePath: string | null
   parentId?: number | null
   parentLocationMarker?: ParentLocationMarker | null
-  additionalInfo?: [ParentLocationMarker | Link] | null
 }
+
+/** A location that has a photo, e.g. to mark positions on */
+export type LocationWithImage = Location & { imagePath: string }
+
+export const hasImage = (location: Location): location is LocationWithImage =>
+  location.imagePath !== null
 
 export type ParentLocationMarker = {
   readonly id: number
   y: number
   x: number
-}
-
-export type Link = {
-  readonly id: number
-  name: string
-  url: string
 }
 
 export type ItemLink = {

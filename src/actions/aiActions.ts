@@ -108,10 +108,6 @@ export const searchByPhotoFn = createServerFn({ method: "POST" })
     return { description, results }
   })
 
-export type ItemImageDescription = Awaited<
-  ReturnType<typeof describeItemImages>
->
-
 /**
  * Describes the item on a photo (name, category, tags, ...), using the
  * existing categories and most common tags as vocabulary.

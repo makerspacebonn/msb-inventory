@@ -21,7 +21,6 @@ export type TestFixtures = {
   adminPage: Page
   logoutTestPage: Page
   phoneLogoutTestPage: Page
-  testUserEmail: string
 }
 
 // These tokens match the ones in scripts/seed-e2e-data.ts
@@ -128,16 +127,7 @@ export async function loginAsLabelUser(
   await setAuthCookie(context, `e2e-labels-${n}-session-token`)
 }
 
-// Counter to ensure unique emails across parallel tests (for registration tests)
-let userCounter = 0
-
 export const test = base.extend<TestFixtures>({
-  // biome-ignore lint/correctness/noEmptyPattern: Playwright requires empty object destructuring
-  testUserEmail: async ({}, use) => {
-    // Generate unique email for each test using timestamp + counter
-    const uniqueEmail = `e2e-test-${Date.now()}-${userCounter++}@example.com`
-    await use(uniqueEmail)
-  },
   authenticatedPage: async ({ page, context }, use) => {
     // Set the session cookie for the pre-seeded e2e-user
     await setAuthCookie(context)
@@ -186,75 +176,5 @@ export const test = base.extend<TestFixtures>({
     await use(page)
   },
 })
-
-/**
- * Register a new user and login via the UI
- * Uses unique email to avoid conflicts in parallel tests
- * This is used by auth.spec.ts to test the actual registration flow
- */
-export async function registerAndLoginViaUI(
-  page: Page,
-  email?: string,
-): Promise<void> {
-  const uniqueEmail =
-    email || `e2e-test-${Date.now()}-${userCounter++}@example.com`
-
-  await page.goto("/login")
-
-  // Wait for login page to fully load
-  await expect(page.locator("h1")).toContainText("Anmelden", { timeout: 5000 })
-
-  // Click "Noch kein Konto? Registrieren" to switch to signup mode
-  await page.locator("text=Noch kein Konto?").click()
-
-  // Wait for signup mode to be active (Name field should appear)
-  const nameInput = page.locator('input[placeholder="Name"]')
-  await expect(nameInput).toBeVisible({ timeout: 5000 })
-
-  // Fill in registration form with unique email
-  await nameInput.fill(TEST_USER.name)
-  await page.locator('input[placeholder="E-Mail"]').fill(uniqueEmail)
-  await page
-    .locator('input[placeholder="Passwort"]')
-    .fill("e2e-test-password-123")
-  await page.locator('button[type="submit"]').click()
-
-  // Wait for redirect to home
-  await page.waitForURL("/", { timeout: 10000 })
-}
-
-/**
- * Login via the UI with existing credentials
- */
-export async function loginViaUI(
-  page: Page,
-  email: string,
-  password: string,
-): Promise<void> {
-  await page.goto("/login")
-  await page.locator('input[placeholder="E-Mail"]').fill(email)
-  await page.locator('input[placeholder="Passwort"]').fill(password)
-  await page.locator('button[type="submit"]').click()
-  await page.waitForURL("/", { timeout: 10000 })
-}
-
-/**
- * Verify the user is logged in by checking for auth-dependent UI elements
- */
-export async function expectLoggedIn(page: Page): Promise<void> {
-  // When logged in, the "Add Item" button should be visible on items page
-  await page.goto("/items")
-  await expect(page.locator('a[href="/items/add"]')).toBeVisible({
-    timeout: 5000,
-  })
-}
-
-/**
- * Verify the user is logged out
- */
-export async function expectLoggedOut(page: Page): Promise<void> {
-  await page.goto("/items")
-  await expect(page.locator('a[href="/items/add"]')).not.toBeVisible()
-}
 
 export { expect } from "@playwright/test"
