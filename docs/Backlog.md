@@ -1067,6 +1067,8 @@ A search finds an item by a tag only when the whole search text is part of one t
 - [ ] An item whose tag matches ranks above one that only mentions the word in passing
 - [ ] Searching by `tag:` works as before
 
+---
+
 ### UX-062: The search knows other names
 **Priority:** Medium
 
