@@ -876,17 +876,37 @@ Some things exist many times and are kept in several places: batteries, cutters,
 
 ---
 
-### UX-050: Item details from a product barcode
+### UX-064: Product details for barcodes UPCitemdb doesn't know
+**Priority:** Low
+
+**Description:**
+The barcode lookup (UX-050) only asks one product database, which knows many electronics but misses other products, such as some power tools sold in Germany. OpenGTINDB, a free German product database, may know some of these. When the first database doesn't know a barcode, the second should be asked before the user is told it's unknown.
+
+**Acceptance Criteria:**
+- [ ] A barcode the first database doesn't know is looked up in OpenGTINDB
+- [ ] What OpenGTINDB knows is offered as suggestions, the same way as today
+- [ ] Only when neither knows it does the user hear that the barcode is unknown
+- [ ] Without access to OpenGTINDB set up, scanning works as before
+
+---
+
+### UX-050: Item details from a product barcode ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 Many bought items carry a product barcode (EAN). Typing manufacturer, model and description by hand takes time, and the AI analysis of a photo doesn't always get the exact model right. When adding an item, scanning its barcode should fill in what is known about the product.
 
 **Acceptance Criteria:**
-- [ ] When adding or editing an item, the barcode can be scanned with the phone camera or typed in
-- [ ] Known products fill in name, manufacturer, model and a description, which can be changed before saving
-- [ ] An unknown barcode says so and leaves the form as it was
-- [ ] Nothing that was already typed is overwritten without asking
+- [x] When adding or editing an item, the barcode can be scanned with the phone camera or typed in
+- [x] Known products fill in name, manufacturer, model and a description, which can be changed before saving
+- [x] An unknown barcode says so and leaves the form as it was
+- [x] Nothing that was already typed is overwritten without asking
+
+**Implementation notes:**
+- "Barcode scannen" next to the AI analysis (also without a photo): camera (`zxing-wasm`, shared `CameraScanner` with the QR scanner) or typed number, checked as EAN-13/8 or UPC-A (`src/lib/ean.ts`)
+- Product data from UPCitemdb's free API (`src/lib/productLookup.ts`, 100 lookups a day, no key; Open Food/Products Facts knew none of the tested items); the AI writes the German details from it and the photos (`describeBarcodeFn`); they show as the usual suggestions, nothing is overwritten (Falk's choices); "EAN" is suggested as the first property
+- Unknown code: says so in the dialog, form unchanged. The CSP allows `'wasm-unsafe-eval'` (WebAssembly only); the `.wasm` is served by the app
+- Fixed on the way: the dialog's form passed its submit on to the item form, which saved the item. Checked with the real database and AI on dev (Arduino Uno); the phone camera still to be tried by Falk
 
 ---
 

@@ -34,7 +34,9 @@ export function securityHeaders({
   if (production) {
     headers["Content-Security-Policy"] = [
       "default-src 'self'",
-      `script-src 'self' 'nonce-${nonce}'`,
+      // The barcode reader is WebAssembly (UX-050); this allows only that,
+      // not eval of JavaScript
+      `script-src 'self' 'nonce-${nonce}' 'wasm-unsafe-eval'`,
       // React style attributes (marker positions) and toast styles
       "style-src 'self' 'unsafe-inline'",
       // Camera photos, cropping previews and QR codes are data: or blob: URLs

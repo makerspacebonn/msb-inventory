@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { DEFAULT_PRODUCT_LOOKUP_URL } from "./productLookup"
 import { parseServerConfig } from "./serverConfig"
 
 // ARCH-015
@@ -23,6 +24,7 @@ describe("parseServerConfig", () => {
       mqtt: null,
       mail: null,
       linkCheckAllowedHosts: new Set(),
+      productLookupUrl: DEFAULT_PRODUCT_LOOKUP_URL,
     })
   })
 

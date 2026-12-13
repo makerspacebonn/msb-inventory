@@ -4,7 +4,10 @@
  * every AI test also covers the fallback to the next model; any other one
  * recognizes each photo as the same "Akkuschrauber". Of the two links it
  * suggests (a manual, a datasheet), it serves only the first, so the link check finds one (AI-005).
+ * It also stands in for the product database (UX-050): it knows only the
+ * barcode KNOWN_EAN.
  */
+const KNOWN_EAN = "7630049200050"
 const answer = {
   bezeichnung: "Akkuschrauber",
   hersteller: "Bosch",
@@ -46,6 +49,25 @@ Bun.serve({
         })
       },
     },
+    // UPCitemdb's answers, shortened (UX-050)
+    "/upc/lookup": (request) =>
+      Response.json(
+        new URL(request.url).searchParams.get("upc") === KNOWN_EAN
+          ? {
+              code: "OK",
+              total: 1,
+              items: [
+                {
+                  ean: KNOWN_EAN,
+                  title: "Bosch Cordless Screwdriver 18V",
+                  brand: "Bosch",
+                  model: "PSR 18",
+                  offers: [],
+                },
+              ],
+            }
+          : { code: "OK", total: 0, items: [] },
+      ),
     "/manuals/akkuschrauber.pdf": new Response("%PDF-1.4", {
       headers: { "Content-Type": "application/pdf" },
     }),

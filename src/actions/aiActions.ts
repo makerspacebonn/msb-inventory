@@ -2,6 +2,7 @@ import fs from "node:fs"
 import path from "node:path"
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
+import type { ItemProperty } from "@/src/app/types"
 import { askAboutImages } from "@/src/lib/aiClient"
 import { getAiConfig } from "@/src/lib/aiConfig"
 import {
@@ -11,6 +12,8 @@ import {
   itemAnswerSchema,
   withRealNulls,
 } from "@/src/lib/aiItemPrompt"
+import { EAN_PROPERTY, parseEan } from "@/src/lib/ean"
+import { AppError } from "@/src/lib/errors"
 import { readImageUpload } from "@/src/lib/imageUtils"
 import { input } from "@/src/lib/input"
 import {
@@ -21,6 +24,7 @@ import {
 import { suggestedProperties } from "@/src/lib/itemProperties"
 import { checkLink, networkLinkCheck } from "@/src/lib/linkCheck"
 import { rankPhotoMatches, toPhotoDescription } from "@/src/lib/photoMatch"
+import { lookupProduct, type ProductInfo } from "@/src/lib/productLookup"
 import { savedFolder, serverConfig } from "@/src/lib/serverConfig"
 import { buildCanonicalSpellings, suggestedTags } from "@/src/lib/tagRules"
 import { takeAiRequest } from "@/src/lib/usageLimits"
@@ -83,26 +87,114 @@ const imageInputSchema = z.object({
     .max(MAX_ITEM_PICTURES),
 })
 
+type PictureInput = z.infer<typeof imageInputSchema>["pictures"][number]
+
+/** The pictures as data URLs; those the item already has are read from disk */
+function readPictures(pictures: PictureInput[]): Promise<string[]> {
+  return Promise.all(
+    pictures.map(async (picture) => {
+      if ("upload" in picture) {
+        await readImageUpload(picture.upload)
+        return picture.upload
+      }
+      const file = await fs.promises.readFile(
+        path.join(savedFolder("items"), picture.path),
+      )
+      return `data:${imageMimeType(picture.path)};base64,${file.toString("base64")}`
+    }),
+  )
+}
+
 export const describeImageFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(imageInputSchema))
   .handler(async ({ data, context }) => {
-    // Pictures the item already has are read from disk
-    const images = await Promise.all(
-      data.pictures.map(async (picture) => {
-        if ("upload" in picture) {
-          await readImageUpload(picture.upload)
-          return picture.upload
-        }
-        const file = await fs.promises.readFile(
-          path.join(savedFolder("items"), picture.path),
-        )
-        return `data:${imageMimeType(picture.path)};base64,${file.toString("base64")}`
-      }),
-    )
+    const images = await readPictures(data.pictures)
     takeAiRequest(context.userId)
     return describeItemImages(images)
   })
+
+/** What a barcode lookup tells the form (UX-050) */
+export type BarcodeResult =
+  | { found: true; suggestion: ItemSuggestion }
+  | { found: false }
+
+/**
+ * Looks up a product barcode and lets the AI describe the item from the
+ * product data, and from the pictures if there are any (UX-050). The
+ * barcode is suggested as the property "EAN"
+ */
+export const describeBarcodeFn = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(
+    input(
+      z.object({
+        ean: z
+          .string()
+          .max(40)
+          .transform((text, ctx) => {
+            const ean = parseEan(text)
+            if (!ean) {
+              ctx.addIssue({
+                code: "custom",
+                message: "Das ist keine gültige Barcode-Nummer (EAN).",
+              })
+              return z.NEVER
+            }
+            return ean
+          }),
+        pictures: imageInputSchema.shape.pictures
+          .unwrap()
+          .array()
+          .max(MAX_ITEM_PICTURES),
+      }),
+    ),
+  )
+  .handler(async ({ data, context }): Promise<BarcodeResult> => {
+    const lookup = await lookupProduct(data.ean, {
+      url: serverConfig().productLookupUrl,
+    })
+    switch (lookup.kind) {
+      case "unknown":
+        return { found: false }
+      case "busy":
+        throw new AppError(
+          "RATE_LIMITED",
+          "Die Produktdatenbank nimmt gerade keine Anfragen an. Versuch es später noch einmal.",
+        )
+      case "failed":
+        throw new AppError(
+          "LOOKUP_FAILED",
+          "Die Produktdatenbank ist gerade nicht erreichbar.",
+        )
+      case "found":
+        break
+      default:
+        lookup satisfies never
+    }
+    const images = await readPictures(data.pictures)
+    takeAiRequest(context.userId)
+    const suggestion = await describeItemImages(images, lookup.product)
+    return {
+      found: true,
+      suggestion: {
+        ...suggestion,
+        eigenschaften: withProperty(suggestion.eigenschaften, {
+          name: EAN_PROPERTY,
+          value: data.ean,
+        }),
+      },
+    }
+  })
+
+/** The property first, in place of one of the same name */
+function withProperty(
+  properties: ItemProperty[],
+  property: ItemProperty,
+): ItemProperty[] {
+  const name = property.name.toLowerCase()
+  return [property, ...properties.filter((p) => p.name.toLowerCase() !== name)]
+}
 
 /**
  * Searches the inventory with a photo: the AI describes what's on it, and
@@ -134,7 +226,7 @@ export const searchByPhotoFn = createServerFn({ method: "POST" })
  * Describes the item on a photo (name, category, tags, ...), using the
  * existing categories and most common tags as vocabulary.
  */
-async function describeItemImages(images: string[]) {
+async function describeItemImages(images: string[], product?: ProductInfo) {
   const [categories, allTags, synonymGroups, propertyNames] = await Promise.all(
     [
       new CategoryRepository().findAllNames(),
@@ -151,6 +243,7 @@ async function describeItemImages(images: string[]) {
       topTags,
       propertyNames: propertyNames.slice(0, PROPERTY_VOCABULARY_SIZE),
       pictureCount: images.length,
+      product,
     }),
     images,
     answer: itemAnswerSchema(categories),

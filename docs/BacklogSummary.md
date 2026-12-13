@@ -6,11 +6,11 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 
 ## Medium (5)
 
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1493)
-- [INV-001: Inventory check](./Backlog.md#L1512)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1531)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1546)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L2040)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1513)
+- [INV-001: Inventory check](./Backlog.md#L1532)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1551)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1566)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L2060)
 
 ## Low (16)
 
@@ -25,8 +25,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-037: Styleguide colours for changelog and statistics](./Backlog.md#L609)
 - [UX-038: Finish the styleguide look](./Backlog.md#L623)
 - [UX-049: One item in several places](./Backlog.md#L864)
-- [UX-050: Item details from a product barcode](./Backlog.md#L879)
-- [PROMO-001: Promote items](./Backlog.md#L1565)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1583)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1931)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1945)
+- [UX-064: Product details for barcodes UPCitemdb doesn't know](./Backlog.md#L879)
+- [PROMO-001: Promote items](./Backlog.md#L1585)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1603)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1951)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1965)

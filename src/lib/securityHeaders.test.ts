@@ -15,7 +15,11 @@ describe("securityHeaders in production", () => {
   const csp = directives(headers["Content-Security-Policy"])
 
   it("allows only the app's own scripts and those carrying the nonce", () => {
-    expect(csp.get("script-src")).toEqual(["'self'", "'nonce-abc123'"])
+    expect(csp.get("script-src")).toEqual([
+      "'self'",
+      "'nonce-abc123'",
+      "'wasm-unsafe-eval'",
+    ])
     expect(csp.get("object-src")).toEqual(["'none'"])
     expect(csp.get("base-uri")).toEqual(["'self'"])
   })

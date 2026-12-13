@@ -2,6 +2,7 @@ import z from "zod/v4"
 import type { ItemProperty } from "../app/types"
 import { LINK_KINDS } from "./itemLinks"
 import { MAX_SUGGESTED_PROPERTIES } from "./itemProperties"
+import type { ProductInfo } from "./productLookup"
 import { MAX_SUGGESTED_TAGS } from "./tagRules"
 
 /**
@@ -14,6 +15,7 @@ export function buildItemPrompt({
   topTags,
   propertyNames = [],
   pictureCount = 1,
+  product,
 }: {
   categories: string[]
   topTags: string[]
@@ -21,6 +23,8 @@ export function buildItemPrompt({
   propertyNames?: string[]
   /** Several pictures show the same item from different sides */
   pictureCount?: number
+  /** What a product database knows of its barcode (UX-050) */
+  product?: ProductInfo
 }): string {
   const categoryRule =
     categories.length > 0
@@ -39,12 +43,14 @@ Nur wenn wirklich keine passt, wähle "Sonstiges" und schlage in "kategorie_neu"
       : ""
 
   const subject =
-    pictureCount > 1
-      ? `Analysiere diese ${pictureCount} Bilder eines Gegenstands für das Inventar eines Makerspace.
+    pictureCount === 0
+      ? "Beschreibe einen Gegenstand für das Inventar eines Makerspace anhand der Produktdaten unten."
+      : pictureCount > 1
+        ? `Analysiere diese ${pictureCount} Bilder eines Gegenstands für das Inventar eines Makerspace.
 Alle Bilder zeigen denselben Gegenstand, z.B. von verschiedenen Seiten oder mit Typenschild. Nutze die Details aller Bilder.`
-      : "Analysiere dieses Bild eines Gegenstands für das Inventar eines Makerspace."
+        : "Analysiere dieses Bild eines Gegenstands für das Inventar eines Makerspace."
 
-  return `${subject}
+  return `${subject}${product ? productSection(product, pictureCount) : ""}
 Gib nur Informationen an, die helfen, den Gegenstand zu identifizieren und wiederzufinden.
 
 ${categoryRule}
@@ -80,6 +86,30 @@ ${propertyVocabulary}
 "zusatzinfos": Weitere nützliche Infos, die nirgends sonst stehen. Wiederhole keine Eigenschaften.
 
 Wenn etwas unbekannt ist, verwende null.`
+}
+
+/** The barcode's product data, to be judged: it comes from shops (UX-050) */
+function productSection(product: ProductInfo, pictureCount: number): string {
+  const lines = [
+    ["Titel", product.title],
+    ["Marke", product.brand],
+    ["Modell", product.model],
+    ["Beschreibung", product.description],
+    ["Kategorie im Shop", product.category],
+    ...product.offerTitles.map((title) => ["Titel in einem Shop", title]),
+  ]
+    .filter(([, value]) => value)
+    .map(([label, value]) => `- ${label}: ${value}`)
+  const trust =
+    pictureCount > 0
+      ? "Wenn sie nicht zu den Bildern passen, gelten die Bilder."
+      : "Übernimm nur, was plausibel zusammenpasst."
+  return `
+
+Produktdaten zum Barcode ${product.ean}, aus Shop-Daten (oft englisch, manchmal fehlerhaft). ${trust}
+Schreibe "bezeichnung" und "beschreibung_kurz" auf Deutsch, ohne Marketing-Zusätze, Artikelnummern oder Shop-Codes im Namen.
+${lines.join("\n")}
+`
 }
 
 /**

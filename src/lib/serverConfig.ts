@@ -1,5 +1,6 @@
 import path from "node:path"
 import { parseAllowedHosts } from "./linkCheck"
+import { DEFAULT_PRODUCT_LOOKUP_URL } from "./productLookup"
 
 type Env = Record<string, string | undefined>
 
@@ -35,6 +36,8 @@ export type ServerConfig = {
   mail: { smtpUrl: string; from: string } | null
   /** Hosts in the local network that links may be checked on */
   linkCheckAllowedHosts: ReadonlySet<string>
+  /** Where product barcodes are looked up (UX-050) */
+  productLookupUrl: string
 }
 
 export function parseServerConfig(env: Env): ServerConfig {
@@ -79,6 +82,7 @@ export function parseServerConfig(env: Env): ServerConfig {
     mail: smtpUrl && mailFrom ? { smtpUrl, from: mailFrom } : null,
     linkCheckAllowedHosts:
       parseAllowedHosts(read("LINK_CHECK_ALLOWED_HOSTS")) ?? new Set(),
+    productLookupUrl: read("PRODUCT_LOOKUP_URL") ?? DEFAULT_PRODUCT_LOOKUP_URL,
   }
 }
 

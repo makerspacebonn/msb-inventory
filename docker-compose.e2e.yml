@@ -41,6 +41,8 @@ services:
       - FAKE_BASE_URL=http://ai-e2e:8080/v1
       # Serves the manuals the fake AI suggests, on the internal network
       - LINK_CHECK_ALLOWED_HOSTS=ai-e2e:8080
+      # The fake also answers barcode lookups (UX-050)
+      - PRODUCT_LOOKUP_URL=http://ai-e2e:8080/upc/lookup
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/"]
       interval: 5s

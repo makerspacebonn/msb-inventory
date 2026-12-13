@@ -1,3 +1,4 @@
+import { BarcodeDialog } from "@components/form/BarcodeDialog"
 import { CategoryCombobox } from "@components/form/CategoryCombobox"
 import {
   errorProps,
@@ -214,6 +215,17 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     }
   }
 
+  const showBarcodeSuggestion = async (suggestion: ItemSuggestion) => {
+    setDismissedSuggestions(new Set())
+    setAiData(suggestion)
+    toast.success("Produkt gefunden: Vorschläge stehen an den Feldern")
+    if (!isEditing) {
+      await showSimilarItems(form.getFieldValue("name"), suggestion, () =>
+        setSimilar(null),
+      )
+    }
+  }
+
   const dismissSuggestion = (key: string) => {
     setDismissedSuggestions((prev) => new Set([...prev, key]))
   }
@@ -391,25 +403,32 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   }}
                 />
                 <FieldMessage field={field} />
-                {aiAvailable && (field.state.value ?? []).length > 0 && (
-                  <div className="flex justify-center">
-                    <Button
-                      type="button"
-                      onClick={handleAiAnalysis}
-                      disabled={aiLoading}
-                    >
-                      {aiLoading ? (
-                        <>
-                          <Loader2Icon className="w-4 h-4 mr-2 animate-spin" />
-                          Analysiere...
-                        </>
-                      ) : (
-                        <>
-                          <SparklesIcon className="w-4 h-4 mr-2" />
-                          KI-Analyse starten
-                        </>
-                      )}
-                    </Button>
+                {aiAvailable && (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {(field.state.value ?? []).length > 0 && (
+                      <Button
+                        type="button"
+                        onClick={handleAiAnalysis}
+                        disabled={aiLoading}
+                      >
+                        {aiLoading ? (
+                          <>
+                            <Loader2Icon className="w-4 h-4 mr-2 animate-spin" />
+                            Analysiere...
+                          </>
+                        ) : (
+                          <>
+                            <SparklesIcon className="w-4 h-4 mr-2" />
+                            KI-Analyse starten
+                          </>
+                        )}
+                      </Button>
+                    )}
+                    {/* The barcode's product data as suggestions (UX-050) */}
+                    <BarcodeDialog
+                      pictures={field.state.value ?? []}
+                      onFound={showBarcodeSuggestion}
+                    />
                   </div>
                 )}
               </>

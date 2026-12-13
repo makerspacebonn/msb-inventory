@@ -30,6 +30,8 @@ const STATUS = {
   AI_RATE_LIMITED: 429,
   AI_UNAVAILABLE: 503,
   AI_FAILED: 502,
+  // The product database (UX-050) didn't answer as expected
+  LOOKUP_FAILED: 502,
   // A bug: the details stay in the server log (see publicError.ts)
   INTERNAL: 500,
 } as const
