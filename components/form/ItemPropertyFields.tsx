@@ -12,6 +12,12 @@ import { itemFormShape, withItemForm } from "./itemForm"
 import { PropertySuggestions } from "./PropertySuggestions"
 import { SuggestInput } from "./SuggestInput"
 
+/** The two fields of a property row */
+const PARTS = [
+  { key: "name", label: "Name", listLabel: "Namen anderer Items" },
+  { key: "value", label: "Wert", listLabel: "Werte anderer Items" },
+] as const
+
 /**
  * The properties of the item form (UX-057): one row per detail with its
  * name and value, e.g. "Durchmesser" and "6 mm"
@@ -68,43 +74,35 @@ export const ItemPropertyFields = withItemForm({
                         key={index}
                         className="grid grid-cols-[1fr_1fr_auto] items-start gap-2"
                       >
-                        <form.Field name={`properties[${index}].name`}>
-                          {(sub) => (
-                            <div className="grid gap-1">
-                              <SuggestInput
-                                {...errorProps(sub)}
-                                aria-label={`Name der Eigenschaft ${number}`}
-                                placeholder="Name"
-                                listLabel="Namen anderer Items"
-                                suggestions={namesLeft(index)}
-                                value={sub.state.value ?? ""}
-                                onBlur={sub.handleBlur}
-                                onChange={(text) => sub.handleChange(text)}
-                              />
-                              <FieldMessage field={sub} />
-                            </div>
-                          )}
-                        </form.Field>
-                        <form.Field name={`properties[${index}].value`}>
-                          {(sub) => (
-                            <div className="grid gap-1">
-                              <SuggestInput
-                                {...errorProps(sub)}
-                                aria-label={`Wert der Eigenschaft ${number}`}
-                                placeholder="Wert"
-                                listLabel="Werte anderer Items"
-                                suggestions={valuesFor(
-                                  usage,
-                                  entered?.[index]?.name ?? "",
-                                )}
-                                value={sub.state.value ?? ""}
-                                onBlur={sub.handleBlur}
-                                onChange={(text) => sub.handleChange(text)}
-                              />
-                              <FieldMessage field={sub} />
-                            </div>
-                          )}
-                        </form.Field>
+                        {PARTS.map((part) => (
+                          <form.Field
+                            key={part.key}
+                            name={`properties[${index}].${part.key}`}
+                          >
+                            {(sub) => (
+                              <div className="grid gap-1">
+                                <SuggestInput
+                                  {...errorProps(sub)}
+                                  aria-label={`${part.label} der Eigenschaft ${number}`}
+                                  placeholder={part.label}
+                                  listLabel={part.listLabel}
+                                  suggestions={
+                                    part.key === "name"
+                                      ? namesLeft(index)
+                                      : valuesFor(
+                                          usage,
+                                          entered?.[index]?.name ?? "",
+                                        )
+                                  }
+                                  value={sub.state.value ?? ""}
+                                  onBlur={sub.handleBlur}
+                                  onChange={(text) => sub.handleChange(text)}
+                                />
+                                <FieldMessage field={sub} />
+                              </div>
+                            )}
+                          </form.Field>
+                        ))}
                         <Button
                           type="button"
                           variant="ghost"
