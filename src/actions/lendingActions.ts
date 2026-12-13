@@ -23,6 +23,12 @@ import {
 
 // Borrowing and returning items (LEND-001)
 
+/** Members change their own lendings; lending admins anyone's (null) */
+const whoseLendings = (context: {
+  userId: string
+  canManageLendings: boolean
+}): string | null => (context.canManageLendings ? null : context.userId)
+
 const lendingFields = {
   // datetime-local values, meant in Bonn; no start: now
   start: z.string().max(20).nullable(),
@@ -141,7 +147,7 @@ export const cancelLending = createServerFn({ method: "POST" })
   .handler(async ({ data: { lendingId }, context }) => {
     const gone = await new LendingRepository().cancel(
       lendingId,
-      context.canManageLendings ? null : context.userId,
+      whoseLendings(context),
       new Date(),
     )
     if (!gone) {
@@ -224,7 +230,7 @@ export const returnTogether = createServerFn({ method: "POST" })
   .handler(async ({ data: { together }, context }) => {
     const ended = await new LendingRepository().giveBackTogether(
       together,
-      context.canManageLendings ? null : context.userId,
+      whoseLendings(context),
       new Date(),
     )
     if (ended === 0) {
@@ -239,7 +245,7 @@ export const cancelTogether = createServerFn({ method: "POST" })
   .handler(async ({ data: { together }, context }) => {
     const gone = await new LendingRepository().cancelTogether(
       together,
-      context.canManageLendings ? null : context.userId,
+      whoseLendings(context),
       new Date(),
     )
     if (gone === 0) {

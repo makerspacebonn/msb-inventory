@@ -8,6 +8,7 @@ import {
   isNull,
   lte,
   ne,
+  type SQL,
 } from "drizzle-orm"
 import type { Item } from "../app/types"
 import { type Database, db as defaultDb } from "../db"
@@ -37,6 +38,10 @@ export type MyLending = Pick<
 }
 
 const open = isNull(LendingTable.returnedAt)
+
+/** One borrower's lendings, or anyone's (null) for a lending admin */
+const ofBorrower = (userId: string | null) =>
+  userId === null ? undefined : eq(LendingTable.userId, userId)
 
 /** Who has it, as lending admins see it (LEND-003, LEND-005) */
 const borrowerColumns = {
@@ -211,35 +216,13 @@ export class LendingRepository {
    * back, e.g. from an external party (LEND-005); false when there's none
    */
   async end(lendingId: number, now: Date): Promise<boolean> {
-    const ended = await this.db
-      .update(LendingTable)
-      .set({ returnedAt: now })
-      .where(
-        and(
-          eq(LendingTable.id, lendingId),
-          lte(LendingTable.startedAt, now),
-          open,
-        ),
-      )
-      .returning({ id: LendingTable.id })
-    return ended.length > 0
+    return (await this.endUnderWay(eq(LendingTable.id, lendingId), now)) > 0
   }
 
   /** Ends the user's lending of an item; false when they don't have it */
   async giveBack(itemId: number, userId: string, now: Date): Promise<boolean> {
-    const ended = await this.db
-      .update(LendingTable)
-      .set({ returnedAt: now })
-      .where(
-        and(
-          eq(LendingTable.itemId, itemId),
-          eq(LendingTable.userId, userId),
-          lte(LendingTable.startedAt, now),
-          open,
-        ),
-      )
-      .returning({ id: LendingTable.id })
-    return ended.length > 0
+    const mine = and(eq(LendingTable.itemId, itemId), ofBorrower(userId))
+    return (await this.endUnderWay(mine, now)) > 0
   }
 
   /**
@@ -251,63 +234,57 @@ export class LendingRepository {
     userId: string | null,
     now: Date,
   ): Promise<boolean> {
-    const gone = await this.db
-      .delete(LendingTable)
-      .where(
-        and(
-          eq(LendingTable.id, lendingId),
-          userId === null ? undefined : eq(LendingTable.userId, userId),
-          gt(LendingTable.startedAt, now),
-          open,
-        ),
-      )
-      .returning({ id: LendingTable.id })
-    return gone.length > 0
+    const which = and(eq(LendingTable.id, lendingId), ofBorrower(userId))
+    return (await this.cancelAnnounced(which, now)) > 0
   }
 
   /**
    * Ends the lendings under way that were lent together (LEND-008): the
    * borrower's own, or any for a lending admin (userId null); how many
    */
-  async giveBackTogether(
+  giveBackTogether(
     together: string,
     userId: string | null,
     now: Date,
   ): Promise<number> {
-    const ended = await this.db
-      .update(LendingTable)
-      .set({ returnedAt: now })
-      .where(
-        and(
-          eq(LendingTable.together, together),
-          userId === null ? undefined : eq(LendingTable.userId, userId),
-          lte(LendingTable.startedAt, now),
-          open,
-        ),
-      )
-      .returning({ id: LendingTable.id })
-    return ended.length
+    const group = and(eq(LendingTable.together, together), ofBorrower(userId))
+    return this.endUnderWay(group, now)
   }
 
   /**
    * Calls off announced lendings that were lent together (LEND-008): the
    * borrower's own, or any for a lending admin (userId null); how many
    */
-  async cancelTogether(
+  cancelTogether(
     together: string,
     userId: string | null,
     now: Date,
   ): Promise<number> {
+    const group = and(eq(LendingTable.together, together), ofBorrower(userId))
+    return this.cancelAnnounced(group, now)
+  }
+
+  /** Ends the open lendings that have started among `which`; how many */
+  private async endUnderWay(
+    which: SQL | undefined,
+    now: Date,
+  ): Promise<number> {
+    const ended = await this.db
+      .update(LendingTable)
+      .set({ returnedAt: now })
+      .where(and(which, lte(LendingTable.startedAt, now), open))
+      .returning({ id: LendingTable.id })
+    return ended.length
+  }
+
+  /** Deletes the lendings still to start among `which`; how many */
+  private async cancelAnnounced(
+    which: SQL | undefined,
+    now: Date,
+  ): Promise<number> {
     const gone = await this.db
       .delete(LendingTable)
-      .where(
-        and(
-          eq(LendingTable.together, together),
-          userId === null ? undefined : eq(LendingTable.userId, userId),
-          gt(LendingTable.startedAt, now),
-          open,
-        ),
-      )
+      .where(and(which, gt(LendingTable.startedAt, now), open))
       .returning({ id: LendingTable.id })
     return gone.length
   }
