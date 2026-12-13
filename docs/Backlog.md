@@ -1055,6 +1055,18 @@ On an item, printing a label is hidden behind "QR-Code und Etikett", together wi
 - [ ] Visitors still see the QR code but aren't offered printing
 - [ ] Works on a phone at 375 px and with keyboard and screen reader
 
+### UX-061: The search understands tags like words
+**Priority:** Medium
+
+**Description:**
+A search finds an item by a tag only when the whole search text is part of one tag. "Batterien" doesn't find items tagged "Batterie", a search with two words like "Kabel USB" finds nothing through tags, and tags don't make an item rank higher. Members who search the way they talk miss items that are tagged exactly for that. Tags should count in the search like the words of the name and description do.
+
+**Acceptance Criteria:**
+- [ ] A search for the plural or singular of a tag finds the items with that tag ("Batterien" finds "Batterie")
+- [ ] A search with several words finds items whose tags and texts together contain them
+- [ ] An item whose tag matches ranks above one that only mentions the word in passing
+- [ ] Searching by `tag:` works as before
+
 ---
 
 ## AI Features
@@ -1121,6 +1133,20 @@ Larger changes to the inventory, like sorting many items into new locations, tid
 - Changes go through the app's own saving, moved into `src/lib/itemWrites.ts` and `src/lib/locationWrites.ts`, so they have the same checks and changelog entries under the member; a move resets the marker on the old location's photo
 - `list_tags`: tags with counts, uncached (`TagsRepository.countTags`)
 - Setup in `docs/AI.md`; e2e in `e2e/tests/ai-access.spec.ts`
+
+---
+
+### AI-007: Fewer tags that help the search
+**Priority:** Medium
+
+**Description:**
+The AI suggests many tags per item, and most become one-offs: of 1,276 tags in the inventory, 985 are on a single item (13.12.2026). Half of all tags repeat words already in the name or description, some describe the photo instead of the thing (the background, the table it stands on, a computer next to it), and some are bare values like "36V" or "320". They crowd the tag list and suggestions and make searches find the wrong items. The AI should suggest a few tags that people would search for and that the text doesn't already say, reusing the tags the inventory has.
+
+**Acceptance Criteria:**
+- [ ] The AI suggests at most about five tags per item
+- [ ] It prefers tags the inventory already uses, in their existing spelling
+- [ ] It doesn't suggest words already in the item's name or description, colors, things in the background of the photo, or bare values
+- [ ] It suggests words people search for that the text lacks, such as a common other name for the thing
 
 ---
 
