@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router"
+import type { ReactNode } from "react"
 import type { Item } from "@/src/app/types"
 import { categorySearchTerm } from "@/src/lib/searchQuery"
 
@@ -12,6 +13,29 @@ export const hasAdditionalInfo = (item: Item): boolean =>
       item.properties.length > 0,
   )
 
+/**
+ * One "Label: value" line; in a description list (the properties) as term
+ * and definition
+ */
+function InfoRow({
+  label,
+  inList = false,
+  children,
+}: {
+  label: string
+  inList?: boolean
+  children: ReactNode
+}) {
+  const Label = inList ? "dt" : "span"
+  const Value = inList ? "dd" : "span"
+  return (
+    <div className="flex gap-2 text-sm">
+      <Label className="text-muted-foreground font-medium">{label}:</Label>
+      <Value>{children}</Value>
+    </div>
+  )
+}
+
 /** Properties, manufacturer, model, category and further notes of an item */
 export function AdditionalInfo({ item }: { item: Item }) {
   return (
@@ -21,33 +45,19 @@ export function AdditionalInfo({ item }: { item: Item }) {
           <section aria-label="Eigenschaften">
             <dl className="space-y-2">
               {item.properties.map(({ name, value }) => (
-                <div key={name} className="flex gap-2 text-sm">
-                  <dt className="text-muted-foreground font-medium">{name}:</dt>
-                  <dd>{value}</dd>
-                </div>
+                <InfoRow key={name} label={name} inList>
+                  {value}
+                </InfoRow>
               ))}
             </dl>
           </section>
         )}
         {item.manufacturer && (
-          <div className="flex gap-2 text-sm">
-            <span className="text-muted-foreground font-medium">
-              Hersteller:
-            </span>
-            <span>{item.manufacturer}</span>
-          </div>
+          <InfoRow label="Hersteller">{item.manufacturer}</InfoRow>
         )}
-        {item.model && (
-          <div className="flex gap-2 text-sm">
-            <span className="text-muted-foreground font-medium">Modell:</span>
-            <span>{item.model}</span>
-          </div>
-        )}
+        {item.model && <InfoRow label="Modell">{item.model}</InfoRow>}
         {item.category && (
-          <div className="flex gap-2 text-sm">
-            <span className="text-muted-foreground font-medium">
-              Kategorie:
-            </span>
+          <InfoRow label="Kategorie">
             <Link
               to="/items"
               search={{ q: categorySearchTerm(item.category) }}
@@ -56,7 +66,7 @@ export function AdditionalInfo({ item }: { item: Item }) {
             >
               {item.category}
             </Link>
-          </div>
+          </InfoRow>
         )}
         {item.morestuff && (
           <div className="text-sm">
