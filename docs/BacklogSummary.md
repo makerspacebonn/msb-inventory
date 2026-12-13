@@ -2,18 +2,18 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**29 open items**
+**28 open items**
 
 ## Medium (6)
 
 - [UX-042: Usable with keyboard and screen reader](./Backlog.md#L503)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1036)
-- [INV-001: Inventory check](./Backlog.md#L1055)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1074)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1089)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1560)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1040)
+- [INV-001: Inventory check](./Backlog.md#L1059)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1078)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1093)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1564)
 
-## Low (23)
+## Low (22)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -29,12 +29,11 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-049: One item in several places](./Backlog.md#L654)
 - [UX-050: Item details from a product barcode](./Backlog.md#L669)
 - [UX-056: Smaller captions on location photos](./Backlog.md#L772)
-- [LEND-007: Reminders for returns](./Backlog.md#L966)
-- [LEND-008: Return or call off a group at once](./Backlog.md#L982)
-- [LEND-009: Change a group's period at once](./Backlog.md#L995)
-- [LEND-010: Name a lending](./Backlog.md#L1007)
-- [LEND-011: Return items by scanning them](./Backlog.md#L1019)
-- [PROMO-001: Promote items](./Backlog.md#L1108)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1126)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1474)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1488)
+- [LEND-008: Return or call off a group at once](./Backlog.md#L986)
+- [LEND-009: Change a group's period at once](./Backlog.md#L999)
+- [LEND-010: Name a lending](./Backlog.md#L1011)
+- [LEND-011: Return items by scanning them](./Backlog.md#L1023)
+- [PROMO-001: Promote items](./Backlog.md#L1112)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1130)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1478)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1492)

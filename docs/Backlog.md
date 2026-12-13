@@ -963,19 +963,23 @@ The parts of a set are used and lent together (UX-055). Lending one part on its 
 
 ---
 
-### LEND-007: Reminders for returns
+### LEND-007: Reminders for returns ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Things that aren't returned in time are only noticed when someone needs them. Borrowers and lending admins should be reminded.
 
 **Acceptance Criteria:**
-- [ ] Borrowers, including external ones, and lending admins are reminded when a return is due or overdue
-- [ ] Borrowers get a reminder email shortly before their lending ends (inbox note 2026-12-13)
+- [x] Borrowers, including external ones, and lending admins are reminded when a return is due or overdue
+- [x] Borrowers get a reminder email shortly before their lending ends (inbox note 2026-12-13)
 
-**Open Questions:**
-- How are reminders sent (email, Discord, a display in the space via MQTT, …)? External parties can only be reached by their contact details. Email is wanted at least for the reminder before the end (2026-12-13)
-- How long before the end is the reminder sent?
+**Decided 2026-12-13:** reminders go by email (SMTP). Borrowers get one the day before the return, from 8:00, and one each morning while it is overdue; lendings shorter than a day get none before the end. Lending admins get one daily overview of everything overdue. External parties get emails only when their contact is an email address; otherwise they show up only in the overview.
+
+**Implementation notes:**
+- Rules and texts are pure (`src/lib/reminders.ts`): `remindersDue`, `reminderMails` (one mail per recipient and kind), `digestMail`; times in Bonn time, tested across DST
+- `sendReminders`/`sendDigest` (`src/lib/reminderJob.ts`) claim a key in `sent_reminders` (migration `0012_sent_reminders`) before sending and release it when sending fails, so each mail goes out once and failures are retried; marks older than 60 days are removed, backups leave them out
+- `src/server.ts` runs it hourly (`scheduleEvery`, was `scheduleDaily`) when `SMTP_URL` and `MAIL_FROM` are set; otherwise it logs that reminders are off
+- nodemailer (`src/lib/mailer.ts`, 15 s timeouts); the e2e test sends through Mailpit in Docker
 
 ---
 

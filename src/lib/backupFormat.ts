@@ -52,6 +52,8 @@ export const EXCLUDED_TABLES = {
     "Each user's labels collected for the next print: working state, not inventory data",
   maintenance_tasks:
     "Which one-off data tasks ran on this installation; a restored server runs them itself",
+  sent_reminders:
+    "Which reminder emails went out (LEND-007): a restore may send today's once more",
 } as const
 
 export interface BackupTables {

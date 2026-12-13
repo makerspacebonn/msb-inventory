@@ -85,6 +85,13 @@
       "when": 1797129384128,
       "tag": "0011_lent_together",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797131061853,
+      "tag": "0012_sent_reminders",
+      "breakpoints": true
     }
   ]
 }

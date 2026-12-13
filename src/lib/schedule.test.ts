@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { log } from "./log"
-import { scheduleDaily } from "./scheduleDaily"
+import { DAY, scheduleEvery } from "./schedule"
 
 const HOUR = 60 * 60 * 1000
 
-describe("scheduleDaily", () => {
+describe("scheduleEvery", () => {
   beforeEach(() => {
     vi.useFakeTimers({ now: new Date("2026-12-08T12:00:00Z") })
     vi.spyOn(log, "info").mockImplementation(() => {})
@@ -15,9 +15,9 @@ describe("scheduleDaily", () => {
     vi.restoreAllMocks()
   })
 
-  it("runs at the start and then once a day, until stopped", async () => {
+  it("runs at the start and then at each interval, until stopped", async () => {
     const runs: string[] = []
-    const stop = scheduleDaily("expired sessions", async (now) => {
+    const stop = scheduleEvery(DAY, "Removed expired sessions", async (now) => {
       runs.push(now.toISOString())
       return 0
     })
@@ -35,7 +35,7 @@ describe("scheduleDaily", () => {
 
   it("goes on after a failure, e.g. when the database is away", async () => {
     let runs = 0
-    const stop = scheduleDaily("expired sessions", async () => {
+    const stop = scheduleEvery(DAY, "Removed expired sessions", async () => {
       runs++
       if (runs === 1) throw new Error("no connection")
       return 2
@@ -43,7 +43,10 @@ describe("scheduleDaily", () => {
     await vi.advanceTimersByTimeAsync(25 * HOUR)
     stop()
     expect(runs).toBe(2)
-    expect(log.error).toHaveBeenCalledOnce()
+    expect(log.error).toHaveBeenCalledWith(
+      "Removed expired sessions failed",
+      expect.anything(),
+    )
     expect(log.info).toHaveBeenCalledWith("Removed expired sessions", {
       count: 2,
     })

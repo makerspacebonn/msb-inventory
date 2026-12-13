@@ -15,6 +15,7 @@ import {
   dueLine,
   dueTimes,
   dueWindow,
+  emailOf,
   fromBonnInput,
   groupTogether,
   isDueDay,
@@ -567,5 +568,16 @@ describe("borrowerName", () => {
     ],
   ] as const)("%o", (borrower, name) => {
     expect(borrowerName(borrower)).toBe(name)
+  })
+})
+
+describe("emailOf (LEND-007)", () => {
+  it.each([
+    [{ kind: "member", name: "Anna", email: "a@x.de" }, "a@x.de"],
+    [{ kind: "member", name: "Anna", email: null }, null],
+    [{ kind: "external", name: "Kita", contact: " kita@x.de " }, "kita@x.de"],
+    [{ kind: "external", name: "Kita", contact: "0228 123456" }, null],
+  ] as const)("%o", (borrower, email) => {
+    expect(emailOf(borrower)).toBe(email)
   })
 })

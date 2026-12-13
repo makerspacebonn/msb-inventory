@@ -58,7 +58,7 @@ export function bonnDayOf(moment: Date): string {
 }
 
 /** "2026-12-17" three days after "2026-12-14" */
-function addDays(day: string, days: number): string {
+export function addDays(day: string, days: number): string {
   const [y, m, d] = day.split("-").map(Number)
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
 }
@@ -478,6 +478,20 @@ export function borrowerName(borrower: Borrower): string {
       return `${borrower.name} (extern)`
     case "member":
       return borrower.name || "einem Konto ohne Namen"
+    default:
+      return borrower satisfies never
+  }
+}
+
+/** Where a borrower reads email, if they gave one (LEND-007) */
+export function emailOf(borrower: Borrower): string | null {
+  switch (borrower.kind) {
+    case "member":
+      return borrower.email
+    case "external":
+      return contactHref(borrower.contact)?.startsWith("mailto:")
+        ? borrower.contact.trim()
+        : null
     default:
       return borrower satisfies never
   }

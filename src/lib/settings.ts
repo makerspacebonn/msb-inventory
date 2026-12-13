@@ -71,6 +71,15 @@ export function settingsProblems(env: Env, production: boolean): string[] {
     (v) => hasProtocol(v, ["mqtt:", "mqtts:", "ws:", "wss:"]),
     "is not an mqtt(s):// or ws(s):// address",
   ])
+  // Reminder emails (LEND-007): both or neither
+  optional("SMTP_URL", [
+    (v) => hasProtocol(v, ["smtp:", "smtps:"]),
+    "is not an smtp(s):// address",
+  ])
+  optional("MAIL_FROM", [(v) => v.includes("@"), "is not an email address"])
+  if (read("SMTP_URL") && !read("MAIL_FROM")) {
+    problems.push("MAIL_FROM is missing, needed with SMTP_URL")
+  }
   optional("DEV_LOGIN", [
     (v) => v === "true" || v === "false",
     'must be "true" or "false"',

@@ -60,6 +60,11 @@ services:
     volumes:
       - ./scripts:/scripts:ro
 
+  # Catches the reminder emails, readable over its API (LEND-007)
+  mailpit-e2e:
+    image: axllent/mailpit:v1.35.0@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
+    container_name: msb-e2e-mailpit
+
   # Playwright test runner container with Bun
   # Note: No depends_on - the e2e-test.sh script handles startup sequencing
   playwright:
@@ -74,6 +79,8 @@ services:
       - BETTER_AUTH_SECRET=e2e-test-secret-key-at-least-32-chars
       - CI=true
       - E2E_UPLOADS=/uploads
+      - E2E_SMTP_URL=smtp://mailpit-e2e:1025
+      - E2E_MAILPIT_URL=http://mailpit-e2e:8025
     volumes:
       - .:/app
       - uploads-e2e:/uploads

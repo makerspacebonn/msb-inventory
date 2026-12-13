@@ -11,11 +11,15 @@ import {
 } from "@tanstack/react-start/server"
 import { db } from "./db"
 import { BACKUPS_DIR, removeExpiredBackups } from "./lib/backupCleanup"
+import { log } from "./lib/log"
+import { smtpMailer } from "./lib/mailer"
+import { sendReminders } from "./lib/reminderJob"
 import { withRequestLog } from "./lib/requestLog"
-import { scheduleDaily } from "./lib/scheduleDaily"
+import { DAY, HOUR, scheduleEvery } from "./lib/schedule"
 import { NONCE_HEADER, newNonce, securityHeaders } from "./lib/securityHeaders"
 import { removeExpiredSessions } from "./lib/sessionCleanup"
 import { checkSettings } from "./lib/settings"
+import { ReminderRepository } from "./repositories/ReminderRepository"
 
 // A missing or wrong setting stops the start with a list of all problems,
 // instead of failing later (SEC-007)
@@ -23,16 +27,37 @@ checkSettings(process.env, import.meta.env.PROD)
 
 // The dev server loads this file again after changes: one schedule at a time
 const cleanUps = [
-  scheduleDaily("expired sessions", (now) => removeExpiredSessions(db, now)),
+  scheduleEvery(DAY, "Removed expired sessions", (now) =>
+    removeExpiredSessions(db, now),
+  ),
   // Not on a developer's machine: the files there are theirs to delete
   ...(import.meta.env.PROD
     ? [
-        scheduleDaily("expired backups", (now) =>
+        scheduleEvery(DAY, "Removed expired backups", (now) =>
           removeExpiredBackups(BACKUPS_DIR, now),
         ),
       ]
     : []),
 ]
+// Reminders for returns, when email is set up (LEND-007). Hourly, so they
+// go out soon after 8 o'clock; each is sent once
+const smtpUrl = process.env.SMTP_URL?.trim()
+const mailFrom = process.env.MAIL_FROM?.trim()
+if (smtpUrl && mailFrom) {
+  const mailer = smtpMailer(smtpUrl, mailFrom)
+  const store = new ReminderRepository(db)
+  const baseUrl = (process.env.BASE_URL ?? "").replace(/\/$/, "")
+  cleanUps.push(
+    scheduleEvery(HOUR, "Sent reminder emails", (now) =>
+      sendReminders({ store, mailer, baseUrl, now }),
+    ),
+    scheduleEvery(DAY, "Forgot old reminder marks", (now) =>
+      store.removeSentBefore(new Date(now.getTime() - 60 * DAY)),
+    ),
+  )
+} else {
+  log.info("Reminder emails are off: SMTP_URL and MAIL_FROM are not set")
+}
 import.meta.hot?.dispose(() => {
   for (const stop of cleanUps) stop()
 })

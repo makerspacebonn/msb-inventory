@@ -373,3 +373,13 @@ export const LendingTable = pgTable(
 
 export type LendingSelect = InferSelectModel<typeof LendingTable>
 export type LendingInsert = InferInsertModel<typeof LendingTable>
+
+/**
+ * Reminder emails already sent (LEND-007), so a restart or a second run
+ * doesn't send them again: "before:12", "overdue:12:2026-12-16",
+ * "digest:2026-12-16"
+ */
+export const SentReminderTable = pgTable("sent_reminders", {
+  key: varchar("key", { length: 100 }).primaryKey(),
+  sentAt: timestamp("sent_at").notNull(),
+})

@@ -23,6 +23,8 @@ Last reviewed: 2026-11-12
 | server templates | `eta` | | | |
 | lint + format | Biome 2 (`biome.json`) | eslint, prettier | one fast tool | |
 | unit tests | vitest (`bun run test`) | `bun test` (Bun's runner conflicts with Playwright) | | |
+| sending email | nodemailer over SMTP (`src/lib/mailer.ts`, `SMTP_URL`/`MAIL_FROM`) | a mail API service (Resend, Postmark) | works with the association's own mailbox, no extra account; reminder emails (LEND-007) | 2026-12-13 |
+| emails in tests | Mailpit (`axllent/mailpit`, digest-pinned) in `docker-compose.e2e.yml`, read over its API | mocking the mailer in e2e | real SMTP, real messages to assert on | 2026-12-13 |
 | e2e | Playwright in Docker (`bun run test:e2e`, `docker-compose.e2e.yml`) | local browsers | hermetic, same as CI | |
 | running the app as a non-root user | `su-exec` (Alpine package) in `run.sh` | `USER` in the Dockerfile, BusyBox `su`/`setpriv` | the container starts as root only to hand the data folder to `bun` (older versions wrote it as root), then execs the app as `bun`; BusyBox `setpriv` can't switch users | 2026-12-12 |
 | security scan | Trivy on the production image + `bun audit` (`bun run security:scan`), results in [SecurityScans.md](SecurityScans.md) | | | |
