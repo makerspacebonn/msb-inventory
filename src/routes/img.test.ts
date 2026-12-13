@@ -15,6 +15,13 @@ type Handler = (ctx: {
 }) => Promise<Response>
 let GET: Handler
 
+// Whether visitors see locations is an admin setting in the database
+// (PRIV-009); each test here says which way it is
+const locationAccess = vi.hoisted(() => ({ allowed: true }))
+vi.mock("@/src/lib/locationAccess", () => ({
+  seesLocations: async () => locationAccess.allowed,
+}))
+
 beforeAll(async () => {
   root = path.join(tmp, "img")
   fs.mkdirSync(root)
@@ -113,6 +120,21 @@ describe("GET /img/$ only serves uploaded images", () => {
     expect(res.status).toBe(200)
     expect(res.headers.get("Content-Type")).toBe("image/png")
     expect(res.headers.get("X-Content-Type-Options")).toBe("nosniff")
+  })
+
+  it("keeps location photos out of shared caches", async () => {
+    const res = await get("locations/b.PNG")
+    expect(res.headers.get("Cache-Control")).toMatch(/^private/)
+  })
+
+  it("refuses location photos, not item photos, when locations are hidden", async () => {
+    locationAccess.allowed = false
+    try {
+      expect((await get("locations/b.PNG")).status).toBe(404)
+      expect((await get("items/broken.jpg")).status).toBe(200)
+    } finally {
+      locationAccess.allowed = true
+    }
   })
 
   it("serves an undecodable image as an image, never as HTML", async () => {

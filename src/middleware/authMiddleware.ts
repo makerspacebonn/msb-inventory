@@ -44,13 +44,10 @@ export const authMiddleware = createMiddleware({ type: "function" }).server(
 export const locationAccessMiddleware = createMiddleware({ type: "function" })
   .middleware([authMiddleware])
   .server(async ({ next, context }) => {
-    const { SettingsRepository } = await import(
-      "@/src/repositories/SettingsRepository"
-    )
-    const seesLocations =
-      context.isLoggedIn ||
-      (await new SettingsRepository().current()).visitorsSeeLocations
-    return next({ context: { seesLocations } })
+    const { seesLocations } = await import("@/src/lib/locationAccess")
+    return next({
+      context: { seesLocations: await seesLocations(context.isLoggedIn) },
+    })
   })
 
 /**

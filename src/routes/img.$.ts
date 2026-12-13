@@ -94,14 +94,11 @@ async function getResizedImage(
   return buffer
 }
 
-/** Whether the request may see location photos: members, or allowed visitors */
-async function seesLocations(headers: Headers): Promise<boolean> {
+/** Whether the request may see location photos (PRIV-009) */
+async function seesLocationPhotos(headers: Headers): Promise<boolean> {
   const { sessionAccess } = await import("@/src/lib/sessionAccess")
-  if ((await sessionAccess(headers)).isLoggedIn) return true
-  const { SettingsRepository } = await import(
-    "@/src/repositories/SettingsRepository"
-  )
-  return (await new SettingsRepository().current()).visitorsSeeLocations
+  const { seesLocations } = await import("@/src/lib/locationAccess")
+  return seesLocations((await sessionAccess(headers)).isLoggedIn)
 }
 
 export const Route = createFileRoute("/img/$")({
@@ -133,7 +130,7 @@ export const Route = createFileRoute("/img/$")({
         // Location photos show where things are, which visitors may be
         // kept from seeing (PRIV-009); no shared cache may keep them either
         const ofLocation = relativePath.startsWith(`locations${path.sep}`)
-        if (ofLocation && !(await seesLocations(request.headers))) {
+        if (ofLocation && !(await seesLocationPhotos(request.headers))) {
           return new Response("Not found", { status: 404 })
         }
         const headers = {
