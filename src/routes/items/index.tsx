@@ -61,6 +61,16 @@ export const Route = createFileRoute("/items/")({
   }),
 })
 
+/** The filters that hold values, each shown as a chip per value */
+const LIST_FILTERS: {
+  list: "categories" | "tags" | "properties"
+  label: string
+}[] = [
+  { list: "categories", label: "Kategorie" },
+  { list: "tags", label: "Schlagwort" },
+  { list: "properties", label: "Eigenschaft" },
+]
+
 const FLAG_FILTERS: {
   flag: SearchFlag
   label: string
@@ -116,7 +126,7 @@ function SearchResults({
 }) {
   const { isLoggedIn } = useAuth()
   const parsed = parseSearchQuery(q)
-  const { text, categories, tags, properties, withoutLocation } = parsed
+  const { text, tags, withoutLocation } = parsed
   const resultCount = `${results.length} Ergebnis${results.length !== 1 ? "se" : ""}`
   const narrowing = narrowingTags(results, tags)
   const searchWith = (changes: Partial<ParsedSearch>) =>
@@ -144,34 +154,18 @@ function SearchResults({
           ),
         )}
         <FlagFilterLinks parsed={parsed} />
-        {categories.map((category) => (
-          <FilterChip
-            key={`cat:${category}`}
-            label={`Kategorie: ${category}`}
-            removeLabel={`Kategorie-Filter "${category}" entfernen`}
-            searchWithout={searchWith({
-              categories: categories.filter((c) => c !== category),
-            })}
-          />
-        ))}
-        {tags.map((tag) => (
-          <FilterChip
-            key={`tag:${tag}`}
-            label={`Schlagwort: ${tag}`}
-            removeLabel={`Schlagwort-Filter "${tag}" entfernen`}
-            searchWithout={searchWith({ tags: tags.filter((t) => t !== tag) })}
-          />
-        ))}
-        {properties.map((property) => (
-          <FilterChip
-            key={`eig:${property}`}
-            label={`Eigenschaft: ${property}`}
-            removeLabel={`Eigenschaft-Filter "${property}" entfernen`}
-            searchWithout={searchWith({
-              properties: properties.filter((p) => p !== property),
-            })}
-          />
-        ))}
+        {LIST_FILTERS.flatMap(({ list, label }) =>
+          parsed[list].map((value) => (
+            <FilterChip
+              key={`${list}:${value}`}
+              label={`${label}: ${value}`}
+              removeLabel={`${label}-Filter "${value}" entfernen`}
+              searchWithout={searchWith({
+                [list]: parsed[list].filter((v) => v !== value),
+              })}
+            />
+          )),
+        )}
         {tags.length > 1 && (
           <Button variant="ghost" size="sm" asChild>
             <Link to="/items" search={{ q: searchWith({ tags: [] }) }}>
