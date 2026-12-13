@@ -4,6 +4,20 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-13 (release 0.12.0)
+
+### Added
+- **UX-062: The search knows other names** - Admins keep groups of words that mean the same on the settings page ("Synonyme in der Suche"), or have an AI assistant change them. A search for one word also finds items that only use another, shown as "Auch gesucht: …"; items with the searched word itself come first. Changes are in the changelog and in backups
+
+### Changed
+- **UX-061: Tags count in the search like words** - A free-text search finds tags in any form (plural, several words from name and tags together), and a tag match ranks above a mention in the description
+
+### Fixed
+- Items and locations can't be named with only spaces any more
+
+### Upgrade
+- Two database migrations run at start: the search columns are rebuilt with the tags (takes a moment on a large inventory), and a table for synonyms. Backups now have format 7; older backups restore as before and keep the current synonyms
+
 ## 2026-12-13 (release 0.11.0)
 
 ### Added
