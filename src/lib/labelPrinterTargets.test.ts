@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  batteryNote,
   canPrint,
+  isBatteryLow,
   listPrinterOptions,
   OFFLINE_AFTER_MS,
   type PrinterStatus,
@@ -265,5 +267,19 @@ describe("pickDefaultPrinter", () => {
 
   it("picks nothing when no printer is online", () => {
     expect(pickDefaultPrinter([options[2]], null)).toBeNull()
+  })
+})
+
+// PRINT-005
+describe("battery", () => {
+  it.each([
+    [null, false, null],
+    [100, false, "Akku 100 %"],
+    [30, false, "Akku 30 %"],
+    [29, true, "Akku 29 %, fast leer"],
+    [0, true, "Akku 0 %, fast leer"],
+  ])("at %j is low: %s, reads %j", (battery, low, note) => {
+    expect(isBatteryLow(battery)).toBe(low)
+    expect(batteryNote(battery)).toBe(note)
   })
 })

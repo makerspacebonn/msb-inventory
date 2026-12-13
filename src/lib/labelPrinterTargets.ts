@@ -166,3 +166,19 @@ export function labelPixelSize(
     ? { widthPx, heightPx }
     : null
 }
+
+/** Below this battery level a printer is marked to be charged (PRINT-005) */
+export const LOW_BATTERY_PERCENT = 30
+
+/** Whether a printer's battery is running low; unknown isn't low */
+export function isBatteryLow(battery: number | null): boolean {
+  return battery !== null && battery < LOW_BATTERY_PERCENT
+}
+
+/** How the battery reads next to a printer, e.g. "Akku 25 %, fast leer" */
+export function batteryNote(battery: number | null): string | null {
+  if (battery === null) return null
+  return isBatteryLow(battery)
+    ? `Akku ${battery} %, fast leer`
+    : `Akku ${battery} %`
+}

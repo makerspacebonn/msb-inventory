@@ -30,7 +30,11 @@ import type {
   LabelPrinterSnapshot,
   LabelPrinterState,
 } from "@/src/lib/labelPrinterMonitor"
-import { isDeviceOnline, OFFLINE_AFTER_MS } from "@/src/lib/labelPrinterTargets"
+import {
+  isBatteryLow,
+  isDeviceOnline,
+  OFFLINE_AFTER_MS,
+} from "@/src/lib/labelPrinterTargets"
 import { titleHead } from "@/src/lib/pageTitle"
 import { printerErrorMessage } from "@/src/lib/printerErrors"
 import {
@@ -73,9 +77,10 @@ function wifiQuality(rssi: number): string {
 }
 
 function BatteryIcon({ level }: { level: number }) {
+  if (isBatteryLow(level))
+    return <BatteryLow className="w-4 h-4 text-warning" />
   if (level >= 60) return <BatteryFull className="w-4 h-4" />
-  if (level >= 25) return <BatteryMedium className="w-4 h-4" />
-  return <BatteryLow className="w-4 h-4 text-destructive" />
+  return <BatteryMedium className="w-4 h-4" />
 }
 
 function StatusRow({
@@ -153,7 +158,12 @@ function PrinterSection({
         </StatusRow>
         {battery !== null && (
           <StatusRow icon={<BatteryIcon level={battery} />} label="Akku">
-            {battery} %
+            {isBatteryLow(battery) ? (
+              // Charged before it's needed (PRINT-005)
+              <span className="text-warning">{battery} %, bald laden</span>
+            ) : (
+              `${battery} %`
+            )}
           </StatusRow>
         )}
         {connected !== false && (

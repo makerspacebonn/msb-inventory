@@ -387,16 +387,21 @@ The app already shows the status of every label printer, but labels are always s
 
 ---
 
-### PRINT-005: Warn when the printer battery is low
+### PRINT-005: Warn when the printer battery is low ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 A label printer with an empty battery stops printing, and it is only noticed when a label doesn't come out. Users should see early that a printer's battery is running low, so it can be charged before it is needed.
 
 **Acceptance Criteria:**
-- [ ] The printer status shows the battery level, where the printer reports it
-- [ ] A low battery is clearly marked as a warning
-- [ ] When printing on a printer with a low battery, the user sees the warning
+- [x] The printer status shows the battery level, where the printer reports it
+- [x] A low battery is clearly marked as a warning
+- [x] When printing on a printer with a low battery, the user sees the warning
+
+**Implementation notes:**
+- Below 30 % (Falk's choice, `LOW_BATTERY_PERCENT`, `isBatteryLow`, `batteryNote` in `labelPrinterTargets.ts`) a battery is low; unknown isn't low. The firmware leaves out the battery of a disconnected printer
+- `/printers` shows "25 %, bald laden" with an orange icon; the printer choice notes "Akku 25 %, fast leer", and for the chosen printer `LowBatteryWarning` says to charge it soon; printing still works
+- First component test of the app (`components/LabelPrinterChoice.test.tsx`, happy-dom per file); not checked on a real printer, none was online
 
 ---
 

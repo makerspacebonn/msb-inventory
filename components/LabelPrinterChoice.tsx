@@ -3,7 +3,9 @@ import { useEffect, useState } from "react"
 import { fetchLabelPrinterStatus } from "@/src/actions/labelPrinterActions"
 import { errorMessage } from "@/src/lib/errors"
 import {
+  batteryNote,
   canPrint,
+  isBatteryLow,
   labelPixelSize,
   listPrinterOptions,
   type PrinterOption,
@@ -42,8 +44,24 @@ function printerNotes(option: PrinterOption): string[] {
   else if (!labelPixelSize(option)) notes.push("Etikettengröße unbekannt")
   if (option.label)
     notes.push(`${option.label.widthMm} × ${option.label.heightMm} mm`)
-  if (option.battery !== null) notes.push(`Akku ${option.battery} %`)
+  const battery = batteryNote(option.battery)
+  if (battery) notes.push(battery)
   return notes
+}
+
+/** Said in the print dialog when the chosen printer needs charging (PRINT-005) */
+export function LowBatteryWarning({
+  printer,
+}: {
+  printer: PrinterOption | null
+}) {
+  if (!printer || !isBatteryLow(printer.battery)) return null
+  return (
+    <p role="status" className="text-sm font-medium text-warning">
+      Der Akku des Druckers ist fast leer ({printer.battery} %). Bitte bald
+      laden, sonst kann er mitten im Druck ausgehen.
+    </p>
+  )
 }
 
 type State =
@@ -114,13 +132,16 @@ export function LabelPrinterChoice({
   if (options.length === 1 && selected) {
     const notes = printerNotes(selected)
     return (
-      <p className="text-sm">
-        Drucker:{" "}
-        <span className="font-medium">{printerName(selected, options)}</span>
-        {notes.length > 0 && (
-          <span className="text-muted-foreground"> ({notes.join(", ")})</span>
-        )}
-      </p>
+      <div className="space-y-2">
+        <p className="text-sm">
+          Drucker:{" "}
+          <span className="font-medium">{printerName(selected, options)}</span>
+          {notes.length > 0 && (
+            <span className="text-muted-foreground"> ({notes.join(", ")})</span>
+          )}
+        </p>
+        <LowBatteryWarning printer={selected} />
+      </div>
     )
   }
 
@@ -152,6 +173,7 @@ export function LabelPrinterChoice({
           </label>
         )
       })}
+      <LowBatteryWarning printer={selected} />
     </fieldset>
   )
 }
