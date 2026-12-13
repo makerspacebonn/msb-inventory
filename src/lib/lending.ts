@@ -78,11 +78,16 @@ export function initialDue(
   return { day: allowed.lastDay ?? day, time: allowed.lastTime ?? "23:59" }
 }
 
+/** Who has a lent item, for lending admins only (LEND-003) */
+export type Borrower = { name: string | null; email: string | null }
+
 /** A lending as everyone may see it: until when, and whether it's yours */
 export type ItemLending = {
   dueAt: Date
   /** The person looking at the page borrowed it */
   mine: boolean
+  /** Who has it; only for those who may manage lendings, else null */
+  borrower: Borrower | null
 }
 
 /** Whether a lending should be back by now */
@@ -130,7 +135,10 @@ export function daysText(days: number): string {
 }
 
 /** What the item page says about a lending (LEND-001) */
-export function lentNotice(lending: ItemLending, now: Date): string {
+export function lentNotice(
+  lending: Pick<ItemLending, "dueAt" | "mine">,
+  now: Date,
+): string {
   const until = `${formatMoment(lending.dueAt)} Uhr`
   const late = isOverdue(lending, now)
   if (lending.mine) {
@@ -210,4 +218,17 @@ export function clampDueTime(
 /** Noon of a Bonn day, the moment the calendar uses for it */
 export function noonOf(day: string): Date | undefined {
   return fromBonnInput(`${day}T12:00`) ?? undefined
+}
+
+/**
+ * An existing end as the picker's start: unchanged when it can still be
+ * chosen, else the earliest that can (an overdue lending, LEND-003)
+ */
+export function dueInWindow(
+  due: Date,
+  allowed: DueWindow,
+): { day: string; time: string } {
+  const [dueDay, dueTime] = toBonnInput(due).split("T")
+  const day = isDueDay(dueDay, allowed) ? dueDay : allowed.firstDay
+  return { day, time: clampDueTime(day, dueTime, allowed) }
 }

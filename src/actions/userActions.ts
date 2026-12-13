@@ -45,3 +45,14 @@ export const deleteUser = createServerFn({ method: "POST" })
       throw new AppError("NOT_FOUND", "Konto nicht gefunden")
     }
   })
+
+/** Gives or takes the right to manage all lendings (LEND-003) */
+export const setLendingRight = createServerFn({ method: "POST" })
+  .middleware([adminGuardMiddleware])
+  .validator(input(z.object({ userId: userIdSchema, allowed: z.boolean() })))
+  .handler(async ({ data: { userId, allowed }, context }) => {
+    if (!(await new UserRepository().setLendingRight(userId, allowed))) {
+      throw new AppError("NOT_FOUND", "Konto nicht gefunden")
+    }
+    log.info("Lending right changed", { userId, allowed, by: context.userId })
+  })

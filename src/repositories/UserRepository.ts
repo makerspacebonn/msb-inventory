@@ -20,9 +20,20 @@ export class UserRepository {
         name: UserTable.name,
         email: UserTable.email,
         role: UserTable.role,
+        canManageLendings: UserTable.canManageLendings,
       })
       .from(UserTable)
       .orderBy(asc(UserTable.name), asc(UserTable.email))
+  }
+
+  /** Gives or takes the right to manage all lendings (LEND-003) */
+  async setLendingRight(userId: string, allowed: boolean): Promise<boolean> {
+    const changed = await this.db
+      .update(UserTable)
+      .set({ canManageLendings: allowed })
+      .where(eq(UserTable.id, userId))
+      .returning({ id: UserTable.id })
+    return changed.length > 0
   }
 
   /**

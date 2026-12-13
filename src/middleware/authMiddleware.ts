@@ -1,5 +1,9 @@
 import { createMiddleware } from "@tanstack/react-start"
-import { requireAdmin, requireLogin } from "@/src/lib/access"
+import {
+  requireAdmin,
+  requireLendingAdmin,
+  requireLogin,
+} from "@/src/lib/access"
 import { AppError } from "@/src/lib/errors"
 
 /**
@@ -15,14 +19,14 @@ export const authMiddleware = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
     const { getRequest } = await import("@tanstack/react-start/server")
     const { sessionAccess } = await import("@/src/lib/sessionAccess")
-    const { user, isLoggedIn, isAdmin } = await sessionAccess(
-      getRequest().headers,
-    )
+    const { user, isLoggedIn, isAdmin, canManageLendings } =
+      await sessionAccess(getRequest().headers)
 
     return next({
       context: {
         isLoggedIn,
         isAdmin,
+        canManageLendings,
         userId: user?.id ?? null,
         user,
       },
@@ -57,5 +61,15 @@ export const adminGuardMiddleware = createMiddleware({ type: "function" })
   .middleware([authMiddleware])
   .server(async ({ next, context }) => {
     requireAdmin(context)
+    return next()
+  })
+
+/** Lets only those through who may manage all lendings (LEND-003) */
+export const lendingAdminGuardMiddleware = createMiddleware({
+  type: "function",
+})
+  .middleware([authGuardMiddleware])
+  .server(async ({ next, context }) => {
+    requireLendingAdmin(context)
     return next()
   })

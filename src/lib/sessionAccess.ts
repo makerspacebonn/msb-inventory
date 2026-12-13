@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 import { db } from "@/src/db"
 import { AccountTable, UserTable } from "@/src/drizzle/schema"
+import { mayManageLendings } from "@/src/lib/access"
 import { createAdminConfirmer } from "@/src/lib/adminSession"
 import {
   auth,
@@ -55,9 +56,25 @@ const isConfirmedAdmin = createAdminConfirmer({
 export async function sessionAccess(headers: Headers) {
   const session = await auth.api.getSession({ headers })
   const user = session?.user ?? null
+  const isAdmin = await isConfirmedAdmin(user)
   return {
     user,
     isLoggedIn: !!user,
-    isAdmin: await isConfirmedAdmin(user),
+    isAdmin,
+    canManageLendings: user
+      ? mayManageLendings({
+          isAdmin,
+          hasLendingRight: await hasLendingRight(user.id),
+        })
+      : false,
   }
+}
+
+/** The lending right an admin gave a user (LEND-003) */
+async function hasLendingRight(userId: string): Promise<boolean> {
+  const [row] = await db
+    .select({ allowed: UserTable.canManageLendings })
+    .from(UserTable)
+    .where(eq(UserTable.id, userId))
+  return row?.allowed ?? false
 }

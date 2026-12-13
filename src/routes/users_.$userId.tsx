@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@components/ui/dialog"
+import { LendingRightSwitch } from "@components/user/LendingRightSwitch"
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 import { Loader2 } from "lucide-react"
 import { type ReactNode, useState } from "react"
@@ -108,6 +109,11 @@ function UserPage() {
             <Detail label="Gesperrt">{user.banReason || "Ja"}</Detail>
           )}
         </dl>
+        <LendingRightSwitch
+          userId={user.id}
+          allowed={user.canManageLendings}
+          isAdmin={isAdmin(user)}
+        />
       </Section>
 
       <Section title={`Anmeldesitzungen (${sessions.length})`}>

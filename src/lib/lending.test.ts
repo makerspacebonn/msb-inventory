@@ -4,6 +4,7 @@ import {
   clampDueTime,
   daysText,
   defaultDueInput,
+  dueInWindow,
   dueLine,
   dueTimes,
   dueWindow,
@@ -246,5 +247,34 @@ describe("noonOf", () => {
     ["summer", "2026-07-01", "2026-07-01T10:00:00.000Z"],
   ])("%s", (_, day, utc) => {
     expect(noonOf(day)?.toISOString()).toBe(utc)
+  })
+})
+
+describe("dueInWindow", () => {
+  const now = new Date("2026-12-13T12:00:00Z") // 13:00 in Bonn
+  const allowed = dueWindow(now, null)
+  it.each([
+    [
+      "a later end stays",
+      "2026-12-20T17:00:00Z",
+      { day: "2026-12-20", time: "18:00" },
+    ],
+    [
+      "later today stays",
+      "2026-12-13T16:00:00Z",
+      { day: "2026-12-13", time: "17:00" },
+    ],
+    [
+      "earlier today: the next minute",
+      "2026-12-13T08:00:00Z",
+      { day: "2026-12-13", time: "13:01" },
+    ],
+    [
+      "overdue since days: today at its time",
+      "2026-12-01T17:00:00Z",
+      { day: "2026-12-13", time: "18:00" },
+    ],
+  ])("%s", (_, due, expected) => {
+    expect(dueInWindow(new Date(due), allowed)).toEqual(expected)
   })
 })

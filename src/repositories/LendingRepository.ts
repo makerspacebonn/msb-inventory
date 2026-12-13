@@ -6,7 +6,9 @@ import {
   type LendingSelect,
   LendingTable,
   LocationTable,
+  UserTable,
 } from "../drizzle/schema"
+import type { Borrower } from "../lib/lending"
 
 /** A lending of the current user, with the item it's about */
 export type MyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
@@ -15,18 +17,61 @@ export type MyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
 
 const open = isNull(LendingTable.returnedAt)
 
+/** An open lending as lending admins see it */
+export type AnyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
+  item: Pick<Item, "id" | "name" | "imagePath">
+  borrower: Borrower
+}
+
 /** Who has borrowed which item (LEND-001) */
 export class LendingRepository {
   /** Pass a transaction to make the calls part of it */
   constructor(private readonly db: Database = defaultDb) {}
 
-  /** The item's lending that hasn't ended, if any */
-  async openForItem(itemId: number): Promise<LendingSelect | null> {
+  /** The item's lending that hasn't ended, if any, with who has it */
+  async openForItem(
+    itemId: number,
+  ): Promise<(LendingSelect & { borrower: Borrower }) | null> {
     const [lending] = await this.db
-      .select()
+      .select({
+        ...getTableColumns(LendingTable),
+        borrower: { name: UserTable.name, email: UserTable.email },
+      })
       .from(LendingTable)
+      .innerJoin(UserTable, eq(LendingTable.userId, UserTable.id))
       .where(and(eq(LendingTable.itemId, itemId), open))
     return lending ?? null
+  }
+
+  /** Every lending that hasn't ended, due first, so overdue ones lead */
+  async allOpen(): Promise<AnyLending[]> {
+    return this.db
+      .select({
+        id: LendingTable.id,
+        startedAt: LendingTable.startedAt,
+        dueAt: LendingTable.dueAt,
+        item: {
+          id: ItemTable.id,
+          name: ItemTable.name,
+          imagePath: ItemTable.imagePath,
+        },
+        borrower: { name: UserTable.name, email: UserTable.email },
+      })
+      .from(LendingTable)
+      .innerJoin(ItemTable, eq(LendingTable.itemId, ItemTable.id))
+      .innerJoin(UserTable, eq(LendingTable.userId, UserTable.id))
+      .where(open)
+      .orderBy(asc(LendingTable.dueAt))
+  }
+
+  /** Moves the end of an open lending; false when there's none */
+  async changeDue(lendingId: number, dueAt: Date): Promise<boolean> {
+    const changed = await this.db
+      .update(LendingTable)
+      .set({ dueAt })
+      .where(and(eq(LendingTable.id, lendingId), open))
+      .returning({ id: LendingTable.id })
+    return changed.length > 0
   }
 
   /**

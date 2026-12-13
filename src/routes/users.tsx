@@ -38,7 +38,13 @@ function UsersPage() {
                   {user.email}
                 </span>
               </span>
-              {isAdmin(user) && <Badge variant="secondary">Admin</Badge>}
+              {isAdmin(user) ? (
+                <Badge variant="secondary">Admin</Badge>
+              ) : (
+                user.canManageLendings && (
+                  <Badge variant="secondary">Ausleihen</Badge>
+                )
+              )}
             </Link>
           </li>
         ))}

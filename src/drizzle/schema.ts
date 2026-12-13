@@ -47,6 +47,8 @@ export const UserTable = pgTable("users", {
   banned: boolean("banned").default(false),
   banReason: varchar("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // May manage all lendings (LEND-003), given by an admin; admins may anyway
+  canManageLendings: boolean("can_manage_lendings").notNull().default(false),
 })
 
 export type User = InferSelectModel<typeof UserTable>

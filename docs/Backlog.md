@@ -868,20 +868,24 @@ Some items must stay in the space, and others should only be away for a limited 
 
 ---
 
-### LEND-003: Lending admins
+### LEND-003: Lending admins ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Someone has to keep track of everything that's lent out and step in when things aren't returned. Lending admins are people with the right to manage lendings; they aren't necessarily admins of the inventory.
 
 **Acceptance Criteria:**
-- [ ] The right to manage lendings can be given to users independently of the admin role
-- [ ] Only lending admins see who borrowed an item and their contact details; borrowers see their own lendings
-- [ ] Lending admins see an overview of all current and announced lendings, with overdue ones highlighted
-- [ ] A lending admin can allow an end date beyond an item's maximum lending period
+- [x] The right to manage lendings can be given to users independently of the admin role; admins have it anyway
+- [x] Only lending admins see who borrowed an item and their contact details; borrowers see their own lendings
+- [x] Lending admins see an overview of all current lendings, with overdue ones highlighted (announced ones join it with LEND-004)
+- [x] A lending admin can allow an end date beyond an item's maximum lending period, by changing a lending's end
 
-**Open Questions:**
-- Does lending need a lending admin's approval?
+**Decided 2026-12-13:** no approval; members borrow directly.
+
+**Implementation notes:**
+- Column `users.can_manage_lendings` (migration `0008_lending_admins`), switched on the account page; `mayManageLendings`/`requireLendingAdmin` in `src/lib/access.ts`, carried in the session context as `canManageLendings`
+- Page `/lendings/all` (`lendings_.all.tsx`), `ChangeDueDialog`; the calendar and time field are shared as `components/lending/DuePicker.tsx`
+- E2E helpers for lendings in `e2e/fixtures/lending.ts`; the `authenticatedPage` and `adminPage` fixtures share one browser context, so a second person needs a context of their own
 
 ---
 

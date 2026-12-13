@@ -6,7 +6,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@components/ui/dialog"
-import { Link } from "@tanstack/react-router"
+import { Link, useRouteContext } from "@tanstack/react-router"
 import { MenuIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
@@ -25,6 +25,7 @@ export function SiteMenu({
 }) {
   const [open, setOpen] = useState(false)
   const { isLoggedIn, isAdmin } = useAuth()
+  const { canManageLendings } = useRouteContext({ from: "__root__" })
   const close = () => setOpen(false)
 
   return (
@@ -51,6 +52,11 @@ export function SiteMenu({
           {isLoggedIn && (
             <Link to="/lendings" className={linkClass} onClick={close}>
               Meine Ausleihen
+            </Link>
+          )}
+          {canManageLendings && (
+            <Link to="/lendings/all" className={linkClass} onClick={close}>
+              Alle Ausleihen
             </Link>
           )}
           {isLoggedIn && (

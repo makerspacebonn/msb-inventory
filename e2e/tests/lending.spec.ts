@@ -1,6 +1,5 @@
-import type { Locator, Page } from "@playwright/test"
-import { eq } from "drizzle-orm"
-import { ItemTable, LendingTable, UserTable } from "../../src/drizzle/schema"
+import type { Page } from "@playwright/test"
+import { LendingTable } from "../../src/drizzle/schema"
 import {
   expect,
   loginAsLabelUser,
@@ -9,61 +8,20 @@ import {
 } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
 import { chooseMore } from "../fixtures/itemPage"
+import {
+  addItem,
+  bonnDay,
+  choosable,
+  dayCell,
+  lentNotice,
+  testUserId,
+} from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
 import { tooSmall } from "../fixtures/sizes"
 
 // Borrowing and returning an item (LEND-001)
 
 const db = openDatabase()
-
-async function addItem(name: string): Promise<number> {
-  const [item] = await db
-    .insert(ItemTable)
-    .values({ name })
-    .returning({ id: ItemTable.id })
-  return item.id
-}
-
-async function testUserId(): Promise<string> {
-  const [user] = await db
-    .select({ id: UserTable.id })
-    .from(UserTable)
-    .where(eq(UserTable.email, TEST_USER.email))
-  return user.id
-}
-
-/** A day in Bonn, some days from today, as the calendar names it */
-function bonnDay(offset: number): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + offset * 86_400_000),
-  )
-}
-
-/** A day of the borrow dialog's calendar, in the month shown */
-const dayCell = (dialog: Locator, day: string) =>
-  dialog.locator(`[data-day="${day}"]:not([data-outside])`)
-
-/**
- * Whether the calendar lets you choose a day: going to its month, if the
- * calendar can go there, and finding its button enabled
- */
-async function choosable(dialog: Locator, day: string): Promise<boolean> {
-  const shown = await dialog.locator("[data-day]:not([data-outside])").first()
-  const month = (await shown.getAttribute("data-day"))?.slice(0, 7) ?? ""
-  const step =
-    day.slice(0, 7) > month ? "Zum nächsten Monat" : "Zum vorherigen Monat"
-  const go = dialog.getByRole("button", { name: step })
-  for (let tries = 0; (await dayCell(dialog, day).count()) === 0; tries++) {
-    if (tries > 1 || (await go.getAttribute("aria-disabled")) === "true") {
-      return false
-    }
-    await go.click()
-  }
-  return dayCell(dialog, day).getByRole("button").isEnabled()
-}
-
-const lentNotice = (page: Page) =>
-  page.getByRole("region", { name: "Ausgeliehen" })
 
 async function moreEntries(page: Page) {
   await page.getByRole("button", { name: "Mehr", exact: true }).click()

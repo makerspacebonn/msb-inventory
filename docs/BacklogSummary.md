@@ -2,18 +2,18 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**27 open items**
+**26 open items**
 
 ## Medium (6)
 
 - [UX-042: Usable with keyboard and screen reader](./Backlog.md#L503)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L945)
-- [INV-001: Inventory check](./Backlog.md#L964)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L983)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L998)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1456)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L949)
+- [INV-001: Inventory check](./Backlog.md#L968)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L987)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1002)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1460)
 
-## Low (21)
+## Low (20)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -28,11 +28,10 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-038: Finish the styleguide look](./Backlog.md#L420)
 - [UX-049: One item in several places](./Backlog.md#L654)
 - [UX-050: Item details from a product barcode](./Backlog.md#L669)
-- [LEND-003: Lending admins](./Backlog.md#L871)
-- [LEND-004: Announced lendings](./Backlog.md#L888)
-- [LEND-005: Lending to external parties](./Backlog.md#L903)
-- [LEND-006: Lend a whole set](./Backlog.md#L917)
-- [LEND-007: Reminders for returns](./Backlog.md#L928)
-- [PROMO-001: Promote items](./Backlog.md#L1017)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1035)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1383)
+- [LEND-004: Announced lendings](./Backlog.md#L892)
+- [LEND-005: Lending to external parties](./Backlog.md#L907)
+- [LEND-006: Lend a whole set](./Backlog.md#L921)
+- [LEND-007: Reminders for returns](./Backlog.md#L932)
+- [PROMO-001: Promote items](./Backlog.md#L1021)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1039)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1387)

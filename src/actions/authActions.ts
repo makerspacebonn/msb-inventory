@@ -5,12 +5,13 @@ export const getAuthContext = createServerFn().handler(async () => {
   const { getRequest } = await import("@tanstack/react-start/server")
   const { sessionAccess } = await import("@/src/lib/sessionAccess")
   const { getAiConfig } = await import("@/src/lib/aiConfig")
-  const { user, isLoggedIn, isAdmin } = await sessionAccess(
+  const { user, isLoggedIn, isAdmin, canManageLendings } = await sessionAccess(
     getRequest().headers,
   )
   return {
     isLoggedIn,
     isAdmin,
+    canManageLendings,
     userId: user?.id ?? null,
     aiAvailable: getAiConfig().models.length > 0,
   }

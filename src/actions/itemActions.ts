@@ -90,22 +90,26 @@ export const fetchItemWithLocation = createServerFn()
     const groups = item
       ? await new ItemGroupRepository().findForItem(item.id)
       : []
-    const lending = item ? await itemLending(item.id, context.userId) : null
+    const lending = item ? await itemLending(item.id, context) : null
     const baseUrl = process.env.BASE_URL || ""
     return { item, baseUrl, groups, lending }
   })
 
 /**
  * Whether the item is lent out and until when (LEND-001). Who has it is
- * told only to that person
+ * told only to that person and to lending admins (LEND-003)
  */
 async function itemLending(
   itemId: number,
-  userId: string | null | undefined,
+  viewer: { userId: string | null; canManageLendings: boolean },
 ): Promise<ItemLending | null> {
   const lending = await new LendingRepository().openForItem(itemId)
   if (!lending) return null
-  return { dueAt: lending.dueAt, mine: lending.userId === userId }
+  return {
+    dueAt: lending.dueAt,
+    mine: lending.userId === viewer.userId,
+    borrower: viewer.canManageLendings ? lending.borrower : null,
+  }
 }
 
 /**

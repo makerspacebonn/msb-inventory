@@ -1,0 +1,77 @@
+import { BorrowerLine } from "@components/item/ItemLent"
+import { ItemThumb } from "@components/item/ItemThumb"
+import { ChangeDueDialog } from "@components/lending/ChangeDueDialog"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { fetchAllLendings } from "@/src/actions/lendingActions"
+import { requireLendingAdmin } from "@/src/lib/access"
+import { dueLine, isOverdue } from "@/src/lib/lending"
+import type { AnyLending } from "@/src/repositories/LendingRepository"
+
+// Everything lent out, for those who keep track of it (LEND-003)
+export const Route = createFileRoute("/lendings_/all")({
+  component: AllLendingsPage,
+  beforeLoad: ({ context }) => requireLendingAdmin(context),
+  loader: () => fetchAllLendings(),
+  head: () => ({ meta: [{ title: "Alle Ausleihen | MSB Inventar" }] }),
+})
+
+function AllLendingsPage() {
+  const lendings = Route.useLoaderData()
+  const now = new Date()
+  const overdue = lendings.filter((lending) => isOverdue(lending, now)).length
+  return (
+    <div className="mx-auto grid max-w-128 gap-4">
+      <h1 className="text-2xl font-bold">Alle Ausleihen</h1>
+      {lendings.length === 0 ? (
+        <p className="text-muted-foreground">Gerade ist nichts ausgeliehen.</p>
+      ) : (
+        <>
+          <p className="text-muted-foreground">
+            {lendings.length} ausgeliehen
+            {overdue > 0 && `, ${overdue} davon überfällig`}. Die als Nächstes
+            fälligen stehen oben.
+          </p>
+          <ul className="grid gap-2">
+            {lendings.map((lending) => (
+              <li key={lending.id}>
+                <LendingRow lending={lending} now={now} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  )
+}
+
+function LendingRow({ lending, now }: { lending: AnyLending; now: Date }) {
+  const { item, dueAt, borrower } = lending
+  const overdue = isOverdue({ dueAt }, now)
+  return (
+    <div
+      className={`grid gap-1 rounded-xl border bg-card p-2 ${overdue ? "border-warning" : ""}`}
+    >
+      <div className="flex items-center gap-1">
+        <Link
+          to="/i/$itemId"
+          params={{ itemId: item.id.toString() }}
+          className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+        >
+          <ItemThumb item={item} />
+          <span className="grid min-w-0">
+            <span className="font-semibold wrap-anywhere">{item.name}</span>
+            <span
+              className={`text-sm ${overdue ? "font-medium text-warning" : "text-muted-foreground"}`}
+            >
+              {dueLine(dueAt, now)}
+            </span>
+          </span>
+        </Link>
+        <ChangeDueDialog lending={lending} />
+      </div>
+      <p className="text-sm">
+        <BorrowerLine borrower={borrower} />
+      </p>
+    </div>
+  )
+}

@@ -29,6 +29,8 @@ import appCss from "../styles.css?url"
 type RouterContext = {
   isLoggedIn: boolean
   isAdmin: boolean
+  /** May manage all lendings (LEND-003) */
+  canManageLendings: boolean
   userId: string | null
   /** Whether an AI model is configured; without one, its features are hidden */
   aiAvailable: boolean
