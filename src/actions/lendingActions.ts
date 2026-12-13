@@ -203,24 +203,39 @@ export const returnItem = createServerFn({ method: "POST" })
     }
   })
 
+const scannedSchema = z.object({
+  itemIds: z.array(idSchema).min(1).max(100),
+})
+
+/** Ends the lendings of scanned items: one borrower's, or anyone's (null) */
+async function endScanned(
+  itemIds: number[],
+  userId: string | null,
+  none: string,
+): Promise<{ ended: number }> {
+  const ended = await new LendingRepository().giveBackItems(
+    itemIds,
+    userId,
+    new Date(),
+  )
+  if (ended === 0) throw new AppError("NOT_FOUND", none)
+  return { ended }
+}
+
 /**
  * Gives back several of the user's items at once, scanned one after the
  * other (LEND-011); only their own lendings end
  */
 export const returnItems = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(input(z.object({ itemIds: z.array(idSchema).min(1).max(100) })))
-  .handler(async ({ data: { itemIds }, context }) => {
-    const ended = await new LendingRepository().giveBackItems(
+  .validator(input(scannedSchema))
+  .handler(({ data: { itemIds }, context }) =>
+    endScanned(
       itemIds,
       context.userId,
-      new Date(),
-    )
-    if (ended === 0) {
-      throw new AppError("NOT_FOUND", "Du hast diese Items nicht ausgeliehen.")
-    }
-    return { ended }
-  })
+      "Du hast diese Items nicht ausgeliehen.",
+    ),
+  )
 
 /**
  * A lending admin takes back several items at once, scanned one after the
@@ -228,18 +243,10 @@ export const returnItems = createServerFn({ method: "POST" })
  */
 export const takeBackItems = createServerFn({ method: "POST" })
   .middleware([lendingAdminGuardMiddleware])
-  .validator(input(z.object({ itemIds: z.array(idSchema).min(1).max(100) })))
-  .handler(async ({ data: { itemIds } }) => {
-    const ended = await new LendingRepository().giveBackItems(
-      itemIds,
-      null,
-      new Date(),
-    )
-    if (ended === 0) {
-      throw new AppError("NOT_FOUND", "Diese Items sind nicht ausgeliehen.")
-    }
-    return { ended }
-  })
+  .validator(input(scannedSchema))
+  .handler(({ data: { itemIds } }) =>
+    endScanned(itemIds, null, "Diese Items sind nicht ausgeliehen."),
+  )
 
 /** What the user has borrowed and not brought back */
 export const fetchMyLendings = createServerFn()

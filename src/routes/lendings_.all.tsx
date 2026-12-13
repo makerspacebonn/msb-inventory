@@ -9,9 +9,8 @@ import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
 import { EndTogetherButton } from "@components/lending/EndTogetherButton"
 import { LendingList } from "@components/lending/LendingList"
-import { Button } from "@components/ui/button"
-import { createFileRoute, Link } from "@tanstack/react-router"
-import { ScanLineIcon } from "lucide-react"
+import { ScanLink } from "@components/lending/ScanLink"
+import { createFileRoute } from "@tanstack/react-router"
 import { fetchAllLendings } from "@/src/actions/lendingActions"
 import { requireLendingAdmin } from "@/src/lib/access"
 import {
@@ -42,12 +41,7 @@ function AllLendingsPage() {
       <h1 className="text-2xl font-bold">Alle Ausleihen</h1>
       <CollectedToLend />
       {lendings.some((lending) => !isAnnounced(lending, now)) && (
-        <Button asChild variant="outline" className="h-11 justify-self-start">
-          <Link to="/lendings/all/scan">
-            <ScanLineIcon />
-            Per Scan zurücknehmen
-          </Link>
-        </Button>
+        <ScanLink to="/lendings/all/scan">Per Scan zurücknehmen</ScanLink>
       )}
       {lendings.length === 0 ? (
         <p className="text-muted-foreground">Gerade ist nichts ausgeliehen.</p>
