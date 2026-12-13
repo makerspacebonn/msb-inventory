@@ -1002,17 +1002,22 @@ Many items have details that matter only for their kind: a computer's operating 
 
 ---
 
-### UX-063: Carry existing details over into properties
+### UX-063: Carry existing details over into properties ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Some items keep details as "Name: Wert" lines in their further notes, e.g. an oscilloscope's bandwidth and sample rate (15 items on 13.12.2026). Once items have properties (UX-057), these details should become properties, so they are found and compared like those of new items.
 
 **Acceptance Criteria:**
-- [ ] The "Name: Wert" lines of existing items are properties, with the names other items use
-- [ ] The notes keep only what isn't a property
-- [ ] Each change is in the changelog and can be undone
-- [ ] It is tried on a few items and checked before all are changed
+- [x] The "Name: Wert" lines of existing items are properties, with the names other items use
+- [x] The notes keep only what isn't a property
+- [x] Each change is in the changelog and can be undone
+- [x] It is tried on a few items and checked before all are changed
+
+**Implementation notes:**
+- A one-off data job on live over MCP (`update_item`), no code change: 11 of the 12 items with "Name: Wert" notes got properties, written by hand per item instead of a regex, because the notes mix data and prose; item 1461 kept its notes ("Aufdrucke" is label text, not a property to compare)
+- Names aligned across items (e.g. "Analoge Bandbreite" → "Bandbreite", "Eingang"/"Ausgang" → "Eingangsspannung"/"Ausgangsspannung"); clear data from the prose taken too ("2 Kanäle")
+- Plan shown to Falk, then 2 test items (1572, 1286), then the other 9; each write checked right after, a second run changes nothing; checked afterwards with `eig:` searches on live
 
 ---
 
