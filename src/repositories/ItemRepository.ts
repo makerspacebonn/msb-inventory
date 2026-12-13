@@ -16,7 +16,12 @@ import { type Database, db as defaultDb } from "../db"
 import { type ItemInsert, ItemTable, LocationTable } from "../drizzle/schema"
 import { MAX_FILTER_RESULTS } from "../lib/listLimits"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
-import { itemIdIn, parseSearchQuery, patternToLike } from "../lib/searchQuery"
+import {
+  itemIdIn,
+  type ParsedSearch,
+  parseSearchQuery,
+  patternToLike,
+} from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
 
 // Item columns plus the name of the item's direct location, for item lists
@@ -125,86 +130,27 @@ export class ItemRepository {
    * next to free text, see searchQuery.ts.
    */
   async search(query: string): Promise<Item[]> {
-    const { text, categories, tags, withoutLocation, missing, usedUp } =
-      parseSearchQuery(query)
-
-    if (
-      !text &&
-      categories.length === 0 &&
-      tags.length === 0 &&
-      !withoutLocation &&
-      !missing &&
-      !usedUp
-    ) {
-      return this.findLatest()
-    }
-
-    // An item has one category, so several filters mean "any of them"
-    const categoryFilter =
-      categories.length > 0
-        ? or(
-            ...categories.map(
-              (category) =>
-                sql`${ItemTable.category} ILIKE ${patternToLike(category)}`,
-            ),
-          )
-        : undefined
-
-    // Tags narrow down: an item must have every filtered tag
-    const tagFilters = tags.map(
-      (tag) => sql`EXISTS (
-        SELECT 1 FROM unnest(${ItemTable.tags}) AS item_tag
-        WHERE item_tag ILIKE ${patternToLike(tag)}
-      )`,
-    )
-    const filters = and(
-      categoryFilter,
-      ...tagFilters,
-      withoutLocation ? isNull(ItemTable.locationId) : undefined,
-      missing ? isNotNull(ItemTable.missingSince) : undefined,
-      usedUp ? isNotNull(ItemTable.usedUpSince) : undefined,
-    )
+    const parsed = parseSearchQuery(query)
+    if (!searchesForAnything(parsed)) return this.findLatest()
 
     const results = this.db
       .select(itemWithLocationName)
       .from(ItemTable)
       .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
+    const filters = searchFilters(parsed)
 
     // Browsing by filters only: all matching items, alphabetically
-    if (!text) {
+    if (!parsed.text) {
       return results
         .where(filters)
         .orderBy(asc(ItemTable.name))
         .limit(MAX_FILTER_RESULTS)
     }
 
-    // A number as on a label finds that item first (UX-048); the text
-    // still finds everything that contains it
-    const id = itemIdIn(text)
-    const thatItem = id === null ? undefined : eq(ItemTable.id, id)
-    const textFilter = or(
-      sql`search_vector @@ plainto_tsquery('german', ${text})`,
-      sql`searchable_text % ${text}`,
-      sql`searchable_text ILIKE ${`%${text}%`}`,
-      sql`EXISTS (
-          SELECT 1 FROM unnest(tags) AS tag
-          WHERE tag ILIKE ${`%${text}%`}
-        )`,
-      thatItem,
-    )
-    const relevance = sql`(ts_rank(search_vector, plainto_tsquery('german', ${text})) * 2
-                       + similarity(searchable_text, ${text})) DESC`
-    // Postgres refuses a constant in ORDER BY, so the ID only adds a term
-    // when there is one
-    const order = [
-      ...(thatItem ? [sql`${thatItem} DESC`] : []),
-      relevance,
-      desc(ItemTable.id),
-    ]
-
+    const match = textMatch(parsed.text)
     return results
-      .where(and(textFilter, filters))
-      .orderBy(...order)
+      .where(and(match.where, filters))
+      .orderBy(...match.order)
       .limit(100)
   }
 
@@ -285,4 +231,88 @@ function photoSignals(description: PhotoDescription) {
       ),
   }
   return { columns, signals }
+}
+
+/** Whether a search asks for more than the latest items */
+function searchesForAnything({
+  text,
+  categories,
+  tags,
+  withoutLocation,
+  missing,
+  usedUp,
+}: ParsedSearch): boolean {
+  return Boolean(
+    text ||
+      categories.length > 0 ||
+      tags.length > 0 ||
+      withoutLocation ||
+      missing ||
+      usedUp,
+  )
+}
+
+/** The filters of a search: categories, tags and flags */
+function searchFilters({
+  categories,
+  tags,
+  withoutLocation,
+  missing,
+  usedUp,
+}: ParsedSearch): SQL | undefined {
+  // An item has one category, so several filters mean "any of them"
+  const categoryFilter =
+    categories.length > 0
+      ? or(
+          ...categories.map(
+            (category) =>
+              sql`${ItemTable.category} ILIKE ${patternToLike(category)}`,
+          ),
+        )
+      : undefined
+
+  // Tags narrow down: an item must have every filtered tag
+  const tagFilters = tags.map(
+    (tag) => sql`EXISTS (
+      SELECT 1 FROM unnest(${ItemTable.tags}) AS item_tag
+      WHERE item_tag ILIKE ${patternToLike(tag)}
+    )`,
+  )
+  return and(
+    categoryFilter,
+    ...tagFilters,
+    withoutLocation ? isNull(ItemTable.locationId) : undefined,
+    missing ? isNotNull(ItemTable.missingSince) : undefined,
+    usedUp ? isNotNull(ItemTable.usedUpSince) : undefined,
+  )
+}
+
+/**
+ * Which items a search text finds, best first. A number as on a label
+ * finds that item first (UX-048); the text still finds everything that
+ * contains it
+ */
+function textMatch(text: string): { where: SQL | undefined; order: SQL[] } {
+  const id = itemIdIn(text)
+  const thatItem = id === null ? undefined : eq(ItemTable.id, id)
+  const where = or(
+    sql`search_vector @@ plainto_tsquery('german', ${text})`,
+    sql`searchable_text % ${text}`,
+    sql`searchable_text ILIKE ${`%${text}%`}`,
+    sql`EXISTS (
+        SELECT 1 FROM unnest(tags) AS tag
+        WHERE tag ILIKE ${`%${text}%`}
+      )`,
+    thatItem,
+  )
+  const relevance = sql`(ts_rank(search_vector, plainto_tsquery('german', ${text})) * 2
+                     + similarity(searchable_text, ${text})) DESC`
+  // Postgres refuses a constant in ORDER BY, so the ID only adds a term
+  // when there is one
+  const order = [
+    ...(thatItem ? [sql`${thatItem} DESC`] : []),
+    relevance,
+    desc(ItemTable.id),
+  ]
+  return { where, order }
 }
