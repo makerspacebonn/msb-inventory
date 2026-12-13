@@ -708,18 +708,22 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 
 ---
 
-### UX-053: A clearer group page
+### UX-053: A clearer group page ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 The group page lists its members but looks plain next to the reworked item page: it's hard to see at a glance what the group is, what belongs to it and where each part is. It should be as clear and calm as the item page.
 
 **Acceptance Criteria:**
-- [ ] The group page shows its name, kind and description at the top
-- [ ] Each member shows its photo, name and location, and opens its page
-- [ ] For a set, members kept elsewhere stand out
-- [ ] Renaming, changing the kind and deleting are within reach but out of the way
-- [ ] It works on a phone without horizontal scrolling
+- [x] The group page shows its name, kind and what the kind means at the top (groups have no description of their own; decided 2026-12-13)
+- [x] Each member shows its photo, name and location, and opens its page
+- [x] For a set, members kept elsewhere stand out
+- [x] Renaming, changing the kind and deleting are within reach but out of the way
+- [x] It works on a phone without horizontal scrolling
+
+**Implementation notes:**
+- `src/routes/groups.$groupId.tsx`: one column like the item page; for a set the heading adds where the parts are ("alle am selben Ort", "1 davon woanders", "an verschiedenen Orten"). Editing and deleting under "Gruppe verwalten" at the bottom
+- `components/group/GroupMembers.tsx`: a row per item with photo, name and place, linking to it; a stray part of a set is marked in warning colour; logged-in users remove an item with ✕
 
 ---
 

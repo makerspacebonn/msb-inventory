@@ -1,16 +1,10 @@
 import { DeleteGroupDialog } from "@components/group/DeleteGroupDialog"
 import { EditGroupDialog } from "@components/group/EditGroupDialog"
-import { WarningNote } from "@components/group/WarningNote"
-import { ItemList } from "@components/ItemList"
-import { Badge } from "@components/ui/badge"
+import { GroupMembers } from "@components/group/GroupMembers"
 import { Button } from "@components/ui/button"
-import { useSaveAndReload } from "@components/useSaveAndReload"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { XIcon } from "lucide-react"
-import {
-  fetchItemGroup,
-  setItemGroupMember,
-} from "@/src/actions/itemGroupActions"
+import { LayersIcon } from "lucide-react"
+import { fetchItemGroup } from "@/src/actions/itemGroupActions"
 import { useAuth } from "@/src/context/AuthContext"
 import {
   GROUP_KIND_HINT,
@@ -18,7 +12,8 @@ import {
   setPlacement,
 } from "@/src/lib/itemGroups"
 
-// A group of items that belong together (UX-039)
+// A group of items that belong together (UX-039), laid out like an item's
+// page (UX-053)
 export const Route = createFileRoute("/groups/$groupId")({
   component: RouteComponent,
   loader: ({ params }) =>
@@ -53,97 +48,76 @@ function RouteComponent() {
   }
 
   const placement = group.kind === "set" ? setPlacement(group.members) : null
+  const count = group.members.length
 
   return (
-    <div className="mx-auto max-w-5xl">
-      {isLoggedIn && (
-        <div className="mb-4 flex flex-wrap justify-end gap-2">
-          <EditGroupDialog group={group} />
-          <DeleteGroupDialog group={group} />
-        </div>
-      )}
-      <Badge variant="secondary">{GROUP_KIND_LABEL[group.kind]}</Badge>
-      <h1 className="mt-1 text-3xl font-bold wrap-anywhere">{group.name}</h1>
-      <p className="mt-1 text-muted-foreground">
-        {GROUP_KIND_HINT[group.kind]}
-      </p>
-      {placement?.scattered && (
-        <WarningNote className="mt-3">
-          Die Teile des Sets liegen an verschiedenen Orten
-        </WarningNote>
-      )}
-
-      <h2 className="mt-6 mb-3 text-lg font-semibold">
-        {group.members.length} {group.members.length === 1 ? "Item" : "Items"}
-      </h2>
-      {group.members.length > 0 ? (
-        <ItemList
-          items={group.members}
-          renderAction={(item) => (
-            <MemberAction
-              groupId={group.id}
-              itemId={item.id}
-              itemName={item.name}
-              stray={placement?.strayIds.has(item.id) ?? false}
-              canEdit={isLoggedIn}
-            />
-          )}
-        />
-      ) : (
-        <p className="text-muted-foreground">Die Gruppe ist leer.</p>
-      )}
-      {isLoggedIn && (
-        <p className="mt-6 text-sm text-muted-foreground">
-          Weitere Items fügst du auf ihrer Seite hinzu, mit "Zu Gruppe
-          hinzufügen".
+    <div className="mx-auto grid max-w-128 gap-4">
+      <header>
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-brand-text">
+          <LayersIcon className="size-4" aria-hidden="true" />
+          {GROUP_KIND_LABEL[group.kind]}
         </p>
+        <h1 className="text-2xl leading-tight font-bold wrap-anywhere">
+          {group.name}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {GROUP_KIND_HINT[group.kind]}
+        </p>
+      </header>
+
+      <section aria-labelledby="group-members" className="grid gap-2">
+        <h2 id="group-members" className="font-semibold">
+          {count} {count === 1 ? "Item" : "Items"}
+          {placement && count > 1 && (
+            <span className="font-normal text-muted-foreground">
+              {" "}
+              · {placeSummary(placement.strayIds.size, placement.scattered)}
+            </span>
+          )}
+        </h2>
+        {count > 0 ? (
+          <GroupMembers
+            groupId={group.id}
+            members={group.members}
+            strayIds={placement?.strayIds ?? new Set()}
+            canEdit={isLoggedIn}
+          />
+        ) : (
+          <p className="text-muted-foreground">Die Gruppe ist leer.</p>
+        )}
+        {isLoggedIn && (
+          <p className="text-sm text-muted-foreground">
+            Weitere Items fügst du auf ihrer Seite hinzu, mit „Zu Gruppe
+            hinzufügen“ im Menü „Mehr“.
+          </p>
+        )}
+      </section>
+
+      {isLoggedIn && (
+        // Rarely needed, so after what the page is for
+        <section
+          aria-labelledby="group-manage"
+          className="grid gap-2 border-t pt-4"
+        >
+          <h2
+            id="group-manage"
+            className="text-sm font-semibold text-muted-foreground"
+          >
+            Gruppe verwalten
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <EditGroupDialog group={group} />
+            <DeleteGroupDialog group={group} />
+          </div>
+        </section>
       )}
     </div>
   )
 }
 
-function MemberAction({
-  groupId,
-  itemId,
-  itemName,
-  stray,
-  canEdit,
-}: {
-  groupId: number
-  itemId: number
-  itemName: string
-  stray: boolean
-  canEdit: boolean
-}) {
-  const { saving, save } = useSaveAndReload()
-  return (
-    <>
-      {stray && (
-        <WarningNote className="mt-0.5">
-          Liegt woanders als der Rest
-        </WarningNote>
-      )}
-      {canEdit && (
-        <Button
-          variant="outline"
-          size="sm"
-          className="mt-2 w-full"
-          disabled={saving}
-          aria-label={`${itemName} aus der Gruppe entfernen`}
-          onClick={() =>
-            save(
-              () =>
-                setItemGroupMember({
-                  data: { groupId, itemId, member: false },
-                }),
-              `"${itemName}" entfernt`,
-            )
-          }
-        >
-          <XIcon />
-          Entfernen
-        </Button>
-      )}
-    </>
-  )
+/** Where a set's parts are, in a few words */
+function placeSummary(elsewhere: number, scattered: boolean): string {
+  if (scattered) return "an verschiedenen Orten"
+  if (elsewhere === 0) return "alle am selben Ort"
+  return `${elsewhere} davon woanders`
 }

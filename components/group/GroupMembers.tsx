@@ -1,0 +1,120 @@
+import { Button } from "@components/ui/button"
+import { useSaveAndReload } from "@components/useSaveAndReload"
+import type { Item } from "@server/app/types"
+import { Link } from "@tanstack/react-router"
+import { ImageIcon, MapPinIcon, TriangleAlertIcon, XIcon } from "lucide-react"
+import { cn } from "@/lib/utils"
+import { setItemGroupMember } from "@/src/actions/itemGroupActions"
+import { imageUrl } from "@/src/lib/imageUrls"
+
+/**
+ * A group's items (UX-053): photo, name and place, each opening its page;
+ * a set's parts kept elsewhere stand out
+ */
+export function GroupMembers({
+  groupId,
+  members,
+  strayIds,
+  canEdit,
+}: {
+  groupId: number
+  members: Item[]
+  /** Parts of a set kept somewhere else than the rest */
+  strayIds: Set<number>
+  canEdit: boolean
+}) {
+  return (
+    <ul className="grid gap-2">
+      {members.map((item) => (
+        <li key={item.id}>
+          <MemberRow
+            groupId={groupId}
+            item={item}
+            stray={strayIds.has(item.id)}
+            canEdit={canEdit}
+          />
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function MemberRow({
+  groupId,
+  item,
+  stray,
+  canEdit,
+}: {
+  groupId: number
+  item: Item
+  stray: boolean
+  canEdit: boolean
+}) {
+  const { saving, save } = useSaveAndReload()
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-1 rounded-xl border bg-card pr-1",
+        stray && "border-warning bg-warning-surface",
+      )}
+    >
+      <Link
+        to="/i/$itemId"
+        params={{ itemId: item.id.toString() }}
+        className="flex min-w-0 flex-1 items-center gap-3 p-2 hover:underline"
+      >
+        {item.imagePath ? (
+          <img
+            src={imageUrl("items", item.imagePath, "s")}
+            alt=""
+            loading="lazy"
+            className="size-16 shrink-0 rounded-lg object-cover"
+          />
+        ) : (
+          <span
+            className="grid size-16 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
+            aria-hidden="true"
+          >
+            <ImageIcon className="size-6" />
+          </span>
+        )}
+        <span className="grid min-w-0">
+          <span className="font-semibold wrap-anywhere">{item.name}</span>
+          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+            <MapPinIcon className="size-4 shrink-0" aria-hidden="true" />
+            <span className="truncate">{item.locationName ?? "Ohne Ort"}</span>
+          </span>
+          {stray && (
+            <span className="flex items-center gap-1 text-sm font-medium text-warning">
+              <TriangleAlertIcon
+                className="size-4 shrink-0"
+                aria-hidden="true"
+              />
+              Liegt woanders als der Rest
+            </span>
+          )}
+        </span>
+      </Link>
+      {canEdit && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-11 shrink-0"
+          disabled={saving}
+          aria-label={`${item.name} aus der Gruppe entfernen`}
+          onClick={() =>
+            save(
+              () =>
+                setItemGroupMember({
+                  data: { groupId, itemId: item.id, member: false },
+                }),
+              `"${item.name}" entfernt`,
+            )
+          }
+        >
+          <XIcon />
+        </Button>
+      )}
+    </div>
+  )
+}

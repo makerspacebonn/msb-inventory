@@ -145,6 +145,26 @@ test.describe("Item groups", () => {
     await expect(groupLine(page, group)).toContainText(
       "2 weitere Items; dieses liegt woanders als der Rest.",
     )
+
+    // The group's page says what a set is and marks the part kept elsewhere
+    await groupLine(page, group).click()
+    await expect(page.getByText("Gehört zusammen und wird")).toBeVisible()
+    await expect(
+      page.getByRole("heading", { name: /3 Items · 1 davon woanders/ }),
+    ).toBeVisible()
+    const members = page.getByRole("main").getByRole("listitem")
+    await expect(
+      members.filter({ hasText: "Liegt woanders als der Rest" }),
+    ).toHaveCount(1)
+    await expect(
+      members.filter({ hasText: "Liegt woanders als der Rest" }),
+    ).toContainText("Ohne Ort")
+    // Editing and deleting come after the items
+    await expect(
+      page
+        .getByRole("region", { name: "Gruppe verwalten" })
+        .getByRole("button", { name: "Bearbeiten" }),
+    ).toBeVisible()
   })
 
   test("a system doesn't mind parts in different places", async ({
