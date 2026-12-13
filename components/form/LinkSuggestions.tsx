@@ -1,16 +1,10 @@
-import {
-  CheckIcon,
-  CircleHelpIcon,
-  Loader2Icon,
-  SparklesIcon,
-  XIcon,
-} from "lucide-react"
+import { CheckIcon, CircleHelpIcon, Loader2Icon, XIcon } from "lucide-react"
 import { useEffect, useMemo, useState } from "react"
 import { checkSuggestedLinks } from "@/src/actions/aiActions"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
 import { LINK_KIND_LABEL } from "@/src/lib/itemLinks"
 import type { LinkStatus } from "@/src/lib/linkCheck"
-import { SuggestionButtons } from "./SuggestionButtons"
+import { SuggestionBox } from "./SuggestionButtons"
 
 type Checked = LinkStatus | "checking"
 
@@ -65,14 +59,11 @@ export function LinkSuggestions({
   const usable = links.filter((link) => statusOf(link.url) !== "missing")
 
   return (
-    <fieldset
-      aria-label="KI-Vorschlag für Links"
-      className="mt-1.5 min-w-0 pl-3 border-l-2 border-brand"
+    <SuggestionBox
+      label="KI-Vorschlag für Links"
+      onUse={usable.length > 0 ? () => onUse(usable) : undefined}
+      onDismiss={onDismiss}
     >
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
-        <SparklesIcon className="w-3 h-3 text-brand" />
-        <span>KI-Vorschlag</span>
-      </div>
       <ul className="space-y-1 mb-2">
         {links.map((link) => (
           <LinkRow key={link.url} link={link} status={statusOf(link.url)} />
@@ -83,11 +74,7 @@ export function LinkSuggestions({
           Keiner der vorgeschlagenen Links existiert.
         </p>
       )}
-      <SuggestionButtons
-        onUse={usable.length > 0 ? () => onUse(usable) : undefined}
-        onDismiss={onDismiss}
-      />
-    </fieldset>
+    </SuggestionBox>
   )
 }
 

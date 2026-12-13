@@ -1,6 +1,5 @@
-import { SparklesIcon } from "lucide-react"
 import type { ItemProperty } from "@/src/app/types"
-import { SuggestionButtons } from "./SuggestionButtons"
+import { SuggestionBox } from "./SuggestionButtons"
 
 /**
  * The properties the AI suggested (AI-008); a name no other item has yet
@@ -19,14 +18,11 @@ export function PropertySuggestions({
 }) {
   const known = new Set(knownNames.map((name) => name.toLowerCase()))
   return (
-    <fieldset
-      aria-label="KI-Vorschlag für Eigenschaften"
-      className="mt-1.5 min-w-0 pl-3 border-l-2 border-brand"
+    <SuggestionBox
+      label="KI-Vorschlag für Eigenschaften"
+      onUse={onUse}
+      onDismiss={onDismiss}
     >
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
-        <SparklesIcon className="w-3 h-3 text-brand" aria-hidden="true" />
-        <span>KI-Vorschlag</span>
-      </div>
       <ul className="space-y-1 mb-2 text-sm">
         {properties.map(({ name, value }) => (
           <li key={name} className="break-words">
@@ -37,7 +33,6 @@ export function PropertySuggestions({
           </li>
         ))}
       </ul>
-      <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
-    </fieldset>
+    </SuggestionBox>
   )
 }

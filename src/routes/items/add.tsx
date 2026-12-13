@@ -12,7 +12,7 @@ import {
 import { ItemPropertyFields } from "@components/form/ItemPropertyFields"
 import { useItemForm } from "@components/form/itemForm"
 import { MaxLendingDaysField } from "@components/form/MaxLendingDaysField"
-import { SuggestionButtons } from "@components/form/SuggestionButtons"
+import { SuggestionBox } from "@components/form/SuggestionButtons"
 import { TagPicker } from "@components/form/TagPicker"
 import { SimilarItemsDialog } from "@components/item/SimilarItemsDialog"
 import {
@@ -700,17 +700,13 @@ function InlineSuggestion({
   onDismiss: () => void
 }) {
   return (
-    <fieldset
-      aria-label={`KI-Vorschlag: ${value}`}
-      className="mt-1.5 min-w-0 pl-3 border-l-2 border-brand"
+    <SuggestionBox
+      label={`KI-Vorschlag: ${value}`}
+      onUse={onUse}
+      onDismiss={onDismiss}
     >
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
-        <SparklesIcon className="w-3 h-3 text-brand" />
-        <span>KI-Vorschlag</span>
-      </div>
       <p className="text-sm text-foreground/80 mb-2">{value}</p>
-      <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
-    </fieldset>
+    </SuggestionBox>
   )
 }
 
@@ -724,14 +720,11 @@ function InlineTagsSuggestion({
   onDismiss: () => void
 }) {
   return (
-    <fieldset
-      aria-label="KI-Vorschlag für Tags"
-      className="mt-1.5 min-w-0 pl-3 border-l-2 border-brand"
+    <SuggestionBox
+      label="KI-Vorschlag für Tags"
+      onUse={onUse}
+      onDismiss={onDismiss}
     >
-      <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-1">
-        <SparklesIcon className="w-3 h-3 text-brand" />
-        <span>KI-Vorschlag</span>
-      </div>
       <div className="flex flex-wrap gap-1 mb-2">
         {tags.map((tag) => (
           <Badge key={tag} variant="secondary">
@@ -739,7 +732,6 @@ function InlineTagsSuggestion({
           </Badge>
         ))}
       </div>
-      <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
-    </fieldset>
+    </SuggestionBox>
   )
 }
