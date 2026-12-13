@@ -43,6 +43,13 @@
       "when": 1797109983316,
       "tag": "0005_item_groups",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797123089676,
+      "tag": "0006_lendings",
+      "breakpoints": true
     }
   ]
 }

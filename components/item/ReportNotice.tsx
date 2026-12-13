@@ -5,10 +5,13 @@ export function ReportNotice({
   label,
   icon,
   children,
+  action,
 }: {
   label: string
   icon: ReactElement
   children: ReactNode
+  /** A button below the text, e.g. to give a borrowed item back */
+  action?: ReactNode
 }) {
   return (
     <section
@@ -20,6 +23,7 @@ export function ReportNotice({
         {label}
       </p>
       <p className="mt-1 text-sm">{children}</p>
+      {action && <div className="mt-3">{action}</div>}
     </section>
   )
 }

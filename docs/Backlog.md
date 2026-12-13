@@ -818,7 +818,7 @@ The AI suggests links for an item, such as the manufacturer page or a manual, bu
 
 Borrowing items from the space.
 
-### LEND-001: Borrow and return an item
+### LEND-001: Borrow and return an item ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
@@ -827,16 +827,23 @@ Members borrow things from the space, but nobody knows who has what or when it c
 This is the first of several lending stories (LEND-002 to LEND-007); together they replace the earlier, larger LEND-001 (split 2026-12-13).
 
 **Acceptance Criteria:**
-- [ ] A logged-in user can record on an item's page that they borrow it now, with the date and time they'll bring it back
-- [ ] The borrower confirms that end date when recording the lending
-- [ ] An item that is lent out can't be borrowed by someone else at the same time
-- [ ] An item's page shows that it's lent out and until when, without saying who has it; the borrower sees that it's theirs
-- [ ] Users see an overview of the items they borrowed
-- [ ] Returning an item ends the lending
+- [x] A logged-in user can record on an item's page that they borrow it now, with the date and time they'll bring it back
+- [x] The borrower confirms that end date when recording the lending
+- [x] An item that is lent out can't be borrowed by someone else at the same time
+- [x] An item's page shows that it's lent out and until when, without saying who has it; the borrower sees that it's theirs
+- [x] Users see an overview of the items they borrowed
+- [x] Returning an item ends the lending
 
 **Open Questions:**
 - Can a lending be extended?
 - Should past lendings stay visible as history?
+
+**Implementation notes:**
+- Table `lendings` (migration `0006_lendings`): one open lending per item via a partial unique index; returned lendings stay as history, not shown yet. Not in the changelog: the lending row is its own record. In backups from format 6
+- `src/lib/lending.ts` (tested across DST): datetime-local values are Bonn time, stored as UTC; default end tomorrow 18:00
+- `LendingRepository`, `src/actions/lendingActions.ts`; the item loader returns only `{ dueAt, mine }`, never who has it
+- UI: "Ausleihen" in the "Mehr" menu (`LendDialog`), notice `ItemLent` with "Zurückgeben", page `/lendings` "Meine Ausleihen" in the menu
+- `authGuardMiddleware` now hands handlers `userId` as a string
 
 ---
 

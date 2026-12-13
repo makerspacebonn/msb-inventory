@@ -17,6 +17,8 @@ const STATUS = {
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  // The thing is taken already, e.g. an item someone else borrowed
+  CONFLICT: 409,
   INVALID_INPUT: 400,
   TOO_LARGE: 413,
   NOT_CONFIGURED: 503,

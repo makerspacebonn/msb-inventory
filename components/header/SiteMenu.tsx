@@ -49,6 +49,11 @@ export function SiteMenu({
             </Link>
           </div>
           {isLoggedIn && (
+            <Link to="/lendings" className={linkClass} onClick={close}>
+              Meine Ausleihen
+            </Link>
+          )}
+          {isLoggedIn && (
             <Link to="/labels" className={linkClass} onClick={close}>
               Etiketten drucken
             </Link>

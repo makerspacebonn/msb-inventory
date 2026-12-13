@@ -39,6 +39,7 @@ export function ItemActionBar({
   item,
   baseUrl,
   groupIds,
+  lent,
   onDelete,
   onDeleteLocation,
 }: {
@@ -46,6 +47,8 @@ export function ItemActionBar({
   baseUrl: string
   /** Groups the item is in already */
   groupIds: number[]
+  /** Someone has borrowed it (LEND-001) */
+  lent: boolean
   onDelete: () => void
   onDeleteLocation: () => void
 }) {
@@ -124,6 +127,7 @@ export function ItemActionBar({
         item={item}
         baseUrl={baseUrl}
         groupIds={groupIds}
+        lent={lent}
         onDelete={onDelete}
         onDeleteLocation={onDeleteLocation}
       />

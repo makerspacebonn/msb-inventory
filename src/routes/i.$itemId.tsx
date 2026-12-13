@@ -32,7 +32,7 @@ export const Route = createFileRoute("/i/$itemId")({
 })
 
 function RouteComponent() {
-  const { item, baseUrl, groups } = Route.useLoaderData()
+  const { item, baseUrl, groups, lending } = Route.useLoaderData()
   const router = useRouter()
   const navigate = useNavigate()
   const { isLoggedIn } = useAuth()
@@ -81,13 +81,19 @@ function RouteComponent() {
           <LabelSheetToggle kind="item" id={item.id} name={item.name} />
         </div>
       )}
-      <ItemDetail item={item} groups={groups} canEdit={isLoggedIn} />
+      <ItemDetail
+        item={item}
+        groups={groups}
+        lending={lending}
+        canEdit={isLoggedIn}
+      />
       <div className="h-6 shrink-0" />
       {isLoggedIn ? (
         <ItemActionBar
           item={item}
           baseUrl={baseUrl}
           groupIds={groups.map(({ id }) => id)}
+          lent={lending !== null}
           onDelete={handleDelete}
           onDeleteLocation={handleDeleteLocation}
         />

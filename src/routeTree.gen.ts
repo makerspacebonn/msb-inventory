@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BackupRouteImport } from './routes/backup'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as LabelsRouteImport } from './routes/labels'
+import { Route as LendingsRouteImport } from './routes/lendings'
 import { Route as LocationsRouteImport } from './routes/locations'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MostViewedRouteImport } from './routes/most-viewed'
@@ -54,6 +55,11 @@ const ChangelogRoute = ChangelogRouteImport.update({
 const LabelsRoute = LabelsRouteImport.update({
   id: '/labels',
   path: '/labels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LendingsRoute = LendingsRouteImport.update({
+  id: '/lendings',
+  path: '/lendings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LocationsRoute = LocationsRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
+  '/lendings': typeof LendingsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
   '/most-viewed': typeof MostViewedRoute
@@ -201,6 +208,7 @@ export interface FileRoutesByTo {
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
+  '/lendings': typeof LendingsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
   '/most-viewed': typeof MostViewedRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
+  '/lendings': typeof LendingsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
   '/most-viewed': typeof MostViewedRoute
@@ -260,6 +269,7 @@ export interface FileRouteTypes {
     | '/backup'
     | '/changelog'
     | '/labels'
+    | '/lendings'
     | '/locations'
     | '/login'
     | '/most-viewed'
@@ -288,6 +298,7 @@ export interface FileRouteTypes {
     | '/backup'
     | '/changelog'
     | '/labels'
+    | '/lendings'
     | '/locations'
     | '/login'
     | '/most-viewed'
@@ -316,6 +327,7 @@ export interface FileRouteTypes {
     | '/backup'
     | '/changelog'
     | '/labels'
+    | '/lendings'
     | '/locations'
     | '/login'
     | '/most-viewed'
@@ -345,6 +357,7 @@ export interface RootRouteChildren {
   BackupRoute: typeof BackupRouteWithChildren
   ChangelogRoute: typeof ChangelogRoute
   LabelsRoute: typeof LabelsRoute
+  LendingsRoute: typeof LendingsRoute
   LocationsRoute: typeof LocationsRoute
   LoginRoute: typeof LoginRoute
   MostViewedRoute: typeof MostViewedRoute
@@ -396,6 +409,13 @@ declare module '@tanstack/react-router' {
       path: '/labels'
       fullPath: '/labels'
       preLoaderRoute: typeof LabelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lendings': {
+      id: '/lendings'
+      path: '/lendings'
+      fullPath: '/lendings'
+      preLoaderRoute: typeof LendingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/locations': {
@@ -571,6 +591,7 @@ const rootRouteChildren: RootRouteChildren = {
   BackupRoute: BackupRouteWithChildren,
   ChangelogRoute: ChangelogRoute,
   LabelsRoute: LabelsRoute,
+  LendingsRoute: LendingsRoute,
   LocationsRoute: LocationsRoute,
   LoginRoute: LoginRoute,
   MostViewedRoute: MostViewedRoute,

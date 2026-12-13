@@ -1,5 +1,6 @@
 import { createMiddleware } from "@tanstack/react-start"
 import { requireAdmin, requireLogin } from "@/src/lib/access"
+import { AppError } from "@/src/lib/errors"
 
 /**
  * Auth middleware that provides isLoggedIn and userId context to server functions.
@@ -40,7 +41,12 @@ export const authGuardMiddleware = createMiddleware({ type: "function" })
   .middleware([authMiddleware])
   .server(async ({ next, context }) => {
     requireLogin(context)
-    return next()
+    const { userId } = context
+    if (!userId) {
+      throw new AppError("UNAUTHORIZED", "Dafür musst du angemeldet sein.")
+    }
+    // Handlers behind the guard get the user's id as a string
+    return next({ context: { userId } })
   })
 
 /**

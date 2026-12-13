@@ -12,6 +12,7 @@ import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
 import { itemSchema } from "@/src/lib/itemSchema"
+import type { ItemLending } from "@/src/lib/lending"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
 import { currentRequest, log } from "@/src/lib/log"
 import { toPublicError } from "@/src/lib/publicError"
@@ -29,6 +30,7 @@ import { CategoryRepository } from "@/src/repositories/CategoryRepository"
 import { recordChange } from "@/src/repositories/ChangelogRepository"
 import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
+import { LendingRepository } from "@/src/repositories/LendingRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 import { recordItemView } from "@/src/repositories/StatsRepository"
 
@@ -76,8 +78,9 @@ export const fetchItem = createServerFn()
 
 /** Item with its full location chain, plus the base URL for QR codes */
 export const fetchItemWithLocation = createServerFn()
+  .middleware([authMiddleware])
   .validator(input(z.object({ itemId: idSchema })))
-  .handler(async ({ data: { itemId } }) => {
+  .handler(async ({ data: { itemId }, context }) => {
     const item = await new ItemRepository().findById(itemId)
     if (item?.locationId) {
       item.locationChain = await new LocationRepository().findChainForId(
@@ -87,9 +90,23 @@ export const fetchItemWithLocation = createServerFn()
     const groups = item
       ? await new ItemGroupRepository().findForItem(item.id)
       : []
+    const lending = item ? await itemLending(item.id, context.userId) : null
     const baseUrl = process.env.BASE_URL || ""
-    return { item, baseUrl, groups }
+    return { item, baseUrl, groups, lending }
   })
+
+/**
+ * Whether the item is lent out and until when (LEND-001). Who has it is
+ * told only to that person
+ */
+async function itemLending(
+  itemId: number,
+  userId: string | null | undefined,
+): Promise<ItemLending | null> {
+  const lending = await new LendingRepository().openForItem(itemId)
+  if (!lending) return null
+  return { dueAt: lending.dueAt, mine: lending.userId === userId }
+}
 
 /**
  * Counts a view of an item's page, sent by the page once a browser shows it.

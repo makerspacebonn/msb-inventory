@@ -15,6 +15,7 @@ import {
   ItemGroupTable,
   ItemTable,
   ItemViewTable,
+  LendingTable,
   LocationTable,
   SearchCountTable,
   UserTable,
@@ -75,6 +76,7 @@ async function createBackup(): Promise<BackupInfo> {
     itemViews,
     itemGroups,
     itemGroupMembers,
+    lendings,
   ] = await Promise.all([
     db.select().from(UserTable),
     db.select().from(DeletedUserTable),
@@ -86,6 +88,7 @@ async function createBackup(): Promise<BackupInfo> {
     db.select().from(ItemViewTable),
     db.select().from(ItemGroupTable),
     db.select().from(ItemGroupMemberTable),
+    db.select().from(LendingTable),
   ])
 
   const databaseExport: BackupData = {
@@ -102,6 +105,7 @@ async function createBackup(): Promise<BackupInfo> {
       itemViews,
       itemGroups,
       itemGroupMembers,
+      lendings,
     },
   }
 
@@ -261,6 +265,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
     itemViews,
     itemGroups,
     itemGroupMembers,
+    lendings,
   } = backupData.tables
 
   // All-or-nothing: if any insert fails, the current data stays untouched
@@ -336,6 +341,18 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
         await tx.insert(ItemGroupMemberTable).values(rows)
       }
 
+      // Lendings went with the items. Those of accounts that were deleted
+      // can't come back: their borrower is gone
+      const userIds = new Set(
+        (await tx.select({ id: UserTable.id }).from(UserTable)).map(
+          ({ id }) => id,
+        ),
+      )
+      const borrowed = lendings.filter(({ userId }) => userIds.has(userId))
+      for (const rows of chunk(borrowed)) {
+        await tx.insert(LendingTable).overridingSystemValue().values(rows)
+      }
+
       // Older backups have no search counts: the current ones stay
       if (searchCounts) {
         await tx.delete(SearchCountTable)
@@ -351,6 +368,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
         "items",
         "changelog",
         "item_groups",
+        "lendings",
       ]) {
         await tx.execute(
           sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,

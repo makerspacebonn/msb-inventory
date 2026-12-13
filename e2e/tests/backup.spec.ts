@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto"
 import { eq, inArray } from "drizzle-orm"
-import { DeletedUserTable, UserTable } from "../../src/drizzle/schema"
-import { expect, test } from "../fixtures/auth.fixture"
+import {
+  DeletedUserTable,
+  ItemTable,
+  LendingTable,
+  UserTable,
+} from "../../src/drizzle/schema"
+import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
 import { uniqueName } from "../fixtures/names"
@@ -112,6 +117,22 @@ test.describe("Backup", () => {
     await page.goto("/i/1")
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
 
+    // And a lending (LEND-001)
+    const db = openDatabase()
+    const [admin] = await db
+      .select({ id: UserTable.id })
+      .from(UserTable)
+      .where(eq(UserTable.email, TEST_ADMIN.email))
+    const [lentItem] = await db
+      .insert(ItemTable)
+      .values({ name: uniqueName("Im Backup ausgeliehen") })
+      .returning({ id: ItemTable.id })
+    const dueAt = new Date("2027-01-15T17:00:00Z")
+    const [lending] = await db
+      .insert(LendingTable)
+      .values({ itemId: lentItem.id, userId: admin.id, dueAt })
+      .returning({ id: LendingTable.id })
+
     await page.goto("/backup")
 
     await page.getByRole("button", { name: "Neues Backup erstellen" }).click()
@@ -153,6 +174,17 @@ test.describe("Backup", () => {
     await expect(
       await gotoSeededEntry(page, "Bohrmaschine Makita"),
     ).toBeVisible()
+
+    const [restored] = await db
+      .select()
+      .from(LendingTable)
+      .where(eq(LendingTable.id, lending.id))
+    expect(restored).toMatchObject({
+      itemId: lentItem.id,
+      userId: admin.id,
+      dueAt,
+      returnedAt: null,
+    })
   })
 
   test("restoring keeps deleted accounts deleted and brings back lost ones", async ({

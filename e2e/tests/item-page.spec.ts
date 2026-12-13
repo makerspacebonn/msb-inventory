@@ -110,6 +110,7 @@ test.describe("Item page", () => {
     await expect(
       page.getByRole("dialog", { name: "Mehr" }).getByRole("button"),
     ).toHaveText([
+      "Ausleihen",
       "QR-Code und Etikett",
       "Zu Gruppe hinzufügen",
       "Ort entfernen",

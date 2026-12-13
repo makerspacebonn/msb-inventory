@@ -13,6 +13,8 @@ import {
   type ItemInsert,
   ItemTable,
   type ItemViewInsert,
+  type LendingInsert,
+  LendingTable,
   type LocationInsert,
   LocationTable,
   type SearchCountInsert,
@@ -23,8 +25,8 @@ import { AppError } from "./errors"
 
 // v1 backups (no formatVersion) only contained items and locations;
 // v2 had no search counts and item views; v3 had no deleted accounts;
-// v4 had no item groups
-export const BACKUP_FORMAT_VERSION = 5
+// v4 had no item groups; v5 had no lendings
+export const BACKUP_FORMAT_VERSION = 6
 
 // Every table in the schema must appear in exactly one of these lists,
 // so a new table can't be silently left out of backups.
@@ -39,6 +41,7 @@ export const BACKED_UP_TABLES = [
   "item_views",
   "item_groups",
   "item_group_members",
+  "lendings",
 ] as const
 
 export const EXCLUDED_TABLES = {
@@ -69,6 +72,8 @@ export interface BackupTables {
   itemGroups: (ItemGroupInsert & { id?: number })[]
   /** Empty in backups before v5 */
   itemGroupMembers: ItemGroupMemberInsert[]
+  /** Empty in backups before v6 */
+  lendings: (LendingInsert & { id?: number })[]
 }
 
 export interface BackupData {
@@ -152,6 +157,7 @@ export function parseBackupData(json: string): BackupData {
         ItemGroupMemberTable,
         raw.tables.itemGroupMembers,
       ),
+      lendings: reviveDates<LendingInsert>(LendingTable, raw.tables.lendings),
     },
   }
 }

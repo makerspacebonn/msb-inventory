@@ -10,6 +10,7 @@ import {
 import type { Item } from "@server/app/types"
 import {
   EllipsisIcon,
+  HandHelpingIcon,
   LayersIcon,
   MapPinOffIcon,
   QrCodeIcon,
@@ -19,14 +20,16 @@ import { type ReactNode, useState } from "react"
 import { ItemDeleteDialog } from "./ItemDeleteDialog"
 import { ItemLocationDeleteDialog } from "./ItemLocationDeleteDialog"
 import { ItemQrDialog } from "./ItemQrDialog"
+import { LendDialog } from "./LendDialog"
 
-type Rare = "qr" | "group" | "removeLocation" | "delete"
+type Rare = "lend" | "qr" | "group" | "removeLocation" | "delete"
 
 /** The "Mehr" button: the rare actions, each opening its dialog (UX-044) */
 export function ItemMoreMenu({
   item,
   baseUrl,
   groupIds,
+  lent,
   onDelete,
   onDeleteLocation,
 }: {
@@ -34,6 +37,8 @@ export function ItemMoreMenu({
   baseUrl: string
   /** Groups the item is in already */
   groupIds: number[]
+  /** Someone has it already, so it can't be borrowed */
+  lent: boolean
   onDelete: () => void
   onDeleteLocation: () => void
 }) {
@@ -68,6 +73,14 @@ export function ItemMoreMenu({
             </DialogDescription>
           </DialogHeader>
           <ul className="grid gap-2">
+            {!lent && (
+              <MenuEntry
+                icon={<HandHelpingIcon />}
+                onClick={() => choose("lend")}
+              >
+                Ausleihen
+              </MenuEntry>
+            )}
             <MenuEntry icon={<QrCodeIcon />} onClick={() => choose("qr")}>
               QR-Code und Etikett
             </MenuEntry>
@@ -94,6 +107,11 @@ export function ItemMoreMenu({
         </DialogContent>
       </Dialog>
 
+      <LendDialog
+        itemId={item.id}
+        itemName={item.name}
+        {...dialogProps("lend")}
+      />
       <ItemQrDialog item={item} baseUrl={baseUrl} {...dialogProps("qr")} />
       <AddToGroupDialog
         itemId={item.id}
