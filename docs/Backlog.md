@@ -984,24 +984,32 @@ Many items have details that matter only for their kind: a computer's operating 
 
 ---
 
-### UX-058: A home page that helps instead of counting
+### UX-058: A home page that helps instead of counting ✅ COMPLETED 2026-12-13
 **Priority:** High
 
 **Description:**
 The home page shows four totals and the most viewed items. Nobody acts on those numbers, so the page helps no one find, use or look after anything. It should be a starting point: what a person is looking for, what concerns them right now, and small ways to keep the inventory useful. Designs: https://claude.ai/artifact/J6nTHTjpfVUqaHQqTPVSK2
 
 **Acceptance Criteria:**
-- [ ] Searching, also with a photo, is the first thing on the home page
-- [ ] The header doesn't show a second search field on the home page; other pages keep theirs
-- [ ] Logged-in members see what they have borrowed, overdue items first, and can return them from there
-- [ ] An unfinished lending list is offered for completion
-- [ ] All members see which items are missing or used up, so anyone who sees one can report it
-- [ ] Logged-in members get a few small jobs, such as an item without a photo or without a location; they can hide them, and no backlog totals are shown
-- [ ] Recently added items are shown with their photos
-- [ ] Lending admins see how many lendings are overdue or due today, without names
-- [ ] Visitors who are not logged in learn what the inventory is and what logging in allows
-- [ ] Sections with nothing to show are left out; the four totals are gone
-- [ ] Works on a phone at 375 px and with keyboard and screen reader
+- [x] Searching, also with a photo, is the first thing on the home page
+- [x] The header doesn't show a second search field on the home page; other pages keep theirs
+- [x] Logged-in members see what they have borrowed, overdue items first, and can return them from there
+- [x] An unfinished lending list is offered for completion
+- [x] All members see which items are missing or used up, so anyone who sees one can report it
+- [x] Logged-in members get a few small jobs, such as an item without a photo or without a location; they can hide them, and no backlog totals are shown
+- [x] Recently added items are shown with their photos
+- [x] Lending admins see how many lendings are overdue or due today, without names
+- [x] Visitors who are not logged in learn what the inventory is and what logging in allows
+- [x] Sections with nothing to show are left out; the four totals are gone
+- [x] Works on a phone at 375 px and with keyboard and screen reader
+
+**Implementation notes:**
+- `src/routes/index.tsx` loads per role from the router context; `src/actions/homeActions.ts` with `HomeRepository` (reports, newest items, random small jobs, open lending times)
+- `lendingCounts` in `src/lib/homePage.ts` counts overdue and due-today lendings in Bonn time, without who has them (unit tests)
+- The header search has a `page` size and is left out of the header on `/`; `MyLendingRow` is shared with "Meine Ausleihen"
+- "Kurz mithelfen" is hidden per device (localStorage); the small jobs link to the item page, where photo and location are edited
+- Missing and used-up reports are shown to everyone, as members without a login use the app too
+- `e2e/tests/homepage.spec.ts` covers visitors, members, small jobs and lending admins
 
 ---
 

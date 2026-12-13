@@ -4,6 +4,7 @@ import { Input } from "@components/ui/input"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { CameraIcon, SearchIcon } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
+import { cn } from "@/lib/utils"
 import { searchItems } from "@/src/actions/itemActions"
 import { countSearch } from "@/src/actions/statsActions"
 import type { Item } from "@/src/app/types"
@@ -13,8 +14,15 @@ const MAX_RESULTS = 6
 
 // Search bar in the header. Shows the best matches while typing;
 // Enter or "Alle Ergebnisse anzeigen" opens the full search on /items.
-// With `photoSearch`, a camera at its end starts the photo search (UX-051)
-export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
+// With `photoSearch`, a camera at its end starts the photo search (UX-051).
+// `page`: the large field at the top of the home page (UX-058)
+export function HeaderSearch({
+  photoSearch,
+  page = false,
+}: {
+  photoSearch: boolean
+  page?: boolean
+}) {
   const [query, setQuery] = useState("")
   const search = useSearch(query, (q) => searchItems({ data: q }))
   const [open, setOpen] = useState(false)
@@ -49,7 +57,7 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
   const showPanel = open && query.trim() !== ""
 
   return (
-    <search className="flex-1 min-w-0 md:mx-4">
+    <search className={page ? "block w-full" : "flex-1 min-w-0 md:mx-4"}>
       <form
         ref={containerRef}
         className="relative"
@@ -74,8 +82,11 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
           aria-label="Items suchen"
           aria-controls={panelId}
           aria-expanded={showPanel}
-          placeholder="Suchen..."
-          className={photoSearch ? "pr-11 pl-9" : "pl-9"}
+          placeholder={page ? "Item, Ort oder ID" : "Suchen..."}
+          className={cn(
+            photoSearch ? "pr-11 pl-9" : "pl-9",
+            page && "h-13 text-lg",
+          )}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -88,7 +99,12 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
         {showPanel && (
           <div
             id={panelId}
-            className="seitenfarben text-foreground fixed inset-x-2 top-14 z-50 md:absolute md:inset-x-0 md:top-full md:mt-1 rounded-lg border bg-background shadow-lg overflow-hidden"
+            className={cn(
+              "seitenfarben text-foreground z-50 rounded-lg border bg-background shadow-lg overflow-hidden",
+              page
+                ? "absolute inset-x-0 top-full mt-1"
+                : "fixed inset-x-2 top-14 md:absolute md:inset-x-0 md:top-full md:mt-1",
+            )}
           >
             {search.kind !== "found" ? (
               <SearchStatus search={search} className="p-3 text-sm" />

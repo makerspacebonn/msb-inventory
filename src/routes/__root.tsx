@@ -208,6 +208,9 @@ function useCanPhotoSearch() {
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const canPhotoSearch = useCanPhotoSearch()
+  const onHomePage = useLocation({
+    select: (location) => location.pathname === "/",
+  })
   return (
     // The theme script sets the `dark` class before React hydrates
     <html lang="de" suppressHydrationWarning>
@@ -253,8 +256,13 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               >
                 <MainLinks />
               </nav>
-              {/* Search fills the space between the pages and the actions */}
-              <HeaderSearch photoSearch={canPhotoSearch} />
+              {/* Search fills the space between the pages and the actions;
+                  the home page has its own, larger one (UX-058) */}
+              {onHomePage ? (
+                <div className="flex-1" />
+              ) : (
+                <HeaderSearch photoSearch={canPhotoSearch} />
+              )}
               <div className="flex flex-shrink-0 items-center justify-end gap-1 md:gap-4">
                 <LabelSheetIndicator />
                 <AddItemButton />

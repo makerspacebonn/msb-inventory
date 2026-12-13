@@ -1,17 +1,14 @@
-import { ItemRowLink } from "@components/item/ItemRowLink"
-import { ReturnItemButton } from "@components/item/ReturnItemButton"
-import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
 import { EndTogetherButton } from "@components/lending/EndTogetherButton"
 import { LendingList } from "@components/lending/LendingList"
+import { MyLendingRow } from "@components/lending/MyLendingRow"
 import { ScanLink } from "@components/lending/ScanLink"
 import { createFileRoute } from "@tanstack/react-router"
 import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
 import { byUrgency, isAnnounced } from "@/src/lib/lending"
 import { titleHead } from "@/src/lib/pageTitle"
-import type { MyLending } from "@/src/repositories/LendingRepository"
 
 // What the user has borrowed and not brought back yet (LEND-001), and
 // what they announced (LEND-004)
@@ -39,7 +36,7 @@ function MyLendingsPage() {
       ) : (
         <LendingList
           lendings={lendings}
-          row={(lending) => <LendingRow lending={lending} />}
+          row={(lending) => <MyLendingRow lending={lending} />}
           line={(lending) => <DueText lending={lending} />}
           groupAction={([first]) =>
             first.together && (
@@ -50,35 +47,6 @@ function MyLendingsPage() {
             )
           }
         />
-      )}
-    </div>
-  )
-}
-
-function LendingRow({ lending }: { lending: MyLending }) {
-  const { item } = lending
-  const now = new Date()
-  return (
-    <div className="flex items-center gap-1 rounded-xl border bg-card pr-2">
-      <ItemRowLink item={item} className="p-2">
-        <DueText lending={lending} now={now} className="text-sm" />
-      </ItemRowLink>
-      {isAnnounced(lending, now) ? (
-        <CancelLendingButton
-          lendingId={lending.id}
-          className="h-11 min-w-11 shrink-0"
-          label={`${item.name} absagen`}
-        >
-          <span className="max-sm:sr-only">Absagen</span>
-        </CancelLendingButton>
-      ) : (
-        <ReturnItemButton
-          itemId={item.id}
-          className="h-11 min-w-11 shrink-0"
-          label={`${item.name} zurückgeben`}
-        >
-          <span className="max-sm:sr-only">Zurückgeben</span>
-        </ReturnItemButton>
       )}
     </div>
   )

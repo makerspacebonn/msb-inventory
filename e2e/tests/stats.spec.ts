@@ -161,15 +161,12 @@ test.describe("Activity statistics", () => {
 
     // Seeded items get at most a few distinct viewers from other tests, so
     // five puts this item into the top five
+    // Reached from the home page, for the last 7 days and for all time
     await page.goto("/")
-    const mostViewed = page.getByRole("list", { name: "Meistgesehen (7 Tage)" })
-    const entry = mostViewed
-      .getByRole("listitem")
-      .filter({ has: page.getByRole("link", { name }) })
-    await expect(entry).toContainText("5 Aufrufe")
-
-    // The page of its own, for the same period and for all time
-    await page.getByRole("link", { name: "Alle anzeigen" }).click()
+    await page
+      .getByRole("navigation", { name: "Mehr" })
+      .getByRole("link", { name: "Meistgesehen" })
+      .click()
     await expect(
       page.getByRole("heading", { level: 1, name: "Meistgesehen" }),
     ).toBeVisible()
