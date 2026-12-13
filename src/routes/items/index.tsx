@@ -14,6 +14,7 @@ import {
 import { useCallback, useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 import { fetchPaginatedItems, searchItems } from "@/src/actions/itemActions"
+import { fetchAlsoSearched } from "@/src/actions/synonymActions"
 import type { Item, PaginatedResult } from "@/src/app/types"
 import { useAuth } from "@/src/context/AuthContext"
 import { pageTitle } from "@/src/lib/pageTitle"
@@ -38,7 +39,11 @@ export const Route = createFileRoute("/items/")({
   loaderDeps: ({ search: { q } }) => ({ q }),
   loader: async ({ deps: { q } }) => {
     if (q) {
-      return { q, results: await searchItems({ data: q }) }
+      const [results, alsoSearched] = await Promise.all([
+        searchItems({ data: q }),
+        fetchAlsoSearched({ data: q }),
+      ])
+      return { q, results, alsoSearched }
     }
     return {
       q: undefined,
@@ -88,12 +93,27 @@ function RouteComponent() {
   const data = Route.useLoaderData()
 
   if (data.q !== undefined) {
-    return <SearchResults q={data.q} results={data.results} />
+    return (
+      <SearchResults
+        q={data.q}
+        results={data.results}
+        alsoSearched={data.alsoSearched}
+      />
+    )
   }
   return <AllItems firstPage={data.firstPage} />
 }
 
-function SearchResults({ q, results }: { q: string; results: Item[] }) {
+function SearchResults({
+  q,
+  results,
+  alsoSearched,
+}: {
+  q: string
+  results: Item[]
+  /** Synonyms of the searched words (UX-062) */
+  alsoSearched: string[]
+}) {
   const { isLoggedIn } = useAuth()
   const parsed = parseSearchQuery(q)
   const { text, categories, tags, withoutLocation } = parsed
@@ -108,6 +128,11 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
         <p className="min-w-0 text-sm text-muted-foreground wrap-anywhere">
           {text ? `${resultCount} für "${text}"` : resultCount}
         </p>
+        {alsoSearched.length > 0 && (
+          <p className="basis-full text-sm text-muted-foreground wrap-anywhere">
+            Auch gesucht: {alsoSearched.join(", ")}
+          </p>
+        )}
         {FLAG_FILTERS.filter(({ flag }) => parsed[flag]).map(
           ({ flag, label }) => (
             <FilterChip

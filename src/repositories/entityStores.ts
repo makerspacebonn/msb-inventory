@@ -3,6 +3,7 @@ import type {
   Item,
   ItemGroup,
   Location,
+  SearchSynonym,
   Settings,
 } from "@/src/app/types"
 import type { Database } from "@/src/db"
@@ -12,6 +13,7 @@ import type { UndoStore } from "@/src/lib/undoEntityChange"
 import { ItemGroupRepository } from "./ItemGroupRepository"
 import { ItemRepository } from "./ItemRepository"
 import { LocationRepository } from "./LocationRepository"
+import { SearchSynonymRepository } from "./SearchSynonymRepository"
 import { SettingsRepository } from "./SettingsRepository"
 
 export type EntityOf = {
@@ -19,6 +21,7 @@ export type EntityOf = {
   location: Location
   itemGroup: ItemGroup
   settings: Settings
+  searchSynonym: SearchSynonym
 }
 
 /** One kind of entity's storage, for changes that are recorded and undone */
@@ -113,6 +116,24 @@ export const entityStores: {
       update: (id, fields) => settings.update(id, fields),
       delete: fixed,
       restore: fixed,
+    }
+  },
+  searchSynonym: (database) => {
+    const synonyms = new SearchSynonymRepository(database)
+    return {
+      entityType: "searchSynonym",
+      label: "Synonymgruppe",
+      findById: (id) => synonyms.findById(id),
+      create: (values) => synonyms.create((values as SearchSynonym).words),
+      update: (id, fields) => synonyms.update(id, fields),
+      delete: (id) => synonyms.delete(id),
+      restore: (data) => synonyms.restore(data as SearchSynonym),
+      // The snapshot holds its dates as strings
+      prepareRestore: ({ createdAt, updatedAt, ...rest }) => ({
+        ...rest,
+        createdAt: new Date(String(createdAt)),
+        updatedAt: updatedAt ? new Date(String(updatedAt)) : null,
+      }),
     }
   },
 }

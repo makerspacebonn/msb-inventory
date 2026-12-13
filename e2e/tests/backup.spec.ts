@@ -4,6 +4,7 @@ import {
   DeletedUserTable,
   ItemTable,
   LendingTable,
+  SearchSynonymTable,
   UserTable,
 } from "../../src/drizzle/schema"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
@@ -11,7 +12,7 @@ import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
 import { PHONE } from "../fixtures/devices"
-import { uniqueName } from "../fixtures/names"
+import { uniqueName, uniqueWord } from "../fixtures/names"
 import { seededItemPage } from "../fixtures/records"
 
 test.describe("Backup", () => {
@@ -139,6 +140,10 @@ test.describe("Backup", () => {
       .values({ itemId: lentItem.id, userId: admin.id, dueAt })
       .returning({ id: LendingTable.id })
 
+    // And synonyms (UX-062)
+    const synonyms = [uniqueWord("Gesichert"), uniqueWord("Gerettet")]
+    await db.insert(SearchSynonymTable).values({ words: synonyms })
+
     await page.goto("/backup")
 
     await page.getByRole("button", { name: "Neues Backup erstellen" }).click()
@@ -191,6 +196,11 @@ test.describe("Backup", () => {
       dueAt,
       returnedAt: null,
     })
+
+    const restoredSynonyms = await db
+      .select({ words: SearchSynonymTable.words })
+      .from(SearchSynonymTable)
+    expect(restoredSynonyms).toContainEqual({ words: synonyms })
   })
 
   test("restoring keeps deleted accounts deleted and brings back lost ones", async ({

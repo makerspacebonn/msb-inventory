@@ -83,7 +83,8 @@ export function notFound(
     | "Verknüpfung"
     | "Changelog-Eintrag"
     | "Einstellungen"
-    | "KI-Zugang",
+    | "KI-Zugang"
+    | "Synonymgruppe",
 ) {
   return new AppError("NOT_FOUND", `${what} nicht gefunden`)
 }

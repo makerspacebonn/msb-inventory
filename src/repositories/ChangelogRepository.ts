@@ -13,6 +13,7 @@ import {
   ItemGroupTable,
   ItemTable,
   LocationTable,
+  SearchSynonymTable,
   UserTable,
 } from "../drizzle/schema"
 import type { RecordedChange } from "../lib/undoEntityChange"
@@ -99,6 +100,25 @@ export class ChangelogRepository {
       pageSize,
       totalPages: Math.ceil(total / pageSize),
     }
+  }
+
+  /** The current words of the synonym groups in the log (UX-062) */
+  private async synonymNames(
+    entries: { entityType: string; entityId: number }[],
+  ): Promise<Map<number, string>> {
+    const ids = [
+      ...new Set(
+        entries
+          .filter((e) => e.entityType === "searchSynonym")
+          .map((e) => e.entityId),
+      ),
+    ]
+    if (ids.length === 0) return new Map()
+    const rows = await this.db
+      .select({ id: SearchSynonymTable.id, words: SearchSynonymTable.words })
+      .from(SearchSynonymTable)
+      .where(inArray(SearchSynonymTable.id, ids))
+    return new Map(rows.map(({ id, words }) => [id, words.join(", ")]))
   }
 
   async findConflictingChanges(
@@ -211,6 +231,7 @@ export class ChangelogRepository {
       location: locationMap,
       itemGroup: new Map(itemGroups.map((g) => [g.id, g.name])),
       settings: new Map([[SETTINGS_ID, "Einstellungen"]]),
+      searchSynonym: await this.synonymNames(entries),
     }
 
     const groupIds = [
@@ -234,6 +255,7 @@ export class ChangelogRepository {
         currentName ||
         (e.afterValues?.name as string) ||
         (e.beforeValues?.name as string) ||
+        wordsName(e.afterValues?.words ?? e.beforeValues?.words) ||
         null
 
       return {
@@ -265,4 +287,9 @@ export function recordChange(
   database?: Database,
 ): Promise<ChangelogEntry> {
   return new ChangelogRepository(database).create(change)
+}
+
+/** A synonym group's name in the log: its words */
+function wordsName(words: unknown): string | undefined {
+  return Array.isArray(words) ? words.join(", ") : undefined
 }

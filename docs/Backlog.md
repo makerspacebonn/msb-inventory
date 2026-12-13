@@ -1076,18 +1076,27 @@ A search finds an item by a tag only when the whole search text is part of one t
 
 ---
 
-### UX-062: The search knows other names
+### UX-062: The search knows other names ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 People call the same thing by different names: Schraubenzieher and Schraubendreher, Steckbrett and Breadboard, Schieblehre and Messschieber. Today a search finds an item only by the name its text or tags use, so items carry extra tags just to be found by another name, and every new item needs those tags too. The search should know which words mean the same, so a search for one finds items that use the other, without extra tags.
 
 **Acceptance Criteria:**
-- [ ] Admins keep a list of words that mean the same, and can add, change and remove entries
-- [ ] A search for one word of an entry also finds items that only use another word of it
-- [ ] Items that use the searched word itself still come first
-- [ ] Changes to the list are recorded in the changelog and kept in backups
+- [x] Admins keep a list of words that mean the same, and can add, change and remove entries
+- [x] A search for one word of an entry also finds items that only use another word of it
+- [x] Items that use the searched word itself still come first
+- [x] Changes to the list are recorded in the changelog and kept in backups
 - [ ] Once it works, the tags that only stood for another name can be removed without items getting harder to find
+- [x] Assistants read the list over MCP; admins' tokens change it too (added on request)
+
+**Implementation notes:**
+- Table `search_synonyms` (migration 0018): one row per group of words or short phrases; a word is in one group only, compared without case. Kept on the settings page ("Synonyme in der Suche") and over MCP (`list_synonyms`, `create_/update_/delete_synonym_group`; admin rights checked with `isAdminUser`, as for a session)
+- The search splits its text into parts (`expandSearchText`, longest phrase first, whole words); each part with synonyms becomes `(plainto_tsquery(word) || plainto_tsquery(synonym) …)`, the parts joined with `&&`. The `ILIKE` fallback tries the text with each synonym in place
+- Order: with synonyms, items that have the searched words themselves come first, then by score (Falk's decision 2026-12-13): a mention of the word in a description ranks above a synonym in the name, e.g. jumper cables above breadboards for "Steckbrett"
+- "Auch gesucht: …" under the result count (`fetchAlsoSearched`); the dev ranking view marks "(nur Synonym)"
+- Changelog entity `searchSynonym`, undoable; backup format 7 carries the list, older backups keep the current one
+- Open: removing the tags that only stood for another name (last criterion) is data work on live, once synonyms are there
 
 ---
 

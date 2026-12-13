@@ -68,7 +68,20 @@ export type PaginatedResult<T> = {
   totalPages: number
 }
 
-export type EntityType = "item" | "location" | "itemGroup" | "settings"
+export type EntityType =
+  | "item"
+  | "location"
+  | "itemGroup"
+  | "settings"
+  | "searchSynonym"
+
+/** Words that mean the same in a search (UX-062) */
+export type SearchSynonym = {
+  id: number
+  words: string[]
+  createdAt: Date
+  updatedAt: Date | null
+}
 
 /** What admins set for the whole app (PRIV-009); there is one, with id 1 */
 export type Settings = {

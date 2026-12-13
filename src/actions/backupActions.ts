@@ -18,6 +18,7 @@ import {
   LendingTable,
   LocationTable,
   SearchCountTable,
+  SearchSynonymTable,
   UserTable,
 } from "../drizzle/schema"
 import {
@@ -76,6 +77,7 @@ async function createBackup(): Promise<BackupInfo> {
     itemGroups,
     itemGroupMembers,
     lendings,
+    searchSynonyms,
   ] = await Promise.all([
     db.select().from(UserTable),
     db.select().from(DeletedUserTable),
@@ -88,6 +90,7 @@ async function createBackup(): Promise<BackupInfo> {
     db.select().from(ItemGroupTable),
     db.select().from(ItemGroupMemberTable),
     db.select().from(LendingTable),
+    db.select().from(SearchSynonymTable),
   ])
 
   const databaseExport: BackupData = {
@@ -105,6 +108,7 @@ async function createBackup(): Promise<BackupInfo> {
       itemGroups,
       itemGroupMembers,
       lendings,
+      searchSynonyms,
     },
   }
 
@@ -260,6 +264,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
     itemGroups,
     itemGroupMembers,
     lendings,
+    searchSynonyms,
   } = backupData.tables
 
   // All-or-nothing: if any insert fails, the current data stays untouched
@@ -355,6 +360,17 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
         await tx.insert(LendingTable).overridingSystemValue().values(rows)
       }
 
+      // Older backups have no synonyms (UX-062): the current ones stay
+      if (searchSynonyms) {
+        await tx.delete(SearchSynonymTable)
+        for (const rows of chunk(searchSynonyms)) {
+          await tx
+            .insert(SearchSynonymTable)
+            .overridingSystemValue()
+            .values(rows)
+        }
+      }
+
       // Older backups have no search counts: the current ones stay
       if (searchCounts) {
         await tx.delete(SearchCountTable)
@@ -371,6 +387,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
         "changelog",
         "item_groups",
         "lendings",
+        "search_synonyms",
       ]) {
         await tx.execute(
           sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,

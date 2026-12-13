@@ -70,6 +70,18 @@ export async function sessionAccess(headers: Headers) {
   }
 }
 
+/**
+ * Whether a member may act as admin right now, for requests without a
+ * session: AI assistants with a member's token (UX-062)
+ */
+export async function isAdminUser(userId: string): Promise<boolean> {
+  const [user] = await db
+    .select({ id: UserTable.id, role: UserTable.role })
+    .from(UserTable)
+    .where(eq(UserTable.id, userId))
+  return isConfirmedAdmin(user)
+}
+
 /** The lending right an admin gave a user (LEND-003) */
 async function hasLendingRight(userId: string): Promise<boolean> {
   const [row] = await db

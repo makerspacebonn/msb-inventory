@@ -127,6 +127,13 @@
       "when": 1797186048667,
       "tag": "0017_tags_in_search",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797188625791,
+      "tag": "0018_search_synonyms",
+      "breakpoints": true
     }
   ]
 }

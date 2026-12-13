@@ -275,6 +275,21 @@ export const SettingsTable = pgTable(
 
 export type SettingsSelect = InferSelectModel<typeof SettingsTable>
 
+/**
+ * Words that mean the same in a search (UX-062): a search for one of them
+ * also finds items that only use another. Kept as entered; compared
+ * without regard to case
+ */
+export const SearchSynonymTable = pgTable("search_synonyms", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  words: text("words").array().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at"),
+})
+
+export type SearchSynonymSelect = InferSelectModel<typeof SearchSynonymTable>
+export type SearchSynonymInsert = InferInsertModel<typeof SearchSynonymTable>
+
 export type SearchCountSelect = InferSelectModel<typeof SearchCountTable>
 export type SearchCountInsert = InferInsertModel<typeof SearchCountTable>
 

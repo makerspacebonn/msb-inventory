@@ -3,7 +3,8 @@ import { fetchSearchRanking } from "@/src/actions/itemActions"
 import type { SearchRanking as Ranking } from "@/src/repositories/ItemRepository"
 
 // How a search ranks its results, on the dev server only (UX-061). The
-// results are sorted by score = text rank × 2 + similarity
+// results are sorted by score = text rank × 2 + similarity; with synonyms,
+// those with the searched words themselves first (UX-062)
 
 const STORAGE_KEY = "msb-show-search-ranking"
 const number = (value: number) => (value === 0 ? "–" : value.toFixed(3))
@@ -51,7 +52,8 @@ export function SearchRanking({ q }: { q: string }) {
       {shown && (
         <>
           <p className="text-muted-foreground">
-            Sortiert nach Punkten = Textrang × 2 + Ähnlichkeit. Der Textrang
+            Sortiert nach Punkten = Textrang × 2 + Ähnlichkeit; mit Synonymen
+            zuerst die Items mit den gesuchten Wörtern selbst. Der Textrang
             zählt Treffer im Namen (A) am meisten, dann in Schlagworten (B),
             Kategorie, Hersteller und Modell (C), zuletzt in Beschreibung und
             Notizen (D); die Anteile sind einzeln berechnet und ergeben zusammen
@@ -103,6 +105,9 @@ function RankingTable({ rows }: { rows: Ranking[] }) {
               <td className="pr-3">{index + 1}</td>
               <td className="pr-3">
                 {row.name}
+                {row.fullText && !row.ownWords && (
+                  <span className="text-muted-foreground"> (nur Synonym)</span>
+                )}
                 {!row.fullText && (
                   <span className="text-muted-foreground">
                     {" "}

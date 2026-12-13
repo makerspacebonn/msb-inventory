@@ -23,6 +23,8 @@ import {
   patternToLike,
 } from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
+import { expandSearchText, type SearchTerm } from "../lib/synonyms"
+import { SearchSynonymRepository } from "./SearchSynonymRepository"
 
 // Item columns plus the name of the item's direct location, for item lists
 /** One result's ranking, see explainRanking */
@@ -35,6 +37,8 @@ export type SearchRanking = {
   detailShare: number
   textShare: number
   textRank: number
+  /** Whether it has the searched words themselves, not only synonyms */
+  ownWords: boolean
   similarity: number
   /** What the results are sorted by */
   score: number
@@ -162,11 +166,19 @@ export class ItemRepository {
         .limit(MAX_FILTER_RESULTS)
     }
 
-    const match = textMatch(parsed.text)
+    const match = textMatch(parsed.text, await this.searchTerms(parsed.text))
     return results
       .where(and(match.where, filters))
       .orderBy(...match.order)
       .limit(100)
+  }
+
+  /** The search text in parts, each with its synonyms (UX-062) */
+  async searchTerms(text: string): Promise<SearchTerm[]> {
+    return expandSearchText(
+      text,
+      await new SearchSynonymRepository(this.db).wordGroups(),
+    )
   }
 
   /**
@@ -179,8 +191,9 @@ export class ItemRepository {
   async explainRanking(query: string): Promise<SearchRanking[]> {
     const parsed = parseSearchQuery(query)
     if (!parsed.text) return []
-    const match = textMatch(parsed.text)
-    const rank = textRanking(parsed.text)
+    const terms = await this.searchTerms(parsed.text)
+    const match = textMatch(parsed.text, terms)
+    const rank = textRanking(parsed.text, terms)
     // The rank of the words under one weight only
     const share = (weight: "a" | "b" | "c" | "d") =>
       sql<number>`ts_rank(ts_filter(search_vector, ${`{${weight}}`}::"char"[]), ${rank.query})`.mapWith(
@@ -195,6 +208,7 @@ export class ItemRepository {
         detailShare: share("c"),
         textShare: share("d"),
         textRank: rank.textRank,
+        ownWords: rank.ownWords,
         similarity: rank.similarity,
         score: rank.score,
         fullText: rank.fullText,
@@ -344,8 +358,19 @@ function searchFilters({
  * where the words are, see the schema) and how similar its whole text is.
  * The search sorts by `score`; explainRanking shows the parts
  */
-function textRanking(text: string) {
-  const query = sql`plainto_tsquery('german', ${text})`
+function textRanking(text: string, terms: readonly SearchTerm[]) {
+  const words = (word: string) => sql`plainto_tsquery('german', ${word})`
+  const own = words(text)
+  // Each part of the text or one of its synonyms (UX-062)
+  const query = terms.some(({ alternatives }) => alternatives.length > 0)
+    ? sql.join(
+        terms.map(
+          ({ text, alternatives }) =>
+            sql`(${sql.join([text, ...alternatives].map(words), sql` || `)})`,
+        ),
+        sql` && `,
+      )
+    : own
   const textRank = sql<number>`ts_rank(search_vector, ${query})`.mapWith(Number)
   const similarity = sql<number>`similarity(searchable_text, ${text})`.mapWith(
     Number,
@@ -353,10 +378,23 @@ function textRanking(text: string) {
   return {
     query,
     fullText: sql<boolean>`search_vector @@ ${query}`,
+    /** Whether the item has the searched words themselves, not only synonyms */
+    ownWords: sql<boolean>`search_vector @@ ${own}`,
     textRank,
     similarity,
     score: sql<number>`(${textRank} * 2 + ${similarity})`.mapWith(Number),
   }
+}
+
+/** The search text with each synonym in place of its word, one at a time */
+function textsWithSynonyms(terms: readonly SearchTerm[]): string[] {
+  return terms.flatMap(({ alternatives }, index) =>
+    alternatives.map((alternative) =>
+      terms
+        .map((term, at) => (at === index ? alternative : term.text))
+        .join(" "),
+    ),
+  )
 }
 
 /**
@@ -364,21 +402,31 @@ function textRanking(text: string) {
  * finds that item first (UX-048); the text still finds everything that
  * contains it
  */
-function textMatch(text: string): { where: SQL | undefined; order: SQL[] } {
+function textMatch(
+  text: string,
+  terms: readonly SearchTerm[],
+): { where: SQL | undefined; order: SQL[] } {
   const id = itemIdIn(text)
   const thatItem = id === null ? undefined : eq(ItemTable.id, id)
-  const rank = textRanking(text)
+  const rank = textRanking(text, terms)
   const where = or(
     rank.fullText,
     sql`searchable_text % ${text}`,
     // The tags are part of the searchable text (UX-061)
-    sql`searchable_text ILIKE ${`%${text}%`}`,
+    ...[text, ...textsWithSynonyms(terms)].map(
+      (variant) => sql`searchable_text ILIKE ${`%${variant}%`}`,
+    ),
     thatItem,
   )
   // Postgres refuses a constant in ORDER BY, so the ID only adds a term
   // when there is one
   const order = [
     ...(thatItem ? [sql`${thatItem} DESC`] : []),
+    // Items with the searched words come before those found by a synonym
+    // only (UX-062)
+    ...(terms.some(({ alternatives }) => alternatives.length > 0)
+      ? [sql`${rank.ownWords} DESC`]
+      : []),
     sql`${rank.score} DESC`,
     desc(ItemTable.id),
   ]

@@ -5,6 +5,7 @@ import type {
 } from "@modelcontextprotocol/sdk/server/zod-compat.js"
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js"
 import { z } from "zod/v4"
+import { requireAdmin } from "@/src/lib/access"
 import { AppError, notFound } from "@/src/lib/errors"
 import { LINK_KINDS } from "@/src/lib/itemLinks"
 import { saveItemAs } from "@/src/lib/itemWrites"
@@ -12,9 +13,16 @@ import { searchTextSchema } from "@/src/lib/listLimits"
 import { createLocationAs, updateLocationAs } from "@/src/lib/locationWrites"
 import { currentRequest, log } from "@/src/lib/log"
 import { toPublicError } from "@/src/lib/publicError"
+import { isAdminUser } from "@/src/lib/sessionAccess"
+import {
+  createSynonymGroupAs,
+  deleteSynonymGroupAs,
+  updateSynonymGroupAs,
+} from "@/src/lib/synonymWrites"
 import { MAX_LINE_LENGTH, MAX_TEXT_LENGTH } from "@/src/lib/textLimits"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
+import { SearchSynonymRepository } from "@/src/repositories/SearchSynonymRepository"
 import { TagsRepository } from "@/src/repositories/TagsRepository"
 import { changedItemData, newItemData } from "./itemChanges"
 import { itemView, locationView } from "./views"
@@ -263,6 +271,69 @@ export function inventoryServer(userId: string, version: string): McpServer {
       )
       if (!location) throw notFound("Location")
       return locationView(location)
+    },
+  )
+
+  // Words that mean the same in a search (UX-062): everyone reads them,
+  // only admins change them, as in the app
+  const asAdmin = async () =>
+    requireAdmin({ isLoggedIn: true, isAdmin: await isAdminUser(userId) })
+  const words = z
+    .array(line)
+    .min(2)
+    .describe("Words or short phrases that mean the same, at least two")
+  const synonymView = ({ id, words }: { id: number; words: string[] }) => ({
+    id,
+    words,
+  })
+
+  tool(
+    "list_synonyms",
+    {
+      description:
+        "Lists the groups of words that mean the same in a search: a search for one word of a group also finds items that only use another, so items need no tags just for another name.",
+      inputSchema: {},
+    },
+    async () => (await new SearchSynonymRepository().list()).map(synonymView),
+  )
+
+  tool(
+    "create_synonym_group",
+    {
+      description:
+        "Adds a group of words that mean the same in a search. A word can be in one group only. Admins only; shows in the changelog.",
+      inputSchema: { words },
+    },
+    async ({ words }) => {
+      await asAdmin()
+      return synonymView(await createSynonymGroupAs(words, userId))
+    },
+  )
+
+  tool(
+    "update_synonym_group",
+    {
+      description:
+        "Replaces the words of a synonym group. Admins only; can be undone in the app's changelog.",
+      inputSchema: { id, words },
+    },
+    async ({ id, words }) => {
+      await asAdmin()
+      return synonymView(await updateSynonymGroupAs(id, words, userId))
+    },
+  )
+
+  tool(
+    "delete_synonym_group",
+    {
+      description:
+        "Removes a synonym group. Admins only; can be undone in the app's changelog.",
+      inputSchema: { id },
+    },
+    async ({ id }) => {
+      await asAdmin()
+      await deleteSynonymGroupAs(id, userId)
+      return { deleted: id }
     },
   )
 

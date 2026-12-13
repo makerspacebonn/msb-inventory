@@ -13,6 +13,7 @@ import {
   MapPinIcon,
   MinusIcon,
   PlusIcon,
+  ReplaceIcon,
   SettingsIcon,
   Undo2Icon,
 } from "lucide-react"
@@ -363,6 +364,7 @@ function EntityLink({ entry }: { entry: ChangelogEntryWithUser }) {
         </Link>
       )
     case "settings":
+    case "searchSynonym":
       return (
         <Link to="/settings" {...linkProps}>
           {icon}
@@ -417,6 +419,7 @@ const ENTITY_LABEL: Record<EntityType, string> = {
   location: "Location",
   itemGroup: "Gruppe",
   settings: "Einstellungen",
+  searchSynonym: "Synonyme",
 }
 
 const ENTITY_ICON: Record<EntityType, typeof BoxIcon> = {
@@ -424,6 +427,7 @@ const ENTITY_ICON: Record<EntityType, typeof BoxIcon> = {
   location: MapPinIcon,
   itemGroup: LayersIcon,
   settings: SettingsIcon,
+  searchSynonym: ReplaceIcon,
 }
 
 function EntityTypeBadge({ type }: { type: EntityType }) {
