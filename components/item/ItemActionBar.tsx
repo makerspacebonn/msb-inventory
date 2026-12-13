@@ -17,6 +17,7 @@ import {
   type BarLook,
   barButtons,
 } from "@/src/lib/itemBarActions"
+import type { ItemLendings } from "@/src/lib/lending"
 import { returnTo } from "@/src/lib/loginReturn"
 import { useSaveAndReload } from "../useSaveAndReload"
 import { ItemMoreMenu } from "./ItemMoreMenu"
@@ -39,7 +40,7 @@ export function ItemActionBar({
   item,
   baseUrl,
   groupIds,
-  lent,
+  lendings,
   onDelete,
   onDeleteLocation,
 }: {
@@ -48,7 +49,7 @@ export function ItemActionBar({
   /** Groups the item is in already */
   groupIds: number[]
   /** Someone has borrowed it (LEND-001) */
-  lent: boolean
+  lendings: ItemLendings
   onDelete: () => void
   onDeleteLocation: () => void
 }) {
@@ -127,7 +128,7 @@ export function ItemActionBar({
         item={item}
         baseUrl={baseUrl}
         groupIds={groupIds}
-        lent={lent}
+        lendings={lendings}
         onDelete={onDelete}
         onDeleteLocation={onDeleteLocation}
       />

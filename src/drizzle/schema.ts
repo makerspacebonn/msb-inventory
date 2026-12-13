@@ -18,7 +18,6 @@ import {
   serial,
   text,
   timestamp,
-  uniqueIndex,
   varchar,
 } from "drizzle-orm/pg-core"
 import type {
@@ -330,9 +329,10 @@ export type ItemGroupMemberInsert = InferInsertModel<
   typeof ItemGroupMemberTable
 >
 
-// Who borrowed an item, since when and until when (LEND-001). A lending
-// ends when the item comes back; ended lendings stay as history. Removed
-// with the item or the user
+// Who borrowed an item, since when and until when (LEND-001). A start
+// still to come makes it an announced lending (LEND-004), lent from then on.
+// A lending ends when the item comes back; ended lendings stay as history.
+// Removed with the item or the user
 export const LendingTable = pgTable(
   "lendings",
   {
@@ -349,10 +349,9 @@ export const LendingTable = pgTable(
     returnedAt: timestamp("returned_at"),
   },
   (t) => [
-    // An item is with one borrower at a time
-    uniqueIndex("lendings_one_open_per_item")
-      .on(t.itemId)
-      .where(sql`${t.returnedAt} IS NULL`),
+    // Lendings of an item mustn't overlap; LendingRepository.lend checks
+    // that with the item locked (LEND-004)
+    index("idx_lendings_item").on(t.itemId),
     index("idx_lendings_user").on(t.userId),
   ],
 )

@@ -1,4 +1,4 @@
-import { and, asc, eq, getTableColumns, isNull } from "drizzle-orm"
+import { and, asc, eq, getTableColumns, gt, isNull, lte, ne } from "drizzle-orm"
 import type { Item } from "../app/types"
 import { type Database, db as defaultDb } from "../db"
 import {
@@ -8,7 +8,10 @@ import {
   LocationTable,
   UserTable,
 } from "../drizzle/schema"
-import type { Borrower } from "../lib/lending"
+import { type Booking, type Borrower, overlaps } from "../lib/lending"
+
+/** A lending as the item page shows it, with who has it */
+export type ItemLendingRow = LendingSelect & { borrower: Borrower }
 
 /** A lending of the current user, with the item it's about */
 export type MyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
@@ -31,11 +34,12 @@ export class LendingRepository {
   /** Pass a transaction to make the calls part of it */
   constructor(private readonly db: Database = defaultDb) {}
 
-  /** The item's lending that hasn't ended, if any, with who has it */
-  async openForItem(
-    itemId: number,
-  ): Promise<(LendingSelect & { borrower: Borrower }) | null> {
-    const [lending] = await this.db
+  /**
+   * The item's lendings that haven't ended, earliest first, with who has
+   * them: the one under way (an overdue one first), then those announced
+   */
+  async openForItem(itemId: number): Promise<ItemLendingRow[]> {
+    return this.db
       .select({
         ...getTableColumns(LendingTable),
         borrower: borrowerColumns,
@@ -43,7 +47,7 @@ export class LendingRepository {
       .from(LendingTable)
       .innerJoin(UserTable, eq(LendingTable.userId, UserTable.id))
       .where(and(eq(LendingTable.itemId, itemId), open))
-    return lending ?? null
+      .orderBy(asc(LendingTable.startedAt))
   }
 
   /** Every lending that hasn't ended, due first, so overdue ones lead */
@@ -67,31 +71,55 @@ export class LendingRepository {
       .orderBy(asc(LendingTable.dueAt))
   }
 
-  /** Moves the end of an open lending; false when there's none */
-  async changeDue(lendingId: number, dueAt: Date): Promise<boolean> {
-    const changed = await this.db
-      .update(LendingTable)
-      .set({ dueAt })
-      .where(and(eq(LendingTable.id, lendingId), open))
-      .returning({ id: LendingTable.id })
-    return changed.length > 0
+  /**
+   * Moves the end of an open lending; "gone" when there's none, "taken"
+   * when the new end reaches into another lending of the item
+   */
+  async changeDue(
+    lendingId: number,
+    dueAt: Date,
+    now: Date,
+  ): Promise<"changed" | "gone" | "taken"> {
+    return this.db.transaction(async (tx) => {
+      const [lending] = await tx
+        .select()
+        .from(LendingTable)
+        .where(and(eq(LendingTable.id, lendingId), open))
+      if (!lending) return "gone"
+      const others = await lockBookings(tx, lending.itemId, lendingId)
+      if (overlaps(others, { startAt: lending.startedAt, dueAt }, now)) {
+        return "taken"
+      }
+      await tx
+        .update(LendingTable)
+        .set({ dueAt })
+        .where(eq(LendingTable.id, lendingId))
+      return "changed"
+    })
   }
 
   /**
-   * Records that a user borrows an item until `dueAt`; null when someone
-   * has it already (one open lending per item, kept by a unique index)
+   * Records that a user borrows an item from a start (now or later) until
+   * `dueAt`; null when that meets another lending of the item (LEND-004)
    */
-  async lend(fields: {
-    itemId: number
-    userId: string
-    dueAt: Date
-  }): Promise<LendingSelect | null> {
-    const [lending] = await this.db
-      .insert(LendingTable)
-      .values(fields)
-      .onConflictDoNothing()
-      .returning()
-    return lending ?? null
+  async lend(
+    fields: { itemId: number; userId: string; startAt: Date; dueAt: Date },
+    now: Date,
+  ): Promise<LendingSelect | null> {
+    return this.db.transaction(async (tx) => {
+      const bookings = await lockBookings(tx, fields.itemId)
+      if (overlaps(bookings, fields, now)) return null
+      const [lending] = await tx
+        .insert(LendingTable)
+        .values({
+          itemId: fields.itemId,
+          userId: fields.userId,
+          startedAt: fields.startAt,
+          dueAt: fields.dueAt,
+        })
+        .returning()
+      return lending
+    })
   }
 
   /** Ends the user's lending of an item; false when they don't have it */
@@ -103,11 +131,35 @@ export class LendingRepository {
         and(
           eq(LendingTable.itemId, itemId),
           eq(LendingTable.userId, userId),
+          lte(LendingTable.startedAt, now),
           open,
         ),
       )
       .returning({ id: LendingTable.id })
     return ended.length > 0
+  }
+
+  /**
+   * Calls off an announced lending before it starts: the borrower's own,
+   * or any for a lending admin (userId null); false when there's none
+   */
+  async cancel(
+    lendingId: number,
+    userId: string | null,
+    now: Date,
+  ): Promise<boolean> {
+    const gone = await this.db
+      .delete(LendingTable)
+      .where(
+        and(
+          eq(LendingTable.id, lendingId),
+          userId === null ? undefined : eq(LendingTable.userId, userId),
+          gt(LendingTable.startedAt, now),
+          open,
+        ),
+      )
+      .returning({ id: LendingTable.id })
+    return gone.length > 0
   }
 
   /** What a user has borrowed and not brought back, due first */
@@ -129,4 +181,30 @@ export class LendingRepository {
       .orderBy(asc(LendingTable.dueAt))
     return rows
   }
+}
+
+/**
+ * The open lendings of an item, with the item locked until the transaction
+ * ends, so two lendings can't both be judged free (LEND-004)
+ */
+async function lockBookings(
+  tx: Database,
+  itemId: number,
+  except?: number,
+): Promise<Booking[]> {
+  await tx
+    .select({ id: ItemTable.id })
+    .from(ItemTable)
+    .where(eq(ItemTable.id, itemId))
+    .for("update")
+  return tx
+    .select({ startedAt: LendingTable.startedAt, dueAt: LendingTable.dueAt })
+    .from(LendingTable)
+    .where(
+      and(
+        eq(LendingTable.itemId, itemId),
+        open,
+        except === undefined ? undefined : ne(LendingTable.id, except),
+      ),
+    )
 }

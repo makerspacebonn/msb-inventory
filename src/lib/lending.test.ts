@@ -1,19 +1,24 @@
 import { describe, expect, it } from "vitest"
 import {
+  busyDays,
+  byUrgency,
   checkDue,
+  checkLending,
   clampDueTime,
   daysText,
-  defaultDueInput,
   dueInWindow,
   dueLine,
   dueTimes,
   dueWindow,
   fromBonnInput,
-  initialDue,
   isDueDay,
   isOverdue,
+  lendingLine,
   lentNotice,
+  nextBooking,
   noonOf,
+  overlaps,
+  startWindow,
   toBonnInput,
 } from "./lending"
 
@@ -59,45 +64,6 @@ describe("fromBonnInput", () => {
       // The repeated hour in October maps to one of its two moments
       expect(back && toBonnInput(back)).toBe(toBonnInput(moment))
     }
-  })
-})
-
-describe("defaultDueInput", () => {
-  it.each([
-    ["an evening in winter", "2026-12-13T20:00:00Z", "2026-12-20T23:59"],
-    [
-      "late at night, already the next day in Bonn",
-      "2026-12-13T23:30:00Z",
-      "2026-12-21T23:59",
-    ],
-    ["over the clock change", "2026-10-24T10:00:00Z", "2026-10-31T23:59"],
-    ["over the new year", "2026-12-28T10:00:00Z", "2027-01-04T23:59"],
-  ])("%s", (_, now, expected) => {
-    expect(defaultDueInput(new Date(now))).toBe(expected)
-  })
-})
-
-describe("initialDue", () => {
-  const now = new Date("2026-12-13T12:00:00Z") // 13:00 in Bonn
-  it.each([
-    [
-      "no limit: a week, end of day",
-      null,
-      { day: "2026-12-20", time: "23:59" },
-    ],
-    [
-      "a limit of 14 days leaves the week",
-      14,
-      { day: "2026-12-20", time: "23:59" },
-    ],
-    ["7 days: the week to its end", 7, { day: "2026-12-20", time: "23:59" }],
-    [
-      "2 days: the end of the second day",
-      2,
-      { day: "2026-12-15", time: "23:59" },
-    ],
-  ])("%s", (_, maxDays, expected) => {
-    expect(initialDue(now, dueWindow(now, maxDays))).toEqual(expected)
   })
 })
 
@@ -276,5 +242,197 @@ describe("dueInWindow", () => {
     ],
   ])("%s", (_, due, expected) => {
     expect(dueInWindow(new Date(due), allowed)).toEqual(expected)
+  })
+})
+
+describe("announced lendings (LEND-004)", () => {
+  const now = new Date("2026-12-13T12:00:00Z") // 13:00 in Bonn
+  const at = (bonn: string) => fromBonnInput(bonn) as Date
+  const booking = (from: string, to: string) => ({
+    startedAt: at(from),
+    dueAt: at(to),
+  })
+
+  describe("checkLending", () => {
+    it.each([
+      ["now, until next week", null, "2026-12-20T18:00", 7, true],
+      [
+        "later, a week from its start",
+        "2026-12-20T10:00",
+        "2026-12-27T23:59",
+        7,
+        true,
+      ],
+      [
+        "later, a day over from its start",
+        "2026-12-20T10:00",
+        "2026-12-28T00:00",
+        7,
+        false,
+      ],
+      [
+        "a start in the past",
+        "2026-12-13T12:00",
+        "2026-12-14T18:00",
+        null,
+        false,
+      ],
+      [
+        "an end before the start",
+        "2026-12-20T10:00",
+        "2026-12-19T10:00",
+        null,
+        false,
+      ],
+    ])("%s", (_, start, due, maxDays, ok) => {
+      expect(checkLending({ start, due }, now, maxDays).ok).toBe(ok)
+    })
+
+    it.each([
+      [
+        "2026-12-13T12:00",
+        "2026-12-14T18:00",
+        "Die Abholung muss in der Zukunft liegen.",
+      ],
+      [
+        "2026-12-20T10:00",
+        "2026-12-20T09:00",
+        "Die Rückgabe muss nach der Abholung liegen.",
+      ],
+      ["", "2026-12-20T09:00", "Bitte Datum und Uhrzeit der Abholung angeben."],
+    ])("says why: %s to %s", (start, due, error) => {
+      expect(checkLending({ start, due }, now, null)).toEqual({
+        ok: false,
+        error,
+      })
+    })
+
+    it("from now starts now", () => {
+      expect(
+        checkLending({ start: null, due: "2026-12-14T18:00" }, now, 7),
+      ).toEqual({
+        ok: true,
+        startAt: now,
+        dueAt: at("2026-12-14T18:00"),
+      })
+    })
+  })
+
+  describe("overlaps", () => {
+    const taken = [booking("2026-12-20T10:00", "2026-12-22T18:00")]
+    it.each([
+      ["before", "2026-12-15T10:00", "2026-12-18T10:00", false],
+      ["ending as it starts", "2026-12-18T10:00", "2026-12-20T10:00", false],
+      ["starting as it ends", "2026-12-22T18:00", "2026-12-24T10:00", false],
+      ["into its start", "2026-12-19T10:00", "2026-12-20T11:00", true],
+      ["within it", "2026-12-21T10:00", "2026-12-21T12:00", true],
+      ["around it", "2026-12-19T10:00", "2026-12-23T10:00", true],
+    ])("%s", (_, from, to, expected) => {
+      expect(overlaps(taken, { startAt: at(from), dueAt: at(to) }, now)).toBe(
+        expected,
+      )
+    })
+
+    it("an overdue lending keeps the item now, not later", () => {
+      const overdue = [booking("2026-12-01T10:00", "2026-12-10T18:00")]
+      const wanted = (from: Date, to: string) => ({
+        startAt: from,
+        dueAt: at(to),
+      })
+      expect(overlaps(overdue, wanted(now, "2026-12-14T18:00"), now)).toBe(true)
+      expect(
+        overlaps(
+          overdue,
+          wanted(at("2026-12-20T10:00"), "2026-12-21T18:00"),
+          now,
+        ),
+      ).toBe(false)
+    })
+  })
+
+  it("nextBooking: the earliest start after a moment", () => {
+    const taken = [
+      booking("2026-12-27T10:00", "2026-12-28T10:00"),
+      booking("2026-12-01T10:00", "2026-12-14T10:00"),
+      booking("2026-12-20T10:00", "2026-12-22T18:00"),
+    ]
+    expect(nextBooking(taken, now)).toEqual(at("2026-12-20T10:00"))
+    expect(nextBooking(taken, at("2026-12-29T10:00"))).toBeNull()
+  })
+
+  it.each([
+    ["one day", "2026-12-20T10:00", "2026-12-20T18:00", []],
+    ["over a night", "2026-12-20T10:00", "2026-12-21T18:00", []],
+    [
+      "over days",
+      "2026-12-20T10:00",
+      "2026-12-23T18:00",
+      ["2026-12-21", "2026-12-22"],
+    ],
+  ])("busyDays, %s: the days in between", (_, from, to, days) => {
+    expect(busyDays([booking(from, to)], now)).toEqual(days)
+  })
+
+  it("a later start can't be on a day booked whole", () => {
+    const allowed = startWindow(now, [
+      booking("2026-12-14T10:00", "2026-12-16T18:00"),
+    ])
+    expect(isDueDay("2026-12-14", allowed)).toBe(true)
+    expect(isDueDay("2026-12-15", allowed)).toBe(false)
+    expect(isDueDay("2026-12-16", allowed)).toBe(true)
+  })
+
+  it("the end can't reach into the next booking", () => {
+    const allowed = dueWindow(at("2026-12-14T10:00"), 7, at("2026-12-17T09:00"))
+    expect(allowed.lastDay).toBe("2026-12-17")
+    expect(allowed.lastTime).toBe("09:00")
+    // The item's limit, when that's sooner
+    expect(
+      dueWindow(at("2026-12-14T10:00"), 1, at("2026-12-20T09:00")).lastDay,
+    ).toBe("2026-12-15")
+  })
+})
+
+describe("overviews with announced lendings (LEND-004)", () => {
+  const now = new Date("2026-12-13T12:00:00Z")
+  const lending = (name: string, start: string, due: string) => ({
+    name,
+    startedAt: new Date(start),
+    dueAt: new Date(due),
+  })
+
+  it("byUrgency: under way by end, then announced by start", () => {
+    const sorted = byUrgency(
+      [
+        lending("later announced", "2026-12-25T10:00Z", "2026-12-26T10:00Z"),
+        lending("due later", "2026-12-01T10:00Z", "2026-12-20T10:00Z"),
+        lending("sooner announced", "2026-12-15T10:00Z", "2026-12-30T10:00Z"),
+        lending("overdue", "2026-12-01T10:00Z", "2026-12-10T10:00Z"),
+      ],
+      now,
+    )
+    expect(sorted.map(({ name }) => name)).toEqual([
+      "overdue",
+      "due later",
+      "sooner announced",
+      "later announced",
+    ])
+  })
+
+  it.each([
+    [
+      "announced",
+      "2026-12-20T09:00Z",
+      "2026-12-22T17:00Z",
+      "Angekündigt: 20.12.2026, 10:00 bis 22.12.2026, 18:00 Uhr",
+    ],
+    [
+      "under way",
+      "2026-12-10T09:00Z",
+      "2026-12-22T17:00Z",
+      "Zurück bis 22.12.2026, 18:00 Uhr",
+    ],
+  ])("lendingLine, %s", (_, start, due, text) => {
+    expect(lendingLine(lending("", start, due), now)).toBe(text)
   })
 })

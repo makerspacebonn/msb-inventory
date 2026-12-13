@@ -12,7 +12,7 @@ import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
 import { itemSchema } from "@/src/lib/itemSchema"
-import type { ItemLending } from "@/src/lib/lending"
+import type { ItemLending, ItemLendings } from "@/src/lib/lending"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
 import { currentRequest, log } from "@/src/lib/log"
 import { toPublicError } from "@/src/lib/publicError"
@@ -90,25 +90,37 @@ export const fetchItemWithLocation = createServerFn()
     const groups = item
       ? await new ItemGroupRepository().findForItem(item.id)
       : []
-    const lending = item ? await itemLending(item.id, context) : null
+    const lendings = item
+      ? await itemLendings(item.id, context, new Date())
+      : { current: null, announced: [] }
     const baseUrl = process.env.BASE_URL || ""
-    return { item, baseUrl, groups, lending }
+    return { item, baseUrl, groups, lendings }
   })
 
 /**
- * Whether the item is lent out and until when (LEND-001). Who has it is
- * told only to that person and to lending admins (LEND-003)
+ * Whether the item is lent out and until when (LEND-001), and the lendings
+ * announced (LEND-004). Who has it is told only to that person and to
+ * lending admins (LEND-003)
  */
-async function itemLending(
+async function itemLendings(
   itemId: number,
   viewer: { userId: string | null; canManageLendings: boolean },
-): Promise<ItemLending | null> {
-  const lending = await new LendingRepository().openForItem(itemId)
-  if (!lending) return null
+  now: Date,
+): Promise<ItemLendings> {
+  const rows = await new LendingRepository().openForItem(itemId)
+  const lendings = rows.map(
+    (row): ItemLending => ({
+      id: row.id,
+      startedAt: row.startedAt,
+      dueAt: row.dueAt,
+      mine: row.userId === viewer.userId,
+      borrower: viewer.canManageLendings ? row.borrower : null,
+    }),
+  )
+  const started = (lending: ItemLending) => lending.startedAt <= now
   return {
-    dueAt: lending.dueAt,
-    mine: lending.userId === viewer.userId,
-    borrower: viewer.canManageLendings ? lending.borrower : null,
+    current: lendings.find(started) ?? null,
+    announced: lendings.filter((lending) => !started(lending)),
   }
 }
 

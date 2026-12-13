@@ -44,16 +44,8 @@ export function fromBonnInput(value: string): Date | null {
   return toBonnInput(result) === value ? result : null
 }
 
-/** How long a new lending lasts unless the borrower picks another end */
+/** How long an item may be lent out unless set otherwise (LEND-002) */
 export const DEFAULT_LENDING_DAYS = 7
-
-/**
- * What the end of a new lending is set to at first: the end of the day a
- * week from today, counted in Bonn calendar days
- */
-export function defaultDueInput(now: Date): string {
-  return endOfBonnDay(now, DEFAULT_LENDING_DAYS)
-}
 
 /** The last minute of the Bonn day some calendar days after now's */
 function endOfBonnDay(now: Date, days: number): string {
@@ -62,32 +54,34 @@ function endOfBonnDay(now: Date, days: number): string {
   return `${day.toISOString().slice(0, 10)}T23:59`
 }
 
-/**
- * The end a new lending starts with: the usual one, or the latest the
- * item allows when that's sooner
- */
-export function initialDue(
-  now: Date,
-  allowed: DueWindow,
-): { day: string; time: string } {
-  const usual = defaultDueInput(now)
-  const day = usual.slice(0, 10)
-  if (isDueDay(day, allowed)) {
-    return { day, time: clampDueTime(day, usual.slice(11), allowed) }
-  }
-  return { day: allowed.lastDay ?? day, time: allowed.lastTime ?? "23:59" }
-}
-
 /** Who has a lent item, for lending admins only (LEND-003) */
 export type Borrower = { name: string | null; email: string | null }
 
-/** A lending as everyone may see it: until when, and whether it's yours */
+/** A lending as everyone may see it: when, and whether it's yours */
 export type ItemLending = {
+  id: number
+  startedAt: Date
   dueAt: Date
   /** The person looking at the page borrowed it */
   mine: boolean
   /** Who has it; only for those who may manage lendings, else null */
   borrower: Borrower | null
+}
+
+/**
+ * An item's lendings that haven't ended (LEND-004): the one under way, if
+ * any, and those announced, earliest first
+ */
+export type ItemLendings = {
+  current: ItemLending | null
+  announced: ItemLending[]
+}
+
+/** The times an item's lendings take it, for choosing a free one */
+export function bookingsOf({ current, announced }: ItemLendings): Booking[] {
+  return [...(current ? [current] : []), ...announced].map(
+    ({ startedAt, dueAt }) => ({ startedAt, dueAt }),
+  )
 }
 
 /** Whether a lending should be back by now */
@@ -129,6 +123,91 @@ export function checkDue(
   return { ok: true, dueAt }
 }
 
+export type LendingCheck =
+  | { ok: true; startAt: Date; dueAt: Date }
+  | { ok: false; error: string }
+
+/**
+ * A lending as entered (LEND-004): from now or from a start still to come,
+ * until an end after it and within the item's maximum period from its start
+ */
+export function checkLending(
+  { start, due }: { start: string | null; due: string },
+  now: Date,
+  maxDays: number | null,
+): LendingCheck {
+  if (start === null) {
+    const check = checkDue(due, now, maxDays)
+    return check.ok ? { ok: true, startAt: now, dueAt: check.dueAt } : check
+  }
+  const startAt = fromBonnInput(start)
+  if (!startAt) {
+    return { ok: false, error: "Bitte Datum und Uhrzeit der Abholung angeben." }
+  }
+  if (startAt.getTime() <= now.getTime()) {
+    return { ok: false, error: "Die Abholung muss in der Zukunft liegen." }
+  }
+  const dueAt = fromBonnInput(due)
+  if (dueAt && dueAt.getTime() <= startAt.getTime()) {
+    return { ok: false, error: "Die Rückgabe muss nach der Abholung liegen." }
+  }
+  const check = checkDue(due, startAt, maxDays)
+  return check.ok ? { ok: true, startAt, dueAt: check.dueAt } : check
+}
+
+/** Why a lending can't be had for a time (LEND-004) */
+export const TAKEN = "In dieser Zeit ist es schon ausgeliehen."
+
+/** When an item is taken by a lending that hasn't ended (LEND-004) */
+export type Booking = { startedAt: Date; dueAt: Date }
+
+/** Until when a booking keeps the item: its end, or now while it's overdue */
+function busyUntil(booking: Booking, now: Date): number {
+  const due = booking.dueAt.getTime()
+  const started = booking.startedAt.getTime() <= now.getTime()
+  return started && due <= now.getTime() ? now.getTime() + 1 : due
+}
+
+/** Whether a wanted lending meets one already booked */
+export function overlaps(
+  bookings: Booking[],
+  wanted: { startAt: Date; dueAt: Date },
+  now: Date,
+): boolean {
+  return bookings.some(
+    (booking) =>
+      booking.startedAt.getTime() < wanted.dueAt.getTime() &&
+      busyUntil(booking, now) > wanted.startAt.getTime(),
+  )
+}
+
+/** Where the next booking after a moment starts: a lending from then ends by it */
+export function nextBooking(bookings: Booking[], from: Date): Date | null {
+  const later = bookings
+    .map((booking) => booking.startedAt.getTime())
+    .filter((start) => start > from.getTime())
+  return later.length > 0 ? new Date(Math.min(...later)) : null
+}
+
+/** The Bonn days a booking keeps whole: those between its first and last */
+export function busyDays(bookings: Booking[], now: Date): string[] {
+  const days = new Set<string>()
+  for (const booking of bookings) {
+    const first = toBonnInput(booking.startedAt).slice(0, 10)
+    const last = toBonnInput(new Date(busyUntil(booking, now))).slice(0, 10)
+    for (let day = nextDay(first); day < last; day = nextDay(day)) {
+      days.add(day)
+    }
+  }
+  return [...days].sort()
+}
+
+/** "2026-12-15" after "2026-12-14" */
+function nextDay(day: string): string {
+  const [y, m, d] = day.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+}
+
 /** "1 Tag", "14 Tage" */
 export function daysText(days: number): string {
   return days === 1 ? "1 Tag" : `${days} Tage`
@@ -147,6 +226,39 @@ export function lentNotice(
       : `Du hast es ausgeliehen, bis ${until}.`
   }
   return late ? `Es sollte seit ${until} zurück sein.` : `Bis ${until}.`
+}
+
+/** Whether a lending is announced, still to start (LEND-004) */
+export function isAnnounced(
+  { startedAt }: { startedAt: Date },
+  now: Date,
+): boolean {
+  return startedAt.getTime() > now.getTime()
+}
+
+/** Lendings under way first, due first; then those announced, soonest first */
+export function byUrgency<T extends { startedAt: Date; dueAt: Date }>(
+  lendings: T[],
+  now: Date,
+): T[] {
+  const key = (lending: T) =>
+    isAnnounced(lending, now)
+      ? [1, lending.startedAt.getTime()]
+      : [0, lending.dueAt.getTime()]
+  return [...lendings].sort((a, b) => {
+    const [ka, kb] = [key(a), key(b)]
+    return ka[0] - kb[0] || ka[1] - kb[1]
+  })
+}
+
+/** When a lending ends, or for one announced when it is, in overviews */
+export function lendingLine(
+  lending: { startedAt: Date; dueAt: Date },
+  now: Date,
+): string {
+  return isAnnounced(lending, now)
+    ? `Angekündigt: ${periodText(lending.startedAt, lending.dueAt)}`
+    : dueLine(lending.dueAt, now)
 }
 
 /** Until when a borrowed item is due, in the borrower's overview */
@@ -170,12 +282,24 @@ export type DueWindow = {
   firstTime: string
   /** The latest time on the last day */
   lastTime: string | null
+  /** Days in between that others have booked whole (LEND-004) */
+  busyDays?: string[]
 }
 
-export function dueWindow(now: Date, maxDays: number | null): DueWindow {
-  // From the next whole minute, as an end must be after now
-  const start = toBonnInput(new Date(now.getTime() + 60_000))
-  const latest = latestDue(now, maxDays)
+/**
+ * From a moment (now, or a lending's start) until the latest end the item
+ * allows, and no later than the next booking starts
+ */
+export function dueWindow(
+  from: Date,
+  maxDays: number | null,
+  until: Date | null = null,
+): DueWindow {
+  // From the next whole minute, as an end must be after its start
+  const start = toBonnInput(new Date(from.getTime() + 60_000))
+  const limit = latestDue(from, maxDays)
+  const latest =
+    limit && until ? (limit < until ? limit : until) : (limit ?? until)
   const end = latest ? toBonnInput(latest) : null
   return {
     firstDay: start.slice(0, 10),
@@ -185,11 +309,18 @@ export function dueWindow(now: Date, maxDays: number | null): DueWindow {
   }
 }
 
-/** Whether a lending can end on a day */
+/** Whether a lending can end (or start) on a day */
 export function isDueDay(day: string, window: DueWindow): boolean {
   return (
-    day >= window.firstDay && (window.lastDay === null || day <= window.lastDay)
+    day >= window.firstDay &&
+    (window.lastDay === null || day <= window.lastDay) &&
+    !window.busyDays?.includes(day)
   )
+}
+
+/** The days a lending can start on later: from now, not those booked whole */
+export function startWindow(now: Date, bookings: Booking[]): DueWindow {
+  return { ...dueWindow(now, null), busyDays: busyDays(bookings, now) }
 }
 
 /** The earliest and latest time a lending can end on a day */
@@ -231,4 +362,9 @@ export function dueInWindow(
   const [dueDay, dueTime] = toBonnInput(due).split("T")
   const day = isDueDay(dueDay, allowed) ? dueDay : allowed.firstDay
   return { day, time: clampDueTime(day, dueTime, allowed) }
+}
+
+/** "20.12.2026, 10:00 bis 22.12.2026, 18:00 Uhr" */
+export function periodText(startedAt: Date, dueAt: Date): string {
+  return `${formatMoment(startedAt)} bis ${formatMoment(dueAt)} Uhr`
 }

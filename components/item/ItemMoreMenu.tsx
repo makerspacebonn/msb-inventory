@@ -17,6 +17,7 @@ import {
   Trash2Icon,
 } from "lucide-react"
 import { type ReactNode, useState } from "react"
+import type { ItemLendings } from "@/src/lib/lending"
 import { ItemDeleteDialog } from "./ItemDeleteDialog"
 import { ItemLocationDeleteDialog } from "./ItemLocationDeleteDialog"
 import { ItemQrDialog } from "./ItemQrDialog"
@@ -29,7 +30,7 @@ export function ItemMoreMenu({
   item,
   baseUrl,
   groupIds,
-  lent,
+  lendings,
   onDelete,
   onDeleteLocation,
 }: {
@@ -38,7 +39,7 @@ export function ItemMoreMenu({
   /** Groups the item is in already */
   groupIds: number[]
   /** Someone has it already, so it can't be borrowed */
-  lent: boolean
+  lendings: ItemLendings
   onDelete: () => void
   onDeleteLocation: () => void
 }) {
@@ -73,7 +74,8 @@ export function ItemMoreMenu({
             </DialogDescription>
           </DialogHeader>
           <ul className="grid gap-2">
-            {item.lendable && !lent && (
+            {/* Now, or later when it's away now (LEND-004) */}
+            {item.lendable && (
               <MenuEntry
                 icon={<HandHelpingIcon />}
                 onClick={() => choose("lend")}
@@ -107,7 +109,7 @@ export function ItemMoreMenu({
         </DialogContent>
       </Dialog>
 
-      <LendDialog item={item} {...dialogProps("lend")} />
+      <LendDialog item={item} lendings={lendings} {...dialogProps("lend")} />
       <ItemQrDialog item={item} baseUrl={baseUrl} {...dialogProps("qr")} />
       <AddToGroupDialog
         itemId={item.id}

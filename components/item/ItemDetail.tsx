@@ -3,6 +3,7 @@ import {
   AdditionalInfo,
   hasAdditionalInfo,
 } from "@components/item/AdditionalInfo"
+import { ItemAnnounced } from "@components/item/ItemAnnounced"
 import { ItemHeader } from "@components/item/ItemHeader"
 import { ItemLent } from "@components/item/ItemLent"
 import { ItemMissing } from "@components/item/ItemMissing"
@@ -12,7 +13,7 @@ import { ItemWhere } from "@components/item/ItemWhere"
 import { Tags } from "@components/item/Tags"
 import type { Item, ItemGroupWithMembers } from "@server/app/types"
 import { ChevronDownIcon } from "lucide-react"
-import type { ItemLending } from "@/src/lib/lending"
+import type { ItemLendings } from "@/src/lib/lending"
 
 /**
  * An item's page (UX-044): what it is, then where it is, then what belongs
@@ -21,12 +22,12 @@ import type { ItemLending } from "@/src/lib/lending"
 export function ItemDetail({
   item,
   groups,
-  lending,
+  lendings,
   canEdit,
 }: {
   item: Item
   groups: ItemGroupWithMembers[]
-  lending: ItemLending | null
+  lendings: ItemLendings
   /** Shows what logged-in users can change */
   canEdit: boolean
 }) {
@@ -35,7 +36,8 @@ export function ItemDetail({
       <ItemHeader item={item} />
       <ItemMissing item={item} />
       <ItemUsedUp item={item} canEdit={canEdit} />
-      <ItemLent itemId={item.id} lending={lending} />
+      <ItemLent itemId={item.id} lending={lendings.current} />
+      <ItemAnnounced lendings={lendings.announced} />
       <ItemWhere item={item} canEdit={canEdit} />
       <ItemGroups item={item} groups={groups} />
       <ItemStaysHere item={item} />

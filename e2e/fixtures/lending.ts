@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import type { Locator, Page } from "@playwright/test"
+import { expect, type Locator, type Page } from "@playwright/test"
 import { eq } from "drizzle-orm"
 import {
   ItemTable,
@@ -9,6 +9,7 @@ import {
 } from "../../src/drizzle/schema"
 import { TEST_USER } from "./auth.fixture"
 import { openDatabase } from "./database"
+import { chooseMore } from "./itemPage"
 import { uniqueName } from "./names"
 
 // Helpers for the lending specs (LEND-001 to LEND-003)
@@ -103,4 +104,28 @@ export async function lendTo(
     startedAt: new Date(Date.now() - 3 * 86_400_000),
     dueAt: new Date(Date.now() + dueInDays * 86_400_000),
   })
+}
+
+/** A lending announced for later: from some days on, for some days */
+export async function announceFor(
+  userId: string,
+  itemId: number,
+  fromInDays: number,
+  forDays: number,
+): Promise<void> {
+  const start = Date.now() + fromInDays * 86_400_000
+  await db.insert(LendingTable).values({
+    itemId,
+    userId,
+    startedAt: new Date(start),
+    dueAt: new Date(start + forDays * 86_400_000),
+  })
+}
+
+/** Opens the borrow dialog of an item page */
+export async function openLendDialog(page: Page): Promise<Locator> {
+  await chooseMore(page, "Ausleihen")
+  const dialog = page.getByRole("dialog", { name: "Ausleihen" })
+  await expect(dialog).toBeVisible()
+  return dialog
 }

@@ -877,7 +877,7 @@ Someone has to keep track of everything that's lent out and step in when things 
 **Acceptance Criteria:**
 - [x] The right to manage lendings can be given to users independently of the admin role; admins have it anyway
 - [x] Only lending admins see who borrowed an item and their contact details; borrowers see their own lendings
-- [x] Lending admins see an overview of all current lendings, with overdue ones highlighted (announced ones join it with LEND-004)
+- [x] Lending admins see an overview of all current and announced lendings, with overdue ones highlighted (announced since LEND-004)
 - [x] A lending admin can allow an end date beyond an item's maximum lending period, by changing a lending's end
 
 **Decided 2026-12-13:** no approval; members borrow directly.
@@ -889,18 +889,25 @@ Someone has to keep track of everything that's lent out and step in when things 
 
 ---
 
-### LEND-004: Announced lendings
+### LEND-004: Announced lendings ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Lendings can be planned ahead, for example when printers and computers go to an event on a specific date. Everyone can then see in advance that these items won't be available.
 
 **Acceptance Criteria:**
-- [ ] Every lending has a start and an end, each with date and time; the start can be in the future
-- [ ] The borrower confirms the end date, either when the lending is planned or at pickup
-- [ ] Several items can be lent together, for example for an event
-- [ ] An item can't be lent twice for overlapping times
-- [ ] An item's page shows announced lendings
+- [x] Every lending has a start and an end, each with date and time; the start can be in the future
+- [x] The borrower confirms the end date when the lending is planned
+- [x] An item can't be lent twice for overlapping times; the calendar offers only free days
+- [x] An item's page shows announced lendings; the borrower or a lending admin can call one off
+- [x] "Meine Ausleihen" and "Alle Ausleihen" show announced lendings too
+
+**Decided 2026-12-13:** every member can announce; a lending starts on its own at its start (no pickup step); one item per announcement, several together moved to LEND-006. Borrowing: "Jetzt" or "Später" side by side; nothing is preselected, "Später" picks pickup and return day in one calendar.
+
+**Implementation notes:**
+- A lending with `started_at` in the future is announced; the unique index on open lendings is replaced by an overlap check with the item row locked (`LendingRepository.lend`, migration `0009_announced_lendings`)
+- Rules in `src/lib/lending.ts`: `checkLending`, `overlaps` (an overdue lending blocks only "now"), `nextBooking`, `busyDays`, `startWindow`
+- `components/lending/PeriodPicker.tsx` (range calendar for later), `DuePicker` (end from today), `CancelLendingButton`, `components/item/ItemAnnounced.tsx`
 
 ---
 
@@ -926,6 +933,7 @@ The parts of a set are used and lent together (UX-055). Lending one part on its 
 
 **Acceptance Criteria:**
 - [ ] Lending a part of a set offers lending the whole set
+- [ ] Several items can be lent together, for example for an event (moved from LEND-004, 2026-12-13)
 
 ---
 

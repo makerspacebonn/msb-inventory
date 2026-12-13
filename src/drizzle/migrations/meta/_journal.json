@@ -64,6 +64,13 @@
       "when": 1797125589189,
       "tag": "0008_lending_admins",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797126781124,
+      "tag": "0009_announced_lendings",
+      "breakpoints": true
     }
   ]
 }

@@ -1,16 +1,23 @@
 import { ItemThumb } from "@components/item/ItemThumb"
 import { ReturnItemButton } from "@components/item/ReturnItemButton"
+import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
-import { dueLine, isOverdue } from "@/src/lib/lending"
+import {
+  byUrgency,
+  isAnnounced,
+  isOverdue,
+  lendingLine,
+} from "@/src/lib/lending"
 import type { MyLending } from "@/src/repositories/LendingRepository"
 
-// What the user has borrowed and not brought back yet (LEND-001)
+// What the user has borrowed and not brought back yet (LEND-001), and
+// what they announced (LEND-004)
 export const Route = createFileRoute("/lendings")({
   component: MyLendingsPage,
   beforeLoad: ({ context }) => requireLogin(context),
-  loader: () => fetchMyLendings(),
+  loader: async () => byUrgency(await fetchMyLendings(), new Date()),
   head: () => ({ meta: [{ title: "Meine Ausleihen | MSB Inventar" }] }),
 })
 
@@ -37,9 +44,10 @@ function MyLendingsPage() {
   )
 }
 
-function LendingRow({ lending: { item, dueAt } }: { lending: MyLending }) {
+function LendingRow({ lending }: { lending: MyLending }) {
+  const { item } = lending
   const now = new Date()
-  const overdue = isOverdue({ dueAt }, now)
+  const overdue = !isAnnounced(lending, now) && isOverdue(lending, now)
   return (
     <div className="flex items-center gap-1 rounded-xl border bg-card pr-2">
       <Link
@@ -53,17 +61,27 @@ function LendingRow({ lending: { item, dueAt } }: { lending: MyLending }) {
           <span
             className={`text-sm ${overdue ? "font-medium text-warning" : "text-muted-foreground"}`}
           >
-            {dueLine(dueAt, now)}
+            {lendingLine(lending, now)}
           </span>
         </span>
       </Link>
-      <ReturnItemButton
-        itemId={item.id}
-        className="h-11 min-w-11 shrink-0"
-        label={`${item.name} zurückgeben`}
-      >
-        <span className="max-sm:sr-only">Zurückgeben</span>
-      </ReturnItemButton>
+      {isAnnounced(lending, now) ? (
+        <CancelLendingButton
+          lendingId={lending.id}
+          className="h-11 min-w-11 shrink-0"
+          label={`${item.name} absagen`}
+        >
+          <span className="max-sm:sr-only">Absagen</span>
+        </CancelLendingButton>
+      ) : (
+        <ReturnItemButton
+          itemId={item.id}
+          className="h-11 min-w-11 shrink-0"
+          label={`${item.name} zurückgeben`}
+        >
+          <span className="max-sm:sr-only">Zurückgeben</span>
+        </ReturnItemButton>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { DuePicker, useDuePicker } from "@components/lending/DuePicker"
+import { DuePicker, inputOf, usePicked } from "@components/lending/DuePicker"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -13,7 +13,7 @@ import { useSaveAndReload } from "@components/useSaveAndReload"
 import { type FormEvent, useState } from "react"
 import { changeLendingDue } from "@/src/actions/lendingActions"
 import { formatMoment } from "@/src/lib/formatMoment"
-import { dueInWindow } from "@/src/lib/lending"
+import { checkDue, dueInWindow, dueWindow } from "@/src/lib/lending"
 
 /**
  * A lending admin moves the end of a lending, also beyond the item's
@@ -60,26 +60,34 @@ function ChangeDueForm({
   onDone: () => void
 }) {
   // No upper limit: that's the exception lending admins make
-  const { picker, check } = useDuePicker(null, (allowed) =>
-    dueInWindow(lending.dueAt, allowed),
-  )
+  const [allowed] = useState(() => dueWindow(new Date(), null))
+  const due = usePicked(() => dueInWindow(lending.dueAt, allowed))
   const { saving, save } = useSaveAndReload()
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const checked = check()
-    if (!checked) return
+    if (!due.value) return
+    const input = inputOf(due.value)
+    const check = checkDue(input, new Date(), null)
+    if (!check.ok) {
+      due.setError(check.error)
+      return
+    }
     const done = await save(
-      () =>
-        changeLendingDue({ data: { lendingId: lending.id, due: checked.due } }),
-      `Zurück bis ${formatMoment(checked.dueAt)} Uhr`,
+      () => changeLendingDue({ data: { lendingId: lending.id, due: input } }),
+      `Zurück bis ${formatMoment(check.dueAt)} Uhr`,
     )
     if (done) onDone()
   }
 
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <DuePicker {...picker} />
+      <DuePicker
+        allowed={allowed}
+        value={due.value}
+        onChange={due.onChange}
+        error={due.error}
+      />
       <DialogFooter>
         <Button type="submit" className="h-11" disabled={saving}>
           Speichern

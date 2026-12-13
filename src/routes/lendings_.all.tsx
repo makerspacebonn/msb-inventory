@@ -1,24 +1,33 @@
 import { BorrowerLine } from "@components/item/ItemLent"
 import { ItemThumb } from "@components/item/ItemThumb"
+import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { ChangeDueDialog } from "@components/lending/ChangeDueDialog"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { fetchAllLendings } from "@/src/actions/lendingActions"
 import { requireLendingAdmin } from "@/src/lib/access"
-import { dueLine, isOverdue } from "@/src/lib/lending"
+import {
+  byUrgency,
+  isAnnounced,
+  isOverdue,
+  lendingLine,
+} from "@/src/lib/lending"
 import type { AnyLending } from "@/src/repositories/LendingRepository"
 
-// Everything lent out, for those who keep track of it (LEND-003)
+// Everything lent out or announced, for those who keep track of it
+// (LEND-003, LEND-004)
 export const Route = createFileRoute("/lendings_/all")({
   component: AllLendingsPage,
   beforeLoad: ({ context }) => requireLendingAdmin(context),
-  loader: () => fetchAllLendings(),
+  loader: async () => byUrgency(await fetchAllLendings(), new Date()),
   head: () => ({ meta: [{ title: "Alle Ausleihen | MSB Inventar" }] }),
 })
 
 function AllLendingsPage() {
   const lendings = Route.useLoaderData()
   const now = new Date()
-  const overdue = lendings.filter((lending) => isOverdue(lending, now)).length
+  const overdue = lendings.filter(
+    (lending) => !isAnnounced(lending, now) && isOverdue(lending, now),
+  ).length
   return (
     <div className="mx-auto grid max-w-128 gap-4">
       <h1 className="text-2xl font-bold">Alle Ausleihen</h1>
@@ -27,9 +36,9 @@ function AllLendingsPage() {
       ) : (
         <>
           <p className="text-muted-foreground">
-            {lendings.length} ausgeliehen
-            {overdue > 0 && `, ${overdue} davon überfällig`}. Die als Nächstes
-            fälligen stehen oben.
+            {lendings.length} ausgeliehen oder angekündigt
+            {overdue > 0 && `, ${overdue} überfällig`}. Die als Nächstes
+            fälligen stehen oben, die angekündigten danach.
           </p>
           <ul className="grid gap-2">
             {lendings.map((lending) => (
@@ -46,7 +55,8 @@ function AllLendingsPage() {
 
 function LendingRow({ lending, now }: { lending: AnyLending; now: Date }) {
   const { item, dueAt, borrower } = lending
-  const overdue = isOverdue({ dueAt }, now)
+  const announced = isAnnounced(lending, now)
+  const overdue = !announced && isOverdue({ dueAt }, now)
   return (
     <div
       className={`grid gap-1 rounded-xl border bg-card p-2 ${overdue ? "border-warning" : ""}`}
@@ -63,11 +73,21 @@ function LendingRow({ lending, now }: { lending: AnyLending; now: Date }) {
             <span
               className={`text-sm ${overdue ? "font-medium text-warning" : "text-muted-foreground"}`}
             >
-              {dueLine(dueAt, now)}
+              {lendingLine(lending, now)}
             </span>
           </span>
         </Link>
-        <ChangeDueDialog lending={lending} />
+        {announced ? (
+          <CancelLendingButton
+            lendingId={lending.id}
+            className="h-11 shrink-0"
+            label={`${item.name} absagen`}
+          >
+            Absagen
+          </CancelLendingButton>
+        ) : (
+          <ChangeDueDialog lending={lending} />
+        )}
       </div>
       <p className="text-sm">
         <BorrowerLine borrower={borrower} />

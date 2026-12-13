@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
-import { checkDue } from "@/src/lib/lending"
+import { checkDue, checkLending, TAKEN } from "@/src/lib/lending"
 import {
   authGuardMiddleware,
   lendingAdminGuardMiddleware,
@@ -12,36 +12,56 @@ import { LendingRepository } from "@/src/repositories/LendingRepository"
 
 // Borrowing and returning items (LEND-001)
 
-/** Records that the user borrows an item now, until the end they entered */
+/**
+ * Records that the user borrows an item, now or from a start still to come
+ * (LEND-004), until the end they entered
+ */
 export const lendItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(
     input(
       z.object({
         itemId: idSchema,
-        // A datetime-local value, meant in Bonn
+        // datetime-local values, meant in Bonn; no start: now
+        start: z.string().max(20).nullable(),
         due: z.string().max(20),
         // The borrower confirms the end
         promised: z.literal(true),
       }),
     ),
   )
-  .handler(async ({ data: { itemId, due }, context }) => {
+  .handler(async ({ data: { itemId, start, due }, context }) => {
     const item = await new ItemRepository().findById(itemId)
     if (!item) throw new AppError("NOT_FOUND", "Item nicht gefunden")
     // Lending rules of the item (LEND-002)
     if (!item.lendable) {
       throw new AppError("FORBIDDEN", "Dieses Item bleibt im Space.")
     }
-    const check = checkDue(due, new Date(), item.maxLendingDays)
+    const now = new Date()
+    const check = checkLending({ start, due }, now, item.maxLendingDays)
     if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
-    const lending = await new LendingRepository().lend({
-      itemId,
-      userId: context.userId,
-      dueAt: check.dueAt,
-    })
-    if (!lending) {
-      throw new AppError("CONFLICT", "Das Item ist schon ausgeliehen.")
+    const lending = await new LendingRepository().lend(
+      { itemId, userId: context.userId, ...check },
+      now,
+    )
+    if (!lending) throw new AppError("CONFLICT", TAKEN)
+  })
+
+/**
+ * Calls off an announced lending before it starts: one's own, or any for
+ * a lending admin (LEND-004)
+ */
+export const cancelLending = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(z.object({ lendingId: idSchema })))
+  .handler(async ({ data: { lendingId }, context }) => {
+    const gone = await new LendingRepository().cancel(
+      lendingId,
+      context.canManageLendings ? null : context.userId,
+      new Date(),
+    )
+    if (!gone) {
+      throw new AppError("NOT_FOUND", "Diese Ankündigung gibt es nicht mehr.")
     }
   })
 
@@ -80,9 +100,16 @@ export const changeLendingDue = createServerFn({ method: "POST" })
   .middleware([lendingAdminGuardMiddleware])
   .validator(input(z.object({ lendingId: idSchema, due: z.string().max(20) })))
   .handler(async ({ data: { lendingId, due } }) => {
-    const check = checkDue(due, new Date(), null)
+    const now = new Date()
+    const check = checkDue(due, now, null)
     if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
-    if (!(await new LendingRepository().changeDue(lendingId, check.dueAt))) {
+    const result = await new LendingRepository().changeDue(
+      lendingId,
+      check.dueAt,
+      now,
+    )
+    if (result === "gone") {
       throw new AppError("NOT_FOUND", "Diese Ausleihe ist schon beendet.")
     }
+    if (result === "taken") throw new AppError("CONFLICT", TAKEN)
   })

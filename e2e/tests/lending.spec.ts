@@ -45,24 +45,29 @@ test.describe("Lending", () => {
     await chooseMore(page, "Ausleihen")
     const dialog = page.getByRole("dialog", { name: "Ausleihen" })
     await expect(dialog).toContainText(name)
-    // A week, to the end of that day, is set already; the borrower has to
-    // confirm it
-    await expect(dialog.getByLabel("Uhrzeit")).toHaveValue("23:59")
-    await expect(dayCell(dialog, bonnDay(7))).toHaveAttribute(
+    // Today is the start; no end is chosen until the borrower taps one
+    await expect(dayCell(dialog, bonnDay(0))).toHaveAttribute(
       "aria-selected",
       "true",
     )
+    await expect(dialog.getByLabel("Uhrzeit")).toHaveCount(0)
     const lend = dialog.getByRole("button", { name: "Ausleihen" })
     await expect(lend).toBeDisabled()
     await dialog.getByLabel("Ich bringe es bis dahin zurück").check()
+    await lend.click()
+    await expect(dialog.getByRole("alert")).toHaveText(
+      "Bitte den Tag der Rückgabe wählen.",
+    )
+    // The day it comes back, to its end
+    await dayCell(dialog, bonnDay(7)).getByRole("button").click()
+    await expect(dialog.getByLabel("Uhrzeit")).toHaveValue("23:59")
     await lend.click()
     await expect(dialog).toBeHidden()
 
     await expect(lentNotice(page)).toContainText("Du hast es ausgeliehen, bis")
     await expect(lentNotice(page)).toContainText("23:59 Uhr")
-    expect(await moreEntries(page)).not.toContain("Ausleihen")
 
-    // Another member sees until when, not who has it, and can't borrow it
+    // Another member sees until when, not who has it, and can't borrow it now
     const other = await browser.newContext()
     await loginAsLabelUser(other, 4)
     const otherPage = await other.newPage()
@@ -72,7 +77,13 @@ test.describe("Lending", () => {
     await expect(
       lentNotice(otherPage).getByRole("button", { name: "Zurückgeben" }),
     ).toHaveCount(0)
-    expect(await moreEntries(otherPage)).not.toContain("Ausleihen")
+    // Only for later (LEND-004)
+    await chooseMore(otherPage, "Ausleihen")
+    await expect(
+      otherPage
+        .getByRole("dialog", { name: "Ausleihen" })
+        .getByRole("button", { name: "Jetzt" }),
+    ).toBeDisabled()
     await other.close()
 
     // Visitors see it too
@@ -92,16 +103,6 @@ test.describe("Lending", () => {
     await page.goto(`/i/${itemId}`)
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
     await expect(lentNotice(page)).toHaveCount(0)
-  })
-
-  test("an item is with one borrower at a time", async () => {
-    const itemId = await addItem(uniqueName("Einmal"))
-    const userId = await testUserId()
-    const dueAt = new Date(Date.now() + 86_400_000)
-    await db.insert(LendingTable).values({ itemId, userId, dueAt })
-    await expect(
-      db.insert(LendingTable).values({ itemId, userId, dueAt }),
-    ).rejects.toThrow()
   })
 
   test("an overdue lending says so, and the item page gives it back", async ({
@@ -141,6 +142,7 @@ test.describe("Lending", () => {
     await expect(dialog).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
     await page.screenshot({ path: "e2e/test-results/lend-dialog.png" })
+    await dayCell(dialog, bonnDay(1)).getByRole("button").click()
     await dialog.getByLabel("Ich bringe es bis dahin zurück").check()
     await dialog.getByRole("button", { name: "Ausleihen" }).click()
     await expect(lentNotice(page)).toBeVisible()
