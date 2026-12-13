@@ -30,7 +30,14 @@ test.describe("Search by photo", () => {
     authenticatedPage: page,
   }) => {
     await page.goto("/items")
-    await page.getByRole("link", { name: "Mit Foto suchen" }).click()
+    // The camera sits in the search field and is easy to hit (UX-051)
+    const camera = page
+      .getByRole("search")
+      .getByRole("link", { name: "Mit Foto suchen" })
+    const box = await camera.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+    await camera.click()
     await expect(
       page.getByRole("heading", { name: "Mit Foto suchen" }),
     ).toBeVisible()

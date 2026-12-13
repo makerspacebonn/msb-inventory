@@ -675,16 +675,20 @@ Many bought items carry a product barcode (EAN). Typing manufacturer, model and 
 
 ---
 
-### UX-051: Start the photo search from the search field
+### UX-051: Start the photo search from the search field ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 The photo search is a separate button next to the search field, so many people don't notice that they can search with a photo. It should be where people search anyway: inside the search field.
 
 **Acceptance Criteria:**
-- [ ] The search field has a camera icon that starts the photo search
-- [ ] The icon is easy to hit on a phone and has a clear name for screen readers
-- [ ] Without an AI model configured, the icon isn't shown
+- [x] The search field has a camera icon that starts the photo search
+- [x] The icon is easy to hit on a phone and has a clear name for screen readers
+- [x] Without an AI model configured, the icon isn't shown
+
+**Implementation notes:**
+- `components/header/HeaderSearch.tsx`: with `photoSearch`, a 44 px camera link "Mit Foto suchen" at the end of the field; the separate header button is gone
+- `useCanPhotoSearch` in `src/routes/__root.tsx`: logged in and an AI model configured, as before
 
 ---
 

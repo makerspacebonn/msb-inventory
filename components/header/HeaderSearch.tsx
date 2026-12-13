@@ -1,6 +1,6 @@
 import { Input } from "@components/ui/input"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { PackageIcon, SearchIcon } from "lucide-react"
+import { CameraIcon, PackageIcon, SearchIcon } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { searchItems } from "@/src/actions/itemActions"
 import { countSearch } from "@/src/actions/statsActions"
@@ -11,7 +11,8 @@ const MAX_RESULTS = 6
 
 // Search bar in the header. Shows the best matches while typing;
 // Enter or "Alle Ergebnisse anzeigen" opens the full search on /items.
-export function HeaderSearch() {
+// With `photoSearch`, a camera at its end starts the photo search (UX-051)
+export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
   const [query, setQuery] = useState("")
   const [results, setResults] = useState<Item[] | null>(null)
   const [open, setOpen] = useState(false)
@@ -89,7 +90,7 @@ export function HeaderSearch() {
           aria-controls={panelId}
           aria-expanded={showPanel}
           placeholder="Suchen..."
-          className="pl-9"
+          className={photoSearch ? "pr-11 pl-9" : "pl-9"}
           value={query}
           onChange={(e) => {
             setQuery(e.target.value)
@@ -97,6 +98,16 @@ export function HeaderSearch() {
           }}
           onFocus={() => setOpen(true)}
         />
+        {photoSearch && (
+          <Link
+            to="/items/photo"
+            aria-label="Mit Foto suchen"
+            title="Mit Foto suchen"
+            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <CameraIcon className="size-5" aria-hidden="true" />
+          </Link>
+        )}
 
         {showPanel && (
           <div
