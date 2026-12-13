@@ -4,6 +4,22 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-13 (release 0.11.0)
+
+### Added
+- **AI-006: Change the inventory from Claude Code** - On the new page "KI-Zugang" members create a personal access for an AI assistant such as Claude Code (MCP server at `/api/mcp`). The assistant searches and reads items and locations, lists tags, and creates and changes items and locations as that member, with the app's checks; every change shows in the changelog under the member and can be undone. It can't delete anything. Accesses can be revoked; the page explains the setup on Linux, macOS and Windows, with the token in no command
+- **UX-059: Links that say what they are** - An item's links have a kind (manual, data sheet, shop, …) and show where they lead; the AI suggests links with their kind
+- **PRIV-009: Visitors and locations** - Admins decide on the new settings page whether visitors who aren't logged in see where things are
+
+### Changed
+- **UX-058: A home page that helps** - The home page leads to searching and recent changes instead of showing counts
+
+### Fixed
+- A tag chosen with the arrow keys stays chosen when suggestions arrive late
+
+### Upgrade
+- Two database migrations run at start (settings, access tokens). Access tokens are not part of backups
+
 ## 2026-12-13 (release 0.10.0)
 
 ### Added
