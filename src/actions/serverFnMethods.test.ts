@@ -93,3 +93,21 @@ describe("server function failures", () => {
     expect(returned).toEqual([])
   })
 })
+
+// ARCH-014: a change and its changelog entry are written through
+// src/repositories/tracked.ts, so no action builds the entry by hand. Undo
+// logs its own changes, as part of reverting them
+describe("changelog entries", () => {
+  it("are written only through tracked changes and undo", () => {
+    const byHand = fs
+      .readdirSync(__dirname)
+      .filter((file) => file.endsWith("Actions.ts"))
+      .filter((file) => file !== "changelogActions.ts")
+      .filter((file) =>
+        fs
+          .readFileSync(path.join(__dirname, file), "utf8")
+          .includes("recordChange"),
+      )
+    expect(byHand).toEqual([])
+  })
+})

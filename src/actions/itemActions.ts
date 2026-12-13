@@ -5,8 +5,6 @@ import type {
 } from "@server/app/types"
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
-import { db } from "@/src/db"
-import { diffFields } from "@/src/lib/changelogUtils"
 import { AppError, notFound } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
@@ -27,12 +25,12 @@ import {
   authMiddleware,
 } from "@/src/middleware/authMiddleware"
 import { CategoryRepository } from "@/src/repositories/CategoryRepository"
-import { recordChange } from "@/src/repositories/ChangelogRepository"
 import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LendingRepository } from "@/src/repositories/LendingRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 import { recordItemView } from "@/src/repositories/StatsRepository"
+import { tracked } from "@/src/repositories/tracked"
 
 /**
  * Searches the inventory, for the results page and the suggestions while
@@ -200,34 +198,11 @@ export const saveItem = createServerFn({ method: "POST" })
       item.usedUpSince = null
     }
 
-    // The item and its changelog entry are saved together or not at all
-    const savedItem = await db.transaction(async (tx) => {
-      const [saved] = (await new ItemRepository(tx).upsert(item)) || []
-      if (!saved) throw notFound("Item")
-
-      // The pictures are tracked as the columns they were saved to
-      const submittedFields = Object.keys(item)
-      const changedFields = beforeItem
-        ? diffFields(beforeItem, saved, submittedFields)
-        : submittedFields
-      if (changedFields.length > 0) {
-        await recordChange(
-          {
-            entityType: "item",
-            entityId: saved.id,
-            changeType: beforeItem ? "update" : "create",
-            userId: context.userId,
-            before: beforeItem ?? null,
-            after: saved,
-            changedFields,
-          },
-          tx,
-        )
-      }
-      return saved
-    })
-
-    return savedItem
+    // The pictures are tracked as the columns they were saved to
+    const items = tracked("item", context.userId)
+    return beforeItem
+      ? items.update(beforeItem.id, () => item)
+      : items.create(item)
   })
 
 /**
@@ -241,41 +216,11 @@ async function updateItemLocation(
   parentLocationMarker: ParentLocationMarker | null,
   userId: string | null,
 ) {
-  const itemRepo = new ItemRepository()
-  const beforeItem = await itemRepo.findById(itemId)
-
-  if (!beforeItem) throw notFound("Item")
-
-  await db.transaction(async (tx) => {
-    const [updatedItem] =
-      (await new ItemRepository(tx).upsert({
-        id: itemId,
-        locationId,
-        parentLocationMarker,
-        ...(locationId === null ? {} : { missingSince: null }),
-      })) || []
-    if (!updatedItem) throw notFound("Item")
-
-    const changedFields = diffFields(beforeItem, updatedItem, [
-      "locationId",
-      "parentLocationMarker",
-      "missingSince",
-    ])
-    if (changedFields.length > 0) {
-      await recordChange(
-        {
-          entityType: "item",
-          entityId: itemId,
-          changeType: "update",
-          userId,
-          before: beforeItem,
-          after: updatedItem,
-          changedFields,
-        },
-        tx,
-      )
-    }
-  })
+  await tracked("item", userId).update(itemId, () => ({
+    locationId,
+    parentLocationMarker,
+    ...(locationId === null ? {} : { missingSince: null }),
+  }))
 }
 
 export const setItemLocation = createServerFn({ method: "POST" })
@@ -317,33 +262,12 @@ export const setItemMissing = createServerFn({ method: "POST" })
     ),
   )
   .handler(async ({ data: { itemId, missing }, context }) => {
-    await db.transaction(async (tx) => {
-      const items = new ItemRepository(tx)
-      const before = await items.findById(itemId)
-      if (!before) throw notFound("Item")
-      if (missing === (before.missingSince !== null)) return
+    await tracked("item", context.userId).update(itemId, (before) => {
+      if (missing === (before.missingSince !== null)) return null
       if (missing && !before.locationId) {
         throw new AppError("INVALID_INPUT", "Das Item hat keinen Ort")
       }
-
-      const [after] =
-        (await items.upsert({
-          id: itemId,
-          missingSince: missing ? new Date() : null,
-        })) ?? []
-      if (!after) throw notFound("Item")
-      await recordChange(
-        {
-          entityType: "item",
-          entityId: itemId,
-          changeType: "update",
-          userId: context.userId,
-          before,
-          after,
-          changedFields: ["missingSince"],
-        },
-        tx,
-      )
+      return { missingSince: missing ? new Date() : null }
     })
   })
 
@@ -359,36 +283,15 @@ export const setItemUsedUp = createServerFn({ method: "POST" })
     ),
   )
   .handler(async ({ data: { itemId, usedUp }, context }) => {
-    await db.transaction(async (tx) => {
-      const items = new ItemRepository(tx)
-      const before = await items.findById(itemId)
-      if (!before) throw notFound("Item")
-      if (usedUp === (before.usedUpSince !== null)) return
+    await tracked("item", context.userId).update(itemId, (before) => {
+      if (usedUp === (before.usedUpSince !== null)) return null
       if (usedUp && !before.consumable) {
         throw new AppError(
           "INVALID_INPUT",
           "Das Item ist kein Verbrauchsmaterial",
         )
       }
-
-      const [after] =
-        (await items.upsert({
-          id: itemId,
-          usedUpSince: usedUp ? new Date() : null,
-        })) ?? []
-      if (!after) throw notFound("Item")
-      await recordChange(
-        {
-          entityType: "item",
-          entityId: itemId,
-          changeType: "update",
-          userId: context.userId,
-          before,
-          after,
-          changedFields: ["usedUpSince"],
-        },
-        tx,
-      )
+      return { usedUpSince: usedUp ? new Date() : null }
     })
   })
 
@@ -396,25 +299,6 @@ export const deleteItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(idSchema))
   .handler(async ({ data: itemId, context }) => {
-    const itemRepo = new ItemRepository()
-    const item = await itemRepo.findById(itemId)
-
-    if (!item) throw notFound("Item")
-
     // The image file is kept, so undoing the deletion restores it too
-    await db.transaction(async (tx) => {
-      if (!(await new ItemRepository(tx).delete(itemId))) throw notFound("Item")
-      await recordChange(
-        {
-          entityType: "item",
-          entityId: itemId,
-          changeType: "delete",
-          userId: context.userId,
-          before: item,
-          after: null,
-          changedFields: Object.keys(item),
-        },
-        tx,
-      )
-    })
+    await tracked("item", context.userId).delete(itemId)
   })

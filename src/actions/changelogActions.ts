@@ -3,17 +3,14 @@ import { v7 as uuidv7 } from "uuid"
 import type {
   ChangelogEntry,
   ChangelogEntryWithUser,
-  EntityType,
-  ItemGroup,
   PaginatedResult,
   UndoResult,
 } from "@/src/app/types"
-import { type Database, db } from "@/src/db"
+import { db } from "@/src/db"
 import { notFound } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
-import { reviveItemDates } from "@/src/lib/itemDates"
 import { pageSchema } from "@/src/lib/listLimits"
-import { type UndoStore, undoEntries } from "@/src/lib/undoEntityChange"
+import { undoEntries } from "@/src/lib/undoEntityChange"
 import {
   adminGuardMiddleware,
   authGuardMiddleware,
@@ -22,9 +19,7 @@ import {
   ChangelogRepository,
   recordChange,
 } from "@/src/repositories/ChangelogRepository"
-import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
-import { ItemRepository } from "@/src/repositories/ItemRepository"
-import { LocationRepository } from "@/src/repositories/LocationRepository"
+import { entityStores } from "@/src/repositories/entityStores"
 
 export const fetchChangelogPaginated = createServerFn()
   .middleware([authGuardMiddleware])
@@ -102,7 +97,7 @@ export const undoChange = createServerFn({ method: "POST" })
     const result = await db.transaction((tx) =>
       undoEntries(
         target.entries,
-        (entityType) => undoStores[entityType]?.(tx),
+        (entityType) => entityStores[entityType]?.(tx),
         {
           userId: context.userId,
           record: (change) => recordChange({ ...change, groupId }, tx),
@@ -111,54 +106,3 @@ export const undoChange = createServerFn({ method: "POST" })
     )
     return { kind: "undone", ...result }
   })
-
-const undoStores: Record<
-  EntityType,
-  (database: Database) => UndoStore<{ id: number }>
-> = {
-  item: (database) => {
-    const items = new ItemRepository(database)
-    return {
-      entityType: "item",
-      label: "Item",
-      findById: (id) => items.findById(id),
-      delete: (id) => items.delete(id),
-      update: async (id, fields) =>
-        (await items.upsert({ ...reviveItemDates(fields), id }))?.[0],
-      restore: (data) =>
-        items.restore(data as Parameters<typeof items.restore>[0]),
-      // Search fields are generated, and updatedAt is set on saving
-      prepareRestore: ({ searchVector, searchableText, updatedAt, ...rest }) =>
-        reviveItemDates(rest),
-    }
-  },
-  location: (database) => {
-    const locations = new LocationRepository(database)
-    return {
-      entityType: "location",
-      label: "Location",
-      findById: (id) => locations.findById(id),
-      delete: (id) => locations.delete(id),
-      update: (id, fields) => locations.update(id, fields),
-      restore: (data) =>
-        locations.restore(data as Parameters<typeof locations.restore>[0]),
-    }
-  },
-  itemGroup: (database) => {
-    const groups = new ItemGroupRepository(database)
-    return {
-      entityType: "itemGroup",
-      label: "Gruppe",
-      findById: (id) => groups.findById(id),
-      delete: (id) => groups.delete(id),
-      update: (id, fields) => groups.update(id, fields),
-      restore: (data) => groups.restore(data as ItemGroup),
-      // The snapshot holds its dates as strings
-      prepareRestore: ({ createdAt, updatedAt, ...rest }) => ({
-        ...rest,
-        createdAt: new Date(String(createdAt)),
-        updatedAt: updatedAt ? new Date(String(updatedAt)) : null,
-      }),
-    }
-  },
-}

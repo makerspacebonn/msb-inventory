@@ -1,15 +1,14 @@
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
-import type { ItemGroup } from "@/src/app/types"
 import { db } from "@/src/db"
 import { ITEM_GROUP_KINDS } from "@/src/drizzle/schema"
 import { notFound } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
 import { MAX_LINE_LENGTH, tooLongMessage } from "@/src/lib/textLimits"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
-import { recordChange } from "@/src/repositories/ChangelogRepository"
 import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
+import { tracked, trackedIn } from "@/src/repositories/tracked"
 
 // Groups of items that belong together (UX-039)
 
@@ -44,63 +43,13 @@ export const createItemGroup = createServerFn({ method: "POST" })
       if (!(await new ItemRepository(tx).findById(itemId))) {
         throw notFound("Item")
       }
-      const groups = new ItemGroupRepository(tx)
-      const created = await groups.create({ name, kind })
-      const group = await groups.update(created.id, { memberIds: [itemId] })
-      if (!group) throw notFound("Gruppe")
-      await recordChange(
-        {
-          entityType: "itemGroup",
-          entityId: group.id,
-          changeType: "create",
-          userId: context.userId,
-          before: null,
-          after: group,
-          changedFields: Object.keys(group),
-        },
-        tx,
-      )
-      return group
+      return trackedIn(tx, "itemGroup", context.userId).create({
+        name,
+        kind,
+        memberIds: [itemId],
+      })
     }),
   )
-
-/**
- * Changes a group and logs it. `change` gets the group as it is and returns
- * the fields to change, or null when nothing changes
- */
-async function changeGroup(
-  groupId: number,
-  userId: string | null,
-  change: (group: ItemGroup) => Partial<ItemGroup> | null,
-): Promise<void> {
-  await db.transaction(async (tx) => {
-    const groups = new ItemGroupRepository(tx)
-    const before = await groups.findById(groupId)
-    if (!before) throw notFound("Gruppe")
-    const fields = change(before)
-    if (!fields) return
-    const after = await groups.update(groupId, fields)
-    if (!after) throw notFound("Gruppe")
-    const changedFields = Object.keys(fields).filter(
-      (key) =>
-        JSON.stringify(before[key as keyof ItemGroup]) !==
-        JSON.stringify(after[key as keyof ItemGroup]),
-    )
-    if (changedFields.length === 0) return
-    await recordChange(
-      {
-        entityType: "itemGroup",
-        entityId: groupId,
-        changeType: "update",
-        userId,
-        before,
-        after,
-        changedFields,
-      },
-      tx,
-    )
-  })
-}
 
 /** Puts an item into a group or takes it out; repeating changes nothing */
 export const setItemGroupMember = createServerFn({ method: "POST" })
@@ -114,14 +63,17 @@ export const setItemGroupMember = createServerFn({ method: "POST" })
     if (member && !(await new ItemRepository().findById(itemId))) {
       throw notFound("Item")
     }
-    await changeGroup(groupId, context.userId, ({ memberIds }) => {
-      if (memberIds.includes(itemId) === member) return null
-      return {
-        memberIds: member
-          ? [...memberIds, itemId]
-          : memberIds.filter((id) => id !== itemId),
-      }
-    })
+    await tracked("itemGroup", context.userId).update(
+      groupId,
+      ({ memberIds }) => {
+        if (memberIds.includes(itemId) === member) return null
+        return {
+          memberIds: member
+            ? [...memberIds, itemId]
+            : memberIds.filter((id) => id !== itemId),
+        }
+      },
+    )
   })
 
 /** Renames a group or changes its kind */
@@ -131,7 +83,10 @@ export const updateItemGroup = createServerFn({ method: "POST" })
     input(z.object({ groupId: idSchema, name: nameSchema, kind: kindSchema })),
   )
   .handler(async ({ data: { groupId, name, kind }, context }) => {
-    await changeGroup(groupId, context.userId, () => ({ name, kind }))
+    await tracked("itemGroup", context.userId).update(groupId, () => ({
+      name,
+      kind,
+    }))
   })
 
 /** Deletes a group; its items stay */
@@ -139,22 +94,5 @@ export const deleteItemGroup = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(z.object({ groupId: idSchema })))
   .handler(async ({ data: { groupId }, context }) => {
-    await db.transaction(async (tx) => {
-      const groups = new ItemGroupRepository(tx)
-      const before = await groups.findById(groupId)
-      if (!before) throw notFound("Gruppe")
-      await groups.delete(groupId)
-      await recordChange(
-        {
-          entityType: "itemGroup",
-          entityId: groupId,
-          changeType: "delete",
-          userId: context.userId,
-          before,
-          after: null,
-          changedFields: Object.keys(before),
-        },
-        tx,
-      )
-    })
+    await tracked("itemGroup", context.userId).delete(groupId)
   })

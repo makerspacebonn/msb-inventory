@@ -99,17 +99,24 @@ Older server steps answer a failure with a "did not work" result, some with Engl
 
 ---
 
-### ARCH-014: Changes and their history recorded in one place
+### ARCH-014: Changes and their history recorded in one place ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 About twelve server steps repeat the same steps by hand: load the old state, change it, compare, write the changelog entry. ARCH-012 made them all write in one transaction, but each copy can still drift, for example in which fields count as changed. Adding a new kind of change should not mean copying this again. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] Recording a change and its history is written once and used by items, locations and groups
-- [ ] Which fields changed is worked out the same way everywhere
-- [ ] A new kind of change needs no copy of the recording steps
-- [ ] The changelog shows the same entries as before
+- [x] Recording a change and its history is written once and used by items, locations and groups
+- [x] Which fields changed is worked out the same way everywhere
+- [x] A new kind of change needs no copy of the recording steps
+- [x] The changelog shows the same entries as before
+
+**Implementation notes:**
+- `createTracked`, `updateTracked`, `deleteTracked` in `src/lib/trackedChanges.ts` (unit tests with an in-memory store); `updateTracked` takes a change function that decides from the current values and records the fields whose values changed (`diffFields`)
+- `src/repositories/tracked.ts`: `tracked(kind, userId)` runs one change in its own transaction, `trackedIn(tx, kind, userId, groupId)` joins an open one (replacing a location photo)
+- `src/repositories/entityStores.ts` holds each kind's storage, shared by recording and undo
+- A fitness test in `serverFnMethods.test.ts` refuses `recordChange` in actions other than undo
+- A new location's create entry now lists its image too (the old list checked a wrong field name)
 
 ---
 

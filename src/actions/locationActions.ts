@@ -3,7 +3,6 @@ import { createServerFn } from "@tanstack/react-start"
 import { v7 as uuidv7 } from "uuid"
 import { z } from "zod"
 import { db } from "@/src/db"
-import { isSameValue } from "@/src/lib/changelogUtils"
 import { AppError, notFound } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import {
@@ -17,9 +16,9 @@ import { searchTextSchema } from "@/src/lib/listLimits"
 import { type CurrentMarker, planMarkerUpdates } from "@/src/lib/markerUpdates"
 import { checkLocationTexts } from "@/src/lib/textLimits"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
-import { recordChange } from "@/src/repositories/ChangelogRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
+import { tracked, trackedIn } from "@/src/repositories/tracked"
 
 export const fetchRootLocations = createServerFn().handler(async () => {
   return new LocationRepository().findRootLocations()
@@ -122,36 +121,14 @@ export const createLocation = createServerFn({ method: "POST" })
     const imagePath = data.image
       ? await storeImage(data.image, "locations", context.userId)
       : undefined
-    const location = await db.transaction(async (tx) => {
-      const created = await new LocationRepository(tx).create({
-        name: data.name.trim(),
-        // An empty description is stored as "no description"
-        description: data.description?.trim() || null,
-        parentId: data.parentId,
-        parentLocationMarker: data.parentLocationMarker,
-        imagePath,
-      })
-      await recordChange(
-        {
-          entityType: "location",
-          entityId: created.id,
-          changeType: "create",
-          userId: context.userId,
-          before: null,
-          after: created,
-          changedFields: [
-            "name",
-            "parentId",
-            "parentLocationMarker",
-            "imagePath",
-          ].filter((field) => data[field as keyof typeof data] !== undefined),
-        },
-        tx,
-      )
-      return created
+    return tracked("location", context.userId).create({
+      name: data.name.trim(),
+      // An empty description is stored as "no description"
+      description: data.description?.trim() || null,
+      parentId: data.parentId,
+      parentLocationMarker: data.parentLocationMarker,
+      imagePath,
     })
-
-    return location
   })
 
 export const updateLocation = createServerFn({ method: "POST" })
@@ -202,71 +179,21 @@ export const updateLocation = createServerFn({ method: "POST" })
       }
     }
 
-    // Determine which fields changed
-    const changedFields: string[] = []
-    const updateData: Record<string, unknown> = {}
-
-    if (name !== undefined && name !== beforeLocation.name) {
-      changedFields.push("name")
-      updateData.name = name
-    }
-    if (
-      description !== undefined &&
-      description !== beforeLocation.description
-    ) {
-      changedFields.push("description")
-      updateData.description = description
-    }
-    if (isMove) {
-      changedFields.push("parentId")
-      updateData.parentId = data.parentId
-    }
-    if (
-      data.parentLocationMarker !== undefined &&
-      !isSameValue(
-        data.parentLocationMarker,
-        beforeLocation.parentLocationMarker,
-      )
-    ) {
-      changedFields.push("parentLocationMarker")
-      updateData.parentLocationMarker = data.parentLocationMarker
-    }
-
-    // Handle image upload
-    if (data.image) {
-      updateData.imagePath = await storeImage(
-        data.image,
-        "locations",
-        context.userId,
-      )
-      changedFields.push("imagePath")
-      // The old image file is kept, so undoing the change restores it too
-    }
-
-    if (changedFields.length === 0) {
-      return beforeLocation
-    }
-
-    return db.transaction(async (tx) => {
-      const updated = await new LocationRepository(tx).update(
-        data.id,
-        updateData,
-      )
-      await recordChange(
-        {
-          entityType: "location",
-          entityId: data.id,
-          changeType: "update",
-          userId: context.userId,
-          before: beforeLocation,
-          after: updated ?? null,
-          changedFields,
-        },
-        tx,
-      )
-      if (!updated) throw notFound("Location")
-      return updated
-    })
+    // The old image file is kept, so undoing the change restores it too
+    const imagePath = data.image
+      ? await storeImage(data.image, "locations", context.userId)
+      : undefined
+    // Only what was sent; the changelog lists what really changed
+    const fields = Object.fromEntries(
+      Object.entries({
+        name,
+        description,
+        parentId: data.parentId,
+        parentLocationMarker: data.parentLocationMarker,
+        imagePath,
+      }).filter(([, value]) => value !== undefined),
+    )
+    return tracked("location", context.userId).update(data.id, () => fields)
   })
 
 /**
@@ -297,8 +224,6 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
     return db.transaction(async (tx) => {
       const locations = new LocationRepository(tx)
       const items = new ItemRepository(tx)
-      const record = (change: Parameters<typeof recordChange>[0]) =>
-        recordChange({ ...change, groupId }, tx)
 
       const location = await locations.findById(data.locationId)
       if (!location) {
@@ -308,8 +233,6 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
       // One after the other: a transaction has a single connection
       const children = await locations.findByParentId(data.locationId)
       const itemsHere = await items.findByLocationId(data.locationId)
-      const currentChildren = new Map(children.map((c) => [c.id, c]))
-      const currentItems = new Map(itemsHere.map((i) => [i.id, i]))
       const current: CurrentMarker[] = [
         ...children.flatMap((child): CurrentMarker[] =>
           child.parentLocationMarker
@@ -343,34 +266,18 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
         "locations",
         context.userId,
       )
-      const updated = await locations.update(data.locationId, { imagePath })
-      await record({
-        entityType: "location",
-        entityId: data.locationId,
-        changeType: "update",
-        userId: context.userId,
-        before: location,
-        after: updated ?? null,
-        changedFields: ["imagePath"],
-      })
+      const updated = await trackedIn(
+        tx,
+        "location",
+        context.userId,
+        groupId,
+      ).update(data.locationId, () => ({ imagePath }))
 
       for (const { kind, id, marker } of plan.changes) {
         const parentLocationMarker = marker as ParentLocationMarker | null
-        const before =
-          kind === "item" ? currentItems.get(id) : currentChildren.get(id)
-        const after =
-          kind === "item"
-            ? (await items.upsert({ id, parentLocationMarker }))?.[0]
-            : await locations.update(id, { parentLocationMarker })
-        await record({
-          entityType: kind,
-          entityId: id,
-          changeType: "update",
-          userId: context.userId,
-          before: before ?? null,
-          after: after ?? null,
-          changedFields: ["parentLocationMarker"],
-        })
+        await trackedIn(tx, kind, context.userId, groupId).update(id, () => ({
+          parentLocationMarker,
+        }))
       }
 
       return updated
@@ -381,27 +288,6 @@ export const deleteLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(idSchema))
   .handler(async ({ data: locationId, context }) => {
-    const locationRepo = new LocationRepository()
-    const location = await locationRepo.findById(locationId)
-
-    if (!location) throw notFound("Location")
-
     // The image file is kept, so undoing the deletion restores it too
-    await db.transaction(async (tx) => {
-      if (!(await new LocationRepository(tx).delete(locationId))) {
-        throw notFound("Location")
-      }
-      await recordChange(
-        {
-          entityType: "location",
-          entityId: locationId,
-          changeType: "delete",
-          userId: context.userId,
-          before: location,
-          after: null,
-          changedFields: Object.keys(location),
-        },
-        tx,
-      )
-    })
+    await tracked("location", context.userId).delete(locationId)
   })
