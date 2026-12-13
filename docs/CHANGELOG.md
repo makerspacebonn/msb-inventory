@@ -4,6 +4,17 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-14 (release 0.15.0)
+
+### Added
+- **UX-050: Item details from a product barcode** - "Barcode scannen" in the item form: scan or type a product barcode, and the AI suggests name, description, manufacturer, model, tags, properties and links from the product data; the barcode is suggested as property "EAN". Nothing typed is overwritten
+- **PRINT-005: Battery warning** - Below 30 % a label printer is marked "bald laden", and the print dialog says to charge it
+- **PRINT-004: Printer status kept across restarts** - The printers page shows the last known status of each printer and of the broker connection right after a restart, with its age
+
+### Changed
+- The content security policy allows WebAssembly (`'wasm-unsafe-eval'`) for the barcode reader; JavaScript `eval` stays blocked
+- Migration 0022 adds the table for the kept printer status
+
 ## 2026-12-13 (release 0.14.0)
 
 ### Changed
