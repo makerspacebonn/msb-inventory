@@ -4,6 +4,11 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-14 (release 0.15.1)
+
+### Changed
+- **OPS-008: No image without green tests** - A release builds its image while lint, typecheck, unit and e2e tests run, and publishes it only when all of them passed; failed tests are listed on the run page. Lint, typecheck and unit tests now also run on every push
+
 ## 2026-12-14 (release 0.15.0)
 
 ### Added
