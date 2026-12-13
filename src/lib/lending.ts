@@ -115,10 +115,10 @@ export function checkDue(
     return { ok: false, error: "Die Rückgabe muss in der Zukunft liegen." }
   }
   const latest = latestDue(now, maxDays)
-  if (latest && dueAt.getTime() > latest.getTime()) {
+  if (maxDays !== null && latest && dueAt.getTime() > latest.getTime()) {
     return {
       ok: false,
-      error: `Dieses Item darf höchstens ${daysText(maxDays ?? 0)} ausgeliehen werden.`,
+      error: `Dieses Item darf höchstens ${daysText(maxDays)} ausgeliehen werden.`,
     }
   }
   return { ok: true, dueAt }
@@ -205,4 +205,9 @@ export function clampDueTime(
   if (min && time < min) return min
   if (max && time > max) return max
   return time
+}
+
+/** Noon of a Bonn day, the moment the calendar uses for it */
+export function noonOf(day: string): Date | undefined {
+  return fromBonnInput(`${day}T12:00`) ?? undefined
 }

@@ -12,6 +12,7 @@ import {
   isDueDay,
   isOverdue,
   lentNotice,
+  noonOf,
   toBonnInput,
 } from "./lending"
 
@@ -236,5 +237,14 @@ describe("dueWindow and the days and times it allows (LEND-002)", () => {
       firstTime: "23:31",
       lastTime: "23:59",
     })
+  })
+})
+
+describe("noonOf", () => {
+  it.each([
+    ["winter", "2026-12-14", "2026-12-14T11:00:00.000Z"],
+    ["summer", "2026-07-01", "2026-07-01T10:00:00.000Z"],
+  ])("%s", (_, day, utc) => {
+    expect(noonOf(day)?.toISOString()).toBe(utc)
   })
 })

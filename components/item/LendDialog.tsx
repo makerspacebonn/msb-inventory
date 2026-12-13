@@ -21,10 +21,10 @@ import {
   daysText,
   dueTimes,
   dueWindow,
-  fromBonnInput,
   initialDue,
   isDueDay,
   LENDING_TIME_ZONE,
+  noonOf,
   toBonnInput,
 } from "@/src/lib/lending"
 
@@ -104,14 +104,10 @@ function LendForm({
           timeZone={LENDING_TIME_ZONE}
           noonSafe
           className="mx-auto"
-          selected={fromBonnInput(`${day}T12:00`) ?? undefined}
-          defaultMonth={fromBonnInput(`${day}T12:00`) ?? undefined}
-          startMonth={fromBonnInput(`${allowed.firstDay}T12:00`) ?? undefined}
-          endMonth={
-            allowed.lastDay
-              ? (fromBonnInput(`${allowed.lastDay}T12:00`) ?? undefined)
-              : undefined
-          }
+          selected={noonOf(day)}
+          defaultMonth={noonOf(day)}
+          startMonth={noonOf(allowed.firstDay)}
+          endMonth={allowed.lastDay ? noonOf(allowed.lastDay) : undefined}
           disabled={(date) => !isDueDay(bonnDay(date), allowed)}
           onSelect={(date) => {
             const chosen = bonnDay(date)

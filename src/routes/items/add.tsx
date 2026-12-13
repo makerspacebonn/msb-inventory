@@ -4,6 +4,7 @@ import {
   pictureSrc,
 } from "@components/form/ItemPicturesField"
 import { LinkSuggestions } from "@components/form/LinkSuggestions"
+import { MaxLendingDaysField } from "@components/form/MaxLendingDaysField"
 import { SuggestionButtons } from "@components/form/SuggestionButtons"
 import { TagPicker } from "@components/form/TagPicker"
 import { SimilarItemsDialog } from "@components/item/SimilarItemsDialog"
@@ -41,11 +42,7 @@ import { requireLogin } from "@/src/lib/access"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
 import { isAppError } from "@/src/lib/errors"
 import { picturePaths } from "@/src/lib/itemPictures"
-import {
-  type ItemFormData,
-  itemSchema,
-  MAX_LENDING_DAYS,
-} from "@/src/lib/itemSchema"
+import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
 import { DEFAULT_LENDING_DAYS } from "@/src/lib/lending"
 import { toPhotoDescription } from "@/src/lib/photoMatch"
 import { showError } from "@/src/lib/showError"
@@ -651,56 +648,15 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 </label>
                 {(lendable.state.value ?? true) && (
                   <form.Field name="maxLendingDays">
-                    {(field) => {
-                      const unlimited = field.state.value === null
-                      const days = field.state.value
-                      return (
-                        <div className="grid gap-2">
-                          <FieldLabel htmlFor={field.name}>
-                            Höchstens so viele Tage
-                          </FieldLabel>
-                          <Input
-                            id={field.name}
-                            name={field.name}
-                            type="number"
-                            inputMode="numeric"
-                            min={1}
-                            max={MAX_LENDING_DAYS}
-                            className="w-32"
-                            disabled={unlimited}
-                            value={
-                              days === null ||
-                              days === undefined ||
-                              Number.isNaN(days)
-                                ? ""
-                                : days
-                            }
-                            onBlur={field.handleBlur}
-                            // Empty is not "no limit": that's the checkbox
-                            onChange={(e) =>
-                              field.handleChange(e.target.valueAsNumber)
-                            }
-                            aria-invalid={!field.state.meta.isValid}
-                          />
-                          <FieldError errors={field.state.meta.errors} />
-                          <label className="flex min-h-11 items-center gap-2">
-                            <input
-                              type="checkbox"
-                              className="size-5 shrink-0"
-                              checked={unlimited}
-                              onChange={(e) =>
-                                field.handleChange(
-                                  e.target.checked
-                                    ? null
-                                    : DEFAULT_LENDING_DAYS,
-                                )
-                              }
-                            />
-                            Ohne Grenze
-                          </label>
-                        </div>
-                      )
-                    }}
+                    {(field) => (
+                      <MaxLendingDaysField
+                        name={field.name}
+                        value={field.state.value}
+                        onChange={field.handleChange}
+                        onBlur={field.handleBlur}
+                        errors={field.state.meta.errors}
+                      />
+                    )}
                   </form.Field>
                 )}
               </FieldContent>
