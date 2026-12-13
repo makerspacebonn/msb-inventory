@@ -1,3 +1,4 @@
+import { AdminLapsedNotice } from "@components/AdminLapsedNotice"
 import { SiteMenu } from "@components/header/SiteMenu"
 import { ItemSearch } from "@components/ItemSearch"
 import { LoginEndedDialog } from "@components/LoginEndedDialog"
@@ -30,6 +31,8 @@ import appCss from "../styles.css?url"
 type RouterContext = {
   isLoggedIn: boolean
   isAdmin: boolean
+  /** An admin whose rights wait for a new login, as Kanidm's login ended */
+  adminLapsed: boolean
   /** May manage all lendings (LEND-003) */
   canManageLendings: boolean
   /** May see where things are: members, and visitors if allowed (PRIV-009) */
@@ -280,6 +283,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               </div>
             </div>
           </header>
+          <AdminLapsedNotice />
           <main className="flex-grow p-4">{children}</main>
           <footer className="flex flex-col items-center gap-3 py-6 px-4 border-t border-border text-sm text-muted-foreground">
             {/* Colour logo on light, negative on dark (styleguide) */}

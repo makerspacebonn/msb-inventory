@@ -9,14 +9,14 @@ export const getAuthContext = createServerFn().handler(async () => {
   const { sessionAccess } = await import("@/src/lib/sessionAccess")
   const { getAiConfig } = await import("@/src/lib/aiConfig")
   const { seesLocations } = await import("@/src/lib/locationAccess")
-  const { user, isLoggedIn, isAdmin, canManageLendings } = await sessionAccess(
-    getRequest().headers,
-  )
+  const { user, isLoggedIn, isAdmin, adminLapsed, canManageLendings } =
+    await sessionAccess(getRequest().headers)
   return {
     isLoggedIn,
     // Visitors may be kept from seeing locations (PRIV-009)
     seesLocations: await seesLocations(isLoggedIn),
     isAdmin,
+    adminLapsed,
     canManageLendings,
     userId: user?.id ?? null,
     aiAvailable: getAiConfig().models.length > 0,

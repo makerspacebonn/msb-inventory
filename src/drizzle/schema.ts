@@ -49,6 +49,11 @@ export const UserTable = pgTable("users", {
   banExpires: timestamp("ban_expires"),
   // May manage all lendings (LEND-003), given by an admin; admins may anyway
   canManageLendings: boolean("can_manage_lendings").notNull().default(false),
+  /**
+   * When an admin's rights were paused because Kanidm didn't confirm them
+   * (its login ended); cleared by the next login
+   */
+  adminLapsedAt: timestamp("admin_lapsed_at"),
 })
 
 export type User = InferSelectModel<typeof UserTable>

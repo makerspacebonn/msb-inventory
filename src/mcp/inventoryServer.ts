@@ -13,7 +13,7 @@ import { searchTextSchema } from "@/src/lib/listLimits"
 import { createLocationAs, updateLocationAs } from "@/src/lib/locationWrites"
 import { currentRequest, log } from "@/src/lib/log"
 import { toPublicError } from "@/src/lib/publicError"
-import { isAdminUser } from "@/src/lib/sessionAccess"
+import { tokenAccess } from "@/src/lib/sessionAccess"
 import {
   createSynonymGroupAs,
   deleteSynonymGroupAs,
@@ -276,8 +276,7 @@ export function inventoryServer(userId: string, version: string): McpServer {
 
   // Words that mean the same in a search (UX-062): everyone reads them,
   // only admins change them, as in the app
-  const asAdmin = async () =>
-    requireAdmin({ isLoggedIn: true, isAdmin: await isAdminUser(userId) })
+  const asAdmin = async () => requireAdmin(await tokenAccess(userId))
   const words = z
     .array(line)
     .min(2)

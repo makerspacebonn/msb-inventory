@@ -23,6 +23,7 @@ export function getRouter() {
     context: {
       isLoggedIn: false,
       isAdmin: false,
+      adminLapsed: false,
       canManageLendings: false,
       seesLocations: false,
       userId: null,

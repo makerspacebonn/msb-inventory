@@ -35,7 +35,12 @@ type Deps = {
   load: (userId: string) => Promise<AdminState | null>
   /** Asks Kanidm for fresh tokens and stores them; returns the id token */
   refresh: (userId: string, accountId: string) => Promise<string | null>
-  setRole: (userId: string, role: Role) => Promise<void>
+  /**
+   * Stores the role. `lapsed`: Kanidm didn't answer (its login ended, it
+   * refused or didn't reply), so the admin rights wait for the next login;
+   * not lapsed: Kanidm said which groups the member is in
+   */
+  setRole: (userId: string, role: Role, lapsed: boolean) => Promise<void>
   warn: (message: string, fields: Record<string, unknown>) => void
 }
 
@@ -76,12 +81,15 @@ export function createAdminConfirmer(deps: Deps) {
       error = err
     }
     if (!role) {
-      deps.warn("Admin rights ended, Kanidm didn't confirm them", {
-        userId,
-        error,
-      })
+      deps.warn(
+        "Admin rights wait for the next login, Kanidm didn't confirm them",
+        {
+          userId,
+          error,
+        },
+      )
     }
-    await deps.setRole(userId, role ?? "user")
+    await deps.setRole(userId, role ?? "user", role === null)
     return role === "admin"
   }
 

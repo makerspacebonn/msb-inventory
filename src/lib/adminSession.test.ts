@@ -23,6 +23,7 @@ function aConfirmer(
   state: AdminState | null,
   overrides: Partial<Parameters<typeof createAdminConfirmer>[0]> = {},
 ) {
+  // "lapsed": a member until the next login, Kanidm didn't answer
   const roles: Record<string, string> = {}
   const deps = {
     kanidmInUse: true,
@@ -31,9 +32,11 @@ function aConfirmer(
     now: () => NOW,
     load: vi.fn(async () => state),
     refresh: vi.fn(async () => anIdToken(NOW, [GROUP])),
-    setRole: vi.fn(async (userId: string, role: "admin" | "user") => {
-      roles[userId] = role
-    }),
+    setRole: vi.fn(
+      async (userId: string, role: "admin" | "user", lapsed: boolean) => {
+        roles[userId] = lapsed ? "lapsed" : role
+      },
+    ),
     warn: vi.fn(),
     ...overrides,
   }
@@ -98,17 +101,17 @@ describe("isConfirmedAdmin", () => {
       "Kanidm returns the old token",
       () => Promise.resolve(anIdToken(minutesAgo(30), [GROUP])),
     ],
-  ])("ends admin rights when %s", async (_, refresh) => {
+  ])("pauses admin rights until the next login when %s", async (_, refresh) => {
     const { isConfirmedAdmin, roles, deps } = aConfirmer(
       confirmedMinutesAgo(ADMIN_CONFIRM_MINUTES + 1),
       { refresh: vi.fn(refresh) },
     )
     expect(await isConfirmedAdmin(anAdmin)).toBe(false)
-    expect(roles.u1).toBe("user")
+    expect(roles.u1).toBe("lapsed")
     expect(deps.warn).toHaveBeenCalledOnce()
   })
 
-  it("ends admin rights when Kanidm doesn't answer in time", async () => {
+  it("pauses admin rights when Kanidm doesn't answer in time", async () => {
     vi.useFakeTimers()
     try {
       const { isConfirmedAdmin, roles } = aConfirmer(
@@ -118,7 +121,7 @@ describe("isConfirmedAdmin", () => {
       const answer = isConfirmedAdmin(anAdmin)
       await vi.advanceTimersByTimeAsync(10_000)
       expect(await answer).toBe(false)
-      expect(roles.u1).toBe("user")
+      expect(roles.u1).toBe("lapsed")
     } finally {
       vi.useRealTimers()
     }

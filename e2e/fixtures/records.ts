@@ -42,7 +42,13 @@ export async function addLocation(
 export type Member = Awaited<ReturnType<typeof aMember>>
 
 /** A member of their own, logged in with their own session */
-export async function aMember(rights: { canManageLendings?: boolean } = {}) {
+export async function aMember(
+  rights: {
+    canManageLendings?: boolean
+    /** An admin whose rights wait for a new login (Kanidm's login ended) */
+    adminLapsed?: boolean
+  } = {},
+) {
   const id = randomUUID()
   const member = {
     id,
@@ -55,6 +61,7 @@ export async function aMember(rights: { canManageLendings?: boolean } = {}) {
     name: member.name,
     email: member.email,
     canManageLendings: rights.canManageLendings ?? false,
+    adminLapsedAt: rights.adminLapsed ? new Date() : null,
   })
   await db.insert(SessionTable).values({
     id,

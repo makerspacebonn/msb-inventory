@@ -19,13 +19,14 @@ export const authMiddleware = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
     const { getRequest } = await import("@tanstack/react-start/server")
     const { sessionAccess } = await import("@/src/lib/sessionAccess")
-    const { user, isLoggedIn, isAdmin, canManageLendings } =
+    const { user, isLoggedIn, isAdmin, adminLapsed, canManageLendings } =
       await sessionAccess(getRequest().headers)
 
     return next({
       context: {
         isLoggedIn,
         isAdmin,
+        adminLapsed,
         canManageLendings,
         userId: user?.id ?? null,
         user,

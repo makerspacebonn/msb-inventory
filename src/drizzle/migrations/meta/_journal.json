@@ -134,6 +134,13 @@
       "when": 1797188625791,
       "tag": "0018_search_synonyms",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797192006422,
+      "tag": "0019_admin_lapsed",
+      "breakpoints": true
     }
   ]
 }

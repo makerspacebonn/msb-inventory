@@ -46,8 +46,11 @@ const isConfirmedAdmin = createAdminConfirmer({
     const tokens = await auth.api.refreshToken({ body: { accountId, userId } })
     return tokens.idToken ?? null
   },
-  async setRole(userId, role) {
-    await db.update(UserTable).set({ role }).where(eq(UserTable.id, userId))
+  async setRole(userId, role, lapsed) {
+    await db
+      .update(UserTable)
+      .set({ role, adminLapsedAt: lapsed ? new Date() : null })
+      .where(eq(UserTable.id, userId))
   },
   warn: (message, fields) => log.warn(message, fields),
 })
@@ -57,15 +60,14 @@ export async function sessionAccess(headers: Headers) {
   const session = await auth.api.getSession({ headers })
   const user = session?.user ?? null
   const isAdmin = await isConfirmedAdmin(user)
+  const rights = user ? await storedRights(user.id) : null
   return {
     user,
     isLoggedIn: !!user,
     isAdmin,
-    canManageLendings: user
-      ? mayManageLendings({
-          isAdmin,
-          hasLendingRight: await hasLendingRight(user.id),
-        })
+    adminLapsed: !isAdmin && rights?.adminLapsed === true,
+    canManageLendings: rights
+      ? mayManageLendings({ isAdmin, hasLendingRight: rights.hasLendingRight })
       : false,
   }
 }
@@ -74,19 +76,34 @@ export async function sessionAccess(headers: Headers) {
  * Whether a member may act as admin right now, for requests without a
  * session: AI assistants with a member's token (UX-062)
  */
-export async function isAdminUser(userId: string): Promise<boolean> {
+export async function tokenAccess(userId: string) {
   const [user] = await db
     .select({ id: UserTable.id, role: UserTable.role })
     .from(UserTable)
     .where(eq(UserTable.id, userId))
-  return isConfirmedAdmin(user)
+  const isAdmin = await isConfirmedAdmin(user)
+  const rights = user ? await storedRights(user.id) : null
+  return {
+    isLoggedIn: true,
+    isAdmin,
+    adminLapsed: !isAdmin && rights?.adminLapsed === true,
+  }
 }
 
-/** The lending right an admin gave a user (LEND-003) */
-async function hasLendingRight(userId: string): Promise<boolean> {
+/**
+ * The lending right an admin gave a user (LEND-003), and whether their admin
+ * rights wait for the next login
+ */
+async function storedRights(userId: string) {
   const [row] = await db
-    .select({ allowed: UserTable.canManageLendings })
+    .select({
+      hasLendingRight: UserTable.canManageLendings,
+      lapsedAt: UserTable.adminLapsedAt,
+    })
     .from(UserTable)
     .where(eq(UserTable.id, userId))
-  return row?.allowed ?? false
+  return {
+    hasLendingRight: row?.hasLendingRight ?? false,
+    adminLapsed: row?.lapsedAt != null,
+  }
 }

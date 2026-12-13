@@ -59,7 +59,8 @@ async function syncKanidmRole(account: {
 
     await db
       .update(schema.UserTable)
-      .set({ role })
+      // A new login with Kanidm's answer ends a pause of the admin rights
+      .set({ role, adminLapsedAt: null })
       .where(eq(schema.UserTable.id, account.userId))
   } catch (err) {
     log.error("Setting the role from Kanidm's groups failed", { error: err })

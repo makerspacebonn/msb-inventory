@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "admin_lapsed_at" timestamp;

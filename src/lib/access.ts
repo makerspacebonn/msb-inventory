@@ -3,6 +3,8 @@ import { AppError, aiNotConfigured, notLoggedIn } from "./errors"
 type Access = {
   isLoggedIn: boolean
   isAdmin?: boolean
+  /** An admin whose rights wait for a new login: Kanidm's login ended */
+  adminLapsed?: boolean
   canManageLendings?: boolean
 }
 
@@ -23,8 +25,15 @@ export function requireAi({ aiAvailable }: { aiAvailable: boolean }): void {
   }
 }
 
+/** Why an admin can't act as one right now, and what helps */
+export const ADMIN_LAPSED_MESSAGE =
+  "Deine Anmeldung bei Kanidm ist abgelaufen. Melde dich neu an, dann hast du wieder Admin-Rechte."
+
 export function requireAdmin(access: Access): void {
   requireLogin(access)
+  if (access.adminLapsed) {
+    throw new AppError("FORBIDDEN", ADMIN_LAPSED_MESSAGE)
+  }
   if (!access.isAdmin) {
     throw new AppError("FORBIDDEN", "Dafür brauchst du Admin-Rechte.")
   }
