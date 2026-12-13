@@ -4,6 +4,30 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-13 (release 0.10.0)
+
+### Added
+- **LEND-001 to LEND-011: Lending** - Members borrow and return items; items have lending rules (lendable, longest time). Lendings can be announced ahead, go to external parties and cover several items at once, with a name for what they are for. Lending admins see and manage all lendings; a group can be given back, called off or moved at once. Items can be given back by scanning their labels, and reminder emails go out before returns are due (needs `SMTP_URL` and `MAIL_FROM`)
+- **UX-044 to UX-047: A clearer item page** - It shows first where the item is, photos open full screen with zoom, the whole way to the item can be followed step by step, and missing or used-up items are reported more clearly
+- **UX-052 to UX-055: Groups** - Groups show on the item page and on a clearer group page; removing an item from a group asks first; a set is used and lent together
+- **UX-048, UX-051: Search** - Find an item by its ID, and start the photo search right from the search field
+- **UX-042: Keyboard and screen reader use** across the app
+
+### Changed
+- **ARCH-013: Failures** - Every failed change says what went wrong in German, the same way everywhere
+- **ARCH-017: One version of repeated screen pieces** - Confirm dialogs stay open and show progress while they work, and stay open after a failure. All searches say when they fail. Thumbnails and their placeholders look the same everywhere, every position on a photo is shown with the same green ring, and a location's page shows the way to it like an item's page does
+- **ARCH-014, ARCH-015, ARCH-016** - Changes and their history are recorded in one place; settings are read in one place (the public address may now end with a slash)
+
+### Fixed
+- **ARCH-012: Bugs from the code review** - Saving, moving and deleting items and locations is all-or-nothing together with its changelog entry; times show in Bonn time everywhere; an unused public endpoint listing items is gone; the "Nicht da" dialog closes only after saving worked; the location search shows failures and ignores outdated answers
+- The location delete dialog no longer claims that deleting can't be undone
+
+### Upgrade
+- Nine database migrations run at start (lending, and dropping the unused `additionalInfo` columns). Backups now use format 6; older backups still restore
+- Optional new settings for reminder emails: `SMTP_URL` and `MAIL_FROM` (see `.env_example`)
+
+---
+
 ## 2026-12-12 (release 0.9.0)
 
 ### Added
