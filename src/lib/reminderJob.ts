@@ -5,6 +5,7 @@ import { log } from "./log"
 import {
   digestKey,
   digestMail,
+  isLate,
   type Mail,
   type RemindedLending,
   reminderMails,
@@ -23,18 +24,16 @@ export type ReminderStore = {
   release: (key: string) => Promise<void>
 }
 
-/** The emails sent. Keys are claimed before sending, so a run never doubles */
-export async function sendReminders({
-  store,
-  mailer,
-  baseUrl,
-  now,
-}: {
+export type ReminderRun = {
   store: ReminderStore
   mailer: Mailer
   baseUrl: string
   now: Date
-}): Promise<number> {
+}
+
+/** The emails sent. Keys are claimed before sending, so a run never doubles */
+export async function sendReminders(run: ReminderRun): Promise<number> {
+  const { store, mailer, baseUrl, now } = run
   const lendings = await store.openLendings()
   const claimed = []
   for (const reminder of remindersDue(lendings, now)) {
@@ -44,27 +43,16 @@ export async function sendReminders({
   for (const { mail, keys } of reminderMails(claimed, baseUrl)) {
     sent += await sendOrRelease(mailer, store, mail, keys)
   }
-  sent += await sendDigest({ store, mailer, baseUrl, now, lendings })
+  sent += await sendDigest(run, lendings)
   return sent
 }
 
-async function sendDigest({
-  store,
-  mailer,
-  baseUrl,
-  now,
-  lendings,
-}: {
-  store: ReminderStore
-  mailer: Mailer
-  baseUrl: string
-  now: Date
-  lendings: RemindedLending[]
-}): Promise<number> {
+async function sendDigest(
+  { store, mailer, baseUrl, now }: ReminderRun,
+  lendings: RemindedLending[],
+): Promise<number> {
   const key = digestKey(now)
-  const overdue = lendings.filter(
-    ({ startedAt, dueAt }) => startedAt <= now && dueAt < now,
-  )
+  const overdue = lendings.filter((lending) => isLate(lending, now))
   if (!key || overdue.length === 0) return 0
   const admins = await store.lendingAdminEmails()
   if (admins.length === 0 || !(await store.claim(key, now))) return 0

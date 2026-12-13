@@ -40,7 +40,9 @@ const cleanUps = [
     : []),
 ]
 // Reminders for returns, when email is set up (LEND-007). Hourly, so they
-// go out soon after 8 o'clock; each is sent once
+// go out soon after 8 o'clock; each is sent once. Marks are kept a while
+// longer than any lending runs
+const KEEP_REMINDER_MARKS = 60 * DAY
 const smtpUrl = process.env.SMTP_URL?.trim()
 const mailFrom = process.env.MAIL_FROM?.trim()
 if (smtpUrl && mailFrom) {
@@ -52,7 +54,7 @@ if (smtpUrl && mailFrom) {
       sendReminders({ store, mailer, baseUrl, now }),
     ),
     scheduleEvery(DAY, "Forgot old reminder marks", (now) =>
-      store.removeSentBefore(new Date(now.getTime() - 60 * DAY)),
+      store.removeSentBefore(new Date(now.getTime() - KEEP_REMINDER_MARKS)),
     ),
   )
 } else {

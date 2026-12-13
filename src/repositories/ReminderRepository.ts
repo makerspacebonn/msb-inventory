@@ -1,4 +1,4 @@
-import { and, eq, isNull, lt, or } from "drizzle-orm"
+import { eq, isNull, lt, or } from "drizzle-orm"
 import { type Database, db as defaultDb } from "../db"
 import {
   ItemTable,
@@ -73,7 +73,7 @@ export class ReminderRepository implements ReminderStore {
   async removeSentBefore(before: Date): Promise<number> {
     const rows = await this.db
       .delete(SentReminderTable)
-      .where(and(lt(SentReminderTable.sentAt, before)))
+      .where(lt(SentReminderTable.sentAt, before))
       .returning({ key: SentReminderTable.key })
     return rows.length
   }

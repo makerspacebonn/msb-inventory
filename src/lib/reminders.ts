@@ -2,12 +2,17 @@
 // src/lib/reminderJob.ts sends them
 
 import { formatMoment } from "./formatMoment"
-import { addDays, bonnDayOf, toBonnInput } from "./lending"
+import {
+  addDays,
+  bonnDayOf,
+  isAnnounced,
+  isOverdue,
+  toBonnInput,
+} from "./lending"
+import { DAY } from "./schedule"
 
 /** Reminders go out from this hour on, Bonn time, not at night */
 export const REMIND_FROM_HOUR = 8
-
-const DAY = 24 * 60 * 60 * 1000
 
 /** An open lending as the reminders see it */
 export type RemindedLending = {
@@ -36,6 +41,10 @@ export type Mail = { to: string; subject: string; text: string }
 const awake = (now: Date) =>
   Number(toBonnInput(now).slice(11, 13)) >= REMIND_FROM_HOUR
 
+/** Under way and past its return */
+export const isLate = (lending: RemindedLending, now: Date) =>
+  !isAnnounced(lending, now) && isOverdue(lending, now)
+
 /**
  * The reminders due now: the day before the end, for lendings that ran a
  * day at least (a short one was just agreed on); every day while overdue.
@@ -49,8 +58,8 @@ export function remindersDue(
   const today = bonnDayOf(now)
   return lendings.flatMap((lending): Reminder[] => {
     const { id, startedAt, dueAt, email } = lending
-    if (!email || startedAt > now) return []
-    if (dueAt < now) {
+    if (!email || isAnnounced(lending, now)) return []
+    if (isOverdue(lending, now)) {
       return [{ kind: "overdue", key: `overdue:${id}:${today}`, lending }]
     }
     const dueTomorrow = bonnDayOf(dueAt) === addDays(today, 1)
@@ -66,8 +75,29 @@ export function digestKey(now: Date): string | null {
   return awake(now) ? `digest:${bonnDayOf(now)}` : null
 }
 
-const itemLine = (lending: RemindedLending, baseUrl: string) =>
-  `- ${lending.item.name}, bis ${formatMoment(lending.dueAt)} Uhr\n  ${baseUrl}/i/${lending.item.id}`
+const itemUrl = (lending: RemindedLending, baseUrl: string) =>
+  `${baseUrl}/i/${lending.item.id}`
+
+/** The plain text of every email: greeting, body, signature */
+const letter = (...paragraphs: string[]) =>
+  ["Hallo,", ...paragraphs, "Makerspace Bonn Inventar\n"].join("\n\n")
+
+/** Subject, opening and request of a borrower's email, per kind */
+const BORROWER_TEXTS: Record<
+  ReminderKind,
+  (what: string) => [subject: string, intro: string, ask: string]
+> = {
+  before: (what) => [
+    `Erinnerung: ${what} morgen zurückbringen`,
+    "morgen endet deine Ausleihe im Makerspace Bonn:",
+    "Bitte bring es rechtzeitig zurück. Brauchst du länger, sag einer der Personen Bescheid, die die Ausleihen betreuen.",
+  ],
+  overdue: (what) => [
+    `Überfällig: ${what} bitte zurückbringen`,
+    "deine Ausleihe im Makerspace Bonn ist abgelaufen:",
+    "Bitte bring es so bald wie möglich zurück, andere warten vielleicht darauf. Wenn du es schon zurückgebracht hast, trag die Rückgabe auf der Seite des Items ein.",
+  ],
+}
 
 /** An email reminding a borrower, with the keys of the reminders in it */
 export type ReminderMail = { mail: Mail; keys: string[] }
@@ -80,39 +110,30 @@ export function reminderMails(
   reminders: Reminder[],
   baseUrl: string,
 ): ReminderMail[] {
-  const byMail = new Map<string, Reminder[]>()
+  const groups = new Map<string, { to: string; reminders: Reminder[] }>()
   for (const reminder of reminders) {
     const to = reminder.lending.email
     if (!to) continue
     const key = `${reminder.kind} ${to}`
-    byMail.set(key, [...(byMail.get(key) ?? []), reminder])
+    const group = groups.get(key) ?? { to, reminders: [] }
+    group.reminders.push(reminder)
+    groups.set(key, group)
   }
-  return [...byMail.values()].map((group) => {
-    const { kind, lending } = group[0]
+  return [...groups.values()].map(({ to, reminders: group }) => {
     const lendings = group.map((reminder) => reminder.lending)
     const what =
       lendings.length === 1
-        ? `„${lending.item.name}“`
+        ? `„${lendings[0].item.name}“`
         : `${lendings.length} ausgeliehene Sachen`
-    const list = lendings.map((one) => itemLine(one, baseUrl)).join("\n")
-    const [subject, intro, ask] =
-      kind === "before"
-        ? [
-            `Erinnerung: ${what} morgen zurückbringen`,
-            "morgen endet deine Ausleihe im Makerspace Bonn:",
-            "Bitte bring es rechtzeitig zurück. Brauchst du länger, sag einer der Personen Bescheid, die die Ausleihen betreuen.",
-          ]
-        : [
-            `Überfällig: ${what} bitte zurückbringen`,
-            "deine Ausleihe im Makerspace Bonn ist abgelaufen:",
-            "Bitte bring es so bald wie möglich zurück, andere warten vielleicht darauf. Wenn du es schon zurückgebracht hast, trag die Rückgabe auf der Seite des Items ein.",
-          ]
+    const list = lendings
+      .map(
+        (lending) =>
+          `- ${lending.item.name}, bis ${formatMoment(lending.dueAt)} Uhr\n  ${itemUrl(lending, baseUrl)}`,
+      )
+      .join("\n")
+    const [subject, intro, ask] = BORROWER_TEXTS[group[0].kind](what)
     return {
-      mail: {
-        to: lending.email as string,
-        subject,
-        text: `Hallo,\n\n${intro}\n\n${list}\n\n${ask}\n\nMakerspace Bonn Inventar\n`,
-      },
+      mail: { to, subject, text: letter(intro, list, ask) },
       keys: group.map(({ key }) => key),
     }
   })
@@ -122,17 +143,21 @@ export function reminderMails(
 export function digestMail(
   overdue: RemindedLending[],
   baseUrl: string,
-): { subject: string; text: string } {
+): Omit<Mail, "to"> {
   const lines = overdue
     .map(
       (lending) =>
-        `- ${lending.item.name}: bei ${lending.borrower}, seit ${formatMoment(lending.dueAt)} Uhr\n  ${baseUrl}/i/${lending.item.id}`,
+        `- ${lending.item.name}: bei ${lending.borrower}, seit ${formatMoment(lending.dueAt)} Uhr\n  ${itemUrl(lending, baseUrl)}`,
     )
     .join("\n")
   const count =
     overdue.length === 1 ? "1 Ausleihe" : `${overdue.length} Ausleihen`
   return {
     subject: `Überfällig: ${count}`,
-    text: `Hallo,\n\ndiese Ausleihen sind überfällig:\n\n${lines}\n\nAlle Ausleihen: ${baseUrl}/lendings/all\n\nMakerspace Bonn Inventar\n`,
+    text: letter(
+      "diese Ausleihen sind überfällig:",
+      lines,
+      `Alle Ausleihen: ${baseUrl}/lendings/all`,
+    ),
   }
 }
