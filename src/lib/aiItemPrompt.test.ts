@@ -16,6 +16,18 @@ describe("buildItemPrompt", () => {
     expect(prompt).toContain("Farben und Materialien")
     expect(prompt).not.toContain('"Blau"')
   })
+
+  // AI-007: few tags that help the search
+  it("asks for at most five tags the text doesn't have", () => {
+    const prompt = buildItemPrompt({ categories: [], topTags: [] })
+    expect(prompt).toContain("Höchstens 5 Suchbegriffe")
+    expect(prompt).toContain('NICHT schon in "bezeichnung"')
+    expect(prompt).toContain("andere gebräuchliche Namen")
+    expect(prompt).toContain("im Hintergrund")
+    expect(prompt).toContain('reine Werte wie "36V"')
+    expect(prompt).toContain("sehr allgemeine Wörter")
+    expect(prompt).toContain("sehr spezielle Begriffe")
+  })
 })
 
 describe("itemAnswerSchema", () => {

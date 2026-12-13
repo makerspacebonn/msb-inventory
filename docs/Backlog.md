@@ -1171,17 +1171,23 @@ Larger changes to the inventory, like sorting many items into new locations, tid
 
 ---
 
-### AI-007: Fewer tags that help the search
+### AI-007: Fewer tags that help the search ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 The AI suggests many tags per item, and most become one-offs: of 1,276 tags in the inventory, 985 are on a single item (13.12.2026). Half of all tags repeat words already in the name or description, some describe the photo instead of the thing (the background, the table it stands on, a computer next to it), and some are bare values like "36V" or "320". They crowd the tag list and suggestions and make searches find the wrong items. The AI should suggest a few tags that people would search for and that the text doesn't already say, reusing the tags the inventory has.
 
 **Acceptance Criteria:**
-- [ ] The AI suggests at most about five tags per item
-- [ ] It prefers tags the inventory already uses, in their existing spelling
-- [ ] It doesn't suggest words already in the item's name or description, colors, things in the background of the photo, or bare values
-- [ ] It suggests words people search for that the text lacks, such as a common other name for the thing
+- [x] The AI suggests at most about five tags per item
+- [x] It prefers tags the inventory already uses, in their existing spelling
+- [x] It doesn't suggest words already in the item's name or description, colors, things in the background of the photo, or bare values
+- [x] It suggests words people search for that the text lacks, such as a common other name for the thing
+- [x] No very general words, no very specific ones like part numbers (added on request)
+
+**Implementation notes:**
+- Prompt (`aiItemPrompt.ts`): at most 5 tags, preferably fewer, none from name or description; other common names welcome; no background things, bare values, very general or very specific words. The 150 most used tags are given to reuse in their spelling
+- Safety net (`suggestedTags` in `tagRules.ts`) on the AI's answer: drops bare values (also plain numbers like 18650, Falk's decision), words of name and description, and words the search finds through a synonym group of a word in the text (Falk's decision); existing tags first in their usual spelling; at most 5. "Werkstatt", "Handwerk" and "Elektrotechnik" joined the general words
+- Checked with the real AI on four dev photos: 3–5 tags each, none of the old kind (150mm, 36V, Dunkelblau, Werkstatt)
 
 ---
 

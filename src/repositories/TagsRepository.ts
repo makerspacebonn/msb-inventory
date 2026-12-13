@@ -15,7 +15,7 @@ let tagsCache: {
 
 export class TagsRepository {
   // All tags, most used first (cached)
-  private async findAllByUsage(): Promise<string[]> {
+  async findAllByUsage(): Promise<string[]> {
     const now = Date.now()
 
     // Cache all tags with their counts for filtering

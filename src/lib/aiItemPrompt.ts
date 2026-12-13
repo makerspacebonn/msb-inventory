@@ -1,5 +1,6 @@
 import z from "zod/v4"
 import { LINK_KINDS } from "./itemLinks"
+import { MAX_SUGGESTED_TAGS } from "./tagRules"
 
 /**
  * Prompt and response format for describing an item from a photo.
@@ -24,7 +25,7 @@ Nur wenn wirklich keine passt, wähle "Sonstiges" und schlage in "kategorie_neu"
 
   const tagVocabulary =
     topTags.length > 0
-      ? `\nBereits verwendete Schlagworte (bevorzuge diese Schreibweisen, wenn sie passen):\n${topTags.join(", ")}\n`
+      ? `\nBereits verwendete Schlagworte: nimm diese, in dieser Schreibweise, wenn sie passen, statt neue zu erfinden:\n${topTags.join(", ")}\n`
       : ""
 
   const subject =
@@ -41,14 +42,17 @@ ${categoryRule}
 "beschreibung_kurz": 1–2 sachliche Sätze: was es ist und wofür man es benutzt.
 Keine Werbesprache, keine Beschreibung von Farbe oder Aussehen.
 
-"schlagworte": 3–6 Suchbegriffe, die jemand eintippen würde, um genau diesen Gegenstand zu finden:
-Art des Gegenstands, Funktion, Einsatzzweck, kompatible Systeme oder Schnittstellen (z.B. "Arduino", "I2C", "USB-C").
+"schlagworte": Höchstens ${MAX_SUGGESTED_TAGS} Suchbegriffe, lieber weniger: nur Wörter, die jemand eintippen würde, um genau diesen Gegenstand zu finden, und die NICHT schon in "bezeichnung" oder "beschreibung_kurz" stehen.
+Besonders hilfreich: andere gebräuchliche Namen für den Gegenstand, Einsatzzweck, kompatible Systeme oder Schnittstellen (z.B. "Arduino", "I2C", "USB-C").
 Nicht verwenden:
+- Wörter aus "bezeichnung", "beschreibung_kurz", Kategorie, Hersteller oder Modell
 - Farben und Materialien (z.B. "Schwarz", "Metall", "Kunststoff"), außer sie unterscheiden den Gegenstand wirklich
-- allgemeine Wörter wie "Elektronik", "Modul", "Bauteil", "Zubehör", "Gerät", "DIY", "Werkzeug"
-- Wörter, die schon in Kategorie, Hersteller oder Modell stehen
+- Dinge, die nur im Hintergrund oder neben dem Gegenstand zu sehen sind (Tisch, Hand, Computer, Unterlage)
+- reine Werte wie "36V", "320" oder "5 mm"
+- sehr allgemeine Wörter, die auf viele Dinge im Makerspace passen, wie "Elektronik", "Elektrotechnik", "Werkstatt", "Handwerk", "Modul", "Bauteil", "Zubehör", "Gerät", "DIY", "Werkzeug"
+- sehr spezielle Begriffe, nach denen kaum jemand sucht, wie Artikel- oder Teilenummern, Varianten oder Details, die nur dieses eine Stück beschreiben
 ${tagVocabulary}
-Beispiel für eine Akku-Bohrmaschine von Makita: ["Bohrmaschine", "Akku", "18V", "Schlagbohren"]
+Beispiel für einen Akku-Bohrschrauber von Makita mit der Bezeichnung "Akku-Bohrschrauber": ["Akkuschrauber", "Bohrmaschine", "LXT"]
 
 "verbrauchsmaterial": true, wenn der Gegenstand beim Benutzen aufgebraucht wird und nachgekauft werden muss,
 z.B. Kleber, Filament, Lötzinn, Schrauben, Schleifpapier, Kabelbinder. false für Werkzeuge, Geräte und Bauteile, die bleiben.

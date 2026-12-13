@@ -71,6 +71,10 @@ const GENERIC = [
   "set",
   "zubehör",
   "gerät",
+  // too general to find anything (AI-007)
+  "werkstatt",
+  "handwerk",
+  "elektrotechnik",
 ]
 
 const STOP_TAGS = new Set([...COLORS, ...MATERIALS, ...GENERIC])
@@ -143,4 +147,60 @@ export function cleanTags(
     result.push(canonical?.get(key) ?? tag)
   }
   return result
+}
+
+/** Most tags the AI may suggest for one item (AI-007) */
+export const MAX_SUGGESTED_TAGS = 5
+
+/** A number, maybe with a unit: "36V", "320", "5 mm", "2,5A" */
+const BARE_VALUE = /^[\d.,]+\s*[\p{L}µ°%Ω]{0,4}$/u
+
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
+/** Whether a text has a word or phrase as whole words, regardless of case */
+export function mentions(text: string, phrase: string): boolean {
+  const words = phrase.trim().split(/\s+/).map(escapeRegExp).join("\\s+")
+  return new RegExp(`(?<![\\p{L}\\d])${words}(?![\\p{L}\\d])`, "iu").test(text)
+}
+
+/**
+ * The tags worth keeping of what the AI suggested for an item (AI-007):
+ * cleaned as `cleanTags` does, without bare values and without words the
+ * search finds anyway, because the item's text has them or a word that
+ * means the same (UX-062). Tags the inventory already uses come first, in
+ * their spelling; at most MAX_SUGGESTED_TAGS
+ */
+export function suggestedTags(
+  tags: string[],
+  {
+    text,
+    redundant,
+    existing,
+    synonymGroups,
+  }: {
+    /** The item's name and description */
+    text: string
+    /** Category, manufacturer, model */
+    redundant: (string | null | undefined)[]
+    /** Tags the inventory uses: lowercase → spelling */
+    existing: Map<string, string>
+    synonymGroups: readonly (readonly string[])[]
+  },
+): string[] {
+  const foundAnyway = (tag: string) =>
+    mentions(text, tag) ||
+    synonymGroups.some(
+      (group) =>
+        group.some((word) => normalize(word) === normalize(tag)) &&
+        group.some((word) => mentions(text, word)),
+    )
+  const kept = cleanTags(tags, { redundant, canonical: existing }).filter(
+    (tag) => !BARE_VALUE.test(tag) && !foundAnyway(tag),
+  )
+  const isKnown = (tag: string) => existing.has(normalize(tag))
+  return [
+    ...kept.filter(isKnown),
+    ...kept.filter((tag) => !isKnown(tag)),
+  ].slice(0, MAX_SUGGESTED_TAGS)
 }

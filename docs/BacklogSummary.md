@@ -2,18 +2,17 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**27 open items**
+**26 open items**
 
-## Medium (8)
+## Medium (7)
 
 - [UX-057: Extra details that only some items have](./Backlog.md#L984)
 - [UX-060: Printing a label is its own action](./Backlog.md#L1050)
-- [AI-007: Fewer tags that help the search](./Backlog.md#L1174)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1421)
-- [INV-001: Inventory check](./Backlog.md#L1440)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1459)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1474)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1968)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1427)
+- [INV-001: Inventory check](./Backlog.md#L1446)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1465)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1480)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1974)
 
 ## Low (19)
 
@@ -32,7 +31,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-038: Finish the styleguide look](./Backlog.md#L609)
 - [UX-049: One item in several places](./Backlog.md#L850)
 - [UX-050: Item details from a product barcode](./Backlog.md#L865)
-- [PROMO-001: Promote items](./Backlog.md#L1493)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1511)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1859)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1873)
+- [PROMO-001: Promote items](./Backlog.md#L1499)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1517)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1865)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1879)

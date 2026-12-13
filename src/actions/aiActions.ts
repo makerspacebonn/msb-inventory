@@ -20,18 +20,30 @@ import {
 import { checkLink, networkLinkCheck } from "@/src/lib/linkCheck"
 import { rankPhotoMatches, toPhotoDescription } from "@/src/lib/photoMatch"
 import { savedFolder, serverConfig } from "@/src/lib/serverConfig"
-import { cleanTags } from "@/src/lib/tagRules"
+import { buildCanonicalSpellings, suggestedTags } from "@/src/lib/tagRules"
 import { takeAiRequest } from "@/src/lib/usageLimits"
 import { currentVisitor } from "@/src/lib/visitor"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { CategoryRepository } from "@/src/repositories/CategoryRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
+import { SearchSynonymRepository } from "@/src/repositories/SearchSynonymRepository"
 import { recordSearch } from "@/src/repositories/StatsRepository"
 import { TagsRepository } from "@/src/repositories/TagsRepository"
 
-// Safety net for what the prompt asks: drop stop tags and tags repeating
-// other fields, and reuse an existing category if the AI "invented" one
-function postProcess(data: AiItemDescription, categories: string[]) {
+/** What the AI's tags are checked against (AI-007) */
+type TagContext = {
+  /** Tags the inventory uses: lowercase → spelling */
+  existing: Map<string, string>
+  synonymGroups: string[][]
+}
+
+// Safety net for what the prompt asks: keep only tags that help the search
+// (AI-007), and reuse an existing category if the AI "invented" one
+function postProcess(
+  data: AiItemDescription,
+  categories: string[],
+  tagContext: TagContext,
+) {
   const proposed = data.kategorie_neu?.trim()
   const existing = proposed
     ? categories.find((c) => c.toLowerCase() === proposed.toLowerCase())
@@ -43,8 +55,10 @@ function postProcess(data: AiItemDescription, categories: string[]) {
     ...data,
     kategorie,
     kategorie_neu,
-    schlagworte: cleanTags(data.schlagworte ?? [], {
+    schlagworte: suggestedTags(data.schlagworte ?? [], {
+      text: `${data.bezeichnung}\n${data.beschreibung_kurz}`,
       redundant: [kategorie, kategorie_neu, data.hersteller, data.modell],
+      ...tagContext,
     }),
   }
 }
@@ -113,10 +127,12 @@ export const searchByPhotoFn = createServerFn({ method: "POST" })
  * existing categories and most common tags as vocabulary.
  */
 async function describeItemImages(images: string[]) {
-  const [categories, topTags] = await Promise.all([
+  const [categories, allTags, synonymGroups] = await Promise.all([
     new CategoryRepository().findAllNames(),
-    new TagsRepository().findTopTags(100),
+    new TagsRepository().findAllByUsage(),
+    new SearchSynonymRepository().wordGroups(),
   ])
+  const topTags = allTags.slice(0, TAG_VOCABULARY_SIZE)
   const description = await askAboutImages({
     config: getAiConfig(),
     prompt: buildItemPrompt({
@@ -127,8 +143,15 @@ async function describeItemImages(images: string[]) {
     images,
     answer: itemAnswerSchema(categories),
   })
-  return postProcess(withRealNulls(description), categories)
+  return postProcess(withRealNulls(description), categories, {
+    // The list is most used first, so that spelling wins
+    existing: buildCanonicalSpellings(allTags),
+    synonymGroups,
+  })
 }
+
+/** The most used tags, shown to the AI to reuse (AI-007) */
+const TAG_VOCABULARY_SIZE = 150
 
 /** Most links the AI suggests at once; more are left unchecked */
 const MAX_CHECKED_LINKS = 10
