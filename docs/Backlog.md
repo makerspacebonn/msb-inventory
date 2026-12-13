@@ -1043,6 +1043,20 @@ An item's links (product page, manual, datasheet, video) sit as a plain list fol
 
 ---
 
+### UX-060: Printing a label is its own action
+**Priority:** Medium
+
+**Description:**
+On an item, printing a label is hidden behind "QR-Code und Etikett", together with showing and downloading the QR code. Members who want a label for the shelf don't expect it there, and those who only want the QR code get the printing options too. Printing a label should be an action of its own, separate from the QR code.
+
+**Acceptance Criteria:**
+- [ ] Printing a label is its own entry in the item's actions and in the location's, named as such
+- [ ] Showing and downloading the QR code is separate from printing
+- [ ] Visitors still see the QR code but aren't offered printing
+- [ ] Works on a phone at 375 px and with keyboard and screen reader
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
@@ -1085,6 +1099,21 @@ The AI suggests links for an item, such as the manufacturer page or a manual, bu
 - `src/lib/linkCheck.ts`: HEAD, GET when HEAD is refused, follows up to 5 redirects, 5 s per link. 404/410 and unknown domains are "missing"; 401/403/429/5xx and timeouts "unknown"
 - Only public addresses on the default ports are contacted, checked again on every redirect; `LINK_CHECK_ALLOWED_HOSTS` lists internal hosts that may be checked anyway (the e2e fake AI serves its manuals that way). The address is resolved before the request, so a domain changing its address in between could still make one blind request inside the network; closing that needs an HTTP client with a fixed address
 - A site that redirects unknown pages to its home page counts as found
+
+---
+
+### AI-006: Change the inventory from Claude Code
+**Priority:** Low
+
+**Description:**
+Larger changes to the inventory, like sorting many items into new locations, tidying categories and tags, or filling in missing details, take many clicks one item at a time. An AI assistant such as Claude Code could do them from a conversation, if the inventory offered a way to read and change it (an MCP server). Changes made that way must be as safe and traceable as changes in the app.
+
+**Acceptance Criteria:**
+- [ ] An AI assistant can search and read items and locations
+- [ ] It can create and change items and locations, with the same checks as the app
+- [ ] It acts for a person who allowed it, with that person's rights, and that access can be taken back
+- [ ] Its changes show in the changelog under that person and can be undone like any other
+- [ ] Nobody else can use the access
 
 ---
 

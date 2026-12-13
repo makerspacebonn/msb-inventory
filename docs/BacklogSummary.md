@@ -2,18 +2,19 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**26 open items**
+**28 open items**
 
-## Medium (6)
+## Medium (7)
 
 - [UX-057: Extra details that only some items have](./Backlog.md#L980)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1324)
-- [INV-001: Inventory check](./Backlog.md#L1343)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1362)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1377)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1871)
+- [UX-060: Printing a label is its own action](./Backlog.md#L1046)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1353)
+- [INV-001: Inventory check](./Backlog.md#L1372)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1391)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1406)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1900)
 
-## Low (20)
+## Low (21)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L39)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L53)
@@ -31,7 +32,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-049: One item in several places](./Backlog.md#L850)
 - [UX-050: Item details from a product barcode](./Backlog.md#L865)
 - [UX-056: Smaller captions on location photos](./Backlog.md#L968)
-- [PROMO-001: Promote items](./Backlog.md#L1396)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1414)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1762)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1776)
+- [AI-006: Change the inventory from Claude Code](./Backlog.md#L1105)
+- [PROMO-001: Promote items](./Backlog.md#L1425)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1443)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1791)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1805)
