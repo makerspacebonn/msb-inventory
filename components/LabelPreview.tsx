@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import type { LabelContent } from "@/src/lib/labelRender/labelBitmap"
+import { labelPixels } from "@/src/lib/labelRender/labelPixels"
 
 // Shows the label exactly as the printer gets it: the same renderer runs
 // here and on the server, so the pixels are the same
@@ -34,20 +35,8 @@ export function LabelPreview({
       setProblem(null)
       const ctx = canvas?.getContext("2d")
       if (!canvas || !ctx) return
-      const { data } = result.bitmap
       const image = ctx.createImageData(widthPx, heightPx)
-      const bytesPerRow = widthPx / 8
-      for (let y = 0; y < heightPx; y++) {
-        for (let x = 0; x < widthPx; x++) {
-          const white = (data[y * bytesPerRow + (x >> 3)] >> (7 - (x & 7))) & 1
-          const i = (y * widthPx + x) * 4
-          const v = white ? 255 : 0
-          image.data[i] = v
-          image.data[i + 1] = v
-          image.data[i + 2] = v
-          image.data[i + 3] = 255
-        }
-      }
+      image.data.set(labelPixels(result.bitmap.data, widthPx, heightPx))
       ctx.putImageData(image, 0, 0)
     })
     return () => {

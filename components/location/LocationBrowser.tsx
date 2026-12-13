@@ -17,6 +17,12 @@ import { RecentLocationsList } from "./RecentLocationsList"
 
 type LocationWithPath = Location & { path: string }
 
+type SearchState =
+  | { kind: "idle" }
+  | { kind: "searching" }
+  | { kind: "failed" }
+  | { kind: "found"; results: LocationWithPath[] }
+
 type LocationBrowserProps = {
   locations: Location[]
   locationPath: Location[]
@@ -50,38 +56,29 @@ export function LocationBrowser({
 }: LocationBrowserProps) {
   const atRoot = locationPath.length === 0
   const [searchQuery, setSearchQuery] = useState("")
-  const [searchResults, setSearchResults] = useState<LocationWithPath[]>([])
-  const [isSearching, setIsSearching] = useState(false)
-  const [searchFailed, setSearchFailed] = useState(false)
+  const [search, setSearch] = useState<SearchState>({ kind: "idle" })
   // Only the newest search's answer counts: an older one may arrive later
   const latestSearch = useRef(0)
 
   const handleSearch = async (query: string) => {
     setSearchQuery(query)
-    const search = ++latestSearch.current
-    setSearchFailed(false)
+    const current = ++latestSearch.current
     if (!query.trim()) {
-      setSearchResults([])
-      setIsSearching(false)
+      setSearch({ kind: "idle" })
       return
     }
-    setIsSearching(true)
-    try {
-      const results = await searchLocations({ data: query })
-      if (search === latestSearch.current) setSearchResults(results)
-    } catch {
-      if (search === latestSearch.current) setSearchFailed(true)
-    } finally {
-      if (search === latestSearch.current) setIsSearching(false)
-    }
+    setSearch({ kind: "searching" })
+    const answer: SearchState = await searchLocations({ data: query }).then(
+      (results) => ({ kind: "found", results }),
+      () => ({ kind: "failed" }),
+    )
+    if (current === latestSearch.current) setSearch(answer)
   }
 
   const clearSearch = () => {
     latestSearch.current++
     setSearchQuery("")
-    setSearchFailed(false)
-    setIsSearching(false)
-    setSearchResults([])
+    setSearch({ kind: "idle" })
   }
 
   return (
@@ -124,15 +121,15 @@ export function LocationBrowser({
       {/* Search results */}
       {searchQuery && (
         <div className="mb-6">
-          {isSearching ? (
+          {search.kind === "searching" ? (
             <p className="text-muted-foreground text-sm">Suche...</p>
-          ) : searchFailed ? (
+          ) : search.kind === "failed" ? (
             <p role="alert" className="text-destructive text-sm">
               Die Suche hat nicht geklappt. Bitte versuch es noch einmal.
             </p>
-          ) : searchResults.length > 0 ? (
+          ) : search.kind === "found" && search.results.length > 0 ? (
             <div className="space-y-2">
-              {searchResults.map((location) => (
+              {search.results.map((location) => (
                 <button
                   type="button"
                   key={location.id}

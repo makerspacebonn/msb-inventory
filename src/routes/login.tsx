@@ -40,12 +40,12 @@ function LoginPage() {
   )
   const [loading, setLoading] = useState(false)
 
-  const handleOAuthLogin = async (providerId: "kanidm", label: string) => {
+  const startKanidmLogin = async () => {
     setLoading(true)
     setError("")
     try {
       const result = await signIn.social({
-        provider: providerId,
+        provider: "kanidm",
         // With the origin: better-auth allows only some characters in paths
         callbackURL: new URL(redirect, window.location.origin).href,
         // Back here with ?error=, not to better-auth's English error page
@@ -58,7 +58,7 @@ function LoginPage() {
       }
     } catch (err) {
       // biome-ignore lint/suspicious/noConsole: runs in the browser
-      console.error(`${label} OAuth error:`, err)
+      console.error("Kanidm login error:", err)
       setError(LOGIN_FAILED)
       setLoading(false)
     }
@@ -85,7 +85,7 @@ function LoginPage() {
   useEffect(() => {
     if (!auto || !showKanidm || showDevLogin || started.current) return
     started.current = true
-    void handleOAuthLogin("kanidm", "Kanidm")
+    void startKanidmLogin()
   }, [])
 
   return (
@@ -98,7 +98,7 @@ function LoginPage() {
             type="button"
             variant="outline"
             className="w-full"
-            onClick={() => handleOAuthLogin("kanidm", "Kanidm")}
+            onClick={startKanidmLogin}
             disabled={loading}
           >
             Mit Kanidm anmelden
