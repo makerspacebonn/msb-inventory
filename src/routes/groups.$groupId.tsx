@@ -78,8 +78,7 @@ function RouteComponent() {
         </h2>
         {count > 0 ? (
           <GroupMembers
-            groupId={group.id}
-            groupName={group.name}
+            group={group}
             members={group.members}
             strayIds={placement?.strayIds ?? new Set()}
             canEdit={isLoggedIn}

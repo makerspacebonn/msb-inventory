@@ -10,26 +10,27 @@ import {
   DialogTrigger,
 } from "@components/ui/dialog"
 import { useSaveAndReload } from "@components/useSaveAndReload"
-import type { Item } from "@server/app/types"
+import type { Item, ItemGroup } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ImageIcon, MapPinIcon, TriangleAlertIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { setItemGroupMember } from "@/src/actions/itemGroupActions"
 import { imageUrl } from "@/src/lib/imageUrls"
 
+/** The group the items are listed for */
+type GroupRef = Pick<ItemGroup, "id" | "name">
+
 /**
  * A group's items (UX-053): photo, name and place, each opening its page;
  * a set's parts kept elsewhere stand out
  */
 export function GroupMembers({
-  groupId,
-  groupName,
+  group,
   members,
   strayIds,
   canEdit,
 }: {
-  groupId: number
-  groupName: string
+  group: GroupRef
   members: Item[]
   /** Parts of a set kept somewhere else than the rest */
   strayIds: Set<number>
@@ -40,8 +41,7 @@ export function GroupMembers({
       {members.map((item) => (
         <li key={item.id}>
           <MemberRow
-            groupId={groupId}
-            groupName={groupName}
+            group={group}
             item={item}
             stray={strayIds.has(item.id)}
             canEdit={canEdit}
@@ -53,14 +53,12 @@ export function GroupMembers({
 }
 
 function MemberRow({
-  groupId,
-  groupName,
+  group,
   item,
   stray,
   canEdit,
 }: {
-  groupId: number
-  groupName: string
+  group: GroupRef
   item: Item
   stray: boolean
   canEdit: boolean
@@ -109,32 +107,22 @@ function MemberRow({
           )}
         </span>
       </Link>
-      {canEdit && (
-        <RemoveMember groupId={groupId} groupName={groupName} item={item} />
-      )}
+      {canEdit && <RemoveMember group={group} item={item} />}
     </div>
   )
 }
 
 /** Takes an item out of the group after asking, since a slip would quietly
  * break a set (UX-054) */
-function RemoveMember({
-  groupId,
-  groupName,
-  item,
-}: {
-  groupId: number
-  groupName: string
-  item: Item
-}) {
+function RemoveMember({ group, item }: { group: GroupRef; item: Item }) {
   const { saving, save } = useSaveAndReload()
   const remove = () =>
     save(
       () =>
         setItemGroupMember({
-          data: { groupId, itemId: item.id, member: false },
+          data: { groupId: group.id, itemId: item.id, member: false },
         }),
-      `"${item.name}" aus "${groupName}" entfernt`,
+      `"${item.name}" aus "${group.name}" entfernt`,
     )
   return (
     <Dialog>
@@ -153,7 +141,7 @@ function RemoveMember({
         <DialogHeader>
           <DialogTitle>Aus der Gruppe entfernen?</DialogTitle>
           <DialogDescription className="wrap-anywhere">
-            „{item.name}“ gehört dann nicht mehr zu „{groupName}“. Das Item
+            „{item.name}“ gehört dann nicht mehr zu „{group.name}“. Das Item
             selbst bleibt. Im Änderungsprotokoll lässt sich das rückgängig
             machen.
           </DialogDescription>
