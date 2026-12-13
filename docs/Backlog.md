@@ -633,16 +633,21 @@ Design: [Itemseite: Entwürfe](https://claude.ai/artifact/Uv5jNBaCAJqL2UCedNSivQ
 
 ---
 
-### UX-048: Find an item by its ID
+### UX-048: Find an item by its ID ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 Every label shows the item's ID, but typing that number into the search doesn't find the item. Someone holding an item with a damaged QR code, or reading an ID from a list, should get to the item by entering its number.
 
 **Acceptance Criteria:**
-- [ ] Entering an item's ID in the search shows that item first
-- [ ] Items whose name or description contains the number are still found as before
-- [ ] An ID that doesn't exist finds nothing special and no error
+- [x] Entering an item's ID in the search shows that item first
+- [x] Items whose name or description contains the number are still found as before
+- [x] An ID that doesn't exist finds nothing special and no error
+
+**Implementation notes:**
+- `itemIdIn` in `src/lib/searchQuery.ts` (table-tested) reads "1585", "#1585" and "ID: 1585"; `ItemRepository.search` then also matches that id and sorts it first
+- `/items` accepts a numeric `?q=` (the router parses it as a number); the empty result text is German now
+- Two traps recorded in `docs/runtime-traps.md`: no constant in `ORDER BY`, numeric search parameters
 
 ---
 

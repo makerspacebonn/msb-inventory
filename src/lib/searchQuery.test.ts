@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   buildSearchQuery,
   categorySearchTerm,
+  itemIdIn,
   narrowingTags,
   parseSearchQuery,
   patternToLike,
@@ -223,5 +224,24 @@ describe("narrowingTags", () => {
 
   it("returns at most the given number of tags", () => {
     expect(narrowingTags(results, [], 2)).toEqual(["Schrauben", "Werkzeug"])
+  })
+})
+
+describe("itemIdIn", () => {
+  it.each([
+    ["1585", 1585],
+    [" 1585 ", 1585],
+    ["#1585", 1585],
+    ["ID: 1585", 1585],
+    ["id 1585", 1585],
+    ["ID:1585", 1585],
+    ["0", null],
+    ["2147483648", null],
+    ["12a", null],
+    ["Akku 18", null],
+    ["", null],
+    ["1 585", null],
+  ])("%j", (text, expected) => {
+    expect(itemIdIn(text)).toBe(expected)
   })
 })

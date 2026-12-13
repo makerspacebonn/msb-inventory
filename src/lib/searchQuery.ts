@@ -126,3 +126,17 @@ export function narrowingTags(
     .slice(0, limit)
     .map(({ tag }) => tag)
 }
+
+/** Largest id an item can have (a Postgres integer) */
+const MAX_ITEM_ID = 2_147_483_647
+
+/**
+ * The item id a search text stands for, as printed on labels ("ID: 1585")
+ * or typed ("1585", "#1585"); null for any other text (UX-048)
+ */
+export function itemIdIn(text: string): number | null {
+  const match = /^(?:id:?\s*|#)?(\d{1,10})$/i.exec(text.trim())
+  if (!match) return null
+  const id = Number(match[1])
+  return id >= 1 && id <= MAX_ITEM_ID ? id : null
+}

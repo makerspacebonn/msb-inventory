@@ -25,13 +25,14 @@ import {
 
 export const Route = createFileRoute("/items/")({
   component: RouteComponent,
-  // Optional ?q= search term, set by the search bar in the header
-  validateSearch: (search: Record<string, unknown>): { q?: string } => ({
-    q:
-      typeof search.q === "string" && search.q.trim() !== ""
-        ? search.q.trim()
-        : undefined,
-  }),
+  // Optional ?q= search term, set by the search bar in the header. The
+  // router reads "?q=1585" as a number, so an item ID comes as one (UX-048)
+  validateSearch: (search: Record<string, unknown>): { q?: string } => {
+    const q = typeof search.q === "number" ? String(search.q) : search.q
+    return {
+      q: typeof q === "string" && q.trim() !== "" ? q.trim() : undefined,
+    }
+  },
   loaderDeps: ({ search: { q } }) => ({ q }),
   loader: async ({ deps: { q } }) => {
     if (q) {

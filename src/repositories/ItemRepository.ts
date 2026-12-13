@@ -16,7 +16,7 @@ import { type Database, db as defaultDb } from "../db"
 import { type ItemInsert, ItemTable, LocationTable } from "../drizzle/schema"
 import { MAX_FILTER_RESULTS } from "../lib/listLimits"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
-import { parseSearchQuery, patternToLike } from "../lib/searchQuery"
+import { itemIdIn, parseSearchQuery, patternToLike } from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
 
 // Item columns plus the name of the item's direct location, for item lists
@@ -178,19 +178,33 @@ export class ItemRepository {
         .limit(MAX_FILTER_RESULTS)
     }
 
-    const textFilter: SQL = sql`(search_vector @@ plainto_tsquery('german', ${text})
-        OR searchable_text % ${text}
-        OR searchable_text ILIKE ${`%${text}%`}
-        OR EXISTS (
+    // A number as on a label finds that item first (UX-048); the text
+    // still finds everything that contains it
+    const id = itemIdIn(text)
+    const thatItem = id === null ? undefined : eq(ItemTable.id, id)
+    const textFilter = or(
+      sql`search_vector @@ plainto_tsquery('german', ${text})`,
+      sql`searchable_text % ${text}`,
+      sql`searchable_text ILIKE ${`%${text}%`}`,
+      sql`EXISTS (
           SELECT 1 FROM unnest(tags) AS tag
           WHERE tag ILIKE ${`%${text}%`}
-        ))`
+        )`,
+      thatItem,
+    )
+    const relevance = sql`(ts_rank(search_vector, plainto_tsquery('german', ${text})) * 2
+                       + similarity(searchable_text, ${text})) DESC`
+    // Postgres refuses a constant in ORDER BY, so the ID only adds a term
+    // when there is one
+    const order = [
+      ...(thatItem ? [sql`${thatItem} DESC`] : []),
+      relevance,
+      desc(ItemTable.id),
+    ]
 
     return results
       .where(and(textFilter, filters))
-      .orderBy(sql`(ts_rank(search_vector, plainto_tsquery('german', ${text})) * 2
-                       + similarity(searchable_text, ${text})) DESC,
-        ${ItemTable.id} DESC`)
+      .orderBy(...order)
       .limit(100)
   }
 

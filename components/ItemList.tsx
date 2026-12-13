@@ -47,7 +47,9 @@ export function ItemList({
 
   if (!items?.length) {
     return (
-      <p className="text-center text-muted-foreground py-8">No items found.</p>
+      <p className="text-center text-muted-foreground py-8">
+        Keine Items gefunden.
+      </p>
     )
   }
 
