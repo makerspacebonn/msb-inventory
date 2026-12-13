@@ -47,3 +47,52 @@ export const propertiesSchema = z
 /** "Durchmesser: 6 mm", as the changelog and assistants show a property */
 export const propertyText = ({ name, value }: ItemProperty) =>
   `${name}: ${value}`
+
+/** Most properties the AI may suggest for one item (AI-008) */
+export const MAX_SUGGESTED_PROPERTIES = 10
+
+/** What an AI writes when it doesn't know a value */
+const UNKNOWN_VALUE = /^(null|unbekannt|k\.? ?a\.?|n\/a|-|–|\?)?$/i
+
+/**
+ * The properties worth offering of what the AI suggested (AI-008): with a
+ * real value, each name once, in the spelling other items use, at most
+ * MAX_SUGGESTED_PROPERTIES
+ */
+export function suggestedProperties(
+  suggested: readonly { name: string; wert: string | null }[],
+  /** Property names in use, most used first */
+  knownNames: readonly string[],
+): ItemProperty[] {
+  const spelling = new Map<string, string>()
+  for (const name of knownNames) {
+    const key = name.toLowerCase()
+    if (!spelling.has(key)) spelling.set(key, name)
+  }
+  const seen = new Set<string>()
+  const kept: ItemProperty[] = []
+  for (const { name, wert } of suggested) {
+    const trimmedName = name.trim()
+    const value = (wert ?? "").trim()
+    const key = trimmedName.toLowerCase()
+    if (!trimmedName || UNKNOWN_VALUE.test(value) || seen.has(key)) continue
+    seen.add(key)
+    kept.push({ name: spelling.get(key) ?? trimmedName, value })
+  }
+  return kept.slice(0, MAX_SUGGESTED_PROPERTIES)
+}
+
+/**
+ * The suggested properties added to the ones entered: a name already
+ * entered keeps its value
+ */
+export function withSuggestedProperties(
+  entered: readonly ItemProperty[],
+  suggested: readonly ItemProperty[],
+): ItemProperty[] {
+  const names = new Set(entered.map(({ name }) => name.trim().toLowerCase()))
+  return [
+    ...entered,
+    ...suggested.filter(({ name }) => !names.has(name.toLowerCase())),
+  ]
+}

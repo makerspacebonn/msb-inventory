@@ -1,8 +1,11 @@
 import { Button } from "@components/ui/button"
 import { PlusIcon, TrashIcon } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import type { ItemProperty } from "@/src/app/types"
+import { withSuggestedProperties } from "@/src/lib/itemProperties"
 import { errorProps, FieldMessage } from "./fieldErrors"
 import { itemFormShape, withItemForm } from "./itemForm"
+import { PropertySuggestions } from "./PropertySuggestions"
 
 /**
  * The properties of the item form (UX-057): one row per detail with its
@@ -10,7 +13,19 @@ import { itemFormShape, withItemForm } from "./itemForm"
  */
 export const ItemPropertyFields = withItemForm({
   defaultValues: itemFormShape,
-  render: function ItemPropertyFields({ form }) {
+  props: {} as {
+    /** The AI's properties, until they are taken or dismissed (AI-008) */
+    suggested?: ItemProperty[]
+    /** Property names other items have */
+    knownNames: string[]
+    onSuggestionDone: () => void
+  },
+  render: function ItemPropertyFields({
+    form,
+    suggested,
+    knownNames,
+    onSuggestionDone,
+  }) {
     return (
       <form.Field name="properties" mode="array">
         {(field) => {
@@ -91,6 +106,19 @@ export const ItemPropertyFields = withItemForm({
                 <PlusIcon aria-hidden="true" />
                 Eigenschaft hinzufügen
               </Button>
+              {suggested && suggested.length > 0 && (
+                <PropertySuggestions
+                  properties={suggested}
+                  knownNames={knownNames}
+                  onUse={() => {
+                    field.setValue(
+                      withSuggestedProperties(properties, suggested),
+                    )
+                    onSuggestionDone()
+                  }}
+                  onDismiss={onSuggestionDone}
+                />
+              )}
             </fieldset>
           )
         }}

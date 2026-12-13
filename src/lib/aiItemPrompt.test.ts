@@ -17,6 +17,19 @@ describe("buildItemPrompt", () => {
     expect(prompt).not.toContain('"Blau"')
   })
 
+  // AI-008
+  it("asks for properties it can read, in the names other items use", () => {
+    const prompt = buildItemPrompt({
+      categories: [],
+      topTags: [],
+      propertyNames: ["Spannung", "Durchmesser"],
+    })
+    expect(prompt).toContain('"eigenschaften"')
+    expect(prompt).toContain("Nicht raten")
+    expect(prompt).toContain("Spannung, Durchmesser")
+    expect(prompt).toContain("Wiederhole keine Eigenschaften")
+  })
+
   // AI-007: few tags that help the search
   it("asks for at most five tags the text doesn't have", () => {
     const prompt = buildItemPrompt({ categories: [], topTags: [] })
@@ -91,6 +104,7 @@ it("turns empty texts and the word null into null, and keeps the rest", () => {
     schlagworte: [],
     verbrauchsmaterial: false,
     links: [],
+    eigenschaften: [],
     zusatzinfos: "Nullpunkt einstellbar",
   }
   expect(withRealNulls(answer)).toEqual({

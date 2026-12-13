@@ -1211,17 +1211,23 @@ The AI suggests many tags per item, and most become one-offs: of 1,276 tags in t
 
 ---
 
-### AI-008: The AI fills in an item's properties
+### AI-008: The AI fills in an item's properties ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 The AI reads technical data from the photo and the type plate (memory, voltage, diameter, operating system) but writes it into the further notes as free text. Once items have properties (UX-057), the AI should suggest them as properties instead, with the names the inventory already uses, so new items can be found and compared by them without typing.
 
 **Acceptance Criteria:**
-- [ ] The AI suggests properties with a name and a value, which can be changed or removed before saving
-- [ ] It uses the property names other items already have, in their spelling
-- [ ] It suggests only properties it can read or knows for sure, not guesses
-- [ ] Technical data that became properties isn't repeated in the further notes
+- [x] The AI suggests properties with a name and a value, which can be changed or removed before saving
+- [x] It uses the property names other items already have, in their spelling
+- [x] It suggests only properties it can read or knows for sure, not guesses
+- [x] Technical data that became properties isn't repeated in the further notes
+
+**Implementation notes:**
+- The AI answer has `eigenschaften` (name, wert); the prompt lists the 100 most used property names (`PropertiesRepository.findNamesByUsage`), asks for read or known values only, and keeps them out of `zusatzinfos`
+- `suggestedProperties` drops unknown values ("unbekannt", "k. A.", empty), keeps each name once in its known spelling, at most 10; new names are allowed (Falk) and marked "(neu)" in the suggestion box (`PropertySuggestions`)
+- "Übernehmen" adds only names not entered yet (`withSuggestedProperties`)
+- Checked with the real AI on five dev photos (Messschieber, E-Bike-Akku, two oscilloscopes, ATX-Netzteil): fitting properties, the known name "Messbereich" reused
 
 ---
 

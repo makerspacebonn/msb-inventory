@@ -7,6 +7,7 @@ import { getAiConfig } from "@/src/lib/aiConfig"
 import {
   type AiItemDescription,
   buildItemPrompt,
+  type ItemSuggestion,
   itemAnswerSchema,
   withRealNulls,
 } from "@/src/lib/aiItemPrompt"
@@ -17,6 +18,7 @@ import {
   isImageFileName,
   MAX_ITEM_PICTURES,
 } from "@/src/lib/itemPictures"
+import { suggestedProperties } from "@/src/lib/itemProperties"
 import { checkLink, networkLinkCheck } from "@/src/lib/linkCheck"
 import { rankPhotoMatches, toPhotoDescription } from "@/src/lib/photoMatch"
 import { savedFolder, serverConfig } from "@/src/lib/serverConfig"
@@ -26,6 +28,7 @@ import { currentVisitor } from "@/src/lib/visitor"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { CategoryRepository } from "@/src/repositories/CategoryRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
+import { PropertiesRepository } from "@/src/repositories/PropertiesRepository"
 import { SearchSynonymRepository } from "@/src/repositories/SearchSynonymRepository"
 import { recordSearch } from "@/src/repositories/StatsRepository"
 import { TagsRepository } from "@/src/repositories/TagsRepository"
@@ -35,6 +38,8 @@ type TagContext = {
   /** Tags the inventory uses: lowercase → spelling */
   existing: Map<string, string>
   synonymGroups: string[][]
+  /** Property names in use, most used first (AI-008) */
+  propertyNames: string[]
 }
 
 // Safety net for what the prompt asks: keep only tags that help the search
@@ -42,8 +47,8 @@ type TagContext = {
 function postProcess(
   data: AiItemDescription,
   categories: string[],
-  tagContext: TagContext,
-) {
+  { propertyNames, ...tagContext }: TagContext,
+): ItemSuggestion {
   const proposed = data.kategorie_neu?.trim()
   const existing = proposed
     ? categories.find((c) => c.toLowerCase() === proposed.toLowerCase())
@@ -60,6 +65,9 @@ function postProcess(
       redundant: [kategorie, kategorie_neu, data.hersteller, data.modell],
       ...tagContext,
     }),
+    eigenschaften: suggestedProperties(data.eigenschaften ?? [], propertyNames),
+    // Which suggested names other items have already, so new ones stand out
+    knownPropertyNames: propertyNames,
   }
 }
 
@@ -127,17 +135,21 @@ export const searchByPhotoFn = createServerFn({ method: "POST" })
  * existing categories and most common tags as vocabulary.
  */
 async function describeItemImages(images: string[]) {
-  const [categories, allTags, synonymGroups] = await Promise.all([
-    new CategoryRepository().findAllNames(),
-    new TagsRepository().findAllByUsage(),
-    new SearchSynonymRepository().wordGroups(),
-  ])
+  const [categories, allTags, synonymGroups, propertyNames] = await Promise.all(
+    [
+      new CategoryRepository().findAllNames(),
+      new TagsRepository().findAllByUsage(),
+      new SearchSynonymRepository().wordGroups(),
+      new PropertiesRepository().findNamesByUsage(),
+    ],
+  )
   const topTags = allTags.slice(0, TAG_VOCABULARY_SIZE)
   const description = await askAboutImages({
     config: getAiConfig(),
     prompt: buildItemPrompt({
       categories,
       topTags,
+      propertyNames: propertyNames.slice(0, PROPERTY_VOCABULARY_SIZE),
       pictureCount: images.length,
     }),
     images,
@@ -147,8 +159,12 @@ async function describeItemImages(images: string[]) {
     // The list is most used first, so that spelling wins
     existing: buildCanonicalSpellings(allTags),
     synonymGroups,
+    propertyNames,
   })
 }
+
+/** The most used property names, shown to the AI to reuse (AI-008) */
+const PROPERTY_VOCABULARY_SIZE = 100
 
 /** The most used tags, shown to the AI to reuse (AI-007) */
 const TAG_VOCABULARY_SIZE = 150

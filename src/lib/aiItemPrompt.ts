@@ -1,5 +1,7 @@
 import z from "zod/v4"
+import type { ItemProperty } from "../app/types"
 import { LINK_KINDS } from "./itemLinks"
+import { MAX_SUGGESTED_PROPERTIES } from "./itemProperties"
 import { MAX_SUGGESTED_TAGS } from "./tagRules"
 
 /**
@@ -10,10 +12,13 @@ import { MAX_SUGGESTED_TAGS } from "./tagRules"
 export function buildItemPrompt({
   categories,
   topTags,
+  propertyNames = [],
   pictureCount = 1,
 }: {
   categories: string[]
   topTags: string[]
+  /** Property names other items have, most used first (AI-008) */
+  propertyNames?: string[]
   /** Several pictures show the same item from different sides */
   pictureCount?: number
 }): string {
@@ -26,6 +31,11 @@ Nur wenn wirklich keine passt, wähle "Sonstiges" und schlage in "kategorie_neu"
   const tagVocabulary =
     topTags.length > 0
       ? `\nBereits verwendete Schlagworte: nimm diese, in dieser Schreibweise, wenn sie passen, statt neue zu erfinden:\n${topTags.join(", ")}\n`
+      : ""
+
+  const propertyVocabulary =
+    propertyNames.length > 0
+      ? `\nBereits verwendete Namen für Eigenschaften: nimm diese, in dieser Schreibweise, wenn sie passen:\n${propertyNames.join(", ")}\n`
       : ""
 
   const subject =
@@ -62,6 +72,13 @@ z.B. Kleber, Filament, Lötzinn, Schrauben, Schleifpapier, Kabelbinder. false f�
 "video" (Anleitungsvideo), "shop" (Bezugsquelle für Ersatzteile oder Verbrauchsmaterial), "other" (sonst Hilfreiches).
 Nur vollständige Adressen mit https://, die du sicher kennst, bevorzugt vom Hersteller. Keine erfundenen Adressen; lieber keine Links als falsche.
 
+"eigenschaften": Technische Daten, die nur manche Dinge haben und nach denen man vergleicht, jeweils mit "name" und "wert",
+z.B. {"name": "Spannung", "wert": "18 V"}, {"name": "Durchmesser", "wert": "6 mm"}, {"name": "Arbeitsspeicher", "wert": "16 GB"}, {"name": "Betriebssystem", "wert": "Windows 11"}.
+Nur Werte, die auf den Bildern zu lesen sind (z.B. auf dem Typenschild) oder die du für genau dieses Modell sicher weißt. Nicht raten; lieber keine Eigenschaft als eine falsche.
+Nicht als Eigenschaft: Hersteller, Modell, Seriennummer, Zustand. Höchstens ${MAX_SUGGESTED_PROPERTIES} Eigenschaften.
+${propertyVocabulary}
+"zusatzinfos": Weitere nützliche Infos, die nirgends sonst stehen. Wiederhole keine Eigenschaften.
+
 Wenn etwas unbekannt ist, verwende null.`
 }
 
@@ -95,14 +112,28 @@ export function itemAnswerSchema(categories: string[]) {
       .describe(
         "Links, die beim Benutzen helfen: Anleitung, Herstellerseite, Datenblatt, Video",
       ),
+    eigenschaften: z
+      .array(z.object({ name: z.string(), wert: z.string().nullable() }))
+      .describe(
+        "Technische Daten mit Name und Wert, z.B. Spannung: 18 V (AI-008)",
+      ),
     zusatzinfos: z
       .string()
       .nullable()
-      .describe("Weitere nützliche Infos, z.B. technische Daten"),
+      .describe(
+        "Weitere nützliche Infos, die nicht in den Eigenschaften stehen",
+      ),
   })
 }
 
 export type AiItemDescription = z.infer<ReturnType<typeof itemAnswerSchema>>
+
+/** The AI's answer as the item form gets it, after the app's checks */
+export type ItemSuggestion = Omit<AiItemDescription, "eigenschaften"> & {
+  eigenschaften: ItemProperty[]
+  /** Property names other items have, so new ones stand out (AI-008) */
+  knownPropertyNames: string[]
+}
 
 /**
  * The answer with null where the AI wrote nothing or the word "null": local

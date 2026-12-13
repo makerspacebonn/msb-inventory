@@ -40,7 +40,7 @@ import { fetchLocationView } from "@/src/actions/locationActions"
 import type { Item } from "@/src/app/types"
 import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
-import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
+import type { ItemSuggestion } from "@/src/lib/aiItemPrompt"
 import { isAppError } from "@/src/lib/errors"
 import { linkKind } from "@/src/lib/itemLinks"
 import { picturePaths } from "@/src/lib/itemPictures"
@@ -51,7 +51,7 @@ import { toPhotoDescription } from "@/src/lib/photoMatch"
 import { showError } from "@/src/lib/showError"
 import { addTags, suggestionsFor } from "@/src/lib/tagInput"
 
-type AiData = AiItemDescription
+type AiData = ItemSuggestion
 
 type SubmitMeta = {
   /** Create a new item without choosing a location */
@@ -625,7 +625,16 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
             )}
           </form.Field>
 
-          <ItemPropertyFields form={form} />
+          <ItemPropertyFields
+            form={form}
+            suggested={
+              dismissedSuggestions.has("properties")
+                ? undefined
+                : aiData?.eigenschaften
+            }
+            knownNames={aiData?.knownPropertyNames ?? []}
+            onSuggestionDone={() => dismissSuggestion("properties")}
+          />
 
           <ItemLinkFields
             form={form}

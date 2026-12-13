@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest"
 import {
   MAX_ITEM_PROPERTIES,
+  MAX_SUGGESTED_PROPERTIES,
   propertiesSchema,
   propertyText,
   repeatedNames,
+  suggestedProperties,
+  withSuggestedProperties,
 } from "./itemProperties"
 
 const messages = (input: unknown) =>
@@ -58,4 +61,63 @@ it("writes a property as name and value", () => {
   expect(propertyText({ name: "Durchmesser", value: "6 mm" })).toBe(
     "Durchmesser: 6 mm",
   )
+})
+
+describe("suggestedProperties", () => {
+  const known = ["Spannung", "Durchmesser", "spannung"]
+
+  it("uses the spelling other items have, most used first", () => {
+    expect(
+      suggestedProperties([{ name: " SPANNUNG ", wert: " 18 V" }], known),
+    ).toEqual([{ name: "Spannung", value: "18 V" }])
+  })
+
+  it.each([null, "", " ", "null", "unbekannt", "k.A.", "n/a", "-", "?"])(
+    "drops the value %j",
+    (wert) => {
+      expect(suggestedProperties([{ name: "Gewicht", wert }], known)).toEqual(
+        [],
+      )
+    },
+  )
+
+  it("keeps each name once and new names as written", () => {
+    expect(
+      suggestedProperties(
+        [
+          { name: "Bohrfutter", wert: "13 mm" },
+          { name: "bohrfutter", wert: "10 mm" },
+          { name: "", wert: "x" },
+        ],
+        known,
+      ),
+    ).toEqual([{ name: "Bohrfutter", value: "13 mm" }])
+  })
+
+  it(`keeps at most ${MAX_SUGGESTED_PROPERTIES}`, () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      name: `Wert ${i}`,
+      wert: "1",
+    }))
+    expect(suggestedProperties(many, known)).toHaveLength(
+      MAX_SUGGESTED_PROPERTIES,
+    )
+  })
+})
+
+describe("withSuggestedProperties", () => {
+  it("adds only names not entered yet, keeping entered values", () => {
+    expect(
+      withSuggestedProperties(
+        [{ name: "Spannung ", value: "12 V" }],
+        [
+          { name: "spannung", value: "18 V" },
+          { name: "Bohrfutter", value: "13 mm" },
+        ],
+      ),
+    ).toEqual([
+      { name: "Spannung ", value: "12 V" },
+      { name: "Bohrfutter", value: "13 mm" },
+    ])
+  })
 })

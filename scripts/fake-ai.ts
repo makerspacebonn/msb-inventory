@@ -21,6 +21,12 @@ const answer = {
     { art: "manual", url: "http://ai-e2e:8080/manuals/akkuschrauber.pdf" },
     { art: "datasheet", url: "http://ai-e2e:8080/manuals/gibt-es-nicht.pdf" },
   ],
+  // One name the e2e seed gives other items, one new (AI-008)
+  eigenschaften: [
+    { name: "spannung", wert: "18 V" },
+    { name: "Drehmoment", wert: "50 Nm" },
+    { name: "Gewicht", wert: "unbekannt" },
+  ],
   zusatzinfos: null,
 }
 
