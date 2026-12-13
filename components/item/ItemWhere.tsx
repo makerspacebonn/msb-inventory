@@ -45,16 +45,8 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
             marker={item.parentLocationMarker ?? undefined}
             faded={missing}
           />
-          <LocationName
-            location={inner}
-            className="absolute bottom-2.5 left-2.5 max-w-[calc(100%-1.25rem)] rounded-lg bg-black/75 px-3 text-white hover:bg-black/90"
-          />
-          {canEdit && (
-            <ChangeLocation
-              itemId={item.id}
-              className="absolute top-2 left-2 rounded-full bg-black/65 text-white hover:bg-black/80"
-            />
-          )}
+          <PhotoCaption location={inner} />
+          {canEdit && <ChangeLocationOnPhoto itemId={item.id} />}
         </div>
       ) : (
         // Without a photo the name is all there is to show
@@ -89,6 +81,41 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
         />
       )}
     </section>
+  )
+}
+
+/**
+ * The innermost location's name on its photo (UX-056): a small label, so it
+ * covers little of the photo, in a tap area of the touch size around it
+ */
+function PhotoCaption({ location }: { location: Location }) {
+  return (
+    <Link
+      to="/locations"
+      search={{ id: location.id }}
+      className="group absolute bottom-0 left-0 flex min-h-11 max-w-full items-end p-1.5"
+    >
+      <span className="flex min-w-0 items-center gap-0.5 rounded-md bg-black/70 py-0.5 pr-1 pl-2 text-sm font-semibold text-white group-hover:bg-black/90">
+        <span className="truncate">{location.name}</span>
+        <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
+      </span>
+    </Link>
+  )
+}
+
+/** Changing the location, small on the photo with a tap area of touch size */
+function ChangeLocationOnPhoto({ itemId }: { itemId: number }) {
+  return (
+    <Link
+      to="/items/$itemId/location/add"
+      params={{ itemId: itemId.toString() }}
+      aria-label="Ort ändern"
+      className="group absolute top-0 left-0 grid size-11 place-items-center"
+    >
+      <span className="grid size-8 place-items-center rounded-full bg-black/65 text-white group-hover:bg-black/80">
+        <PencilIcon className="size-3.5" aria-hidden="true" />
+      </span>
+    </Link>
   )
 }
 

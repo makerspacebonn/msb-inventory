@@ -965,15 +965,19 @@ A "set" (UX-039) is defined as parts that are stored together, and the item page
 
 ---
 
-### UX-056: Smaller captions on location photos
+### UX-056: Smaller captions on location photos ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 On the item page, the text on the location photos is too large. It covers much of the photo, which is what shows where the item is.
 
 **Acceptance Criteria:**
-- [ ] The captions on the location photos are smaller and cover less of the photo
-- [ ] They stay readable on a phone
+- [x] The captions on the location photos are smaller and cover less of the photo
+- [x] They stay readable on a phone
+
+**Implementation notes:**
+- The location's name on the item page's photo is a small label (14 px semibold instead of 18 px bold, less padding, closer to the corner); the pencil button is 32 px. Both keep a 44 px tap area as an invisible frame around them (`PhotoCaption`, `ChangeLocationOnPhoto` in `ItemWhere.tsx`)
+- Checked at 375 px with phone emulation over CDP: the whole name now fits where the old label cut it off
 
 ---
 
