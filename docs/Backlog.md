@@ -984,6 +984,27 @@ Many items have details that matter only for their kind: a computer's operating 
 
 ---
 
+### UX-058: A home page that helps instead of counting
+**Priority:** High
+
+**Description:**
+The home page shows four totals and the most viewed items. Nobody acts on those numbers, so the page helps no one find, use or look after anything. It should be a starting point: what a person is looking for, what concerns them right now, and small ways to keep the inventory useful. Designs: https://claude.ai/artifact/J6nTHTjpfVUqaHQqTPVSK2
+
+**Acceptance Criteria:**
+- [ ] Searching, also with a photo, is the first thing on the home page
+- [ ] The header doesn't show a second search field on the home page; other pages keep theirs
+- [ ] Logged-in members see what they have borrowed, overdue items first, and can return them from there
+- [ ] An unfinished lending list is offered for completion
+- [ ] All members see which items are missing or used up, so anyone who sees one can report it
+- [ ] Logged-in members get a few small jobs, such as an item without a photo or without a location; they can hide them, and no backlog totals are shown
+- [ ] Recently added items are shown with their photos
+- [ ] Lending admins see how many lendings are overdue or due today, without names
+- [ ] Visitors who are not logged in learn what the inventory is and what logging in allows
+- [ ] Sections with nothing to show are left out; the four totals are gone
+- [ ] Works on a phone at 375 px and with keyboard and screen reader
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
@@ -1724,6 +1745,21 @@ Lendings to external parties keep their name and contact without a time limit. O
 - [ ] The makerspace decides how long the name and contact of an external borrower are kept after the item came back
 - [ ] After that time they are removed; the lending itself stays in the history
 - [ ] The privacy notice describes it
+
+---
+
+### PRIV-009: Admins decide whether visitors see where things are
+**Priority:** High
+
+**Description:**
+Anyone without a login can see where every item is kept. In future that should be for members only. Today not every member has a login yet, and they still need to find things, so for now an admin decides whether visitors who are not logged in see locations.
+
+**Acceptance Criteria:**
+- [ ] An admin can switch on or off whether visitors who are not logged in see locations
+- [ ] When it is off, visitors see no locations: not on item pages, in search results, on the location pages or through a label's link
+- [ ] When it is off, a visitor who opens a location is asked to log in instead
+- [ ] Members who are logged in always see locations
+- [ ] The setting is kept when the app restarts, and changing it is recorded in the changelog
 
 ---
 
