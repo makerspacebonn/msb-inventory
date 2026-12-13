@@ -32,10 +32,6 @@ export class TagsRepository {
     return tagsCache.tags
   }
 
-  async findTopTags(limit: number): Promise<string[]> {
-    return (await this.findAllByUsage()).slice(0, limit)
-  }
-
   async findUniqueTags(search?: string): Promise<string[]> {
     const allTags = await this.findAllByUsage()
     let filteredTags = allTags
