@@ -1,9 +1,9 @@
 import { LocationEmpty } from "@components/location/LocationEmpty"
+import { WayThere } from "@components/way/WayThere"
 import type { Item, Location } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ChevronRightIcon, MapPinIcon, PencilIcon } from "lucide-react"
 import { LocationPhoto } from "./LocationPhoto"
-import { WayThere } from "./WayThere"
 
 /**
  * Where the item is (UX-044): the photo of its innermost location with the

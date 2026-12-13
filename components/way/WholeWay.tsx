@@ -1,10 +1,10 @@
+import { MarkerRing } from "@components/photo/MarkerRing"
 import * as DialogPrimitive from "@radix-ui/react-dialog"
 import type { Location } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ChevronRightIcon, XIcon } from "lucide-react"
 import { responsiveImage } from "@/src/lib/imageUrls"
 import type { WayStep } from "@/src/lib/wayToItem"
-import { MarkerRing } from "../photo/MarkerRing"
 
 /**
  * The whole way to an item or a location, from the building inwards

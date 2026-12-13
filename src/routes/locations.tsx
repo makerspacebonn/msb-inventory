@@ -1,6 +1,5 @@
 import { ConfirmDialog } from "@components/ConfirmDialog"
 import { MyCropper } from "@components/form/MyCropper"
-import { WayThere } from "@components/item/WayThere"
 import {
   LabelSheetItemsButton,
   LabelSheetSubtreeButton,
@@ -29,6 +28,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@components/ui/dialog"
+import { WayThere } from "@components/way/WayThere"
 import type { Location } from "@server/app/types"
 import { hasImage } from "@server/app/types"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
