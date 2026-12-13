@@ -1,5 +1,10 @@
 import { CategoryCombobox } from "@components/form/CategoryCombobox"
 import {
+  errorProps,
+  FieldMessage,
+  focusFirstError,
+} from "@components/form/fieldErrors"
+import {
   ItemPicturesField,
   pictureSrc,
 } from "@components/form/ItemPicturesField"
@@ -20,12 +25,7 @@ import { Loader2Icon, PlusIcon, SparklesIcon, TrashIcon } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import z from "zod/v4"
-import {
-  FieldContent,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field"
+import { FieldContent, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { describeImageFn } from "@/src/actions/aiActions"
@@ -413,12 +413,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                     setAiData(null)
                   }}
                 />
-                {!field.state.meta.isValid && (
-                  <FieldError
-                    id={errorId(field.name)}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                <FieldMessage field={field} />
                 {aiAvailable && (field.state.value ?? []).length > 0 && (
                   <div className="flex justify-center">
                     <Button
@@ -457,12 +452,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
                   />
-                  {!field.state.meta.isValid && (
-                    <FieldError
-                      id={errorId(field.name)}
-                      errors={field.state.meta.errors}
-                    />
-                  )}
+                  <FieldMessage field={field} />
                   {suggestion("name", aiData?.bezeichnung, field.handleChange)}
                 </FieldContent>
               </>
@@ -486,12 +476,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                     }}
                     className="resize-none overflow-hidden"
                   />
-                  {!field.state.meta.isValid && (
-                    <FieldError
-                      id={errorId(field.name)}
-                      errors={field.state.meta.errors}
-                    />
-                  )}
+                  <FieldMessage field={field} />
                   {suggestion("description", aiData?.beschreibung_kurz, (v) => {
                     field.handleChange(v)
                     setTimeout(() => resizeTextarea(descriptionRef.current), 0)
@@ -510,12 +495,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   tags={field.state.value ?? []}
                   onChange={(next) => field.handleChange(next)}
                 />
-                {!field.state.meta.isValid && (
-                  <FieldError
-                    id={errorId(field.name)}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                <FieldMessage field={field} />
                 {(() => {
                   // Only the AI's tags the item doesn't have yet; accepting
                   // them adds to the tags entered so far instead of replacing
@@ -554,12 +534,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                {!field.state.meta.isValid && (
-                  <FieldError
-                    id={errorId(field.name)}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                <FieldMessage field={field} />
                 {suggestion(
                   "manufacturer",
                   aiData?.hersteller,
@@ -581,12 +556,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
-                {!field.state.meta.isValid && (
-                  <FieldError
-                    id={errorId(field.name)}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                <FieldMessage field={field} />
                 {suggestion("model", aiData?.modell, field.handleChange)}
               </FieldContent>
             )}
@@ -604,12 +574,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   onBlur={field.handleBlur}
                   onChange={field.handleChange}
                 />
-                {!field.state.meta.isValid && (
-                  <FieldError
-                    id={errorId(field.name)}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                <FieldMessage field={field} />
                 {suggestion(
                   "category",
                   aiCategory,
@@ -794,12 +759,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   }}
                   className="resize-none overflow-hidden"
                 />
-                {!field.state.meta.isValid && (
-                  <FieldError
-                    id={errorId(field.name)}
-                    errors={field.state.meta.errors}
-                  />
-                )}
+                <FieldMessage field={field} />
                 {suggestion("morestuff", aiData?.zusatzinfos, (v) => {
                   field.handleChange(v)
                   setTimeout(() => resizeTextarea(morestuffRef.current), 0)
@@ -880,37 +840,4 @@ function InlineTagsSuggestion({
       <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
     </fieldset>
   )
-}
-
-/** The id of a field's error message */
-const errorId = (name: string) => `${name}-error`
-
-/**
- * Marks a field as wrong and ties its message to it, so a screen reader
- * reads both together (UX-042)
- */
-function errorProps(field: {
-  name: string
-  state: { meta: { isValid: boolean } }
-}) {
-  return field.state.meta.isValid
-    ? {}
-    : { "aria-invalid": true, "aria-describedby": errorId(field.name) }
-}
-
-/**
- * Moves focus to the first field with an error, so keyboard and screen
- * reader users land where to correct; a field without its own input (the
- * pictures, the tags) gets its first control focused
- */
-function focusFirstError(form: HTMLFormElement) {
-  const message = form.querySelector<HTMLElement>('[data-slot="field-error"]')
-  if (!message) return
-  const field =
-    form.querySelector<HTMLElement>(`[aria-describedby~="${message.id}"]`) ??
-    message.parentElement?.querySelector<HTMLElement>(
-      "input, textarea, button, [tabindex]",
-    )
-  message.scrollIntoView({ block: "center" })
-  field?.focus({ preventScroll: true })
 }

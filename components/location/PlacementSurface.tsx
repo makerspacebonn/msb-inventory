@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
-import { nudge, type Point, percentPosition } from "@/src/lib/loupe"
+import { keyPlacement, type Point, percentPosition } from "@/src/lib/loupe"
 import { Loupe } from "./Loupe"
 
 // A finger held this long without moving starts the loupe; moving earlier
@@ -81,14 +81,7 @@ export function PlacementSurface({
         aria-label={label}
         aria-describedby={keyboard ? hint : undefined}
         onKeyDown={(e) => {
-          if (!keyboard) return
-          const middle = { x: 50, y: 50 }
-          const next =
-            e.key === "Enter" || e.key === " "
-              ? at
-                ? null
-                : middle
-              : nudge(at ?? middle, e.key, e.shiftKey)
+          const next = keyboard && keyPlacement(at, e.key, e.shiftKey)
           if (!next) return
           e.preventDefault()
           onPlace(next)

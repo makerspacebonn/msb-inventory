@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  keyPlacement,
   LOUPE_SIZE,
   loupeBackground,
   loupePlacement,
@@ -88,5 +89,18 @@ describe("nudge", () => {
 
   it("ignores other keys", () => {
     expect(nudge({ x: 50, y: 50 }, "a", false)).toBeNull()
+  })
+})
+
+describe("keyPlacement", () => {
+  it.each([
+    [null, "Enter", { x: 50, y: 50 }],
+    [null, " ", { x: 50, y: 50 }],
+    [{ x: 20, y: 30 }, "Enter", null],
+    [null, "ArrowLeft", { x: 49, y: 50 }],
+    [{ x: 20, y: 30 }, "ArrowDown", { x: 20, y: 31 }],
+    [{ x: 20, y: 30 }, "Tab", null],
+  ])("from %o, %s gives %o", (at, key, expected) => {
+    expect(keyPlacement(at, key, false)).toEqual(expected)
   })
 })

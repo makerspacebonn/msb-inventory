@@ -92,3 +92,18 @@ export function nudge(at: Point, key: string, big: boolean): Point | null {
     y: clamp(at.y + direction.y * step),
   }
 }
+
+/**
+ * Where a key puts a spot that can be placed with the keyboard: Enter or
+ * Space in the middle when there's none yet, the arrows move it; null when
+ * the key does nothing
+ */
+export function keyPlacement(
+  at: Point | null,
+  key: string,
+  big: boolean,
+): Point | null {
+  const middle = { x: 50, y: 50 }
+  if (key === "Enter" || key === " ") return at ? null : middle
+  return nudge(at ?? middle, key, big)
+}
