@@ -23,7 +23,7 @@ import {
   patternToLike,
 } from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
-import { expandSearchText, type SearchTerm } from "../lib/synonyms"
+import { expandSearchText, hasSynonyms, type SearchTerm } from "../lib/synonyms"
 import { SearchSynonymRepository } from "./SearchSynonymRepository"
 
 // Item columns plus the name of the item's direct location, for item lists
@@ -362,7 +362,7 @@ function textRanking(text: string, terms: readonly SearchTerm[]) {
   const words = (word: string) => sql`plainto_tsquery('german', ${word})`
   const own = words(text)
   // Each part of the text or one of its synonyms (UX-062)
-  const query = terms.some(({ alternatives }) => alternatives.length > 0)
+  const query = hasSynonyms(terms)
     ? sql.join(
         terms.map(
           ({ text, alternatives }) =>
@@ -424,9 +424,7 @@ function textMatch(
     ...(thatItem ? [sql`${thatItem} DESC`] : []),
     // Items with the searched words come before those found by a synonym
     // only (UX-062)
-    ...(terms.some(({ alternatives }) => alternatives.length > 0)
-      ? [sql`${rank.ownWords} DESC`]
-      : []),
+    ...(hasSynonyms(terms) ? [sql`${rank.ownWords} DESC`] : []),
     sql`${rank.score} DESC`,
     desc(ItemTable.id),
   ]

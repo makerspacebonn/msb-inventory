@@ -50,6 +50,15 @@ async function changesOf(groupId: number) {
     .orderBy(ChangelogTable.id)
 }
 
+/** The seeded e2e admin, who the admin page acts as */
+async function seededAdmin() {
+  const [admin] = await db
+    .select({ id: UserTable.id })
+    .from(UserTable)
+    .where(eq(UserTable.email, TEST_ADMIN.email))
+  return admin
+}
+
 async function groupWith(word: string) {
   const groups = await db.select().from(SearchSynonymTable)
   return groups.find(({ words }) => words.includes(word))
@@ -119,10 +128,7 @@ test.describe("Synonyms in the search", () => {
     await searchFor(page, first)
     await expect(itemLink(page, item)).toHaveCount(0)
 
-    const [admin] = await db
-      .select({ id: UserTable.id })
-      .from(UserTable)
-      .where(eq(UserTable.email, TEST_ADMIN.email))
+    const admin = await seededAdmin()
     expect(await changesOf(group?.id ?? 0)).toEqual([
       { changeType: "create", userId: admin.id },
       { changeType: "update", userId: admin.id },
@@ -168,10 +174,7 @@ async function mcpTool(
 
 test.describe("Synonyms over MCP", () => {
   test("admins keep the list, members only read it", async ({ request }) => {
-    const [admin] = await db
-      .select({ id: UserTable.id })
-      .from(UserTable)
-      .where(eq(UserTable.email, TEST_ADMIN.email))
+    const admin = await seededAdmin()
     const adminToken = await anAccessToken(admin.id)
     const memberToken = await anAccessToken((await aMember()).id)
     const one = uniqueWord("Akku")

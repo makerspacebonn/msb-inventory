@@ -93,6 +93,10 @@ export function expandSearchText(
   return terms
 }
 
+/** Whether any part of the search has synonyms */
+export const hasSynonyms = (terms: readonly SearchTerm[]): boolean =>
+  terms.some(({ alternatives }) => alternatives.length > 0)
+
 /** The other words a search looks for, for "Auch gesucht: …" */
 export const alsoSearched = (terms: readonly SearchTerm[]): string[] =>
   terms.flatMap(({ alternatives }) => alternatives)
