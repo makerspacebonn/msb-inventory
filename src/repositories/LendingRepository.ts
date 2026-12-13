@@ -264,6 +264,20 @@ export class LendingRepository {
   }
 
   /**
+   * Ends the lendings of these items under way, e.g. scanned at the shelf
+   * (LEND-011): the user's own, others' stay; or any for a lending admin
+   * (userId null). How many
+   */
+  giveBackItems(
+    itemIds: number[],
+    userId: string | null,
+    now: Date,
+  ): Promise<number> {
+    const mine = and(inArray(LendingTable.itemId, itemIds), ofBorrower(userId))
+    return this.endUnderWay(mine, now)
+  }
+
+  /**
    * Calls off an announced lending before it starts: the borrower's own,
    * or any for a lending admin (userId null); false when there's none
    */

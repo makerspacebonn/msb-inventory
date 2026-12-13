@@ -1035,16 +1035,23 @@ A group lent for an event is easier to recognise by what it is for ("Sommerfest"
 
 ---
 
-### LEND-011: Return items by scanning them
+### LEND-011: Return items by scanning them ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 To give an item back, a member has to find it in the app first. When bringing several things back to the space, that is tedious. Scanning the label on each item should be enough to return it.
 
 **Acceptance Criteria:**
-- [ ] Scanning the label of an item the member borrowed offers to return it
-- [ ] Several items can be scanned one after the other and returned together
-- [ ] Scanning an item that someone else borrowed doesn't return it, and the member is told so
+- [x] Scanning the label of an item the member borrowed offers to return it
+- [x] Several items can be scanned one after the other and returned together
+- [x] Scanning an item that someone else borrowed doesn't return it, and the member is told so
+
+**Decided 2026-12-13:** a scanner in the app (camera page), not the phone's own camera; scanned items are collected and given back with one confirm. Lending admins take back anyone's items the same way from "Alle Ausleihen".
+
+**Implementation notes:**
+- `/lendings/scan` and `/lendings/all/scan` share `ScanReturn`; `QrScanner` reads camera frames with jsQR (`docs/stack.md`); the camera needs https
+- What a scan means is pure (`src/lib/scanReturn.ts`: `itemIdOf`, `scanOutcome`); `returnItems` ends only the member's own lendings, `takeBackItems` is for lending admins
+- The e2e tests fake only the camera: a canvas stream showing real QR codes
 
 ---
 

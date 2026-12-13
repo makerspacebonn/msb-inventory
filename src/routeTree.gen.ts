@@ -30,11 +30,13 @@ import { Route as ItemsAddRouteImport } from './routes/items/add'
 import { Route as ItemsPhotoRouteImport } from './routes/items/photo'
 import { Route as LLocationIdRouteImport } from './routes/l.$locationId'
 import { Route as LendingsAllRouteImport } from './routes/lendings_.all'
+import { Route as LendingsScanRouteImport } from './routes/lendings_.scan'
 import { Route as LoginDoneRouteImport } from './routes/login_.done'
 import { Route as SsoKanidmRouteImport } from './routes/sso.kanidm'
 import { Route as UsersUserIdRouteImport } from './routes/users_.$userId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as BackupDownloadSplatRouteImport } from './routes/backup.download.$'
+import { Route as LendingsAllScanRouteImport } from './routes/lendings_.all_.scan'
 import { Route as LocationsLocationIdEditRouteImport } from './routes/locations_.$locationId.edit'
 import { Route as LocationsLocationIdImageRouteImport } from './routes/locations_.$locationId.image'
 import { Route as ItemsItemIdLocationAddRouteImport } from './routes/items/$itemId/location/add'
@@ -144,6 +146,11 @@ const LendingsAllRoute = LendingsAllRouteImport.update({
   path: '/lendings/all',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LendingsScanRoute = LendingsScanRouteImport.update({
+  id: '/lendings_/scan',
+  path: '/lendings/scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginDoneRoute = LoginDoneRouteImport.update({
   id: '/login_/done',
   path: '/login/done',
@@ -168,6 +175,11 @@ const BackupDownloadSplatRoute = BackupDownloadSplatRouteImport.update({
   id: '/download/$',
   path: '/download/$',
   getParentRoute: () => BackupRoute,
+} as any)
+const LendingsAllScanRoute = LendingsAllScanRouteImport.update({
+  id: '/lendings_/all_/scan',
+  path: '/lendings/all/scan',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const LocationsLocationIdEditRoute = LocationsLocationIdEditRouteImport.update({
   id: '/locations_/$locationId/edit',
@@ -207,12 +219,14 @@ export interface FileRoutesByFullPath {
   '/items/photo': typeof ItemsPhotoRoute
   '/l/$locationId': typeof LLocationIdRoute
   '/lendings/all': typeof LendingsAllRoute
+  '/lendings/scan': typeof LendingsScanRoute
   '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/users/$userId': typeof UsersUserIdRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/backup/download/$': typeof BackupDownloadSplatRoute
+  '/lendings/all/scan': typeof LendingsAllScanRoute
   '/locations/$locationId/edit': typeof LocationsLocationIdEditRoute
   '/locations/$locationId/image': typeof LocationsLocationIdImageRoute
   '/items/$itemId/location/add': typeof ItemsItemIdLocationAddRoute
@@ -238,12 +252,14 @@ export interface FileRoutesByTo {
   '/items/photo': typeof ItemsPhotoRoute
   '/l/$locationId': typeof LLocationIdRoute
   '/lendings/all': typeof LendingsAllRoute
+  '/lendings/scan': typeof LendingsScanRoute
   '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/users/$userId': typeof UsersUserIdRoute
   '/items': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/backup/download/$': typeof BackupDownloadSplatRoute
+  '/lendings/all/scan': typeof LendingsAllScanRoute
   '/locations/$locationId/edit': typeof LocationsLocationIdEditRoute
   '/locations/$locationId/image': typeof LocationsLocationIdImageRoute
   '/items/$itemId/location/add': typeof ItemsItemIdLocationAddRoute
@@ -270,12 +286,14 @@ export interface FileRoutesById {
   '/items/photo': typeof ItemsPhotoRoute
   '/l/$locationId': typeof LLocationIdRoute
   '/lendings_/all': typeof LendingsAllRoute
+  '/lendings_/scan': typeof LendingsScanRoute
   '/login_/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/users_/$userId': typeof UsersUserIdRoute
   '/items/': typeof ItemsIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/backup/download/$': typeof BackupDownloadSplatRoute
+  '/lendings_/all_/scan': typeof LendingsAllScanRoute
   '/locations_/$locationId/edit': typeof LocationsLocationIdEditRoute
   '/locations_/$locationId/image': typeof LocationsLocationIdImageRoute
   '/items/$itemId/location/add': typeof ItemsItemIdLocationAddRoute
@@ -303,12 +321,14 @@ export interface FileRouteTypes {
     | '/items/photo'
     | '/l/$locationId'
     | '/lendings/all'
+    | '/lendings/scan'
     | '/login/done'
     | '/sso/kanidm'
     | '/users/$userId'
     | '/items/'
     | '/api/auth/$'
     | '/backup/download/$'
+    | '/lendings/all/scan'
     | '/locations/$locationId/edit'
     | '/locations/$locationId/image'
     | '/items/$itemId/location/add'
@@ -334,12 +354,14 @@ export interface FileRouteTypes {
     | '/items/photo'
     | '/l/$locationId'
     | '/lendings/all'
+    | '/lendings/scan'
     | '/login/done'
     | '/sso/kanidm'
     | '/users/$userId'
     | '/items'
     | '/api/auth/$'
     | '/backup/download/$'
+    | '/lendings/all/scan'
     | '/locations/$locationId/edit'
     | '/locations/$locationId/image'
     | '/items/$itemId/location/add'
@@ -365,12 +387,14 @@ export interface FileRouteTypes {
     | '/items/photo'
     | '/l/$locationId'
     | '/lendings_/all'
+    | '/lendings_/scan'
     | '/login_/done'
     | '/sso/kanidm'
     | '/users_/$userId'
     | '/items/'
     | '/api/auth/$'
     | '/backup/download/$'
+    | '/lendings_/all_/scan'
     | '/locations_/$locationId/edit'
     | '/locations_/$locationId/image'
     | '/items/$itemId/location/add'
@@ -397,11 +421,13 @@ export interface RootRouteChildren {
   ItemsPhotoRoute: typeof ItemsPhotoRoute
   LLocationIdRoute: typeof LLocationIdRoute
   LendingsAllRoute: typeof LendingsAllRoute
+  LendingsScanRoute: typeof LendingsScanRoute
   LoginDoneRoute: typeof LoginDoneRoute
   SsoKanidmRoute: typeof SsoKanidmRoute
   UsersUserIdRoute: typeof UsersUserIdRoute
   ItemsIndexRoute: typeof ItemsIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  LendingsAllScanRoute: typeof LendingsAllScanRoute
   LocationsLocationIdEditRoute: typeof LocationsLocationIdEditRoute
   LocationsLocationIdImageRoute: typeof LocationsLocationIdImageRoute
   ItemsItemIdLocationAddRoute: typeof ItemsItemIdLocationAddRoute
@@ -556,6 +582,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LendingsAllRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lendings_/scan': {
+      id: '/lendings_/scan'
+      path: '/lendings/scan'
+      fullPath: '/lendings/scan'
+      preLoaderRoute: typeof LendingsScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login_/done': {
       id: '/login_/done'
       path: '/login/done'
@@ -590,6 +623,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/backup/download/$'
       preLoaderRoute: typeof BackupDownloadSplatRouteImport
       parentRoute: typeof BackupRoute
+    }
+    '/lendings_/all_/scan': {
+      id: '/lendings_/all_/scan'
+      path: '/lendings/all/scan'
+      fullPath: '/lendings/all/scan'
+      preLoaderRoute: typeof LendingsAllScanRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/locations_/$locationId/edit': {
       id: '/locations_/$locationId/edit'
@@ -647,11 +687,13 @@ const rootRouteChildren: RootRouteChildren = {
   ItemsPhotoRoute: ItemsPhotoRoute,
   LLocationIdRoute: LLocationIdRoute,
   LendingsAllRoute: LendingsAllRoute,
+  LendingsScanRoute: LendingsScanRoute,
   LoginDoneRoute: LoginDoneRoute,
   SsoKanidmRoute: SsoKanidmRoute,
   UsersUserIdRoute: UsersUserIdRoute,
   ItemsIndexRoute: ItemsIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  LendingsAllScanRoute: LendingsAllScanRoute,
   LocationsLocationIdEditRoute: LocationsLocationIdEditRoute,
   LocationsLocationIdImageRoute: LocationsLocationIdImageRoute,
   ItemsItemIdLocationAddRoute: ItemsItemIdLocationAddRoute,

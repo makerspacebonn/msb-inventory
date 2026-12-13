@@ -38,6 +38,7 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 
 - **Anmelde-Cookies** (`better-auth.session_token` und, für 5 Minuten zwischengespeichert, `better-auth.session_data` mit Name und E-Mail-Adresse): nur nach der Anmeldung, technisch nötig, um angemeldet zu bleiben. Signiert, damit sie nicht gefälscht werden können.
 - **Lokaler Speicher des Browsers:** zuletzt benutzte Locations, Bogenart und Druckerkorrektur für den Etikettendruck (je Drucker verschieden, daher pro Gerät) sowie die zum Ausleihen gesammelten Items (nur ihre Nummern, seit 13.12.2026). Bleibt auf dem Gerät, enthält keine Angaben zu Personen. Die Auswahl der Etiketten selbst liegt seit 27.11.2026 auf dem Server (siehe Etikettenbogen in Abschnitt 1).
+- **Kamera beim Zurückgeben per Scan (seit 13.12.2026):** nur nach Erlaubnis im Browser; das Kamerabild wird nur im Browser nach Etiketten durchsucht, nicht gespeichert und nicht verschickt. Zum Server geht nur, welche Items zurückkommen.
 - Keine Tracking- oder Werbe-Cookies, keine Analyse-Dienste, keine eingebundenen Inhalte anderer Anbieter (Schriften, Skripte, Karten).
 - Einzige Ausnahme: Das Profilbild angemeldeter Mitglieder lädt der Browser von der Adresse, die der Login-Dienst angibt (normalerweise der Login-Dienst des Vereins selbst).
 

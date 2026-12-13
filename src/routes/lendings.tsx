@@ -5,7 +5,9 @@ import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
 import { EndTogetherButton } from "@components/lending/EndTogetherButton"
 import { LendingList } from "@components/lending/LendingList"
-import { createFileRoute } from "@tanstack/react-router"
+import { Button } from "@components/ui/button"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { ScanLineIcon } from "lucide-react"
 import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
 import { byUrgency, isAnnounced } from "@/src/lib/lending"
@@ -26,6 +28,14 @@ function MyLendingsPage() {
     <div className="mx-auto grid max-w-128 gap-4">
       <h1 className="text-2xl font-bold">Meine Ausleihen</h1>
       <CollectedToLend />
+      {lendings.some((lending) => !isAnnounced(lending, new Date())) && (
+        <Button asChild variant="outline" className="h-11 justify-self-start">
+          <Link to="/lendings/scan">
+            <ScanLineIcon />
+            Per Scan zurückgeben
+          </Link>
+        </Button>
+      )}
       {lendings.length === 0 ? (
         <p className="text-muted-foreground">
           Du hast gerade nichts ausgeliehen. Ausleihen kannst du auf der Seite

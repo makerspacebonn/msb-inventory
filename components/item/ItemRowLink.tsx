@@ -14,7 +14,7 @@ export function ItemRowLink({
 }: {
   item: Pick<Item, "id" | "name" | "imagePath">
   className?: string
-  children: ReactNode
+  children?: ReactNode
 }) {
   return (
     <Link

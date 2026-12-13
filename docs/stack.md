@@ -19,6 +19,7 @@ Last reviewed: 2026-11-12
 | date picker | `react-day-picker` 10 in `components/ui/calendar.tsx` (own shadcn-style wrapper, German locale, Bonn time zone) | native `datetime-local` (iPhone ignores `min`/`max` in its picker), the shadcn CLI (it also added unrelated packages such as `cn`) | only allowed days can be chosen, on every device; accessible grid with keyboard support | 2026-12-13 |
 | image upload | `browser-image-compression` + `react-easy-crop` on the client, sent as base64; `sharp` on the server | | | |
 | labels / QR | `qrcode`, `qrcode.react`, `jspdf`; MQTT (`mqtt`) to the label printer | | | |
+| reading QR labels with the camera | `jsqr` on video frames (`components/lending/QrScanner.tsx`) | `barcode-detector`/`zxing-wasm` (WebAssembly needs `wasm-unsafe-eval` in the CSP and loads from a CDN by default), the browser's `BarcodeDetector` (not in Safari) | plain JS without dependencies, same on every phone; the QR format doesn't change, so its last release (2021) is no concern; returning by scan (LEND-011) | 2026-12-13 |
 | backup archives | `yazl` / `yauzl` | | | |
 | server templates | `eta` | | | |
 | lint + format | Biome 2 (`biome.json`) | eslint, prettier | one fast tool | |

@@ -203,6 +203,44 @@ export const returnItem = createServerFn({ method: "POST" })
     }
   })
 
+/**
+ * Gives back several of the user's items at once, scanned one after the
+ * other (LEND-011); only their own lendings end
+ */
+export const returnItems = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(z.object({ itemIds: z.array(idSchema).min(1).max(100) })))
+  .handler(async ({ data: { itemIds }, context }) => {
+    const ended = await new LendingRepository().giveBackItems(
+      itemIds,
+      context.userId,
+      new Date(),
+    )
+    if (ended === 0) {
+      throw new AppError("NOT_FOUND", "Du hast diese Items nicht ausgeliehen.")
+    }
+    return { ended }
+  })
+
+/**
+ * A lending admin takes back several items at once, scanned one after the
+ * other, whoever had them (LEND-011)
+ */
+export const takeBackItems = createServerFn({ method: "POST" })
+  .middleware([lendingAdminGuardMiddleware])
+  .validator(input(z.object({ itemIds: z.array(idSchema).min(1).max(100) })))
+  .handler(async ({ data: { itemIds } }) => {
+    const ended = await new LendingRepository().giveBackItems(
+      itemIds,
+      null,
+      new Date(),
+    )
+    if (ended === 0) {
+      throw new AppError("NOT_FOUND", "Diese Items sind nicht ausgeliehen.")
+    }
+    return { ended }
+  })
+
 /** What the user has borrowed and not brought back */
 export const fetchMyLendings = createServerFn()
   .middleware([authGuardMiddleware])
