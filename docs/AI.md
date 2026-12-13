@@ -59,6 +59,6 @@ An AI assistant such as Claude Code can search, create and change items and loca
 
 - Endpoint: `POST /api/mcp` (MCP, Streamable HTTP, stateless, JSON answers), tools in `src/mcp/inventoryServer.ts`: search and read items and locations, list tags with their counts, create and change items and locations
 - Login: a personal token from the page "KI-Zugang" (`/ai-access`, in the menu), sent as `Authorization: Bearer msb_…`. Only its SHA-256 is stored; it is shown once. Members see and revoke their own tokens there; a banned member's tokens stop working. Deleting a person deletes their tokens
-- Setup in Claude Code: the page shows the command, `claude mcp add --transport http msb-inventar <BASE_URL>/api/mcp --header "Authorization: Bearer <token>"`
+- Setup in Claude Code, as the page shows it, the same on Linux, macOS and Windows: the token goes with an editor into the `env` section of Claude Code's `~/.claude/settings.json` as `MSB_INVENTORY_TOKEN`; the server is registered with `--header 'Authorization: Bearer ${MSB_INVENTORY_TOKEN}'` (double quotes in cmd), which Claude Code fills in from that `env` when it connects (checked with Claude Code on 2026-12-13). The token is in no command, so no shell history keeps it. A new token only needs the settings changed
 - Tokens aren't in backups
 

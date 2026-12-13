@@ -71,9 +71,26 @@ test.describe("KI-Zugang", () => {
       .getByLabel("Zugang", { exact: true })
       .inputValue()
     expect(token).toMatch(/^msb_/)
+    // The token goes into Claude Code's settings, filled in; the commands
+    // only name it, so no shell history keeps it
+    const setup = page.getByRole("region", {
+      name: "So richtest du Claude Code ein",
+    })
     await expect(
-      created.getByRole("textbox", { name: "Befehl für Claude Code" }),
-    ).toHaveValue(new RegExp(`claude mcp add .*/api/mcp .*Bearer ${token}`))
+      setup.getByRole("textbox", { name: "Schritt 1: Einstellungen" }),
+    ).toHaveValue(`{ "env": { "MSB_INVENTORY_TOKEN": "${token}" } }`)
+    for (const shell of [
+      "Für bash, zsh, fish und PowerShell",
+      "Für die Windows-Eingabeaufforderung (cmd)",
+    ]) {
+      const command = setup.getByRole("textbox", {
+        name: `Schritt 2: ${shell}`,
+      })
+      await expect(command).toHaveValue(
+        /^claude mcp add .*\/api\/mcp --header (['"])Authorization: Bearer \$\{MSB_INVENTORY_TOKEN\}\1$/,
+      )
+      expect(await command.inputValue()).not.toContain(token)
+    }
     await expect(tokenList(page)).toContainText(name)
     await expect(tokenList(page)).toContainText("noch nicht benutzt")
 

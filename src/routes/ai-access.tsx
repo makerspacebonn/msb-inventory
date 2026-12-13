@@ -1,3 +1,4 @@
+import { ClaudeCodeSetup } from "@components/aiAccess/ClaudeCodeSetup"
 import { NewAccessToken } from "@components/aiAccess/NewAccessToken"
 import { ConfirmDialog } from "@components/ConfirmDialog"
 import { Button } from "@components/ui/button"
@@ -40,7 +41,8 @@ function AiAccessPage() {
         sich dort rückgängig machen. Löschen kann er nichts.
       </p>
       <CreateToken onCreated={setCreated} />
-      {created && <NewAccessToken {...created} mcpUrl={mcpUrl} />}
+      {created && <NewAccessToken {...created} />}
+      <ClaudeCodeSetup mcpUrl={mcpUrl} token={created?.token} />
       <TokenList tokens={tokens} />
     </div>
   )
