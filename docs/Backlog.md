@@ -400,16 +400,20 @@ A label printer with an empty battery stops printing, and it is only noticed whe
 
 ---
 
-### PRINT-006: Know the loaded label size
+### PRINT-006: Know the loaded label size ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 A label printer can be loaded with different label rolls. If the app doesn't know which size is loaded, labels can come out cut off or wrongly placed. The printer should report the loaded label size, so labels fit the roll without anyone having to set it.
 
 **Acceptance Criteria:**
-- [ ] The printer status shows the loaded label size, where the printer reports it
-- [ ] Labels are laid out for the loaded size
-- [ ] When the size is unknown or not supported, the user is told before printing
+- [x] The printer status shows the loaded label size, where the printer reports it
+- [x] Labels are laid out for the loaded size
+- [x] When the size is unknown or not supported, the user is told before printing
+
+**Implementation notes:**
+- Already built with PRINT-001 and PRINT-008, checked against the criteria on 2026-12-13, no new code: the firmware (LabelPrinter-esp) reports each printer's roll as `label` (mm, px, dpi) once it knows it; `/printers` shows it as "Etikettenrolle"; labels are rendered for the reported pixel size (`renderLabel`, golden files in `labelBitmap.test.ts`)
+- Unknown size: the printer can't be chosen, with the note "Etikettengröße unbekannt" (`canPrint`, test "skips a printer whose label size is not known yet"); unsupported size: the preview says "Das Label passt nicht auf das eingelegte Etikett." before printing (`printJob.test.ts` "refuses a label size the layout can't fill")
 
 ---
 
