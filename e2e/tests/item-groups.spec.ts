@@ -189,55 +189,46 @@ test.describe("Item groups", () => {
     await expect(groupLine(page, group)).toBeVisible()
   })
 
-  test("a set points out parts stored somewhere else", async ({
+  test("a set's parts may be kept in different places (UX-055)", async ({
     authenticatedPage: page,
   }) => {
     const group = uniqueName("Kamera-Set")
-    await addItem(page, uniqueName("Kamera"), "Werkbank 2")
+    const camera = uniqueName("Kamera")
+    const lens = uniqueName("Objektiv")
+    await addItem(page, camera, "Werkbank 2")
+    // Choosing the kind explains a set as used and lent together
+    await chooseMore(page, "Zu Gruppe hinzufügen")
+    await groupDialog(page).getByLabel("Name der Gruppe").fill(group)
+    await expect(
+      groupDialog(page).getByRole("radio", {
+        name: /^Set.*zusammen benutzt und verliehen/,
+      }),
+    ).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(groupDialog(page)).toBeHidden()
     await createGroup(page, group, "Set")
-    const lensPath = await addItem(page, uniqueName("Objektiv"), null)
+    await addItem(page, lens, null)
     await joinGroup(page, group)
-    // Two parts in two places: the line says where the other one is
-    await expect(groupLine(page, group)).toContainText("liegt in Werkbank 2.")
-
     await addItem(page, uniqueName("Ersatzzelle"), "Werkbank 2")
     await joinGroup(page, group)
-    await page.goto(lensPath)
-    await expect(groupLine(page, group)).toContainText(
-      "2 weitere Items; dieses liegt woanders als der Rest.",
-    )
 
-    // The group's page says what a set is and marks the part kept elsewhere
+    // The places are stated, nothing is flagged
+    await expect(groupLine(page, group)).toHaveText(
+      `Teil vom Set „${group}“. 2 weitere Items.`,
+    )
     await groupLine(page, group).click()
-    await expect(page.getByText("Gehört zusammen und wird")).toBeVisible()
     await expect(
-      page.getByRole("heading", { name: /3 Items · 1 davon woanders/ }),
+      page.getByText("Teile, die zusammen benutzt und verliehen werden"),
+    ).toBeVisible()
+    await expect(
+      page.getByRole("heading", { level: 2, name: "3 Items", exact: true }),
     ).toBeVisible()
     const members = page.getByRole("main").getByRole("listitem")
-    await expect(
-      members.filter({ hasText: "Liegt woanders als der Rest" }),
-    ).toHaveCount(1)
-    await expect(
-      members.filter({ hasText: "Liegt woanders als der Rest" }),
-    ).toContainText("Ohne Ort")
-    // Editing and deleting come after the items
-    await expect(
-      page
-        .getByRole("region", { name: "Gruppe verwalten" })
-        .getByRole("button", { name: "Bearbeiten" }),
-    ).toBeVisible()
-  })
-
-  test("a system doesn't mind parts in different places", async ({
-    authenticatedPage: page,
-  }) => {
-    const group = uniqueName("Zellen-System")
-    await addItem(page, uniqueName("Schrauber"), "Werkbank 2")
-    await createGroup(page, group, "System")
-    await addItem(page, uniqueName("Wechselzelle 18V"), null)
-    await joinGroup(page, group)
-    await expect(groupLine(page, group)).toContainText("Teil vom System")
-    await expect(groupLine(page, group)).not.toContainText("woanders")
+    await expect(members.filter({ hasText: camera })).toContainText(
+      "Werkbank 2",
+    )
+    await expect(members.filter({ hasText: lens })).toContainText("Ohne Ort")
+    await expect(page.getByRole("main")).not.toContainText("woanders")
   })
 
   test("a group can be renamed and deleted; its items stay", async ({

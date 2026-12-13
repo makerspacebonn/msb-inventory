@@ -6,12 +6,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { LayersIcon } from "lucide-react"
 import { fetchItemGroup } from "@/src/actions/itemGroupActions"
 import { useAuth } from "@/src/context/AuthContext"
-import {
-  GROUP_KIND_HINT,
-  GROUP_KIND_LABEL,
-  setPlacement,
-  whereSetIs,
-} from "@/src/lib/itemGroups"
+import { GROUP_KIND_HINT, GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
 
 // A group of items that belong together (UX-039), laid out like an item's
 // page (UX-053)
@@ -48,7 +43,6 @@ function RouteComponent() {
     )
   }
 
-  const placement = group.kind === "set" ? setPlacement(group.members) : null
   const count = group.members.length
 
   return (
@@ -69,18 +63,11 @@ function RouteComponent() {
       <section aria-labelledby="group-members" className="grid gap-2">
         <h2 id="group-members" className="font-semibold">
           {count} {count === 1 ? "Item" : "Items"}
-          {placement && count > 1 && (
-            <span className="font-normal text-muted-foreground">
-              {" "}
-              · {whereSetIs(placement)}
-            </span>
-          )}
         </h2>
         {count > 0 ? (
           <GroupMembers
             group={group}
             members={group.members}
-            strayIds={placement?.strayIds ?? new Set()}
             canEdit={isLoggedIn}
           />
         ) : (

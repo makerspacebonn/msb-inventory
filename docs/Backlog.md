@@ -743,16 +743,20 @@ One tap removes an item from a group, without a question. A slip of the finger q
 
 ---
 
-### UX-055: A set is used and lent together
+### UX-055: A set is used and lent together ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 A "set" (UX-039) is defined as parts that are stored together, and the item page warns when one is kept somewhere else. In practice what matters is that the parts are used and lent together; where each one is kept can differ. The meaning of a set should change to that.
 
 **Acceptance Criteria:**
-- [ ] Where the kind of a group is chosen, a set is explained as parts that are used and lent together
-- [ ] Parts of a set in different places are shown with their places, not as a problem
-- [ ] Once items can be lent (LEND-001), lending a part of a set offers lending the whole set
+- [x] Where the kind of a group is chosen, a set is explained as parts that are used and lent together
+- [x] Parts of a set in different places are shown with their places, not as a problem
+- Moved to LEND-001 (2026-12-13): lending a part of a set offers lending the whole set
+
+**Implementation notes:**
+- `GROUP_KIND_HINT` in `src/lib/itemGroups.ts`: a set is "zusammen benutzt und verliehen", a system "einzeln benutzt"
+- The "where most of the set is" logic (`setPlacement`) and every "liegt woanders" warning are gone; the group page lists each part with its place, and the item page's group line only says when all parts are in the same place
 
 ---
 
@@ -822,6 +826,7 @@ Some items must stay in the space and can't be lent at all.
 - [ ] The borrower confirms the end date, either when the lending is planned or at pickup
 - [ ] The right to manage lendings can be given to users independently of the admin role
 - [ ] Several items can be lent together, for example for an event
+- [ ] Lending a part of a set (UX-055) offers lending the whole set
 - [ ] An item can't be lent twice for overlapping times
 - [ ] A maximum lending period can be set per item; by default there is none
 - [ ] An end date beyond the maximum is not accepted, unless a lending admin makes an exception

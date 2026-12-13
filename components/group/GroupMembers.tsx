@@ -12,8 +12,7 @@ import {
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import type { Item, ItemGroup } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { ImageIcon, MapPinIcon, TriangleAlertIcon, XIcon } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { ImageIcon, MapPinIcon, XIcon } from "lucide-react"
 import { setItemGroupMember } from "@/src/actions/itemGroupActions"
 import { imageUrl } from "@/src/lib/imageUrls"
 
@@ -21,31 +20,23 @@ import { imageUrl } from "@/src/lib/imageUrls"
 type GroupRef = Pick<ItemGroup, "id" | "name">
 
 /**
- * A group's items (UX-053): photo, name and place, each opening its page;
- * a set's parts kept elsewhere stand out
+ * A group's items (UX-053): photo, name and place, each opening its page.
+ * Where a part is kept is shown, never flagged (UX-055)
  */
 export function GroupMembers({
   group,
   members,
-  strayIds,
   canEdit,
 }: {
   group: GroupRef
   members: Item[]
-  /** Parts of a set kept somewhere else than the rest */
-  strayIds: Set<number>
   canEdit: boolean
 }) {
   return (
     <ul className="grid gap-2">
       {members.map((item) => (
         <li key={item.id}>
-          <MemberRow
-            group={group}
-            item={item}
-            stray={strayIds.has(item.id)}
-            canEdit={canEdit}
-          />
+          <MemberRow group={group} item={item} canEdit={canEdit} />
         </li>
       ))}
     </ul>
@@ -55,21 +46,14 @@ export function GroupMembers({
 function MemberRow({
   group,
   item,
-  stray,
   canEdit,
 }: {
   group: GroupRef
   item: Item
-  stray: boolean
   canEdit: boolean
 }) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-1 rounded-xl border bg-card pr-1",
-        stray && "border-warning bg-warning-surface",
-      )}
-    >
+    <div className="flex items-center gap-1 rounded-xl border bg-card pr-1">
       <Link
         to="/i/$itemId"
         params={{ itemId: item.id.toString() }}
@@ -96,15 +80,6 @@ function MemberRow({
             <MapPinIcon className="size-4 shrink-0" aria-hidden="true" />
             <span className="truncate">{item.locationName ?? "Ohne Ort"}</span>
           </span>
-          {stray && (
-            <span className="flex items-center gap-1 text-sm font-medium text-warning">
-              <TriangleAlertIcon
-                className="size-4 shrink-0"
-                aria-hidden="true"
-              />
-              Liegt woanders als der Rest
-            </span>
-          )}
         </span>
       </Link>
       {canEdit && <RemoveMember group={group} item={item} />}
