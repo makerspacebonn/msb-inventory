@@ -67,6 +67,8 @@ test.describe("Similar items when adding an item", () => {
     authenticatedPage: page,
   }) => {
     await page.goto("/items/add")
+    // A photo chosen before the page has started would be lost
+    await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible()
     await page.getByLabel("Bild auswählen").setInputFiles(photo)
     const cropper = page.getByRole("dialog", { name: "Bild zuschneiden" })
     const use = cropper.getByRole("button", { name: "Nutzen" })

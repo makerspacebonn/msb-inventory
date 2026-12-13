@@ -14,6 +14,8 @@ const missing = "http://ai-e2e:8080/manuals/gibt-es-nicht.pdf"
 
 async function analyse(page: Page) {
   await page.goto("/items/add")
+  // A photo chosen before the page has started would be lost
+  await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible()
   await page.getByLabel("Bild auswählen").setInputFiles(photo)
   const cropper = page.getByRole("dialog", { name: "Bild zuschneiden" })
   const use = cropper.getByRole("button", { name: "Nutzen" })
