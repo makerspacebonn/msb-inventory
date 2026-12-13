@@ -52,3 +52,13 @@ Eight item photos with the real categories and tags:
 | `openwebui/gemma4:26b` | 11–22 s, 38 s when it had to load | 7 of 8 |
 
 On a single photo, `qwen3.8:27b` read the labels correctly but chose a wrong category, and `gemma4:e4b` was right but took 35 s.
+
+## AI assistants: KI-Zugang (AI-006)
+
+An AI assistant such as Claude Code can search, create and change items and locations, as the member who allowed it. It can't delete anything. Its changes go through the app's own saving (`src/lib/itemWrites.ts`, `src/lib/locationWrites.ts`), so they show in the changelog under that member and can be undone there.
+
+- Endpoint: `POST /api/mcp` (MCP, Streamable HTTP, stateless, JSON answers), tools in `src/mcp/inventoryServer.ts`: search and read items and locations, list tags with their counts, create and change items and locations
+- Login: a personal token from the page "KI-Zugang" (`/ai-access`, in the menu), sent as `Authorization: Bearer msb_…`. Only its SHA-256 is stored; it is shown once. Members see and revoke their own tokens there; a banned member's tokens stop working. Deleting a person deletes their tokens
+- Setup in Claude Code: the page shows the command, `claude mcp add --transport http msb-inventar <BASE_URL>/api/mcp --header "Authorization: Bearer <token>"`
+- Tokens aren't in backups
+

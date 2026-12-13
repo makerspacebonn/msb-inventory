@@ -102,6 +102,11 @@ export function SiteMenu({
           >
             Statistik
           </Link>
+          {isLoggedIn && (
+            <Link to="/ai-access" className={linkClass} onClick={close}>
+              KI-Zugang
+            </Link>
+          )}
           {isAdmin && (
             <Link to="/users" className={linkClass} onClick={close}>
               Konten

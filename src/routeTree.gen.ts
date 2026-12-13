@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AiAccessRouteImport } from './routes/ai-access'
 import { Route as BackupRouteImport } from './routes/backup'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as LabelsRouteImport } from './routes/labels'
@@ -22,6 +23,7 @@ import { Route as PrintersRouteImport } from './routes/printers'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as UsersRouteImport } from './routes/users'
+import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as GroupsGroupIdRouteImport } from './routes/groups.$groupId'
 import { Route as IItemIdRouteImport } from './routes/i.$itemId'
 import { Route as ImgSplatRouteImport } from './routes/img.$'
@@ -44,6 +46,11 @@ import { Route as ItemsItemIdLocationAddRouteImport } from './routes/items/$item
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AiAccessRoute = AiAccessRouteImport.update({
+  id: '/ai-access',
+  path: '/ai-access',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BackupRoute = BackupRouteImport.update({
@@ -104,6 +111,11 @@ const StatsRoute = StatsRouteImport.update({
 const UsersRoute = UsersRouteImport.update({
   id: '/users',
   path: '/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMcpRoute = ApiMcpRouteImport.update({
+  id: '/api/mcp',
+  path: '/api/mcp',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupsGroupIdRoute = GroupsGroupIdRouteImport.update({
@@ -200,6 +212,7 @@ const ItemsItemIdLocationAddRoute = ItemsItemIdLocationAddRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ai-access': typeof AiAccessRoute
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
@@ -212,6 +225,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -233,6 +247,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ai-access': typeof AiAccessRoute
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
@@ -245,6 +260,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -267,6 +283,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ai-access': typeof AiAccessRoute
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
@@ -279,6 +296,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
+  '/api/mcp': typeof ApiMcpRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -302,6 +320,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ai-access'
     | '/backup'
     | '/changelog'
     | '/labels'
@@ -314,6 +333,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/users'
+    | '/api/mcp'
     | '/groups/$groupId'
     | '/i/$itemId'
     | '/img/$'
@@ -335,6 +355,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ai-access'
     | '/backup'
     | '/changelog'
     | '/labels'
@@ -347,6 +368,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/users'
+    | '/api/mcp'
     | '/groups/$groupId'
     | '/i/$itemId'
     | '/img/$'
@@ -368,6 +390,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/ai-access'
     | '/backup'
     | '/changelog'
     | '/labels'
@@ -380,6 +403,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/stats'
     | '/users'
+    | '/api/mcp'
     | '/groups/$groupId'
     | '/i/$itemId'
     | '/img/$'
@@ -402,6 +426,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AiAccessRoute: typeof AiAccessRoute
   BackupRoute: typeof BackupRouteWithChildren
   ChangelogRoute: typeof ChangelogRoute
   LabelsRoute: typeof LabelsRoute
@@ -414,6 +439,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   UsersRoute: typeof UsersRoute
+  ApiMcpRoute: typeof ApiMcpRoute
   GroupsGroupIdRoute: typeof GroupsGroupIdRoute
   IItemIdRoute: typeof IItemIdRoute
   ImgSplatRoute: typeof ImgSplatRoute
@@ -440,6 +466,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ai-access': {
+      id: '/ai-access'
+      path: '/ai-access'
+      fullPath: '/ai-access'
+      preLoaderRoute: typeof AiAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/backup': {
@@ -524,6 +557,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof UsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mcp': {
+      id: '/api/mcp'
+      path: '/api/mcp'
+      fullPath: '/api/mcp'
+      preLoaderRoute: typeof ApiMcpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/groups/$groupId': {
@@ -668,6 +708,7 @@ const BackupRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AiAccessRoute: AiAccessRoute,
   BackupRoute: BackupRouteWithChildren,
   ChangelogRoute: ChangelogRoute,
   LabelsRoute: LabelsRoute,
@@ -680,6 +721,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   UsersRoute: UsersRoute,
+  ApiMcpRoute: ApiMcpRoute,
   GroupsGroupIdRoute: GroupsGroupIdRoute,
   IItemIdRoute: IItemIdRoute,
   ImgSplatRoute: ImgSplatRoute,

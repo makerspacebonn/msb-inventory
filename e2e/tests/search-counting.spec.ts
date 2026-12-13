@@ -92,7 +92,7 @@ test.describe("Counting searches", () => {
   test("counts a click on an item's tag", async ({ page }) => {
     const before = await countedSearches(page)
 
-    // Seed item 1, "Bohrmaschine Makita", has the tag "Werkzeug"
+    // The seeded "Bohrmaschine Makita" has the tag "Werkzeug"
     await page.goto(await seededItemPage("Bohrmaschine Makita"))
     const counted = countRequest(page)
     await page.getByRole("link", { name: "Werkzeug", exact: true }).click()

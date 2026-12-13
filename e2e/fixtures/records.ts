@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto"
 import { and, eq } from "drizzle-orm"
 import {
+  AccessTokenTable,
   ItemTable,
   LocationTable,
   SessionTable,
   UserTable,
 } from "../../src/drizzle/schema"
+import { hashAccessToken, newAccessToken } from "../../src/lib/accessTokens"
 import { openDatabase } from "./database"
 import { uniqueName } from "./names"
 
@@ -61,6 +63,17 @@ export async function aMember(rights: { canManageLendings?: boolean } = {}) {
     expiresAt: new Date(Date.now() + 86_400_000),
   })
   return member
+}
+
+/** A token for AI assistants (AI-006) of a member, returned as plain text */
+export async function anAccessToken(userId: string): Promise<string> {
+  const token = newAccessToken()
+  await db.insert(AccessTokenTable).values({
+    userId,
+    name: uniqueName("Zugang"),
+    tokenHash: hashAccessToken(token),
+  })
+  return token
 }
 
 /** Exactly one record by that name, or the test stops right there */

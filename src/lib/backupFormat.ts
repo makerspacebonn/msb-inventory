@@ -56,6 +56,8 @@ export const EXCLUDED_TABLES = {
     "Which reminder emails went out (LEND-007): a restore may send today's once more",
   settings:
     "What admins set for this installation (PRIV-009): a restore of inventory data mustn't change who sees locations",
+  access_tokens:
+    "Members' tokens for AI assistants (AI-006): access, not inventory data; a backup mustn't carry them elsewhere",
 } as const
 
 export interface BackupTables {

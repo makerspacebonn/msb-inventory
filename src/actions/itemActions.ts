@@ -5,17 +5,13 @@ import type {
 } from "@server/app/types"
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
-import { AppError, notFound } from "@/src/lib/errors"
+import { AppError } from "@/src/lib/errors"
 import { groupFor, itemsFor, withoutLocation } from "@/src/lib/hiddenLocations"
-import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
-import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
-import { withSaveRules } from "@/src/lib/itemSaveRules"
 import { itemSchema } from "@/src/lib/itemSchema"
+import { saveItemAs } from "@/src/lib/itemWrites"
 import type { ItemLending, ItemLendings } from "@/src/lib/lending"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
-import { currentRequest, log } from "@/src/lib/log"
-import { toPublicError } from "@/src/lib/publicError"
 import { serverConfig } from "@/src/lib/serverConfig"
 import {
   hasSimilarityInput,
@@ -28,7 +24,6 @@ import {
   authMiddleware,
   locationAccessMiddleware,
 } from "@/src/middleware/authMiddleware"
-import { CategoryRepository } from "@/src/repositories/CategoryRepository"
 import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LendingRepository } from "@/src/repositories/LendingRepository"
@@ -160,71 +155,14 @@ export const countItemView = createServerFn({ method: "POST" })
     await recordItemView(itemId, visitor)
   })
 
-/**
- * Stores newly added pictures and returns the item's picture columns. A
- * failed upload stops the save, so the item isn't saved without them
- */
-async function storePictures(
-  pictures: Parameters<typeof resolvePictures>[0],
-  before: Item | undefined,
-  userId: string,
-) {
-  try {
-    return await resolvePictures(
-      pictures,
-      before ? picturePaths(before) : [],
-      (dataUrl) => storeImage(dataUrl, "items", userId),
-    )
-  } catch (e) {
-    if (e instanceof AppError) throw e
-    log.error("Saving the item's pictures failed", { error: e })
-    throw toPublicError(e, currentRequest()?.id)
-  }
-}
-
 /** Creates a new item or updates an existing one (when `id` is set) */
 export const saveItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(itemSchema))
-  .handler(async ({ data, context }): Promise<Item> => {
-    const itemRepo = new ItemRepository()
-    let beforeItem: Item | undefined
-
-    if (data.id) {
-      beforeItem = await itemRepo.findById(data.id)
-      if (!beforeItem) throw notFound("Item")
-    }
-
-    const { pictures, ...fields } = data
-    const item: Partial<Item> = fields
-
-    if (
-      item.locationId &&
-      !(await new LocationRepository().findById(item.locationId))
-    ) {
-      throw notFound("Location")
-    }
-
-    if (pictures) {
-      Object.assign(
-        item,
-        await storePictures(pictures, beforeItem, context.userId),
-      )
-    }
-
-    // Categories come from the curated list; a new one typed by an editor
-    // is added to it (and an existing one reused, ignoring case)
-    if (item.category?.trim()) {
-      item.category = await new CategoryRepository().ensure(item.category)
-    }
-
-    // The pictures are tracked as the columns they were saved to
-    const items = tracked("item", context.userId)
-    const ruled = withSaveRules(item, beforeItem)
-    return beforeItem
-      ? items.update(beforeItem.id, () => ruled)
-      : items.create(ruled)
-  })
+  .handler(
+    async ({ data, context }): Promise<Item> =>
+      saveItemAs(data, context.userId),
+  )
 
 /**
  * Sets (or clears, with locationId null) an item's location and records the

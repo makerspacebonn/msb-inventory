@@ -301,6 +301,27 @@ export const LabelSheetTable = pgTable("label_sheets", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 })
 
+// Personal access tokens for AI assistants (AI-006): a member creates one in
+// the app and gives it to e.g. Claude Code, which then acts as that member.
+// Only the token's SHA-256 is stored; it is shown once, when created
+export const AccessTokenTable = pgTable(
+  "access_tokens",
+  {
+    id: serial("id").primaryKey(),
+    userId: varchar("user_id")
+      .notNull()
+      .references(() => UserTable.id, { onDelete: "cascade" }),
+    /** What the member called it, e.g. "Claude Code am Laptop" */
+    name: varchar("name").notNull(),
+    tokenHash: varchar("token_hash").notNull().unique(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    lastUsedAt: timestamp("last_used_at"),
+  },
+  (t) => [index("idx_access_tokens_user").on(t.userId)],
+)
+
+export type AccessTokenSelect = InferSelectModel<typeof AccessTokenTable>
+
 export const ITEM_GROUP_KINDS = [
   "set",
   "system",

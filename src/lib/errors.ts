@@ -82,7 +82,8 @@ export function notFound(
     | "Konto"
     | "Verknüpfung"
     | "Changelog-Eintrag"
-    | "Einstellungen",
+    | "Einstellungen"
+    | "KI-Zugang",
 ) {
   return new AppError("NOT_FOUND", `${what} nicht gefunden`)
 }

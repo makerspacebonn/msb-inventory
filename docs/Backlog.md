@@ -1102,18 +1102,25 @@ The AI suggests links for an item, such as the manufacturer page or a manual, bu
 
 ---
 
-### AI-006: Change the inventory from Claude Code
+### AI-006: Change the inventory from Claude Code ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Larger changes to the inventory, like sorting many items into new locations, tidying categories and tags, or filling in missing details, take many clicks one item at a time. An AI assistant such as Claude Code could do them from a conversation, if the inventory offered a way to read and change it (an MCP server). Changes made that way must be as safe and traceable as changes in the app.
 
 **Acceptance Criteria:**
-- [ ] An AI assistant can search and read items and locations
-- [ ] It can create and change items and locations, with the same checks as the app
-- [ ] It acts for a person who allowed it, with that person's rights, and that access can be taken back
-- [ ] Its changes show in the changelog under that person and can be undone like any other
-- [ ] Nobody else can use the access
+- [x] An AI assistant can search and read items and locations
+- [x] It can create and change items and locations, with the same checks as the app
+- [x] It acts for a person who allowed it, with that person's rights, and that access can be taken back
+- [x] Its changes show in the changelog under that person and can be undone like any other
+- [x] Nobody else can use the access
+
+**Implementation notes:**
+- MCP server at `POST /api/mcp` (`@modelcontextprotocol/sdk`, web-standard Streamable HTTP, stateless, JSON answers), route `src/routes/api/mcp.ts`, tools in `src/mcp/inventoryServer.ts`: `search_items`, `get_item`, `list_tags`, `create_item`, `update_item`, `search_locations`, `get_location`, `create_location`, `update_location`; no deleting
+- Login with a personal token (`msb_…`) from the page "KI-Zugang" (`/ai-access`, in the menu); only its SHA-256 is stored (`access_tokens`, migration 0016), it is shown once; members list and revoke their own; banned members' tokens stop working; not in backups
+- Changes go through the app's own saving, moved into `src/lib/itemWrites.ts` and `src/lib/locationWrites.ts`, so they have the same checks and changelog entries under the member; a move resets the marker on the old location's photo
+- `list_tags`: tags with counts, uncached (`TagsRepository.countTags`)
+- Setup in `docs/AI.md`; e2e in `e2e/tests/ai-access.spec.ts`
 
 ---
 

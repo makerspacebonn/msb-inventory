@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm"
 import { db } from "../db"
 
+export type TagCount = { tag: string; count: number }
+
+/** Takes % and _ in a search literally */
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, "\\$&")
+
 const CACHE_TTL_MS = 60 * 1000 // 1 minute
 
 let tagsCache: {
@@ -42,6 +47,32 @@ export class TagsRepository {
 
     // Return top 10 most relevant (already sorted by count)
     return filteredTags.slice(0, 10)
+  }
+
+  /**
+   * Tags with how many items carry them, most used first; uncached, so a
+   * tag just given is there at once. `search` is part of the tag, any case
+   */
+  async countTags(
+    search: string | undefined,
+    limit: number,
+  ): Promise<{ tags: TagCount[]; total: number }> {
+    const filter = search
+      ? sql`WHERE tag ILIKE ${`%${escapeLike(search)}%`}`
+      : sql``
+    const result = await db.execute<{
+      tag: string
+      count: number
+      total: number
+    }>(
+      sql`SELECT tag, count(*)::int AS count, (count(*) OVER ())::int AS total
+          FROM items, unnest(tags) AS tag ${filter}
+          GROUP BY tag ORDER BY count DESC, tag LIMIT ${limit}`,
+    )
+    return {
+      tags: result.rows.map(({ tag, count }) => ({ tag, count })),
+      total: result.rows[0]?.total ?? 0,
+    }
   }
 
   invalidateCache(): void {
