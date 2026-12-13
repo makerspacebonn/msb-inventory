@@ -60,7 +60,12 @@ export function CropDialog({
           <DialogTitle>Bild zuschneiden</DialogTitle>
           <DialogDescription>Wähle den Bildausschnitt aus.</DialogDescription>
         </DialogHeader>
-        <div className="relative h-[400px] w-full">
+        {/* The library's crop area takes the arrow keys but has no name */}
+        <fieldset
+          aria-describedby="crop-keys"
+          className="relative h-[400px] w-full"
+        >
+          <legend className="sr-only">Bildausschnitt</legend>
           <Cropper
             image={imageSrc}
             mediaProps={{
@@ -78,7 +83,22 @@ export function CropDialog({
             onCropComplete={(_area, pixels) => setCroppedAreaPixels(pixels)}
             onZoomChange={setZoom}
           />
-        </div>
+        </fieldset>
+        <p id="crop-keys" className="text-sm text-muted-foreground">
+          Ziehen oder mit den Pfeiltasten verschieben.
+        </p>
+        <label className="grid gap-1">
+          <span className="text-sm font-medium">Vergrößerung</span>
+          <input
+            type="range"
+            min={1}
+            max={3}
+            step={0.1}
+            value={zoom}
+            onChange={(e) => setZoom(Number(e.target.value))}
+            className="h-11 w-full accent-primary"
+          />
+        </label>
         <DialogFooter className="sm:justify-start">
           <Button type="button" variant="secondary" onClick={onCancel}>
             Abbrechen

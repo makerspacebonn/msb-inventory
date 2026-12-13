@@ -281,13 +281,11 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     validators: {
       onSubmit: itemSchema,
     },
-    // The buttons are at the bottom of a long form: show what to correct
+    // The buttons are at the bottom of a long form: go to what to correct
     onSubmitInvalid: () => {
-      requestAnimationFrame(() =>
-        formRef.current
-          ?.querySelector('[role="alert"]')
-          ?.scrollIntoView({ block: "center" }),
-      )
+      requestAnimationFrame(() => {
+        if (formRef.current) focusFirstError(formRef.current)
+      })
     },
     // A new item goes on to choosing its location first, unless skipped;
     // the location is then saved together with the item
@@ -416,7 +414,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   }}
                 />
                 {!field.state.meta.isValid && (
-                  <FieldError errors={field.state.meta.errors} />
+                  <FieldError
+                    id={errorId(field.name)}
+                    errors={field.state.meta.errors}
+                  />
                 )}
                 {aiAvailable && (field.state.value ?? []).length > 0 && (
                   <div className="flex justify-center">
@@ -450,13 +451,17 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   <FieldLabel htmlFor={field.name}>Name</FieldLabel>
                   <Input
                     id={field.name}
+                    {...errorProps(field)}
                     name={field.name}
                     value={field.state.value}
                     onBlur={field.handleBlur}
                     onChange={(e) => field.handleChange(e.target.value)}
                   />
                   {!field.state.meta.isValid && (
-                    <FieldError errors={field.state.meta.errors} />
+                    <FieldError
+                      id={errorId(field.name)}
+                      errors={field.state.meta.errors}
+                    />
                   )}
                   {suggestion("name", aiData?.bezeichnung, field.handleChange)}
                 </FieldContent>
@@ -471,6 +476,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   <Textarea
                     ref={descriptionRef}
                     id={field.name}
+                    {...errorProps(field)}
                     name={field.name}
                     value={field.state.value}
                     onBlur={field.handleBlur}
@@ -481,7 +487,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                     className="resize-none overflow-hidden"
                   />
                   {!field.state.meta.isValid && (
-                    <FieldError errors={field.state.meta.errors} />
+                    <FieldError
+                      id={errorId(field.name)}
+                      errors={field.state.meta.errors}
+                    />
                   )}
                   {suggestion("description", aiData?.beschreibung_kurz, (v) => {
                     field.handleChange(v)
@@ -502,7 +511,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   onChange={(next) => field.handleChange(next)}
                 />
                 {!field.state.meta.isValid && (
-                  <FieldError errors={field.state.meta.errors} />
+                  <FieldError
+                    id={errorId(field.name)}
+                    errors={field.state.meta.errors}
+                  />
                 )}
                 {(() => {
                   // Only the AI's tags the item doesn't have yet; accepting
@@ -536,13 +548,17 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 <FieldLabel htmlFor={field.name}>Hersteller</FieldLabel>
                 <Input
                   id={field.name}
+                  {...errorProps(field)}
                   name={field.name}
                   value={field.state.value ?? ""}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {!field.state.meta.isValid && (
-                  <FieldError errors={field.state.meta.errors} />
+                  <FieldError
+                    id={errorId(field.name)}
+                    errors={field.state.meta.errors}
+                  />
                 )}
                 {suggestion(
                   "manufacturer",
@@ -559,13 +575,17 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 <FieldLabel htmlFor={field.name}>Modell</FieldLabel>
                 <Input
                   id={field.name}
+                  {...errorProps(field)}
                   name={field.name}
                   value={field.state.value ?? ""}
                   onBlur={field.handleBlur}
                   onChange={(e) => field.handleChange(e.target.value)}
                 />
                 {!field.state.meta.isValid && (
-                  <FieldError errors={field.state.meta.errors} />
+                  <FieldError
+                    id={errorId(field.name)}
+                    errors={field.state.meta.errors}
+                  />
                 )}
                 {suggestion("model", aiData?.modell, field.handleChange)}
               </FieldContent>
@@ -578,13 +598,17 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 <FieldLabel htmlFor={field.name}>Kategorie</FieldLabel>
                 <CategoryCombobox
                   id={field.name}
+                  {...errorProps(field)}
                   value={field.state.value ?? ""}
                   categories={categories}
                   onBlur={field.handleBlur}
                   onChange={field.handleChange}
                 />
                 {!field.state.meta.isValid && (
-                  <FieldError errors={field.state.meta.errors} />
+                  <FieldError
+                    id={errorId(field.name)}
+                    errors={field.state.meta.errors}
+                  />
                 )}
                 {suggestion(
                   "category",
@@ -760,6 +784,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 <Textarea
                   ref={morestuffRef}
                   id={field.name}
+                  {...errorProps(field)}
                   name={field.name}
                   value={field.state.value ?? ""}
                   onBlur={field.handleBlur}
@@ -770,7 +795,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                   className="resize-none overflow-hidden"
                 />
                 {!field.state.meta.isValid && (
-                  <FieldError errors={field.state.meta.errors} />
+                  <FieldError
+                    id={errorId(field.name)}
+                    errors={field.state.meta.errors}
+                  />
                 )}
                 {suggestion("morestuff", aiData?.zusatzinfos, (v) => {
                   field.handleChange(v)
@@ -852,4 +880,37 @@ function InlineTagsSuggestion({
       <SuggestionButtons onUse={onUse} onDismiss={onDismiss} />
     </fieldset>
   )
+}
+
+/** The id of a field's error message */
+const errorId = (name: string) => `${name}-error`
+
+/**
+ * Marks a field as wrong and ties its message to it, so a screen reader
+ * reads both together (UX-042)
+ */
+function errorProps(field: {
+  name: string
+  state: { meta: { isValid: boolean } }
+}) {
+  return field.state.meta.isValid
+    ? {}
+    : { "aria-invalid": true, "aria-describedby": errorId(field.name) }
+}
+
+/**
+ * Moves focus to the first field with an error, so keyboard and screen
+ * reader users land where to correct; a field without its own input (the
+ * pictures, the tags) gets its first control focused
+ */
+function focusFirstError(form: HTMLFormElement) {
+  const message = form.querySelector<HTMLElement>('[data-slot="field-error"]')
+  if (!message) return
+  const field =
+    form.querySelector<HTMLElement>(`[aria-describedby~="${message.id}"]`) ??
+    message.parentElement?.querySelector<HTMLElement>(
+      "input, textarea, button, [tabindex]",
+    )
+  message.scrollIntoView({ block: "center" })
+  field?.focus({ preventScroll: true })
 }

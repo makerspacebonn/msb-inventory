@@ -500,19 +500,26 @@ On a slow device or connection, the form for an item is visible before the page 
 
 ---
 
-### UX-042: Usable with keyboard and screen reader
+### UX-042: Usable with keyboard and screen reader ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 Some parts of the app only work with a mouse or finger, or tell a screen reader too little. A marker on a location photo can't be placed with the keyboard. In the image cropper, choosing a picture when none is set can't be reached with the keyboard, and the edit buttons have no proper name. When a form has errors, the page scrolls to the first message, but focus stays where it was and the message isn't tied to its field. In the category picker, a screen reader doesn't hear which option is highlighted. The close button of dialogs is announced in English on a German page. Members who use a keyboard or a screen reader should be able to do everything others can. (Found in a review against Chrome's Modern Web Guidance, 2026-12-10.)
 
 **Acceptance Criteria:**
-- [ ] A marker on a location photo can be placed and moved with the keyboard alone
-- [ ] Choosing, replacing and editing a picture in the cropper works with the keyboard, and every button is announced with a German name
-- [ ] After sending a form with errors, focus is on the first invalid field, and a screen reader reads its error message together with the field
-- [ ] In the category picker, a screen reader announces the highlighted option while moving with the arrow keys
-- [ ] The close button of dialogs is announced in German
-- [ ] Checked with keyboard only and with VoiceOver on the add-item page, the location page and the category picker
+- [x] A marker on a location photo can be placed and moved with the keyboard alone
+- [x] Choosing, replacing and editing a picture in the cropper works with the keyboard, and every button is announced with a German name
+- [x] After sending a form with errors, focus is on the first invalid field, and a screen reader reads its error message together with the field
+- [x] In the category picker, a screen reader announces the highlighted option while moving with the arrow keys
+- [x] The close button of dialogs is announced in German
+- [x] Checked with keyboard only and with VoiceOver on the add-item page, the location page and the category picker
+
+**Implementation notes:**
+- `PlacementSurface` takes `at` for the keyboard: Enter places in the middle, arrows move (`nudge` in `src/lib/loupe.ts`), Shift in steps of 10 %, the position is announced
+- `MyCropper`: real buttons, German names, focus back on the picture's button after the crop dialog; `CropDialog` labels the crop area and has a zoom slider
+- Add-item form: `errorProps` ties each message to its field, `focusFirstError` on sending with errors
+- `CategoryCombobox` uses `aria-activedescendant`; the dialog close button says "Schließen"
+- `e2e/tests/keyboard.spec.ts`; headless Chromium doesn't reliably report file pickers, so the test counts clicks on the file field
 
 ---
 

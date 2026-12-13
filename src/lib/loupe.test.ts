@@ -3,6 +3,7 @@ import {
   LOUPE_SIZE,
   loupeBackground,
   loupePlacement,
+  nudge,
   percentPosition,
 } from "./loupe"
 
@@ -67,5 +68,25 @@ describe("loupeBackground", () => {
       loupeBackground({ width: 200, height: 100 }, { x: 0, y: 0 }, 100, 3)
         .backgroundPosition,
     ).toBe("50px 50px")
+  })
+})
+
+describe("nudge", () => {
+  it.each([
+    ["ArrowLeft", false, { x: 49, y: 50 }],
+    ["ArrowRight", false, { x: 51, y: 50 }],
+    ["ArrowUp", false, { x: 50, y: 49 }],
+    ["ArrowDown", true, { x: 50, y: 60 }],
+  ])("%s (big: %s) moves the spot", (key, big, expected) => {
+    expect(nudge({ x: 50, y: 50 }, key, big)).toEqual(expected)
+  })
+
+  it("stays on the image", () => {
+    expect(nudge({ x: 95, y: 3 }, "ArrowRight", true)).toEqual({ x: 100, y: 3 })
+    expect(nudge({ x: 95, y: 3 }, "ArrowUp", true)).toEqual({ x: 95, y: 0 })
+  })
+
+  it("ignores other keys", () => {
+    expect(nudge({ x: 50, y: 50 }, "a", false)).toBeNull()
   })
 })

@@ -172,7 +172,7 @@ test.describe("Lent together: in one step", () => {
       admin.getByRole("region", { name: /Notifications/ }),
     ).toContainText(`Für diese Zeit schon ausgeliehen: ${names[0]}.`)
     expect(await dues()).toEqual(before)
-    await dialog.getByRole("button", { name: "Close" }).click()
+    await dialog.getByRole("button", { name: "Schließen" }).click()
 
     const day = bonnDay(4)
     await expect(await moveTo(day)).toBeHidden()

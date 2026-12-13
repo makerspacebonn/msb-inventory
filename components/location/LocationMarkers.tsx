@@ -97,6 +97,7 @@ function LocationMarkerPicker({
       src={`/img/locations/${location.imagePath}`}
       label={location.name}
       onPlace={onChange}
+      at={markerPosition}
     >
       <MarkerDots markers={markers} />
       {markerPosition && (

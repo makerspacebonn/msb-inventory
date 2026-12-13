@@ -66,3 +66,29 @@ export function loupeBackground(
     backgroundPosition: `${size / 2 - x}px ${size / 2 - y}px`,
   }
 }
+
+/** How far an arrow key moves a spot, in percent of the image; with Shift */
+const STEP = 1
+const BIG_STEP = 10
+
+const ARROWS: Record<string, Point> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+}
+
+/**
+ * Where an arrow key moves a spot on an image (UX-042), kept on the image;
+ * null for other keys
+ */
+export function nudge(at: Point, key: string, big: boolean): Point | null {
+  const direction = ARROWS[key]
+  if (!direction) return null
+  const step = big ? BIG_STEP : STEP
+  const clamp = (value: number) => Math.min(100, Math.max(0, value))
+  return {
+    x: clamp(at.x + direction.x * step),
+    y: clamp(at.y + direction.y * step),
+  }
+}

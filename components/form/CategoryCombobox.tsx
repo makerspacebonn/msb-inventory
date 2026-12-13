@@ -1,6 +1,6 @@
 import { Input } from "@components/ui/input"
 import { PlusIcon } from "lucide-react"
-import { type KeyboardEvent, useState } from "react"
+import { type KeyboardEvent, useId, useState } from "react"
 
 type CategoryComboboxProps = {
   id?: string
@@ -8,6 +8,8 @@ type CategoryComboboxProps = {
   categories: string[]
   onChange: (value: string) => void
   onBlur?: () => void
+  "aria-invalid"?: boolean
+  "aria-describedby"?: string
 }
 
 type Option = { value: string; label: string; isNew: boolean }
@@ -21,9 +23,12 @@ export function CategoryCombobox({
   categories,
   onChange,
   onBlur,
+  ...aria
 }: CategoryComboboxProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(0)
+  const listId = useId()
+  const optionId = (index: number) => `${listId}-${index}`
 
   const query = value.trim().toLowerCase()
   const matches = categories.filter((c) => c.toLowerCase().includes(query))
@@ -68,8 +73,15 @@ export function CategoryCombobox({
       <Input
         id={id}
         role="combobox"
-        aria-expanded={isOpen}
+        {...aria}
+        aria-expanded={isOpen && options.length > 0}
+        aria-controls={listId}
         aria-autocomplete="list"
+        // Screen readers announce the highlighted option while focus stays
+        // in the field (UX-042)
+        aria-activedescendant={
+          isOpen && options[highlighted] ? optionId(highlighted) : undefined
+        }
         autoComplete="off"
         value={value}
         placeholder="Kategorie wählen..."
@@ -87,12 +99,15 @@ export function CategoryCombobox({
       />
       {isOpen && options.length > 0 && (
         <div
+          id={listId}
           role="listbox"
+          aria-label="Kategorien"
           className="absolute z-10 mt-1 w-full max-h-64 overflow-auto rounded-md border bg-popover shadow-md"
         >
           {options.map((option, index) => (
             <div
               key={option.label}
+              id={optionId(index)}
               role="option"
               tabIndex={-1}
               aria-selected={index === highlighted}

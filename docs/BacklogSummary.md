@@ -2,16 +2,15 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**24 open items**
+**23 open items**
 
-## Medium (6)
+## Medium (5)
 
-- [UX-042: Usable with keyboard and screen reader](./Backlog.md#L503)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1062)
-- [INV-001: Inventory check](./Backlog.md#L1081)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1100)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1115)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1586)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1069)
+- [INV-001: Inventory check](./Backlog.md#L1088)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1107)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1122)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1593)
 
 ## Low (18)
 
@@ -26,10 +25,10 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [PRINT-009: Readable labels on larger rolls](./Backlog.md#L250)
 - [UX-037: Styleguide colours for changelog and statistics](./Backlog.md#L406)
 - [UX-038: Finish the styleguide look](./Backlog.md#L420)
-- [UX-049: One item in several places](./Backlog.md#L654)
-- [UX-050: Item details from a product barcode](./Backlog.md#L669)
-- [UX-056: Smaller captions on location photos](./Backlog.md#L772)
-- [PROMO-001: Promote items](./Backlog.md#L1134)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1152)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1500)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1514)
+- [UX-049: One item in several places](./Backlog.md#L661)
+- [UX-050: Item details from a product barcode](./Backlog.md#L676)
+- [UX-056: Smaller captions on location photos](./Backlog.md#L779)
+- [PROMO-001: Promote items](./Backlog.md#L1141)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1159)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1507)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1521)

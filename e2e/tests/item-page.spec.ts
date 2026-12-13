@@ -116,7 +116,7 @@ test.describe("Item page", () => {
       "Zu Gruppe hinzufügen",
       "Ort entfernen",
       "Item löschen",
-      "Close",
+      "Schließen",
     ])
   })
 })
