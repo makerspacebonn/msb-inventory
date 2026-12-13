@@ -1,5 +1,7 @@
 import { expect, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
 import { seededLocation, seededLocationPage } from "../fixtures/records"
+import { tooSmall } from "../fixtures/sizes"
 
 // Seed: "Werkbank 1". The E2E environment has no MQTT broker,
 // so no printer reports and these tests stop before a job would be sent.
@@ -30,18 +32,25 @@ test.describe("Location labels", () => {
     )
 
     await expect(
-      page.getByRole("button", { name: "Label drucken" }),
+      page.getByRole("button", { name: "Etikett drucken" }),
     ).toHaveCount(0)
   })
 
   test("logged-in users can print a label for the location", async ({
     authenticatedPage: page,
   }) => {
+    await page.setViewportSize(PHONE)
     await page.goto(await seededLocationPage("Werkbank 1"))
+    // One more button at the top still fits a phone
+    await expect(
+      page.getByRole("button", { name: "Etikett drucken" }),
+    ).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
 
-    await page.getByRole("button", { name: "Label drucken" }).click()
+    // Its own action at the top, apart from the QR code (UX-060)
+    await page.getByRole("button", { name: "Etikett drucken" }).click()
 
-    const dialog = page.getByRole("dialog", { name: "Label drucken?" })
+    const dialog = page.getByRole("dialog", { name: "Etikett drucken?" })
     await expect(dialog).toContainText("„Werkbank 1“")
     await expect(dialog).toContainText("Ort 10")
     // Without a broker no printer reports, so printing is blocked with a reason

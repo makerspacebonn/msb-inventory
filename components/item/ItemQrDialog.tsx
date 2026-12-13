@@ -1,4 +1,4 @@
-import { QRCodeLabel } from "@components/QRCodeLabel"
+import { QrCode } from "@components/QrCode"
 import {
   Dialog,
   DialogContent,
@@ -6,17 +6,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@components/ui/dialog"
-import type { Item } from "@server/app/types"
+import type { LabelContent } from "@/src/lib/labelContent"
 
-/** The item's QR code, to download or print as a label */
+/** The item's QR code, to look at and download (UX-060) */
 export function ItemQrDialog({
-  item,
-  baseUrl,
+  label,
   open,
   onOpenChange,
 }: {
-  item: Item
-  baseUrl: string
+  label: LabelContent
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
@@ -24,18 +22,10 @@ export function ItemQrDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>QR-Code und Etikett</DialogTitle>
-          <DialogDescription>
-            Führt zu dieser Seite. Zum Aufkleben auf das Item.
-          </DialogDescription>
+          <DialogTitle>QR-Code</DialogTitle>
+          <DialogDescription>Führt zu dieser Seite.</DialogDescription>
         </DialogHeader>
-        <QRCodeLabel
-          url={`${baseUrl}/i/${item.id}`}
-          name={item.name}
-          caption={`ID: ${item.id}`}
-          printedId={item.id.toString()}
-          fileName={`qr-${item.id}-${item.name.replace(/[^a-zA-Z0-9]/g, "-")}`}
-        />
+        <QrCode {...label} heading={false} />
       </DialogContent>
     </Dialog>
   )

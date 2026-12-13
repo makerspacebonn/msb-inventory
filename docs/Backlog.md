@@ -1072,17 +1072,24 @@ An item's links (product page, manual, datasheet, video) sit as a plain list fol
 
 ---
 
-### UX-060: Printing a label is its own action
+### UX-060: Printing a label is its own action ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 On an item, printing a label is hidden behind "QR-Code und Etikett", together with showing and downloading the QR code. Members who want a label for the shelf don't expect it there, and those who only want the QR code get the printing options too. Printing a label should be an action of its own, separate from the QR code.
 
 **Acceptance Criteria:**
-- [ ] Printing a label is its own entry in the item's actions and in the location's, named as such
-- [ ] Showing and downloading the QR code is separate from printing
-- [ ] Visitors still see the QR code but aren't offered printing
-- [ ] Works on a phone at 375 px and with keyboard and screen reader
+- [x] Printing a label is its own entry in the item's actions and in the location's, named as such
+- [x] Showing and downloading the QR code is separate from printing
+- [x] Visitors still see the QR code but aren't offered printing
+- [x] Works on a phone at 375 px and with keyboard and screen reader
+
+**Implementation notes:**
+- `QRCodeLabel` split into `QrCode` (look at and download as PNG) and `PrintLabelDialog` (printer choice, preview, "Drucken"); both take a `LabelContent` from `itemLabel`/`locationLabel` (`src/lib/labelContent.ts`)
+- Item: "Mehr" has "Etikett drucken" (straight into the print dialog) and "QR-Code"; location: a printer button "Etikett drucken" at the top, the QR code at the bottom only downloads (Falk's choices)
+- The print action says "Etikett" ("Etikett drucken?", "Etikett gedruckt"); "Labeldrucker" stays the device name. Visitors as before: the QR code on location pages, no printing, no item menu
+
+---
 
 ### UX-061: The search understands tags like words ✅ COMPLETED 2026-12-13
 **Priority:** Medium

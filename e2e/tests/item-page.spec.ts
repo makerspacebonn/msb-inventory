@@ -101,7 +101,8 @@ test.describe("Item page", () => {
     ).toHaveText([
       "Ausleihen",
       "Zum Ausleihen sammeln",
-      "QR-Code und Etikett",
+      "Etikett drucken",
+      "QR-Code",
       "Zu Gruppe hinzufügen",
       "Ort entfernen",
       "Item löschen",

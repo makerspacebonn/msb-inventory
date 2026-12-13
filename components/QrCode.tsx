@@ -1,44 +1,23 @@
-import { ConfirmDialog } from "@components/ConfirmDialog"
 import { Button } from "@components/ui/button"
-import { Download, Printer } from "lucide-react"
+import { Download } from "lucide-react"
 import { QRCodeCanvas } from "qrcode.react"
 import { useCallback, useEffect, useRef, useState } from "react"
-import { toast } from "sonner"
-import { LabelPreview } from "@/components/LabelPreview"
-import {
-  LabelPrinterChoice,
-  rememberPrinter,
-} from "@/components/LabelPrinterChoice"
-import { printLabelFn } from "@/src/actions/printActions"
-import { useAuth } from "@/src/context/AuthContext"
-import {
-  labelPixelSize,
-  type PrinterOption,
-} from "@/src/lib/labelPrinterTargets"
-import { showError } from "@/src/lib/showError"
+import type { LabelContent } from "@/src/lib/labelContent"
 
-type QRCodeLabelProps = {
-  /** The link the QR code opens */
-  url: string
-  name: string
-  /** Line under the QR code on the downloaded PNG, e.g. "ID: 12" */
-  caption: string
-  /** Line the label printer prints under the QR code, e.g. "12" */
-  printedId: string
-  /** File name of the downloaded PNG, without extension */
-  fileName: string
-}
-
-// QR code label for an item or a location: preview, PNG download and,
-// for logged-in users, printing on the label printer
-export function QRCodeLabel({
+/**
+ * The QR code of an item or a location, to look at and download as PNG.
+ * Printing a label is its own action (UX-060), see PrintLabelDialog
+ */
+export function QrCode({
   url,
   name,
   caption,
-  printedId,
   fileName,
-}: QRCodeLabelProps) {
-  const { isLoggedIn } = useAuth()
+  heading = true,
+}: Omit<LabelContent, "printedId"> & {
+  /** False in a dialog that has the title already */
+  heading?: boolean
+}) {
   const qrRef = useRef<HTMLCanvasElement>(null)
   const outputCanvasRef = useRef<HTMLCanvasElement>(null)
   const [pngUrl, setPngUrl] = useState<string | null>(null)
@@ -112,36 +91,9 @@ export function QRCodeLabel({
     link.click()
   }
 
-  const [isPrinting, setIsPrinting] = useState(false)
-  const [printer, setPrinter] = useState<PrinterOption | null>(null)
-  const labelSize = printer ? labelPixelSize(printer) : null
-
-  const handlePrint = async () => {
-    if (!printer) return false
-    setIsPrinting(true)
-    try {
-      await printLabelFn({
-        data: {
-          link: url,
-          name,
-          id: printedId,
-          target: { device: printer.device, printerId: printer.printerId },
-        },
-      })
-
-      rememberPrinter(printer)
-      toast.success("Label gedruckt")
-    } catch (error) {
-      showError(error, "Das Label konnte nicht gedruckt werden.")
-      return false
-    } finally {
-      setIsPrinting(false)
-    }
-  }
-
   return (
     <div className="mt-8 p-4 border rounded-lg flex flex-col items-center gap-4">
-      <h3 className="text-lg font-semibold">QR-Code</h3>
+      {heading && <h3 className="text-lg font-semibold">QR-Code</h3>}
 
       {/* Hidden QR canvas for source */}
       <div className="hidden">
@@ -170,32 +122,6 @@ export function QRCodeLabel({
           <Download className="w-4 h-4 mr-2" />
           PNG herunterladen
         </Button>
-
-        {isLoggedIn && (
-          <ConfirmDialog
-            title="Label drucken?"
-            description={`Ein QR-Code-Label für „${name}“ (${caption}) wird an den Labeldrucker gesendet.`}
-            confirmLabel="Drucken"
-            destructive={false}
-            canConfirm={printer !== null}
-            onConfirm={handlePrint}
-            trigger={
-              <Button variant="outline" size="sm" disabled={isPrinting}>
-                <Printer className="w-4 h-4 mr-2" />
-                {isPrinting ? "Drucke..." : "Label drucken"}
-              </Button>
-            }
-          >
-            <LabelPrinterChoice selected={printer} onSelect={setPrinter} />
-            {labelSize && (
-              <LabelPreview
-                content={{ link: url, id: printedId, name }}
-                widthPx={labelSize.widthPx}
-                heightPx={labelSize.heightPx}
-              />
-            )}
-          </ConfirmDialog>
-        )}
       </div>
     </div>
   )

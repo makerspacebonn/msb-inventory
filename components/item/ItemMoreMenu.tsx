@@ -1,5 +1,6 @@
 import { ConfirmDialog } from "@components/ConfirmDialog"
 import { AddToGroupDialog } from "@components/group/AddToGroupDialog"
+import { PrintLabelDialog } from "@components/PrintLabelDialog"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -16,17 +17,19 @@ import {
   ListCheckIcon,
   ListPlusIcon,
   MapPinOffIcon,
+  PrinterIcon,
   QrCodeIcon,
   Trash2Icon,
 } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { toast } from "sonner"
 import { useLendingList } from "@/src/hooks/useLendingList"
+import { itemLabel } from "@/src/lib/labelContent"
 import type { ItemLendings } from "@/src/lib/lending"
 import { ItemQrDialog } from "./ItemQrDialog"
 import { type ItemSet, LendDialog } from "./LendDialog"
 
-type Rare = "lend" | "qr" | "group" | "removeLocation" | "delete"
+type Rare = "lend" | "print" | "qr" | "group" | "removeLocation" | "delete"
 
 /** The "Mehr" button: the rare actions, each opening its dialog (UX-044) */
 export function ItemMoreMenu({
@@ -50,6 +53,7 @@ export function ItemMoreMenu({
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<Rare | null>(null)
+  const label = itemLabel(item, baseUrl)
   const lendingList = useLendingList()
   const collected = lendingList.has(item.id)
   const dialogProps = (name: Rare) => ({
@@ -109,8 +113,12 @@ export function ItemMoreMenu({
                   : "Zum Ausleihen sammeln"}
               </MenuEntry>
             )}
+            {/* Printing and the QR code are separate actions (UX-060) */}
+            <MenuEntry icon={<PrinterIcon />} onClick={() => choose("print")}>
+              Etikett drucken
+            </MenuEntry>
             <MenuEntry icon={<QrCodeIcon />} onClick={() => choose("qr")}>
-              QR-Code und Etikett
+              QR-Code
             </MenuEntry>
             <MenuEntry icon={<LayersIcon />} onClick={() => choose("group")}>
               Zu Gruppe hinzufügen
@@ -141,7 +149,8 @@ export function ItemMoreMenu({
         sets={sets}
         {...dialogProps("lend")}
       />
-      <ItemQrDialog item={item} baseUrl={baseUrl} {...dialogProps("qr")} />
+      <PrintLabelDialog label={label} {...dialogProps("print")} />
+      <ItemQrDialog label={label} {...dialogProps("qr")} />
       <AddToGroupDialog
         itemId={item.id}
         memberOf={groupIds}

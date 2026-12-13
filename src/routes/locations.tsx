@@ -15,7 +15,8 @@ import {
   collectMarkers,
   MarkerStep,
 } from "@components/location/LocationMarkers"
-import { QRCodeLabel } from "@components/QRCodeLabel"
+import { PrintLabelDialog } from "@components/PrintLabelDialog"
+import { QrCode } from "@components/QrCode"
 import { Thumb } from "@components/Thumb"
 import { Button } from "@components/ui/button"
 import {
@@ -36,6 +37,7 @@ import {
   ImagePlusIcon,
   PackageIcon,
   PencilIcon,
+  PrinterIcon,
   Trash2Icon,
 } from "lucide-react"
 import { useState } from "react"
@@ -46,6 +48,7 @@ import {
 } from "@/src/actions/locationActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
+import { locationLabel } from "@/src/lib/labelContent"
 import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
@@ -194,6 +197,20 @@ function RouteComponent() {
                     />
                     <LabelSheetSubtreeButton locationId={currentLocation.id} />
                     <LabelSheetItemsButton locationId={currentLocation.id} />
+                    {/* Its own action, apart from the QR code (UX-060) */}
+                    <PrintLabelDialog
+                      label={locationLabel(currentLocation, baseUrl)}
+                      trigger={
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          aria-label="Etikett drucken"
+                          title="Etikett drucken"
+                        >
+                          <PrinterIcon className="w-4 h-4" />
+                        </Button>
+                      }
+                    />
                     <Button variant="outline" size="sm" asChild>
                       <Link
                         to="/locations/$locationId/edit"
@@ -321,15 +338,7 @@ function RouteComponent() {
                   <p>Keine Items an diesem Ort</p>
                 </div>
               )}
-              {/* "Ort" keeps location labels apart from item labels,
-                  which only show the item's number */}
-              <QRCodeLabel
-                url={`${baseUrl}/l/${currentLocation.id}`}
-                name={currentLocation.name}
-                caption={`Ort ${currentLocation.id}`}
-                printedId={`Ort ${currentLocation.id}`}
-                fileName={`qr-ort-${currentLocation.id}-${currentLocation.name.replace(/[^a-zA-Z0-9]/g, "-")}`}
-              />
+              <QrCode {...locationLabel(currentLocation, baseUrl)} />
             </>
           ) : null
         }

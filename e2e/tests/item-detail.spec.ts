@@ -124,19 +124,29 @@ test.describe("Item location buttons", () => {
   })
 
   authTest(
-    "keep the QR code and label in the menu",
+    "keep the QR code and printing a label in the menu, apart (UX-060)",
     async ({ authenticatedPage: page }) => {
       await page.goto(await seededItemPage("Bohrmaschine Makita"))
+      const menu = page.getByRole("dialog", { name: "Mehr" })
+
       await page.getByRole("button", { name: "Mehr", exact: true }).click()
-      await page
-        .getByRole("dialog", { name: "Mehr" })
-        .getByRole("button", { name: "QR-Code und Etikett" })
-        .click()
+      await menu.getByRole("button", { name: "QR-Code", exact: true }).click()
+      const qr = page.getByRole("dialog", { name: "QR-Code" })
       await expect(
-        page
-          .getByRole("dialog", { name: "QR-Code und Etikett" })
-          .getByRole("button", { name: "PNG herunterladen" }),
+        qr.getByRole("button", { name: "PNG herunterladen" }),
       ).toBeVisible()
+      await expect(qr.getByRole("button", { name: /drucken/i })).toHaveCount(0)
+      await page.keyboard.press("Escape")
+
+      await page.getByRole("button", { name: "Mehr", exact: true }).click()
+      await menu.getByRole("button", { name: "Etikett drucken" }).click()
+      const print = page.getByRole("dialog", { name: "Etikett drucken?" })
+      await expect(print).toContainText("„Bohrmaschine Makita“")
+      // Without a broker no printer reports, so printing is blocked with a reason
+      await expect(print).toContainText("Kein Labeldrucker gefunden.")
+      await expect(
+        print.getByRole("button", { name: "Drucken" }),
+      ).toBeDisabled()
     },
   )
 })
