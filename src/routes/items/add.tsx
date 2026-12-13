@@ -37,6 +37,7 @@ import {
   saveItem,
 } from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
+import { fetchPropertyUsage } from "@/src/actions/propertyActions"
 import type { Item } from "@/src/app/types"
 import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
@@ -44,6 +45,7 @@ import type { ItemSuggestion } from "@/src/lib/aiItemPrompt"
 import { isAppError } from "@/src/lib/errors"
 import { linkKind } from "@/src/lib/itemLinks"
 import { picturePaths } from "@/src/lib/itemPictures"
+import type { PropertyUsage } from "@/src/lib/itemProperties"
 import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
 import { DEFAULT_LENDING_DAYS } from "@/src/lib/lending"
 import { pageTitle } from "@/src/lib/pageTitle"
@@ -104,6 +106,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const { aiAvailable } = Route.useRouteContext()
 
   const [categories, setCategories] = useState<string[]>([])
+  const [propertyUsage, setPropertyUsage] = useState<PropertyUsage[]>([])
   const [aiData, setAiData] = useState<AiData | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(
@@ -171,6 +174,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   // Fetch autocomplete suggestions on mount
   useEffect(() => {
     fetchCategories().then(setCategories)
+    fetchPropertyUsage().then(setPropertyUsage)
   }, [])
 
   // Resize textareas on mount when editing (delay to allow form values to populate)
@@ -543,6 +547,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                 : aiData?.eigenschaften
             }
             knownNames={aiData?.knownPropertyNames ?? []}
+            usage={propertyUsage}
             onSuggestionDone={() => dismissSuggestion("properties")}
           />
 

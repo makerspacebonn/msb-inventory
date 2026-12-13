@@ -989,16 +989,17 @@ Many items have details that matter only for their kind: a computer's operating 
 
 **Acceptance Criteria:**
 - [x] An item can have any number of named details with a value, for example "Durchmesser: 6 mm"
-- [ ] Details that already exist on other items are suggested, so the same detail gets the same name
+- [x] Details that already exist on other items are suggested, so the same detail gets the same name
 - [ ] The search finds items by these details
 - [x] The item page shows the details, and items without any look as before
 - [x] Details are recorded in the changelog and kept in backups like other fields
 
-**Progress (2026-12-13):** step 1 of 3 done: properties can be entered in the form and through MCP, show on the item page and in the changelog, and are kept in backups. Next: suggestions for names and values (step 2), then search (step 3).
+**Progress (2026-12-13):** steps 1 and 2 of 3 done: properties can be entered in the form and through MCP, show on the item page and in the changelog, are kept in backups, and names and values other items have are suggested while typing. Next: search (step 3).
 
 **Implementation notes (step 1):**
 - Stored as `items.properties`, a jsonb list of `{name, value}` in the order entered (migration 0020); checked by `propertiesSchema` (`src/lib/itemProperties.ts`): name and value required, each name once ignoring case, at most 30
 - Form section `components/form/ItemPropertyFields.tsx`; on the item page the first lines in "Details", and the closed box shows them in one shortened line (the box needed `min-w-0`, else the line widened the page on phones)
+- Step 2: names and values come from `PropertiesRepository.findUsage` (most used first, names that differ only in case as one, in their most used spelling); the fields use `SuggestInput`, the category field's dropdown made general (`CategoryCombobox` now builds on it); a name entered in another row isn't offered again
 
 ---
 

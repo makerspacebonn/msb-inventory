@@ -96,3 +96,56 @@ export function withSuggestedProperties(
     ...suggested.filter(({ name }) => !names.has(name.toLowerCase())),
   ]
 }
+
+/** A property name in use with its values, both most used first (UX-057) */
+export type PropertyUsage = { name: string; values: string[] }
+
+/**
+ * The names and their values, from how often each name-value pair is used:
+ * names that differ only in case count as one, in their most used spelling
+ */
+export function usageOf(
+  rows: readonly { name: string; value: string; uses: number }[],
+): PropertyUsage[] {
+  type Tally = { total: number; spellings: Map<string, number> }
+  const tally = (
+    map: Map<string, Tally>,
+    key: string,
+    text: string,
+    n: number,
+  ) => {
+    const entry = map.get(key) ?? { total: 0, spellings: new Map() }
+    entry.total += n
+    entry.spellings.set(text, (entry.spellings.get(text) ?? 0) + n)
+    map.set(key, entry)
+  }
+  const mostUsed = <K>(map: Map<K, number>) =>
+    [...map].sort((a, b) => b[1] - a[1])[0][0]
+  const byTotal = (a: [string, Tally], b: [string, Tally]) =>
+    b[1].total - a[1].total || a[0].localeCompare(b[0])
+
+  const names = new Map<string, Tally>()
+  const values = new Map<string, Map<string, Tally>>()
+  for (const { name, value, uses } of rows) {
+    const key = name.toLowerCase()
+    tally(names, key, name, uses)
+    const ofName = values.get(key) ?? new Map<string, Tally>()
+    tally(ofName, value.toLowerCase(), value, uses)
+    values.set(key, ofName)
+  }
+  return [...names].sort(byTotal).map(([key, { spellings }]) => ({
+    name: mostUsed(spellings),
+    values: [...(values.get(key) ?? [])]
+      .sort(byTotal)
+      .map(([, value]) => mostUsed(value.spellings)),
+  }))
+}
+
+/** The values other items have for a name, ignoring case */
+export function valuesFor(
+  usage: readonly PropertyUsage[],
+  name: string,
+): string[] {
+  const key = name.trim().toLowerCase()
+  return usage.find((entry) => entry.name.toLowerCase() === key)?.values ?? []
+}

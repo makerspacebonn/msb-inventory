@@ -123,4 +123,45 @@ test.describe("Item properties", () => {
     )
     expect(await tooSmall(page)).toEqual([])
   })
+
+  test("names and values other items have are suggested while typing", async ({
+    authenticatedPage: page,
+  }) => {
+    // A name of the test's own, so other tests' properties don't interfere
+    const name = uniqueName("Gewinde")
+    for (const value of ["M4", "M6", "M6", "M3"]) {
+      await addItem({
+        name: uniqueName("Schraube"),
+        properties: [{ name, value }],
+      })
+    }
+    await startNewItem(page, uniqueName("Neue Schraube"))
+    await page.getByRole("button", { name: "Eigenschaft hinzufügen" }).click()
+
+    // Typed differently, chosen in its spelling
+    await page.getByLabel("Name der Eigenschaft 1").fill(name.toLowerCase())
+    await page
+      .getByRole("listbox", { name: "Namen anderer Items" })
+      .getByRole("option", { name, exact: true })
+      .click()
+    await expect(page.getByLabel("Name der Eigenschaft 1")).toHaveValue(name)
+
+    // Its values, the most used first
+    await page.getByLabel("Wert der Eigenschaft 1").focus()
+    await expect(
+      page
+        .getByRole("listbox", { name: "Werte anderer Items" })
+        .getByRole("option"),
+    ).toHaveText(["M6", "M3", "M4"])
+    await page.getByLabel("Wert der Eigenschaft 1").press("ArrowDown")
+    await page.getByLabel("Wert der Eigenschaft 1").press("Enter")
+    await expect(page.getByLabel("Wert der Eigenschaft 1")).toHaveValue("M3")
+
+    // A name already entered isn't offered for the next row
+    await page.getByRole("button", { name: "Eigenschaft hinzufügen" }).click()
+    await page.getByLabel("Name der Eigenschaft 2").fill(name.toLowerCase())
+    await expect(
+      page.getByRole("listbox", { name: "Namen anderer Items" }),
+    ).toHaveCount(0)
+  })
 })

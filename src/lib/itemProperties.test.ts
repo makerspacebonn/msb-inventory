@@ -6,6 +6,8 @@ import {
   propertyText,
   repeatedNames,
   suggestedProperties,
+  usageOf,
+  valuesFor,
   withSuggestedProperties,
 } from "./itemProperties"
 
@@ -119,5 +121,34 @@ describe("withSuggestedProperties", () => {
       { name: "Spannung ", value: "12 V" },
       { name: "Bohrfutter", value: "13 mm" },
     ])
+  })
+})
+
+describe("usageOf", () => {
+  it("orders names and values by use, in their most used spelling", () => {
+    expect(
+      usageOf([
+        { name: "RAM", value: "8 GB", uses: 1 },
+        { name: "ram", value: "16 GB", uses: 2 },
+        { name: "RAM", value: "16 gb", uses: 1 },
+        { name: "Durchmesser", value: "6 mm", uses: 5 },
+        { name: "RAM", value: "4 GB", uses: 2 },
+      ]),
+    ).toEqual([
+      { name: "RAM", values: ["16 GB", "4 GB", "8 GB"] },
+      { name: "Durchmesser", values: ["6 mm"] },
+    ])
+  })
+})
+
+describe("valuesFor", () => {
+  const usage = [{ name: "Betriebssystem", values: ["Linux", "Windows 11"] }]
+
+  it.each([
+    ["Betriebssystem", ["Linux", "Windows 11"]],
+    [" betriebssystem ", ["Linux", "Windows 11"]],
+    ["Farbe", []],
+  ])("for %j: %j", (name, values) => {
+    expect(valuesFor(usage, name)).toEqual(values)
   })
 })
