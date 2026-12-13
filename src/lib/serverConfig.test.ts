@@ -14,6 +14,7 @@ describe("parseServerConfig", () => {
   it("leaves out what isn't set up", () => {
     expect(parseServerConfig(anEnv())).toEqual({
       production: false,
+      development: false,
       baseUrl: "https://zeug.example",
       savePath: "/data/",
       authUrl: null,
@@ -23,6 +24,16 @@ describe("parseServerConfig", () => {
       mail: null,
       linkCheckAllowedHosts: new Set(),
     })
+  })
+
+  it.each([
+    ["development", true],
+    ["test", false],
+    ["production", false],
+  ])("knows the dev server: NODE_ENV=%s → %s", (nodeEnv, development) => {
+    expect(parseServerConfig(anEnv({ NODE_ENV: nodeEnv })).development).toBe(
+      development,
+    )
   })
 
   it("drops trailing slashes from the public address", () => {

@@ -25,6 +25,20 @@ import {
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
 
 // Item columns plus the name of the item's direct location, for item lists
+/** One result's ranking, see explainRanking */
+export type SearchRanking = {
+  id: number
+  name: string
+  /** Shares of the text rank by weight: A, B, C, D */
+  nameShare: number
+  tagShare: number
+  detailShare: number
+  textShare: number
+  textRank: number
+  similarity: number
+  fullText: boolean
+}
+
 const itemWithLocationName = {
   ...getTableColumns(ItemTable),
   locationName: LocationTable.name,
@@ -149,6 +163,46 @@ export class ItemRepository {
     const match = textMatch(parsed.text)
     return results
       .where(and(match.where, filters))
+      .orderBy(...match.order)
+      .limit(100)
+  }
+
+  /**
+   * Why a search ranks its results as it does, for the dev server: each
+   * weight's share of the text rank (A name, B tags, C category, manufacturer
+   * and model, D description and notes), the whole text rank, the
+   * similarity of the text, and the score they add up to. Same order and
+   * filters as `search`; a search without text has nothing to rank
+   */
+  async explainRanking(query: string): Promise<SearchRanking[]> {
+    const parsed = parseSearchQuery(query)
+    if (!parsed.text) return []
+    const match = textMatch(parsed.text)
+    const tsQuery = sql`plainto_tsquery('german', ${parsed.text})`
+    const share = (weight: string) =>
+      sql<number>`ts_rank(ts_filter(search_vector, ${`{${weight}}`}::"char"[]), ${tsQuery})`.mapWith(
+        Number,
+      )
+    return this.db
+      .select({
+        id: ItemTable.id,
+        name: ItemTable.name,
+        nameShare: share("a"),
+        tagShare: share("b"),
+        detailShare: share("c"),
+        textShare: share("d"),
+        textRank: sql<number>`ts_rank(search_vector, ${tsQuery})`.mapWith(
+          Number,
+        ),
+        similarity:
+          sql<number>`similarity(searchable_text, ${parsed.text})`.mapWith(
+            Number,
+          ),
+        fullText: sql<boolean>`search_vector @@ ${tsQuery}`,
+      })
+      .from(ItemTable)
+      .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
+      .where(and(match.where, searchFilters(parsed)))
       .orderBy(...match.order)
       .limit(100)
   }
@@ -297,11 +351,8 @@ function textMatch(text: string): { where: SQL | undefined; order: SQL[] } {
   const where = or(
     sql`search_vector @@ plainto_tsquery('german', ${text})`,
     sql`searchable_text % ${text}`,
+    // The tags are part of the searchable text (UX-061)
     sql`searchable_text ILIKE ${`%${text}%`}`,
-    sql`EXISTS (
-        SELECT 1 FROM unnest(tags) AS tag
-        WHERE tag ILIKE ${`%${text}%`}
-      )`,
     thatItem,
   )
   const relevance = sql`(ts_rank(search_vector, plainto_tsquery('german', ${text})) * 2

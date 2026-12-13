@@ -35,6 +35,19 @@ import { tracked } from "@/src/repositories/tracked"
  * Searches the inventory, for the results page and the suggestions while
  * typing. Not counted here: see countSearch
  */
+/**
+ * How a search ranks its results, only on the dev server: production
+ * refuses it, since it would tell anyone what items the search skipped
+ */
+export const fetchSearchRanking = createServerFn()
+  .validator(input(searchTextSchema))
+  .handler(async ({ data: query }) => {
+    if (!serverConfig().development) {
+      throw new AppError("NOT_FOUND", "Nur auf dem Entwicklungsserver")
+    }
+    return new ItemRepository().explainRanking(query)
+  })
+
 export const searchItems = createServerFn()
   .middleware([locationAccessMiddleware])
   .validator(input(searchTextSchema))

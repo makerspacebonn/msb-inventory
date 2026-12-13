@@ -1,4 +1,5 @@
 import { ItemList } from "@components/ItemList"
+import { SearchRanking } from "@components/SearchRanking"
 import { Badge, badgeVariants } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { createFileRoute, Link } from "@tanstack/react-router"
@@ -182,6 +183,7 @@ function SearchResults({ q, results }: { q: string; results: Item[] }) {
             : undefined
         }
       />
+      {import.meta.env.DEV && <SearchRanking q={q} />}
     </>
   )
 }

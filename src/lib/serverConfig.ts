@@ -11,6 +11,8 @@ type Env = Record<string, string | undefined>
  */
 export type ServerConfig = {
   production: boolean
+  /** The dev server (`bun dev`), for tools only developers need */
+  development: boolean
   /** Without a trailing slash, so paths can be added with "/" */
   baseUrl: string
   /** Folder for images and backups */
@@ -53,6 +55,7 @@ export function parseServerConfig(env: Env): ServerConfig {
   const mailFrom = read("MAIL_FROM")
   return {
     production,
+    development: env.NODE_ENV === "development",
     baseUrl: required("BASE_URL").replace(/\/+$/, ""),
     savePath: required("SAVE_PATH"),
     authUrl: read("BETTER_AUTH_URL") ?? null,

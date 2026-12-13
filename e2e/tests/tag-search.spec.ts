@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { itemLink, searchFor, searchQuery } from "../fixtures/app"
-import { seededItemPage } from "../fixtures/records"
+import { uniqueName, uniqueWord } from "../fixtures/names"
+import { addItem, seededItemPage } from "../fixtures/records"
 
 // Seed data: the tag "Elektro" is only on "Bohrmaschine Makita"
 // and "Akkuschrauber Bosch" ("Elektronik" is a different tag). The tag
@@ -68,5 +69,59 @@ test.describe("Search by tags", () => {
     await expect(page.getByText(/^Schlagwort:/)).toHaveCount(0)
     await expect(page.getByText("Kategorie: Elektrowerkzeug")).toBeVisible()
     await expect(itemLink(page, "Bohrmaschine Makita")).toBeVisible()
+  })
+})
+
+// UX-061: in a free-text search, tags count like the words of the name and
+// description. Each test uses made-up words of its own
+test.describe("Tags in a free-text search", () => {
+  test("finds an item by the plural of its tag", async ({ page }) => {
+    const word = uniqueWord("Zq")
+    const name = uniqueName("Werkbankzubehör für die Holzwerkstatt")
+    await addItem({ name, tags: [`${word}batterie`] })
+
+    await searchFor(page, `${word}batterien`)
+
+    await expect(page.getByText(/^1 Ergebnis für/)).toBeVisible()
+    await expect(itemLink(page, name)).toBeVisible()
+  })
+
+  test("finds an item by words from its name and its tags together", async ({
+    page,
+  }) => {
+    const inName = uniqueWord("Zq")
+    const inTag = uniqueWord("Zq")
+    const name = `Werkbankzubehör für die Holzwerkstatt ${inName}`
+    await addItem({ name, tags: [inTag] })
+
+    await searchFor(page, `${inName} ${inTag}`)
+
+    await expect(page.getByText(/^1 Ergebnis für/)).toBeVisible()
+    await expect(itemLink(page, name)).toBeVisible()
+  })
+
+  test("ranks an item tagged with the word above one that mentions it in passing", async ({
+    page,
+  }) => {
+    const word = uniqueWord("Zq")
+    const tagged = uniqueName("Werkbankzubehör")
+    const mentioned = uniqueName("Regalordnung")
+    await addItem({
+      name: mentioned,
+      description: `Liegt im Regal gleich neben dem ${word}, ganz unten links`,
+    })
+    await addItem({ name: tagged, tags: [word] })
+
+    await searchFor(page, word)
+
+    await expect(itemLink(page, tagged)).toBeVisible()
+    await expect(itemLink(page, mentioned)).toBeVisible()
+    const order = await page
+      .getByRole("main")
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => link.textContent ?? ""))
+    const position = (name: string) =>
+      order.findIndex((text) => text.includes(name))
+    expect(position(tagged)).toBeLessThan(position(mentioned))
   })
 })

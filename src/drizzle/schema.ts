@@ -156,17 +156,22 @@ export const ItemTable = pgTable(
     maxLendingDays: integer("max_lending_days").default(7),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at"),
+    // Tags count like words (UX-061). Weights for the rank: the name most,
+    // then tags, then category, manufacturer and model, then the texts.
+    // item_tags_text (migration 0017) joins the tags; array_to_string
+    // isn't allowed in a generated column
     searchVector: tsVector("search_vector", {
       dimensions: 3,
     }).generatedAlwaysAs(
-      (): SQL => sql`to_tsvector('german',
-           COALESCE(name, '') || ' ' ||
-           COALESCE(description, '') || ' ' ||
-           COALESCE(manufacturer, '') || ' ' ||
-           COALESCE(model, '') || ' ' ||
+      (): SQL => sql`setweight(to_tsvector('german', COALESCE(name, '')), 'A') ||
+         setweight(to_tsvector('german', item_tags_text(tags)), 'B') ||
+         setweight(to_tsvector('german',
            COALESCE(category, '') || ' ' ||
-           COALESCE(morestuff, '')
-       )`,
+           COALESCE(manufacturer, '') || ' ' ||
+           COALESCE(model, '')), 'C') ||
+         setweight(to_tsvector('german',
+           COALESCE(description, '') || ' ' ||
+           COALESCE(morestuff, '')), 'D')`,
     ),
     searchableText: text("searchable_text").generatedAlwaysAs(
       (): SQL => sql`COALESCE(name, '') || ' ' ||
@@ -174,7 +179,8 @@ export const ItemTable = pgTable(
             COALESCE(manufacturer, '') || ' ' ||
             COALESCE(model, '') || ' ' ||
             COALESCE(category, '') || ' ' ||
-            COALESCE(morestuff, '')`,
+            COALESCE(morestuff, '') || ' ' ||
+            item_tags_text(tags)`,
     ),
   },
   (t) => [

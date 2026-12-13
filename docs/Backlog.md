@@ -1055,17 +1055,24 @@ On an item, printing a label is hidden behind "QR-Code und Etikett", together wi
 - [ ] Visitors still see the QR code but aren't offered printing
 - [ ] Works on a phone at 375 px and with keyboard and screen reader
 
-### UX-061: The search understands tags like words
+### UX-061: The search understands tags like words ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 A search finds an item by a tag only when the whole search text is part of one tag. "Batterien" doesn't find items tagged "Batterie", a search with two words like "Kabel USB" finds nothing through tags, and tags don't make an item rank higher. Members who search the way they talk miss items that are tagged exactly for that. Tags should count in the search like the words of the name and description do.
 
 **Acceptance Criteria:**
-- [ ] A search for the plural or singular of a tag finds the items with that tag ("Batterien" finds "Batterie")
-- [ ] A search with several words finds items whose tags and texts together contain them
-- [ ] An item whose tag matches ranks above one that only mentions the word in passing
-- [ ] Searching by `tag:` works as before
+- [x] A search for the plural or singular of a tag finds the items with that tag ("Batterien" finds "Batterie")
+- [x] A search with several words finds items whose tags and texts together contain them
+- [x] An item whose tag matches ranks above one that only mentions the word in passing
+- [x] Searching by `tag:` works as before
+
+**Implementation notes:**
+- Tags are part of `search_vector` and `searchable_text` (migration 0017). `item_tags_text(text[])` joins them: `array_to_string` is only STABLE, which a generated column refuses. The migration recreates both search indexes, which go with the dropped columns
+- Weights for `ts_rank`: name A, tags B, category, manufacturer and model C, description and notes D; the separate tag `ILIKE` in the search is gone, as the searchable text has the tags
+- Dev only: "Gewichtung zeigen" under the search results (`components/SearchRanking.tsx`, `fetchSearchRanking`, `ItemRepository.explainRanking`) shows each result's shares, text rank, similarity and score; refused outside the dev server (`serverConfig().development`)
+- `bun db:push` keeps the old formula of a generated column (runtime traps)
+- e2e in `e2e/tests/tag-search.spec.ts` ("Tags in a free-text search"), with letter-only `uniqueWord`s, as words with digits aren't stemmed
 
 ---
 
