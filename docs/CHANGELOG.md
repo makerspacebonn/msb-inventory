@@ -4,6 +4,12 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-13 (release 0.14.0)
+
+### Changed
+- **UX-060: Printing a label is its own action** - On an item, "Mehr" has "Etikett drucken" and "QR-Code" instead of "QR-Code und Etikett"; on a location, a printer button "Etikett drucken" sits at the top, and the QR code at the bottom only downloads
+- **UX-063: Technical data became properties** - The "Name: Wert" lines in the notes of 11 items (oscilloscopes, power supplies, modules) are now properties, found and compared like those of new items
+
 ## 2026-12-13 (release 0.13.0)
 
 ### Added
