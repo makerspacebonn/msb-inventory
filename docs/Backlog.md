@@ -1067,6 +1067,19 @@ A search finds an item by a tag only when the whole search text is part of one t
 - [ ] An item whose tag matches ranks above one that only mentions the word in passing
 - [ ] Searching by `tag:` works as before
 
+### UX-062: The search knows other names
+**Priority:** Medium
+
+**Description:**
+People call the same thing by different names: Schraubenzieher and Schraubendreher, Steckbrett and Breadboard, Schieblehre and Messschieber. Today a search finds an item only by the name its text or tags use, so items carry extra tags just to be found by another name, and every new item needs those tags too. The search should know which words mean the same, so a search for one finds items that use the other, without extra tags.
+
+**Acceptance Criteria:**
+- [ ] Admins keep a list of words that mean the same, and can add, change and remove entries
+- [ ] A search for one word of an entry also finds items that only use another word of it
+- [ ] Items that use the searched word itself still come first
+- [ ] Changes to the list are recorded in the changelog and kept in backups
+- [ ] Once it works, the tags that only stood for another name can be removed without items getting harder to find
+
 ---
 
 ## AI Features
