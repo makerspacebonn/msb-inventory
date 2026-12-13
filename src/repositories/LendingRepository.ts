@@ -50,7 +50,7 @@ export class LendingRepository {
       .orderBy(asc(LendingTable.startedAt))
   }
 
-  /** Every lending that hasn't ended, due first, so overdue ones lead */
+  /** Every lending that hasn't ended, also those announced (LEND-004) */
   async allOpen(): Promise<AnyLending[]> {
     return this.db
       .select({
@@ -68,7 +68,6 @@ export class LendingRepository {
       .innerJoin(ItemTable, eq(LendingTable.itemId, ItemTable.id))
       .innerJoin(UserTable, eq(LendingTable.userId, UserTable.id))
       .where(open)
-      .orderBy(asc(LendingTable.dueAt))
   }
 
   /**
@@ -162,7 +161,7 @@ export class LendingRepository {
     return gone.length > 0
   }
 
-  /** What a user has borrowed and not brought back, due first */
+  /** What a user has borrowed and not brought back, or announced */
   async openForUser(userId: string): Promise<MyLending[]> {
     const rows = await this.db
       .select({
@@ -178,7 +177,6 @@ export class LendingRepository {
       .innerJoin(ItemTable, eq(LendingTable.itemId, ItemTable.id))
       .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
       .where(and(eq(LendingTable.userId, userId), open))
-      .orderBy(asc(LendingTable.dueAt))
     return rows
   }
 }

@@ -1,5 +1,5 @@
 import type { DueValue } from "@components/lending/DuePicker"
-import { Calendar } from "@components/ui/calendar"
+import { LendingCalendar } from "@components/lending/LendingCalendar"
 import { Input } from "@components/ui/input"
 import { Label } from "@components/ui/label"
 import { type ReactNode, useId } from "react"
@@ -7,20 +7,12 @@ import {
   clampDueTime,
   type DueWindow,
   dueTimes,
-  isDueDay,
-  LENDING_TIME_ZONE,
-  noonOf,
-  toBonnInput,
+  PICKUP_TIME,
+  RETURN_TIME,
 } from "@/src/lib/lending"
 
 /** A lending planned for later, as far as it's chosen yet */
 export type Period = { start: DueValue | null; due: DueValue | null }
-
-const bonnDay = (date: Date) => toBonnInput(date).slice(0, 10)
-
-/** The times a day starts with, moved into what it allows */
-const PICKUP_TIME = "10:00"
-const RETURN_TIME = "23:59"
 
 /**
  * A lending announced for later (LEND-004) in one calendar: nothing is
@@ -75,28 +67,12 @@ export function PeriodPicker({
               ? "Zum Ändern wieder auf den Tag der Abholung tippen."
               : "Tippe auf den Tag der Abholung."}
         </p>
-        <Calendar
-          mode="range"
-          timeZone={LENDING_TIME_ZONE}
-          noonSafe
-          className="mx-auto"
-          selected={
-            start
-              ? {
-                  from: noonOf(start.day),
-                  to: due ? noonOf(due.day) : undefined,
-                }
-              : undefined
-          }
-          defaultMonth={noonOf(startAllowed.firstDay)}
-          startMonth={noonOf(startAllowed.firstDay)}
-          disabled={(date) => !isDueDay(bonnDay(date), allowed)}
-          // Taps go through pick(), which knows which day is next; without
-          // onSelect the calendar would keep a selection of its own
-          onSelect={() => {}}
-          onDayClick={(date, modifiers) => {
-            if (!modifiers.disabled) pick(bonnDay(date))
-          }}
+        <LendingCalendar
+          from={start?.day ?? null}
+          to={due?.day ?? null}
+          allowed={allowed}
+          shownFirst={startAllowed.firstDay}
+          onPick={pick}
         />
         {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </fieldset>

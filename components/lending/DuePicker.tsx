@@ -1,4 +1,4 @@
-import { Calendar } from "@components/ui/calendar"
+import { LendingCalendar } from "@components/lending/LendingCalendar"
 import { Input } from "@components/ui/input"
 import { Label } from "@components/ui/label"
 import { type ReactNode, useId, useState } from "react"
@@ -6,22 +6,14 @@ import {
   clampDueTime,
   type DueWindow,
   dueTimes,
-  isDueDay,
-  LENDING_TIME_ZONE,
-  noonOf,
-  toBonnInput,
+  RETURN_TIME,
 } from "@/src/lib/lending"
 
 /** A lending's end as the picker holds it: a Bonn day and a time */
 export type DueValue = { day: string; time: string }
 
-const bonnDay = (date: Date) => toBonnInput(date).slice(0, 10)
-
 /** A chosen day and time as a datetime-local value, meant in Bonn */
 export const inputOf = ({ day, time }: DueValue) => `${day}T${time}`
-
-/** The time a return day starts with, moved into what the day allows */
-const RETURN_TIME = "23:59"
 
 /**
  * What a DuePicker holds: the chosen day and time, none at first if so,
@@ -68,25 +60,12 @@ export function DuePicker({
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-sm font-medium">Zurück am</legend>
         {/* From now: today shows as the start, taps pick the end */}
-        <Calendar
-          mode="range"
-          timeZone={LENDING_TIME_ZONE}
-          noonSafe
-          className="mx-auto"
-          selected={{
-            from: noonOf(startDay ?? value?.day ?? allowed.firstDay),
-            to: value ? noonOf(value.day) : undefined,
-          }}
-          defaultMonth={noonOf(value?.day ?? allowed.firstDay)}
-          startMonth={noonOf(allowed.firstDay)}
-          endMonth={allowed.lastDay ? noonOf(allowed.lastDay) : undefined}
-          disabled={(date) => !isDueDay(bonnDay(date), allowed)}
-          // Taps only move the end; without onSelect the calendar would keep
-          // a selection of its own
-          onSelect={() => {}}
-          onDayClick={(date, modifiers) => {
-            if (modifiers.disabled) return
-            const day = bonnDay(date)
+        <LendingCalendar
+          from={startDay ?? value?.day ?? allowed.firstDay}
+          to={value?.day ?? null}
+          allowed={allowed}
+          shownFirst={value?.day ?? allowed.firstDay}
+          onPick={(day) => {
             const time = value?.time ?? RETURN_TIME
             onChange({ day, time: clampDueTime(day, time, allowed) })
           }}

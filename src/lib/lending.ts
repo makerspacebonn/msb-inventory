@@ -49,10 +49,24 @@ export const DEFAULT_LENDING_DAYS = 7
 
 /** The last minute of the Bonn day some calendar days after now's */
 function endOfBonnDay(now: Date, days: number): string {
-  const [y, m, d] = toBonnInput(now).slice(0, 10).split("-").map(Number)
-  const day = new Date(Date.UTC(y, m - 1, d + days))
-  return `${day.toISOString().slice(0, 10)}T23:59`
+  return `${addDays(bonnDayOf(now), days)}T${RETURN_TIME}`
 }
+
+/** The Bonn day of a moment, "2026-12-14" */
+export function bonnDayOf(moment: Date): string {
+  return toBonnInput(moment).slice(0, 10)
+}
+
+/** "2026-12-17" three days after "2026-12-14" */
+function addDays(day: string, days: number): string {
+  const [y, m, d] = day.split("-").map(Number)
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+}
+
+/** The time a chosen pickup day starts with (LEND-004) */
+export const PICKUP_TIME = "10:00"
+/** The time a chosen return day starts with: its end */
+export const RETURN_TIME = "23:59"
 
 /** Who has a lent item, for lending admins only (LEND-003) */
 export type Borrower = { name: string | null; email: string | null }
@@ -193,19 +207,13 @@ export function nextBooking(bookings: Booking[], from: Date): Date | null {
 export function busyDays(bookings: Booking[], now: Date): string[] {
   const days = new Set<string>()
   for (const booking of bookings) {
-    const first = toBonnInput(booking.startedAt).slice(0, 10)
-    const last = toBonnInput(new Date(busyUntil(booking, now))).slice(0, 10)
-    for (let day = nextDay(first); day < last; day = nextDay(day)) {
+    const first = bonnDayOf(booking.startedAt)
+    const last = bonnDayOf(new Date(busyUntil(booking, now)))
+    for (let day = addDays(first, 1); day < last; day = addDays(day, 1)) {
       days.add(day)
     }
   }
   return [...days].sort()
-}
-
-/** "2026-12-15" after "2026-12-14" */
-function nextDay(day: string): string {
-  const [y, m, d] = day.split("-").map(Number)
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
 }
 
 /** "1 Tag", "14 Tage" */
