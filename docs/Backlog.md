@@ -818,41 +818,109 @@ The AI suggests links for an item, such as the manufacturer page or a manual, bu
 
 Borrowing items from the space.
 
-### LEND-001: Lend out items
+### LEND-001: Borrow and return an item
 **Priority:** Low
 
 **Description:**
-Members and external parties (other associations, events, partners) borrow things from the space, but nobody knows who has what or when it comes back. Items should be lendable: it's recorded who borrows an item, from when and until when, and both borrowers and lending admins keep track of what's lent out. Lending admins are people with the right to manage lendings; they aren't necessarily admins of the inventory. The borrower confirms the end date, so reminders can go out when something isn't returned in time.
+Members borrow things from the space, but nobody knows who has what or when it comes back. As a first step, a member records on the item's page that they take it, until when, and later that they brought it back. Everyone then sees that the item is away and until when.
 
-Lendings can also be announced ahead, for example when printers and computers go to an event on a specific date. Everyone can then see in advance that these items won't be available.
-
-Some items must stay in the space and can't be lent at all.
+This is the first of several lending stories (LEND-002 to LEND-007); together they replace the earlier, larger LEND-001 (split 2026-12-13).
 
 **Acceptance Criteria:**
-- [ ] A logged-in user can record that they borrowed an item
-- [ ] A lending to an external party can be recorded, with a name and a way to contact them; they don't need an account
-- [ ] Every lending has a start and an end, each with date and time; the start can be in the future
-- [ ] The borrower confirms the end date, either when the lending is planned or at pickup
-- [ ] The right to manage lendings can be given to users independently of the admin role
-- [ ] Several items can be lent together, for example for an event
-- [ ] Lending a part of a set (UX-055) offers lending the whole set
-- [ ] An item can't be lent twice for overlapping times
-- [ ] A maximum lending period can be set per item; by default there is none
-- [ ] An end date beyond the maximum is not accepted, unless a lending admin makes an exception
-- [ ] Items can be marked as not lendable; this is visible on the item's page, and they can't be lent
-- [ ] An item's page shows that it's lent out and until when, as well as announced lendings
-- [ ] Only lending admins see who borrowed an item and their contact details; borrowers see their own lendings
+- [ ] A logged-in user can record on an item's page that they borrow it now, with the date and time they'll bring it back
+- [ ] The borrower confirms that end date when recording the lending
+- [ ] An item that is lent out can't be borrowed by someone else at the same time
+- [ ] An item's page shows that it's lent out and until when, without saying who has it; the borrower sees that it's theirs
 - [ ] Users see an overview of the items they borrowed
-- [ ] Lending admins see an overview of all current and announced lendings, with overdue ones highlighted
-- [ ] Borrowers, including external ones, and lending admins are reminded when a return is due or overdue
 - [ ] Returning an item ends the lending
 
 **Open Questions:**
-- Does lending need a lending admin's approval, and who may record lendings to external parties?
 - Can a lending be extended?
-- How are reminders sent (email, Discord, a display in the space via MQTT, …)? External parties can only be reached by their contact details
 - Should past lendings stay visible as history?
 
+---
+
+### LEND-002: Lending rules per item
+**Priority:** Low
+
+**Description:**
+Some items must stay in the space, and others should only be away for a limited time.
+
+**Acceptance Criteria:**
+- [ ] Items can be marked as not lendable; this is visible on the item's page, and they can't be lent
+- [ ] A maximum lending period can be set per item; by default there is none
+- [ ] An end date beyond the maximum is not accepted
+
+---
+
+### LEND-003: Lending admins
+**Priority:** Low
+
+**Description:**
+Someone has to keep track of everything that's lent out and step in when things aren't returned. Lending admins are people with the right to manage lendings; they aren't necessarily admins of the inventory.
+
+**Acceptance Criteria:**
+- [ ] The right to manage lendings can be given to users independently of the admin role
+- [ ] Only lending admins see who borrowed an item and their contact details; borrowers see their own lendings
+- [ ] Lending admins see an overview of all current and announced lendings, with overdue ones highlighted
+- [ ] A lending admin can allow an end date beyond an item's maximum lending period
+
+**Open Questions:**
+- Does lending need a lending admin's approval?
+
+---
+
+### LEND-004: Announced lendings
+**Priority:** Low
+
+**Description:**
+Lendings can be planned ahead, for example when printers and computers go to an event on a specific date. Everyone can then see in advance that these items won't be available.
+
+**Acceptance Criteria:**
+- [ ] Every lending has a start and an end, each with date and time; the start can be in the future
+- [ ] The borrower confirms the end date, either when the lending is planned or at pickup
+- [ ] Several items can be lent together, for example for an event
+- [ ] An item can't be lent twice for overlapping times
+- [ ] An item's page shows announced lendings
+
+---
+
+### LEND-005: Lending to external parties
+**Priority:** Low
+
+**Description:**
+Other associations, events and partners borrow things too, without an account in the inventory.
+
+**Acceptance Criteria:**
+- [ ] A lending to an external party can be recorded, with a name and a way to contact them; they don't need an account
+
+**Open Questions:**
+- Who may record lendings to external parties?
+
+---
+
+### LEND-006: Lend a whole set
+**Priority:** Low
+
+**Description:**
+The parts of a set are used and lent together (UX-055). Lending one part on its own easily leaves the rest behind.
+
+**Acceptance Criteria:**
+- [ ] Lending a part of a set offers lending the whole set
+
+---
+
+### LEND-007: Reminders for returns
+**Priority:** Low
+
+**Description:**
+Things that aren't returned in time are only noticed when someone needs them. Borrowers and lending admins should be reminded.
+
+**Acceptance Criteria:**
+- [ ] Borrowers, including external ones, and lending admins are reminded when a return is due or overdue
+
+**Open Questions:**
+- How are reminders sent (email, Discord, a display in the space via MQTT, …)? External parties can only be reached by their contact details
 ---
 
 ## Briefings
