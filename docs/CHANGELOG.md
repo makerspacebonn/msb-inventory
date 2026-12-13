@@ -4,6 +4,19 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-13 (release 0.13.0)
+
+### Added
+- **UX-057: Properties like "Durchmesser: 6 mm"** - Items can have details that only some things have, each a name and a value, entered right under manufacturer and model. The form suggests the names and values other items use. The search finds items by them, and a property on the item page lists all items with the same one (also as the filter `eig:"Name: Wert"`). Properties are in the changelog, in backups and settable by AI assistants
+- **AI-008: The AI suggests properties** - The AI analysis suggests properties it can read on the photo or knows for the model, with the names other items use, to take or dismiss; new names are marked "(neu)"
+
+### Changed
+- **AI-007: Fewer tags that help the search** - The AI suggests at most five tags, reusing existing ones, and no longer words already in the name or description, colors, values like "36V", very general words or words the search finds through a synonym
+- **UX-056: Smaller captions on location photos** - The location name and the pencil on a location photo cover less of it
+
+### Upgrade
+- Two database migrations run at start: a column for properties, and the search columns rebuilt with the properties (takes a moment on a large inventory). Older backups restore as before, with no properties
+
 ## 2026-12-13 (release 0.12.1)
 
 ### Fixed
