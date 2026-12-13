@@ -4,11 +4,12 @@ import {
   FieldMessage,
   focusFirstError,
 } from "@components/form/fieldErrors"
+import { ItemLinkFields } from "@components/form/ItemLinkFields"
 import {
   ItemPicturesField,
   pictureSrc,
 } from "@components/form/ItemPicturesField"
-import { LinkSuggestions } from "@components/form/LinkSuggestions"
+import { useItemForm } from "@components/form/itemForm"
 import { MaxLendingDaysField } from "@components/form/MaxLendingDaysField"
 import { SuggestionButtons } from "@components/form/SuggestionButtons"
 import { TagPicker } from "@components/form/TagPicker"
@@ -19,9 +20,8 @@ import {
 } from "@components/location/ItemLocationPicker"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
-import { Loader2Icon, PlusIcon, SparklesIcon, TrashIcon } from "lucide-react"
+import { Loader2Icon, SparklesIcon } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import z from "zod/v4"
@@ -41,13 +41,7 @@ import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
 import { isAppError } from "@/src/lib/errors"
-import {
-  completeWebAddress,
-  LINK_KIND_LABEL,
-  LINK_KINDS,
-  type LinkKind,
-  linkKind,
-} from "@/src/lib/itemLinks"
+import { linkKind } from "@/src/lib/itemLinks"
 import { picturePaths } from "@/src/lib/itemPictures"
 import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
 import { DEFAULT_LENDING_DAYS } from "@/src/lib/lending"
@@ -66,8 +60,6 @@ type SubmitMeta = {
   /** The user saw the similar items and creates the new item anyway */
   similarChecked?: boolean
 }
-
-const { fieldContext, formContext } = createFormHookContexts()
 
 const searchSchema = z.object({
   itemId: z.coerce.number().optional(),
@@ -104,13 +96,6 @@ function RouteComponent() {
     </div>
   )
 }
-
-const { useAppForm } = createFormHook({
-  fieldComponents: {},
-  formComponents: {},
-  fieldContext,
-  formContext,
-})
 
 function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const navigate = useNavigate()
@@ -252,7 +237,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   // The AI picks from the list, or proposes a new category if nothing fits
   const aiCategory = aiData?.kategorie_neu || aiData?.kategorie
 
-  const form = useAppForm({
+  const form = useItemForm({
     defaultValues: {
       id: existingItem?.id,
       name: existingItem?.name ?? "",
@@ -638,135 +623,13 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
             )}
           </form.Field>
 
-          <form.Field name="links" mode="array">
-            {(field) => (
-              <fieldset className="grid gap-3">
-                <legend className="text-sm font-medium">Links</legend>
-                <p className="text-sm text-muted-foreground">
-                  Was beim Benutzen hilft: Anleitung, Herstellerseite,
-                  Datenblatt, Video.
-                </p>
-                {(field.state.value ?? []).length > 0 && (
-                  <ul className="grid gap-3">
-                    {(field.state.value ?? []).map((link, index) => (
-                      <li
-                        // biome-ignore lint/suspicious/noArrayIndexKey: links have no stable id; keying by content would remount inputs on every keystroke
-                        key={index}
-                        className="grid gap-3 rounded-xl border bg-card p-3"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium">Link {index + 1}</span>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Link ${index + 1} entfernen`}
-                            onClick={() => field.removeValue(index)}
-                          >
-                            <TrashIcon aria-hidden="true" />
-                          </Button>
-                        </div>
-                        <form.Field name={`links[${index}].type`}>
-                          {(sub) => (
-                            <FieldContent>
-                              <FieldLabel htmlFor={sub.name}>Art</FieldLabel>
-                              <select
-                                id={sub.name}
-                                value={sub.state.value}
-                                onChange={(e) =>
-                                  sub.handleChange(e.target.value as LinkKind)
-                                }
-                                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
-                              >
-                                {LINK_KINDS.map((kind) => (
-                                  <option key={kind} value={kind}>
-                                    {LINK_KIND_LABEL[kind]}
-                                  </option>
-                                ))}
-                              </select>
-                            </FieldContent>
-                          )}
-                        </form.Field>
-                        <form.Field name={`links[${index}].url`}>
-                          {(sub) => (
-                            <FieldContent>
-                              <FieldLabel htmlFor={sub.name}>
-                                Adresse
-                              </FieldLabel>
-                              <Input
-                                id={sub.name}
-                                {...errorProps(sub)}
-                                type="url"
-                                inputMode="url"
-                                autoComplete="url"
-                                placeholder="makita.de/…"
-                                value={sub.state.value}
-                                onBlur={() => {
-                                  sub.handleChange(
-                                    completeWebAddress(String(sub.state.value)),
-                                  )
-                                  sub.handleBlur()
-                                }}
-                                onChange={(e) =>
-                                  sub.handleChange(e.target.value)
-                                }
-                              />
-                              <FieldMessage field={sub} />
-                            </FieldContent>
-                          )}
-                        </form.Field>
-                        <form.Field name={`links[${index}].name`}>
-                          {(sub) => (
-                            <FieldContent>
-                              <FieldLabel htmlFor={sub.name}>
-                                Bezeichnung (freiwillig)
-                              </FieldLabel>
-                              <Input
-                                id={sub.name}
-                                {...errorProps(sub)}
-                                placeholder={LINK_KIND_LABEL[linkKind(link)]}
-                                value={sub.state.value}
-                                onBlur={sub.handleBlur}
-                                onChange={(e) =>
-                                  sub.handleChange(e.target.value)
-                                }
-                              />
-                              <FieldMessage field={sub} />
-                            </FieldContent>
-                          )}
-                        </form.Field>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-11 justify-self-start"
-                  onClick={() =>
-                    field.pushValue({ name: "", url: "", type: "manual" })
-                  }
-                >
-                  <PlusIcon aria-hidden="true" />
-                  Link hinzufügen
-                </Button>
-                {aiData?.links &&
-                  aiData.links.length > 0 &&
-                  !dismissedSuggestions.has("links") && (
-                    <LinkSuggestions
-                      links={aiData.links}
-                      onUse={(links) => {
-                        for (const { art, url } of links) {
-                          field.pushValue({ name: "", url, type: art })
-                        }
-                        dismissSuggestion("links")
-                      }}
-                      onDismiss={() => dismissSuggestion("links")}
-                    />
-                  )}
-              </fieldset>
-            )}
-          </form.Field>
+          <ItemLinkFields
+            form={form}
+            suggested={
+              dismissedSuggestions.has("links") ? undefined : aiData?.links
+            }
+            onSuggestionDone={() => dismissSuggestion("links")}
+          />
 
           <form.Field name="morestuff">
             {(field) => (

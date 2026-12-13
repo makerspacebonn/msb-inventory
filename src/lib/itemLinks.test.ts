@@ -5,6 +5,7 @@ import {
   linkHost,
   linkKind,
   linkLabel,
+  linkSubtitle,
 } from "./itemLinks"
 
 const link = (name: string, url = "https://example.com", type = "") => ({
@@ -57,6 +58,20 @@ describe("linkLabel", () => {
 
   it("names an unnamed link by its kind", () => {
     expect(linkLabel(link("", "https://x.de", "datasheet"))).toBe("Datenblatt")
+  })
+})
+
+describe("linkSubtitle", () => {
+  it("says the kind and the site of a named link", () => {
+    expect(
+      linkSubtitle(link("Handbuch", "https://www.makita.de/x", "manual")),
+    ).toBe("Anleitung · makita.de")
+  })
+
+  it("says only the site when the name is the kind already", () => {
+    expect(linkSubtitle(link("", "https://makita.de", "manual"))).toBe(
+      "makita.de",
+    )
   })
 })
 

@@ -55,15 +55,14 @@ export function ItemDetail({
 function ItemDetails({ item }: { item: Item }) {
   if (!hasAdditionalInfo(item)) return null
   // Manufacturer and model are under the name already; this says what else
-  const more = [item.morestuff ? "weitere Infos" : null].filter(Boolean)
   return (
     <details className="group rounded-xl border bg-card">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">Details</span>
-          {more.length > 0 && (
+          {item.morestuff && (
             <span className="block truncate text-sm text-muted-foreground">
-              Mit {more.join(" und ")}
+              Mit weiteren Infos
             </span>
           )}
         </span>

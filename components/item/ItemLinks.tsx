@@ -9,11 +9,10 @@ import {
   ShoppingCartIcon,
 } from "lucide-react"
 import {
-  LINK_KIND_LABEL,
   type LinkKind,
-  linkHost,
   linkKind,
   linkLabel,
+  linkSubtitle,
 } from "@/src/lib/itemLinks"
 
 const KIND_ICON: Record<LinkKind, typeof LinkIcon> = {
@@ -51,12 +50,7 @@ function LinkRow({ link }: { link: ItemLink }) {
   const kind = linkKind(link)
   const Icon = KIND_ICON[kind]
   const label = linkLabel(link)
-  const where = [
-    label === LINK_KIND_LABEL[kind] ? null : LINK_KIND_LABEL[kind],
-    linkHost(link.url) ?? link.url,
-  ]
-    .filter(Boolean)
-    .join(" · ")
+  const where = linkSubtitle(link)
   return (
     <a
       href={link.url}

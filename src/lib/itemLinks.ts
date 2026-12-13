@@ -68,6 +68,18 @@ export function linkLabel(
 }
 
 /**
+ * What a link's row says under its name: its kind, unless the name is
+ * already the kind, and where it leads ("Anleitung · makita.de")
+ */
+export function linkSubtitle(
+  link: Pick<ItemLink, "type" | "name" | "url">,
+): string {
+  const kind = LINK_KIND_LABEL[linkKind(link)]
+  const where = linkHost(link.url) ?? link.url
+  return linkLabel(link) === kind ? where : `${kind} · ${where}`
+}
+
+/**
  * A web address as typed, made complete: "makita.de/x" becomes
  * "https://makita.de/x"; anything else stays as it is
  */
