@@ -22,8 +22,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: msb-e2e-app
-    ports:
-      - "3001:3000"
+    # No port on the host: the tests reach it in the Docker network, and the
+    # dev server on the host stays undisturbed
     depends_on:
       postgres-e2e:
         condition: service_healthy
