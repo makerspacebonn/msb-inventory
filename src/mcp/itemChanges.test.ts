@@ -18,6 +18,7 @@ function aSavedItem(
     links: [
       { url: "https://example.com/a.pdf", name: "", type: "manual" as const },
     ],
+    properties: [{ name: "Spannung", value: "18 V" }],
     ...overrides,
   }
 }
@@ -78,6 +79,29 @@ describe("changedItemData", () => {
     expect(data.links).toEqual([
       { url: "https://shop.example", type: "shop", name: "Händler" },
     ])
+  })
+
+  // UX-057
+  it("keeps the properties when none are sent, replaces all when sent", () => {
+    expect(changedItemData(aSavedItem(), {}).properties).toEqual([
+      { name: "Spannung", value: "18 V" },
+    ])
+    expect(
+      changedItemData(aSavedItem(), {
+        properties: [{ name: " Bohrfutter", value: "13 mm" }],
+      }).properties,
+    ).toEqual([{ name: "Bohrfutter", value: "13 mm" }])
+  })
+
+  it("refuses the same property twice, as the form does", () => {
+    expect(() =>
+      changedItemData(aSavedItem(), {
+        properties: [
+          { name: "Spannung", value: "18 V" },
+          { name: "spannung", value: "12 V" },
+        ],
+      }),
+    ).toThrow("properties: Jede Eigenschaft nur einmal: spannung")
   })
 
   it.each([

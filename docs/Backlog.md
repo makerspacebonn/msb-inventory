@@ -988,11 +988,31 @@ On the item page, the text on the location photos is too large. It covers much o
 Many items have details that matter only for their kind: a computer's operating system and RAM, a drill bit's diameter, a part's weight, a cable's length. Today these end up in the free text, where they are hard to find and compare, so a member looking for "a 6 mm drill bit" or "a laptop with 16 GB" has to read through descriptions. The empty column removed in ARCH-016 was probably once meant for this.
 
 **Acceptance Criteria:**
-- [ ] An item can have any number of named details with a value, for example "Durchmesser: 6 mm"
+- [x] An item can have any number of named details with a value, for example "Durchmesser: 6 mm"
 - [ ] Details that already exist on other items are suggested, so the same detail gets the same name
 - [ ] The search finds items by these details
-- [ ] The item page shows the details, and items without any look as before
-- [ ] Details are recorded in the changelog and kept in backups like other fields
+- [x] The item page shows the details, and items without any look as before
+- [x] Details are recorded in the changelog and kept in backups like other fields
+
+**Progress (2026-12-13):** step 1 of 3 done: properties can be entered in the form and through MCP, show on the item page and in the changelog, and are kept in backups. Next: suggestions for names and values (step 2), then search (step 3).
+
+**Implementation notes (step 1):**
+- Stored as `items.properties`, a jsonb list of `{name, value}` in the order entered (migration 0020); checked by `propertiesSchema` (`src/lib/itemProperties.ts`): name and value required, each name once ignoring case, at most 30
+- Form section `components/form/ItemPropertyFields.tsx`; on the item page the first lines in "Details", and the closed box shows them in one shortened line (the box needed `min-w-0`, else the line widened the page on phones)
+
+---
+
+### UX-063: Carry existing details over into properties
+**Priority:** Low
+
+**Description:**
+Some items keep details as "Name: Wert" lines in their further notes, e.g. an oscilloscope's bandwidth and sample rate (15 items on 13.12.2026). Once items have properties (UX-057), these details should become properties, so they are found and compared like those of new items.
+
+**Acceptance Criteria:**
+- [ ] The "Name: Wert" lines of existing items are properties, with the names other items use
+- [ ] The notes keep only what isn't a property
+- [ ] Each change is in the changelog and can be undone
+- [ ] It is tried on a few items and checked before all are changed
 
 ---
 
@@ -1188,6 +1208,20 @@ The AI suggests many tags per item, and most become one-offs: of 1,276 tags in t
 - Prompt (`aiItemPrompt.ts`): at most 5 tags, preferably fewer, none from name or description; other common names welcome; no background things, bare values, very general or very specific words. The 150 most used tags are given to reuse in their spelling
 - Safety net (`suggestedTags` in `tagRules.ts`) on the AI's answer: drops bare values (also plain numbers like 18650, Falk's decision), words of name and description, and words the search finds through a synonym group of a word in the text (Falk's decision); existing tags first in their usual spelling; at most 5. "Werkstatt", "Handwerk" and "Elektrotechnik" joined the general words
 - Checked with the real AI on four dev photos: 3–5 tags each, none of the old kind (150mm, 36V, Dunkelblau, Werkstatt)
+
+---
+
+### AI-008: The AI fills in an item's properties
+**Priority:** Medium
+
+**Description:**
+The AI reads technical data from the photo and the type plate (memory, voltage, diameter, operating system) but writes it into the further notes as free text. Once items have properties (UX-057), the AI should suggest them as properties instead, with the names the inventory already uses, so new items can be found and compared by them without typing.
+
+**Acceptance Criteria:**
+- [ ] The AI suggests properties with a name and a value, which can be changed or removed before saving
+- [ ] It uses the property names other items already have, in their spelling
+- [ ] It suggests only properties it can read or knows for sure, not guesses
+- [ ] Technical data that became properties isn't repeated in the further notes
 
 ---
 

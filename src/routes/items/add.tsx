@@ -9,6 +9,7 @@ import {
   ItemPicturesField,
   pictureSrc,
 } from "@components/form/ItemPicturesField"
+import { ItemPropertyFields } from "@components/form/ItemPropertyFields"
 import { useItemForm } from "@components/form/itemForm"
 import { MaxLendingDaysField } from "@components/form/MaxLendingDaysField"
 import { SuggestionButtons } from "@components/form/SuggestionButtons"
@@ -260,6 +261,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
         ...link,
         type: linkKind(link),
       })),
+      properties: existingItem?.properties ?? [],
       morestuff: existingItem?.morestuff ?? undefined,
     } as ItemFormData,
     validators: {
@@ -622,6 +624,8 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
               </FieldContent>
             )}
           </form.Field>
+
+          <ItemPropertyFields form={form} />
 
           <ItemLinkFields
             form={form}

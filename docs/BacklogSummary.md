@@ -2,19 +2,20 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**26 open items**
+**28 open items**
 
-## Medium (7)
+## Medium (8)
 
 - [UX-057: Extra details that only some items have](./Backlog.md#L984)
-- [UX-060: Printing a label is its own action](./Backlog.md#L1050)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1427)
-- [INV-001: Inventory check](./Backlog.md#L1446)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1465)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1480)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1974)
+- [UX-060: Printing a label is its own action](./Backlog.md#L1070)
+- [AI-008: The AI fills in an item's properties](./Backlog.md#L1214)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1461)
+- [INV-001: Inventory check](./Backlog.md#L1480)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1499)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1514)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L2008)
 
-## Low (19)
+## Low (20)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L39)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L53)
@@ -31,7 +32,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-038: Finish the styleguide look](./Backlog.md#L609)
 - [UX-049: One item in several places](./Backlog.md#L850)
 - [UX-050: Item details from a product barcode](./Backlog.md#L865)
-- [PROMO-001: Promote items](./Backlog.md#L1499)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1517)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1865)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1879)
+- [UX-063: Carry existing details over into properties](./Backlog.md#L1005)
+- [PROMO-001: Promote items](./Backlog.md#L1533)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1551)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1899)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1913)

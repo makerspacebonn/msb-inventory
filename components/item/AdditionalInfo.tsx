@@ -4,13 +4,31 @@ import { categorySearchTerm } from "@/src/lib/searchQuery"
 
 /** Whether the item has anything for its "Details" */
 export const hasAdditionalInfo = (item: Item): boolean =>
-  Boolean(item.manufacturer || item.model || item.category || item.morestuff)
+  Boolean(
+    item.manufacturer ||
+      item.model ||
+      item.category ||
+      item.morestuff ||
+      item.properties.length > 0,
+  )
 
-/** Manufacturer, model, category and further notes of an item */
+/** Properties, manufacturer, model, category and further notes of an item */
 export function AdditionalInfo({ item }: { item: Item }) {
   return (
     hasAdditionalInfo(item) && (
       <div className="space-y-2">
+        {item.properties.length > 0 && (
+          <section aria-label="Eigenschaften">
+            <dl className="space-y-2">
+              {item.properties.map(({ name, value }) => (
+                <div key={name} className="flex gap-2 text-sm">
+                  <dt className="text-muted-foreground font-medium">{name}:</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
         {item.manufacturer && (
           <div className="flex gap-2 text-sm">
             <span className="text-muted-foreground font-medium">

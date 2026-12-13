@@ -1,0 +1,126 @@
+import type { Page } from "@playwright/test"
+import { expect, startNewItem, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
+import { uniqueName } from "../fixtures/names"
+import { addItem } from "../fixtures/records"
+import { tooSmall } from "../fixtures/sizes"
+
+// Details only some items have, e.g. "Durchmesser: 6 mm" (UX-057)
+
+/** Adds a property in the item form, as row `n` (from 1) */
+async function addProperty(page: Page, n: number, name: string, value: string) {
+  await page.getByRole("button", { name: "Eigenschaft hinzufügen" }).click()
+  await page.getByLabel(`Name der Eigenschaft ${n}`).fill(name)
+  await page.getByLabel(`Wert der Eigenschaft ${n}`).fill(value)
+}
+
+const details = (page: Page) =>
+  page.locator("details").filter({ hasText: "Details" })
+
+test.describe("Item properties", () => {
+  test("properties entered in the form show on the item page and in the changelog", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = uniqueName("Spiralbohrer")
+    await startNewItem(page, name)
+    await addProperty(page, 1, "Durchmesser", "6 mm")
+    await addProperty(page, 2, "Länge", " 93 mm ")
+    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
+    await expect(page).toHaveURL(/\/i\/\d+$/)
+    const itemUrl = page.url()
+
+    // Readable without opening the details
+    await expect(details(page)).toContainText(
+      "Durchmesser: 6 mm · Länge: 93 mm",
+    )
+    await details(page).getByText("Details", { exact: true }).click()
+    const properties = details(page).getByRole("region", {
+      name: "Eigenschaften",
+    })
+    await expect(properties.getByRole("term")).toHaveText([
+      "Durchmesser:",
+      "Länge:",
+    ])
+    await expect(properties.getByRole("definition")).toHaveText([
+      "6 mm",
+      "93 mm",
+    ])
+
+    // Changed and removed in the form
+    await page.getByRole("link", { name: "Bearbeiten" }).click()
+    await page.getByLabel("Wert der Eigenschaft 1").fill("8 mm")
+    await page.getByRole("button", { name: "Eigenschaft 2 entfernen" }).click()
+    await page.getByRole("button", { name: "Speichern" }).click()
+    await expect(page).toHaveURL(itemUrl)
+    await expect(details(page)).toContainText("Durchmesser: 8 mm")
+    await expect(details(page)).not.toContainText("Länge")
+
+    await page.goto("/changelog")
+    const change = page.getByTestId("changelog-entry").filter({
+      has: page.getByRole("button", {
+        name: new RegExp(`Geändert\\s*Item\\s*${name}`),
+      }),
+    })
+    await change.getByRole("button").first().click()
+    const diff = change.getByTestId("changelog-diff")
+    await expect(diff).toContainText("Eigenschaften")
+    await expect(diff).toContainText("Durchmesser: 6 mm, Länge: 93 mm")
+    await expect(diff).toContainText("Durchmesser: 8 mm")
+  })
+
+  test("a property needs a name and a value, and each name only once", async ({
+    authenticatedPage: page,
+  }) => {
+    await startNewItem(page, uniqueName("Laptop"))
+    await addProperty(page, 1, "RAM", "8 GB")
+    await addProperty(page, 2, "ram", "16 GB")
+    await addProperty(page, 3, "Betriebssystem", "")
+    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
+
+    await expect(page.getByText("Bitte einen Wert eingeben")).toBeVisible()
+    await expect(
+      page.getByText("Jede Eigenschaft nur einmal: ram"),
+    ).toBeVisible()
+    await expect(page).toHaveURL(/\/items\/add/)
+  })
+
+  test("an item without properties looks as before", async ({
+    authenticatedPage: page,
+  }) => {
+    const id = await addItem({
+      name: uniqueName("Ohne Eigenschaften"),
+      morestuff: "Notiz",
+    })
+    await page.goto(`/i/${id}`)
+    await expect(details(page)).toContainText("Mit weiteren Infos")
+    await details(page).getByText("Details", { exact: true }).click()
+    await expect(page.getByRole("list", { name: "Eigenschaften" })).toHaveCount(
+      0,
+    )
+  })
+
+  test("many properties fit on a phone, on the page and in the form", async ({
+    authenticatedPage: page,
+  }) => {
+    const id = await addItem({
+      name: uniqueName("Oszilloskop"),
+      properties: [
+        { name: "Analoge Bandbreite", value: "100 MHz an allen vier Kanälen" },
+        { name: "Abtastrate", value: "1 GSa/s" },
+        { name: "Speichertiefe", value: "24 Mpts" },
+      ],
+    })
+    await page.setViewportSize(PHONE)
+    await page.goto(`/i/${id}`)
+    await expect(details(page)).toContainText("Abtastrate: 1 GSa/s")
+    expect(await tooSmall(page)).toEqual([])
+    await details(page).getByText("Details", { exact: true }).click()
+    expect(await tooSmall(page)).toEqual([])
+
+    await page.getByRole("link", { name: "Bearbeiten" }).click()
+    await expect(page.getByLabel("Name der Eigenschaft 3")).toHaveValue(
+      "Speichertiefe",
+    )
+    expect(await tooSmall(page)).toEqual([])
+  })
+})

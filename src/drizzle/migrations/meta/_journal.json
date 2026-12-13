@@ -141,6 +141,13 @@
       "when": 1797192006422,
       "tag": "0019_admin_lapsed",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797195613084,
+      "tag": "0020_item_properties",
+      "breakpoints": true
     }
   ]
 }

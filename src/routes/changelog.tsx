@@ -28,6 +28,7 @@ import type {
   ChangelogEntryWithUser,
   ChangeType,
   EntityType,
+  ItemProperty,
   UndoResult,
 } from "@/src/app/types"
 import { useAuth } from "@/src/context/AuthContext"
@@ -36,6 +37,7 @@ import { changeAuthor } from "@/src/lib/changeAuthor"
 import { type EntryGroup, groupEntries } from "@/src/lib/changelogGroups"
 import { formatMoment } from "@/src/lib/formatMoment"
 import { GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
+import { propertyText } from "@/src/lib/itemProperties"
 import { titleHead } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
@@ -455,6 +457,7 @@ function formatFieldName(field: string): string {
     model: "Modell",
     category: "Kategorie",
     links: "Links",
+    properties: "Eigenschaften",
     morestuff: "Weitere Infos",
     parentId: "Übergeordnet",
     missingSince: "Vermisst seit",
@@ -581,6 +584,9 @@ function DiffRow({
     if (typeof value === "string") return value || "(leer)"
     if (Array.isArray(value)) {
       if (value.length === 0) return "(leer)"
+      if (field === "properties") {
+        return (value as ItemProperty[]).map(propertyText).join(", ")
+      }
       return value
         .map((v) => (typeof v === "object" ? JSON.stringify(v) : String(v)))
         .join(", ")

@@ -13,6 +13,7 @@ import {
   index,
   integer,
   json,
+  jsonb,
   pgTable,
   primaryKey,
   serial,
@@ -24,6 +25,7 @@ import {
 import type {
   ItemGroupKind,
   ItemLink,
+  ItemProperty,
   JsonObject,
   ParentLocationMarker,
 } from "../app/types"
@@ -147,6 +149,11 @@ export const ItemTable = pgTable(
     model: varchar("model"),
     category: varchar("category"),
     links: json().$type<ItemLink[] | null>(),
+    // Details only some items have, in their order (UX-057)
+    properties: jsonb()
+      .$type<ItemProperty[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     morestuff: text("morestuff"),
     // When the item was reported as not being at its location; null: it's there
     missingSince: timestamp("missing_since"),

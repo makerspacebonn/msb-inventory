@@ -16,6 +16,8 @@ export type Item = {
   model: string | null
   category: string | null
   links: ItemLink[] | null
+  /** Details only some items have, in their order (UX-057) */
+  properties: ItemProperty[]
   morestuff: string | null
   /** When it was reported as not being at its location, else null */
   missingSince: Date | null
@@ -52,6 +54,12 @@ export type ParentLocationMarker = {
   readonly id: number
   y: number
   x: number
+}
+
+/** A detail only some items have, e.g. "Durchmesser: 6 mm" (UX-057) */
+export type ItemProperty = {
+  name: string
+  value: string
 }
 
 export type ItemLink = {

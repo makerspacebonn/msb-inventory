@@ -14,6 +14,7 @@ import { ItemWhere } from "@components/item/ItemWhere"
 import { Tags } from "@components/item/Tags"
 import type { Item, ItemGroupWithMembers } from "@server/app/types"
 import { ChevronDownIcon } from "lucide-react"
+import { propertyText } from "@/src/lib/itemProperties"
 import type { ItemLendings } from "@/src/lib/lending"
 
 /**
@@ -56,14 +57,21 @@ function ItemDetails({ item }: { item: Item }) {
   if (!hasAdditionalInfo(item)) return null
   // Manufacturer and model are under the name already; this says what else
   return (
-    <details className="group rounded-xl border bg-card">
+    <details className="group min-w-0 rounded-xl border bg-card">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">Details</span>
-          {item.morestuff && (
+          {item.properties.length > 0 ? (
+            // What it is like, readable without opening (UX-057)
             <span className="block truncate text-sm text-muted-foreground">
-              Mit weiteren Infos
+              {item.properties.map(propertyText).join(" · ")}
             </span>
+          ) : (
+            item.morestuff && (
+              <span className="block truncate text-sm text-muted-foreground">
+                Mit weiteren Infos
+              </span>
+            )
           )}
         </span>
         <ChevronDownIcon

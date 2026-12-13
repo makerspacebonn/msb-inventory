@@ -8,6 +8,7 @@ import { z } from "zod/v4"
 import { requireAdmin } from "@/src/lib/access"
 import { AppError, notFound } from "@/src/lib/errors"
 import { LINK_KINDS } from "@/src/lib/itemLinks"
+import { MAX_ITEM_PROPERTIES } from "@/src/lib/itemProperties"
 import { saveItemAs } from "@/src/lib/itemWrites"
 import { searchTextSchema } from "@/src/lib/listLimits"
 import { createLocationAs, updateLocationAs } from "@/src/lib/locationWrites"
@@ -59,6 +60,13 @@ const itemFields = {
     .max(20)
     .optional()
     .describe("Replaces all links of the item"),
+  properties: z
+    .array(z.object({ name: line, value: line }))
+    .max(MAX_ITEM_PROPERTIES)
+    .optional()
+    .describe(
+      'Details only some items have, e.g. {"name": "Durchmesser", "value": "6 mm"}; replaces all properties of the item. Reuse the names other items have',
+    ),
   morestuff: text.optional().describe("Further notes"),
 }
 

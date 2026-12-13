@@ -2,6 +2,7 @@ import z from "zod/v4"
 import { markerSchema } from "./input"
 import { completeWebAddress, isWebAddress, LINK_KINDS } from "./itemLinks"
 import { MAX_ITEM_PICTURES } from "./itemPictures"
+import { propertiesSchema } from "./itemProperties"
 import { MAX_LINE_LENGTH, MAX_TEXT_LENGTH, tooLongMessage } from "./textLimits"
 
 // Shared by the item form (client validation) and saveItem (server validation)
@@ -68,6 +69,7 @@ export const itemSchema = z.object({
     .nullable()
     .optional(),
   links: z.array(linkSchema).optional(),
+  properties: propertiesSchema.optional(),
   morestuff: text.optional(),
 })
 

@@ -1,0 +1,1 @@
+ALTER TABLE "items" ADD COLUMN "properties" jsonb DEFAULT '[]'::jsonb NOT NULL;

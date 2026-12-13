@@ -28,6 +28,7 @@ export async function itemView(item: Item) {
     locationId: item.locationId,
     locationPath: await pathOf(item.locationId),
     links: item.links ?? [],
+    properties: item.properties,
     morestuff: item.morestuff,
     missingSince: item.missingSince,
     url: `${serverConfig().baseUrl}/i/${item.id}`,

@@ -1,4 +1,4 @@
-import type { Item } from "@server/app/types"
+import type { Item, ItemProperty } from "@server/app/types"
 import { AppError } from "@/src/lib/errors"
 import { linkKind } from "@/src/lib/itemLinks"
 import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
@@ -19,6 +19,7 @@ export type ItemFields = {
   consumable?: boolean
   locationId?: number
   links?: AssistantLink[]
+  properties?: ItemProperty[]
   morestuff?: string
 }
 
@@ -50,6 +51,7 @@ type SavedItem = Pick<
   | "consumable"
   | "morestuff"
   | "links"
+  | "properties"
 >
 
 /** The item's current fields, as the item form sends them */
@@ -66,6 +68,7 @@ function formFields(item: SavedItem) {
     category: orUndefined(item.category),
     consumable: item.consumable,
     morestuff: orUndefined(item.morestuff),
+    properties: item.properties,
     // Links saved before UX-059 have no kind yet
     links: (item.links ?? []).map((link) => ({
       ...link,
