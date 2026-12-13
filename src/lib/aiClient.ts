@@ -1,6 +1,6 @@
 import z from "zod/v4"
 import type { AiConfig, AiModel } from "./aiConfig"
-import { AppError } from "./errors"
+import { AppError, aiNotConfigured } from "./errors"
 import { log } from "./log"
 
 /** Time kept for each later model, when an earlier one is slow */
@@ -44,10 +44,7 @@ export async function askAboutImages<T>({
   fetch?: (url: string, init: RequestInit) => Promise<Response>
   now?: () => number
 }): Promise<T> {
-  let lastError = new AppError(
-    "NOT_CONFIGURED",
-    "Die KI-Funktionen sind nicht eingerichtet.",
-  )
+  let lastError = aiNotConfigured()
   const end = now() + config.timeoutMs
 
   for (const [index, model] of config.models.entries()) {

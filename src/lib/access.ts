@@ -1,4 +1,4 @@
-import { AppError } from "./errors"
+import { AppError, aiNotConfigured, notLoggedIn } from "./errors"
 
 type Access = {
   isLoggedIn: boolean
@@ -12,17 +12,14 @@ type Access = {
  */
 export function requireLogin(access: Access): void {
   if (!access.isLoggedIn) {
-    throw new AppError("UNAUTHORIZED", "Dafür musst du angemeldet sein.")
+    throw notLoggedIn()
   }
 }
 
 /** For pages that are no use without a configured AI model */
 export function requireAi({ aiAvailable }: { aiAvailable: boolean }): void {
   if (!aiAvailable) {
-    throw new AppError(
-      "NOT_CONFIGURED",
-      "Die KI-Funktionen sind nicht eingerichtet.",
-    )
+    throw aiNotConfigured()
   }
 }
 

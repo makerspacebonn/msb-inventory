@@ -1,10 +1,9 @@
+/* Lendings are agreed in Bonn time (LEND-001) */
+import { BONN_TIME_ZONE, bonnDay } from "./bonnTime"
 import { formatMoment } from "./formatMoment"
 
-/** Lendings are agreed in Bonn time (LEND-001) */
-export const LENDING_TIME_ZONE = "Europe/Berlin"
-
 const wallClock = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: LENDING_TIME_ZONE,
+  timeZone: BONN_TIME_ZONE,
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
@@ -49,12 +48,7 @@ export const DEFAULT_LENDING_DAYS = 7
 
 /** The last minute of the Bonn day some calendar days after now's */
 function endOfBonnDay(now: Date, days: number): string {
-  return `${addDays(bonnDayOf(now), days)}T${RETURN_TIME}`
-}
-
-/** The Bonn day of a moment, "2026-12-14" */
-export function bonnDayOf(moment: Date): string {
-  return toBonnInput(moment).slice(0, 10)
+  return `${addDays(bonnDay(now), days)}T${RETURN_TIME}`
 }
 
 /** "2026-12-17" three days after "2026-12-14" */
@@ -224,8 +218,8 @@ export function nextBooking(bookings: Booking[], from: Date): Date | null {
 export function busyDays(bookings: Booking[], now: Date): string[] {
   const days = new Set<string>()
   for (const booking of bookings) {
-    const first = bonnDayOf(booking.startedAt)
-    const last = bonnDayOf(new Date(busyUntil(booking, now)))
+    const first = bonnDay(booking.startedAt)
+    const last = bonnDay(new Date(busyUntil(booking, now)))
     for (let day = addDays(first, 1); day < last; day = addDays(day, 1)) {
       days.add(day)
     }

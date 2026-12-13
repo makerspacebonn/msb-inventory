@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import {
-  berlinDay,
   dailyCounts,
   lastDays,
   parsePeriod,
@@ -8,14 +7,15 @@ import {
   summarizeActivity,
   viewPeriodStart,
 } from "./activityStats"
+import { bonnDay } from "./bonnTime"
 
-describe("berlinDay", () => {
+describe("bonnDay", () => {
   it("uses the calendar day in Bonn, not in UTC", () => {
     // 23:30 UTC is already the next day in Germany (winter: UTC+1)
-    expect(berlinDay(new Date("2026-11-05T23:30:00Z"))).toBe("2026-11-06")
+    expect(bonnDay(new Date("2026-11-05T23:30:00Z"))).toBe("2026-11-06")
     // Summer time: UTC+2
-    expect(berlinDay(new Date("2026-07-01T21:59:00Z"))).toBe("2026-07-01")
-    expect(berlinDay(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02")
+    expect(bonnDay(new Date("2026-07-01T21:59:00Z"))).toBe("2026-07-01")
+    expect(bonnDay(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02")
   })
 })
 

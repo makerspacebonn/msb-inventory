@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { input } from "@/src/lib/input"
+import { ROLES } from "@/src/lib/roles"
 
 // Who is logged in and what this server offers, for all routes - uses dynamic imports to avoid client bundling issues
 export const getAuthContext = createServerFn().handler(async () => {
@@ -30,7 +31,7 @@ export const getAuthConfig = createServerFn().handler(async () => {
 // Logs in as a test user; only where dev login is enabled (signInAsDevUser
 // refuses otherwise)
 export const devLogin = createServerFn({ method: "POST" })
-  .validator(input(z.enum(["admin", "user"])))
+  .validator(input(z.enum(ROLES)))
   .handler(async ({ data: role }) => {
     const { getRequest } = await import("@tanstack/react-start/server")
     const { signInAsDevUser } = await import("@/src/lib/devLogin")

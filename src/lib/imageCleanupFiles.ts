@@ -1,9 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import type { StoredImage } from "./imageCleanup"
-
-/** OPS-004: the folders under SAVE_PATH that hold uploaded images */
-export const IMAGE_FOLDERS = ["items", "locations"] as const
+import { IMAGE_FOLDERS } from "./imageUrls"
 
 /** Every stored image, without hidden files such as unfinished writes */
 export async function listStoredImages(root: string): Promise<StoredImage[]> {

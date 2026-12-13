@@ -6,6 +6,7 @@ import { signIn } from "@/src/lib/auth-client"
 import { errorMessage } from "@/src/lib/errors"
 import { LOGIN_ERRORS, LOGIN_FAILED } from "@/src/lib/loginErrors"
 import { safeReturnPath } from "@/src/lib/loginReturn"
+import type { Role } from "@/src/lib/roles"
 
 type LoginSearch = {
   redirect?: string // the page to return to
@@ -64,7 +65,7 @@ function LoginPage() {
     }
   }
 
-  const handleDevLogin = async (role: "admin" | "user") => {
+  const handleDevLogin = async (role: Role) => {
     setLoading(true)
     setError("")
     try {

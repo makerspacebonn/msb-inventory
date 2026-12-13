@@ -25,21 +25,20 @@ import {
   readBackupDatabase,
   writeBackupArchive,
 } from "../lib/backupArchive"
-import { BACKUPS_DIR, keepDuring } from "../lib/backupCleanup"
+import { backupsDir, keepDuring } from "../lib/backupCleanup"
 import {
   BACKUP_FORMAT_VERSION,
   type BackupData,
   parseBackupData,
 } from "../lib/backupFormat"
 import { backupDate } from "../lib/backupRetention"
+import { IMAGE_FOLDERS } from "../lib/imageUrls"
 import { LongTasks } from "../lib/longTasks"
 import { resolveInside } from "../lib/safePath"
+import { savedFolder } from "../lib/serverConfig"
 
-const SAVE_PATH = process.env.SAVE_PATH || ""
-const IMAGE_FOLDERS = [
-  { name: "items", dir: path.join(SAVE_PATH, "items") },
-  { name: "locations", dir: path.join(SAVE_PATH, "locations") },
-]
+const imageFolders = () =>
+  IMAGE_FOLDERS.map((name) => ({ name, dir: savedFolder(name) }))
 
 export interface BackupInfo {
   filename: string
@@ -56,13 +55,13 @@ function formatBytes(bytes: number): string {
 
 async function createBackup(): Promise<BackupInfo> {
   // Ensure backups directory exists
-  if (!fs.existsSync(BACKUPS_DIR)) {
-    fs.mkdirSync(BACKUPS_DIR, { recursive: true })
+  if (!fs.existsSync(backupsDir())) {
+    fs.mkdirSync(backupsDir(), { recursive: true })
   }
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-")
   const backupName = `backup-${timestamp}`
-  const zipPath = path.join(BACKUPS_DIR, `${backupName}.zip`)
+  const zipPath = path.join(backupsDir(), `${backupName}.zip`)
 
   // Export database tables
   const [
@@ -114,7 +113,7 @@ async function createBackup(): Promise<BackupInfo> {
   await writeBackupArchive(
     zipPath,
     JSON.stringify(databaseExport, null, 2),
-    IMAGE_FOLDERS,
+    imageFolders(),
   )
 
   // Get file size
@@ -147,16 +146,16 @@ export const checkBackup = createServerFn()
 export const listBackups = createServerFn()
   .middleware([adminGuardMiddleware])
   .handler(async (): Promise<BackupInfo[]> => {
-    if (!fs.existsSync(BACKUPS_DIR)) {
+    if (!fs.existsSync(backupsDir())) {
       return []
     }
 
-    const files = fs.readdirSync(BACKUPS_DIR)
+    const files = fs.readdirSync(backupsDir())
     const backups: BackupInfo[] = []
 
     for (const file of files) {
       if (file.endsWith(".zip")) {
-        const filePath = path.join(BACKUPS_DIR, file)
+        const filePath = path.join(backupsDir(), file)
         const stats = fs.statSync(filePath)
         backups.push({
           filename: file,
@@ -178,7 +177,7 @@ export const deleteBackup = createServerFn({ method: "POST" })
   .validator(input(z.string().min(1).max(255)))
   .handler(async ({ data: filename }): Promise<void> => {
     // Security: the file must be a .zip inside the backups directory
-    const filePath = resolveInside(BACKUPS_DIR, filename)
+    const filePath = resolveInside(backupsDir(), filename)
     if (!filePath || !filename.endsWith(".zip")) {
       throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
     }
@@ -230,7 +229,7 @@ export const checkRestore = createServerFn()
 
 async function restoreBackup(filename: string): Promise<RestoreResult> {
   // Security: the file must be a .zip inside the backups directory
-  const filePath = resolveInside(BACKUPS_DIR, filename)
+  const filePath = resolveInside(backupsDir(), filename)
   if (!filePath || !filename.endsWith(".zip")) {
     throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
   }
@@ -387,7 +386,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
 
   // Images only after the database commit, so a failed restore leaves
   // them as they were
-  const imagesRestored = await extractBackupImages(filePath, IMAGE_FOLDERS)
+  const imagesRestored = await extractBackupImages(filePath, imageFolders())
 
   return {
     itemsRestored: items.length,

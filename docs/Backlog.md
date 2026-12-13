@@ -120,16 +120,22 @@ About twelve server steps repeat the same steps by hand: load the old state, cha
 
 ---
 
-### ARCH-015: Settings and fixed values defined once
+### ARCH-015: Settings and fixed values defined once ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 The storage folder is read in seven places in three different ways, the public address in four (only one strips a trailing slash), and the printer connection in two. The Bonn time zone, the image folders, the default lending days, role names and common error texts are each written down two to seven times. A change to one of them must be made everywhere, and a missed place shows up only in production. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] Each setting is checked once at start and read from one typed place
-- [ ] Time zone, image folders, default lending days, roles and repeated messages each exist once
-- [ ] A missing or wrong setting stops the start with a clear list, as today
+- [x] Each setting is checked once at start and read from one typed place
+- [x] Time zone, image folders, default lending days, roles and repeated messages each exist once
+- [x] A missing or wrong setting stops the start with a clear list, as today
+
+**Implementation notes:**
+- `serverConfig()` in `src/lib/serverConfig.ts` reads the settings typed (public address without trailing slash, Kanidm, printer broker, email, link check hosts); `savedFolder(name)` builds paths under the save path. `settings.ts` still checks everything at start
+- A fitness test in `serverConfig.test.ts` allows `process.env` only in the settings modules, `db.ts` and `server.ts`
+- `src/lib/bonnTime.ts` holds the time zone and `bonnDay`; `IMAGE_FOLDERS`/`ImageFolder` live in `imageUrls.ts`, `ROLES`/`Role` in `roles.ts`
+- `notLoggedIn()`, `aiNotConfigured()` and `LOCATION_CYCLE_MESSAGE` in `errors.ts`; the "Unterorte" toast on two label screens is left for ARCH-017
 
 ---
 

@@ -1,4 +1,5 @@
 import { z } from "zod/v4"
+import type { Role } from "./roles"
 
 /**
  * How long Kanidm's word that someone is an admin counts. After that the app
@@ -76,7 +77,7 @@ export function roleFromIdToken(
   idToken: string | null | undefined,
   adminGroup: string,
   issuedAfter: Date,
-): "admin" | "user" | null {
+): Role | null {
   const claims = decodeClaims(idToken)
   if (!claims) return null
   if (claims.iat < issuedAfter.getTime() / 1000 - CLOCK_SKEW_SECONDS) {

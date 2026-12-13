@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start"
+import { serverConfig } from "@/src/lib/serverConfig"
 import { adminGuardMiddleware } from "@/src/middleware/authMiddleware"
 
 /** OPS-004: how many unused images there are, or why none are removed */
@@ -13,7 +14,7 @@ async function planCleanup() {
   const { ImageReferenceRepository } = await import(
     "@/src/repositories/ImageReferenceRepository"
   )
-  const root = process.env.SAVE_PATH ?? ""
+  const root = serverConfig().savePath
   // Names first: an image saved in between is new, and so kept
   const referenced = await new ImageReferenceRepository().findReferencedNames()
   const images = await listStoredImages(root)

@@ -7,6 +7,7 @@ import {
   SessionTable,
   UserTable,
 } from "../../src/drizzle/schema"
+import { bonnDay as bonnDayOf } from "../../src/lib/bonnTime"
 import { TEST_USER } from "./auth.fixture"
 import { openDatabase } from "./database"
 import { chooseMore } from "./itemPage"
@@ -34,9 +35,7 @@ export async function testUserId(): Promise<string> {
 
 /** A day in Bonn, some days from today, as the calendar names it */
 export function bonnDay(offset: number): string {
-  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
-    new Date(Date.now() + offset * 86_400_000),
-  )
+  return bonnDayOf(new Date(Date.now() + offset * 86_400_000))
 }
 
 /** A day of the borrow dialog's calendar, in the month shown */

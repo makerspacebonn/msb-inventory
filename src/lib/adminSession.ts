@@ -1,4 +1,5 @@
 import { adminCheck, idTokenIssuedAt, roleFromIdToken } from "./adminConfirm"
+import type { Role } from "./roles"
 
 type KanidmAccount = {
   accountId: string
@@ -34,7 +35,7 @@ type Deps = {
   load: (userId: string) => Promise<AdminState | null>
   /** Asks Kanidm for fresh tokens and stores them; returns the id token */
   refresh: (userId: string, accountId: string) => Promise<string | null>
-  setRole: (userId: string, role: "admin" | "user") => Promise<void>
+  setRole: (userId: string, role: Role) => Promise<void>
   warn: (message: string, fields: Record<string, unknown>) => void
 }
 
@@ -63,7 +64,7 @@ export function createAdminConfirmer(deps: Deps) {
 
   async function askKanidm(userId: string, accountId: string) {
     const askedAt = deps.now()
-    let role: "admin" | "user" | null = null
+    let role: Role | null = null
     let error: unknown
     try {
       const idToken = await withTimeout(

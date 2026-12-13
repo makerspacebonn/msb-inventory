@@ -14,7 +14,7 @@ import {
   useState,
 } from "react"
 import { cn } from "@/lib/utils"
-import { type ImageFolderName, imageUrl } from "@/src/lib/imageUrls"
+import { type ImageFolder, imageUrl } from "@/src/lib/imageUrls"
 import {
   DOUBLE_TAP_SCALE,
   FITTED,
@@ -34,7 +34,7 @@ import { MarkerRing } from "./MarkerRing"
 import { useZoomGestures } from "./useZoomGestures"
 
 export type ViewerPhoto = {
-  folder: ImageFolderName
+  folder: ImageFolder
   path: string
   alt: string
   /** Where the item is in the photo, in percent; zooming leads there */

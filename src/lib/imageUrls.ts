@@ -1,5 +1,10 @@
-/** Folders under SAVE_PATH that `/img/$` serves uploaded images from */
-export type ImageFolderName = "items" | "locations"
+/**
+ * The folders under the save path that hold uploaded images, the only ones
+ * `/img/$` serves. Everything else there (backups, the resize cache) stays
+ * private
+ */
+export const IMAGE_FOLDERS = ["items", "locations"] as const
+export type ImageFolder = (typeof IMAGE_FOLDERS)[number]
 
 /**
  * Sizes the image route serves, by their longest side in pixels. `s` is for
@@ -19,7 +24,7 @@ export function imageSizeFrom(param: string | null): ImageSize {
 
 /** URL of an uploaded image in the given size */
 export function imageUrl(
-  folder: ImageFolderName,
+  folder: ImageFolder,
   fileName: string,
   size: ImageSize = "full",
 ): string {
@@ -32,7 +37,7 @@ export function imageUrl(
  * fetches the smallest version that is still sharp on its screen
  */
 export function responsiveImage(
-  folder: ImageFolderName,
+  folder: ImageFolder,
   fileName: string,
   sizes: string,
 ): { src: string; srcSet: string; sizes: string } {

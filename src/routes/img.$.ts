@@ -1,13 +1,15 @@
 import fs from "node:fs"
 import path from "node:path"
-import * as process from "node:process"
 import { createFileRoute } from "@tanstack/react-router"
 import sharp from "sharp"
-import { IMAGE_SIDES, type ImageSize, imageSizeFrom } from "@/src/lib/imageUrls"
+import {
+  IMAGE_FOLDERS,
+  IMAGE_SIDES,
+  type ImageSize,
+  imageSizeFrom,
+} from "@/src/lib/imageUrls"
 import { resolveInside } from "@/src/lib/safePath"
-
-const imageRootPath = process.env.SAVE_PATH || ""
-const cacheDir = path.join(imageRootPath, ".cache")
+import { savedFolder, serverConfig } from "@/src/lib/serverConfig"
 
 /** How each size is encoded and where its resized copies are cached */
 const SIZE_CONFIG: Record<ImageSize, { quality: number; cacheSubDir: string }> =
@@ -17,9 +19,8 @@ const SIZE_CONFIG: Record<ImageSize, { quality: number; cacheSubDir: string }> =
     m: { quality: 75, cacheSubDir: "medium" },
   }
 
-/** Folders under SAVE_PATH that hold uploaded images. Everything else there
- * (backups, the resize cache) must never be served by this public route */
-const IMAGE_FOLDERS = new Set(["items", "locations"])
+const isImageFolder = (folder: string) =>
+  (IMAGE_FOLDERS as readonly string[]).includes(folder)
 
 const IMAGE_TYPES: Record<string, string> = {
   jpg: "image/jpeg",
@@ -35,7 +36,7 @@ const IMAGE_TYPES: Record<string, string> = {
  */
 function imageContentType(relativePath: string): string | null {
   const [folder, fileName, ...rest] = relativePath.split(path.sep)
-  if (rest.length > 0 || !fileName || !IMAGE_FOLDERS.has(folder)) return null
+  if (rest.length > 0 || !fileName || !isImageFolder(folder)) return null
   const extension = path.extname(fileName).slice(1).toLowerCase()
   return IMAGE_TYPES[extension] ?? null
 }
@@ -105,6 +106,7 @@ export const Route = createFileRoute("/img/$")({
           return new Response("Not found", { status: 404 })
         }
 
+        const imageRootPath = serverConfig().savePath
         // The router has already decoded %2f / %2e, so the splat can hold "../"
         const originalPath = resolveInside(imageRootPath, imagePath)
         if (!originalPath || !fs.statSync(originalPath).isFile()) {
@@ -131,7 +133,11 @@ export const Route = createFileRoute("/img/$")({
         const url = new URL(request.url)
         const size = imageSizeFrom(url.searchParams.get("size"))
         const config = SIZE_CONFIG[size]
-        const cachePath = path.join(cacheDir, config.cacheSubDir, relativePath)
+        const cachePath = path.join(
+          savedFolder(".cache"),
+          config.cacheSubDir,
+          relativePath,
+        )
 
         try {
           const buffer = await getResizedImage(

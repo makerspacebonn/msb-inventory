@@ -1,6 +1,7 @@
 import crypto from "node:crypto"
 import { auth, devLoginEnabled } from "@/src/lib/auth"
 import { AppError } from "./errors"
+import type { Role } from "./roles"
 
 /**
  * One-click login for local development, as admin or as normal user.
@@ -11,7 +12,7 @@ import { AppError } from "./errors"
  */
 export { devLoginEnabled }
 
-export type DevRole = "admin" | "user"
+export type DevRole = Role
 
 const DEV_ACCOUNTS = {
   admin: { email: "dev-admin@example.com", name: "Dev Admin" },

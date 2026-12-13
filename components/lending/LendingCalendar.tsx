@@ -1,11 +1,6 @@
 import { Calendar } from "@components/ui/calendar"
-import {
-  bonnDayOf,
-  type DueWindow,
-  isDueDay,
-  LENDING_TIME_ZONE,
-  noonOf,
-} from "@/src/lib/lending"
+import { BONN_TIME_ZONE, bonnDay } from "@/src/lib/bonnTime"
+import { type DueWindow, isDueDay, noonOf } from "@/src/lib/lending"
 
 /**
  * A lending's period in a calendar of Bonn days: from its first day to its
@@ -29,7 +24,7 @@ export function LendingCalendar({
   return (
     <Calendar
       mode="range"
-      timeZone={LENDING_TIME_ZONE}
+      timeZone={BONN_TIME_ZONE}
       noonSafe
       className="mx-auto"
       selected={
@@ -40,12 +35,12 @@ export function LendingCalendar({
       defaultMonth={noonOf(shownFirst)}
       startMonth={noonOf(allowed.firstDay)}
       endMonth={allowed.lastDay ? noonOf(allowed.lastDay) : undefined}
-      disabled={(date) => !isDueDay(bonnDayOf(date), allowed)}
+      disabled={(date) => !isDueDay(bonnDay(date), allowed)}
       // Taps go through onPick, which knows what a tap means; without
       // onSelect the calendar would keep a selection of its own
       onSelect={() => {}}
       onDayClick={(date, modifiers) => {
-        if (!modifiers.disabled) onPick(bonnDayOf(date))
+        if (!modifiers.disabled) onPick(bonnDay(date))
       }}
     />
   )

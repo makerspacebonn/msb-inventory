@@ -1,14 +1,9 @@
 // Reminders for returns (LEND-007): who gets which email when. Pure rules;
 // src/lib/reminderJob.ts sends them
 
+import { bonnDay } from "./bonnTime"
 import { formatMoment } from "./formatMoment"
-import {
-  addDays,
-  bonnDayOf,
-  isAnnounced,
-  isOverdue,
-  toBonnInput,
-} from "./lending"
+import { addDays, isAnnounced, isOverdue, toBonnInput } from "./lending"
 import { DAY } from "./schedule"
 
 /** Reminders go out from this hour on, Bonn time, not at night */
@@ -55,14 +50,14 @@ export function remindersDue(
   now: Date,
 ): Reminder[] {
   if (!awake(now)) return []
-  const today = bonnDayOf(now)
+  const today = bonnDay(now)
   return lendings.flatMap((lending): Reminder[] => {
     const { id, startedAt, dueAt, email } = lending
     if (!email || isAnnounced(lending, now)) return []
     if (isOverdue(lending, now)) {
       return [{ kind: "overdue", key: `overdue:${id}:${today}`, lending }]
     }
-    const dueTomorrow = bonnDayOf(dueAt) === addDays(today, 1)
+    const dueTomorrow = bonnDay(dueAt) === addDays(today, 1)
     const ranADay = now.getTime() - startedAt.getTime() >= DAY
     return dueTomorrow && ranADay
       ? [{ kind: "before", key: `before:${id}`, lending }]
@@ -72,7 +67,7 @@ export function remindersDue(
 
 /** The key of today's overview for lending admins, once they're awake */
 export function digestKey(now: Date): string | null {
-  return awake(now) ? `digest:${bonnDayOf(now)}` : null
+  return awake(now) ? `digest:${bonnDay(now)}` : null
 }
 
 const itemUrl = (lending: RemindedLending, baseUrl: string) =>

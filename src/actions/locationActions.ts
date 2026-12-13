@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { v7 as uuidv7 } from "uuid"
 import { z } from "zod"
 import { db } from "@/src/db"
-import { AppError, notFound } from "@/src/lib/errors"
+import { AppError, LOCATION_CYCLE_MESSAGE, notFound } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import {
   idSchema,
@@ -14,6 +14,7 @@ import {
 } from "@/src/lib/input"
 import { searchTextSchema } from "@/src/lib/listLimits"
 import { type CurrentMarker, planMarkerUpdates } from "@/src/lib/markerUpdates"
+import { serverConfig } from "@/src/lib/serverConfig"
 import { checkLocationTexts } from "@/src/lib/textLimits"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
@@ -53,7 +54,7 @@ export const fetchLocationView = createServerFn()
   .handler(async ({ data: locationId }) => {
     const locationRepo = new LocationRepository()
     // For QR code labels, which link to the app's public address
-    const baseUrl = process.env.BASE_URL || ""
+    const { baseUrl } = serverConfig()
     const rootView = async () => ({
       baseUrl,
       currentLocation: null,
@@ -172,10 +173,7 @@ export const updateLocation = createServerFn({ method: "POST" })
         throw new AppError("NOT_FOUND", "Ziel-Location existiert nicht")
       }
       if (parentChain.some((location) => location.id === data.id)) {
-        throw new AppError(
-          "INVALID_INPUT",
-          "Eine Location kann nicht in sich selbst oder einen ihrer Unterorte verschoben werden",
-        )
+        throw new AppError("INVALID_INPUT", LOCATION_CYCLE_MESSAGE)
       }
     }
 

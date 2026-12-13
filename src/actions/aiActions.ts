@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import path from "node:path"
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { askAboutImages } from "@/src/lib/aiClient"
@@ -16,12 +17,9 @@ import {
   isImageFileName,
   MAX_ITEM_PICTURES,
 } from "@/src/lib/itemPictures"
-import {
-  checkLink,
-  networkLinkCheck,
-  parseAllowedHosts,
-} from "@/src/lib/linkCheck"
+import { checkLink, networkLinkCheck } from "@/src/lib/linkCheck"
 import { rankPhotoMatches, toPhotoDescription } from "@/src/lib/photoMatch"
+import { savedFolder, serverConfig } from "@/src/lib/serverConfig"
 import { cleanTags } from "@/src/lib/tagRules"
 import { takeAiRequest } from "@/src/lib/usageLimits"
 import { currentVisitor } from "@/src/lib/visitor"
@@ -75,7 +73,7 @@ export const describeImageFn = createServerFn({ method: "POST" })
           return picture.upload
         }
         const file = await fs.promises.readFile(
-          `${process.env.SAVE_PATH}items/${picture.path}`,
+          path.join(savedFolder("items"), picture.path),
         )
         return `data:${imageMimeType(picture.path)};base64,${file.toString("base64")}`
       }),
@@ -147,9 +145,7 @@ export const checkSuggestedLinks = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(z.array(z.string().max(2000)).max(MAX_CHECKED_LINKS)))
   .handler(async ({ data: links }) => {
-    const deps = networkLinkCheck(
-      parseAllowedHosts(process.env.LINK_CHECK_ALLOWED_HOSTS) ?? new Set(),
-    )
+    const deps = networkLinkCheck(serverConfig().linkCheckAllowedHosts)
     return Promise.all(
       links.map(async (url) => ({ url, status: await checkLink(url, deps) })),
     )

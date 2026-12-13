@@ -14,6 +14,7 @@ import {
 } from "@/src/lib/labelPrinterTargets"
 import { log } from "@/src/lib/log"
 import { printerErrorMessage } from "@/src/lib/printerErrors"
+import { serverConfig } from "@/src/lib/serverConfig"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 
 const printLabelSchema = z.object({
@@ -34,11 +35,8 @@ export const printLabelFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(printLabelSchema))
   .handler(async ({ data }): Promise<void> => {
-    const brokerUrl = process.env.MQTT_BROKER_URL
-    const username = process.env.MQTT_USERNAME
-    const password = process.env.MQTT_PASSWORD
-
-    if (!brokerUrl) {
+    const { mqtt: broker } = serverConfig()
+    if (!broker) {
       throw new AppError(
         "NOT_CONFIGURED",
         "Der Etikettendrucker ist nicht eingerichtet (MQTT).",
@@ -90,9 +88,9 @@ export const printLabelFn = createServerFn({ method: "POST" })
     }
 
     return new Promise<void>((resolve, reject) => {
-      const client = mqtt.connect(brokerUrl, {
-        username,
-        password,
+      const client = mqtt.connect(broker.url, {
+        username: broker.username,
+        password: broker.password,
         connectTimeout: 10000,
         rejectUnauthorized: true,
       })

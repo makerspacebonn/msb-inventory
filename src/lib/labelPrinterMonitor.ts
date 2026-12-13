@@ -9,6 +9,7 @@ import {
   parsePrinterId,
   printerStatusSchema,
 } from "@/src/lib/labelPrinterTargets"
+import { serverConfig } from "./serverConfig"
 
 export type { PrinterStatus }
 
@@ -146,13 +147,13 @@ function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
 }
 
 function ensureStarted(state: MonitorState) {
-  const brokerUrl = process.env.MQTT_BROKER_URL
-  if (state.client || !brokerUrl) return
+  const broker = serverConfig().mqtt
+  if (state.client || !broker) return
 
   state.startedAt = Date.now()
-  const client = mqtt.connect(brokerUrl, {
-    username: process.env.MQTT_USERNAME,
-    password: process.env.MQTT_PASSWORD,
+  const client = mqtt.connect(broker.url, {
+    username: broker.username,
+    password: broker.password,
     connectTimeout: 10000,
     reconnectPeriod: 5000,
     rejectUnauthorized: true,
@@ -180,7 +181,7 @@ export function getLabelPrinterSnapshot(): LabelPrinterSnapshot {
   ensureStarted(state)
 
   return {
-    configured: !!process.env.MQTT_BROKER_URL,
+    configured: serverConfig().mqtt !== null,
     brokerConnected: state.brokerConnected,
     brokerError: state.brokerError,
     monitorStartedAt: state.startedAt,

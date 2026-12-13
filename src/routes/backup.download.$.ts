@@ -1,10 +1,8 @@
 import fs from "node:fs"
 import path from "node:path"
 import { createFileRoute } from "@tanstack/react-router"
+import { backupsDir } from "@/src/lib/backupCleanup"
 import { resolveInside } from "@/src/lib/safePath"
-
-const SAVE_PATH = process.env.SAVE_PATH || ""
-const BACKUPS_DIR = path.join(SAVE_PATH, "backups")
 
 export const Route = createFileRoute("/backup/download/$")({
   server: {
@@ -29,7 +27,7 @@ export const Route = createFileRoute("/backup/download/$")({
         }
 
         // Missing files and paths outside the backups directory look the same
-        const filePath = resolveInside(BACKUPS_DIR, filename)
+        const filePath = resolveInside(backupsDir(), filename)
         if (!filePath || !fs.statSync(filePath).isFile()) {
           return new Response("Not found", { status: 404 })
         }

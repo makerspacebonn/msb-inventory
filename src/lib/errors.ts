@@ -86,6 +86,23 @@ export function notFound(
   return new AppError("NOT_FOUND", `${what} nicht gefunden`)
 }
 
+/** The person isn't logged in, or no longer */
+export function notLoggedIn() {
+  return new AppError("UNAUTHORIZED", "Dafür musst du angemeldet sein.")
+}
+
+/** No AI model is set up (docs/AI.md) */
+export function aiNotConfigured() {
+  return new AppError(
+    "NOT_CONFIGURED",
+    "Die KI-Funktionen sind nicht eingerichtet.",
+  )
+}
+
+/** Moving a location below itself would make the hierarchy a cycle */
+export const LOCATION_CYCLE_MESSAGE =
+  "Eine Location kann nicht in sich selbst oder einen ihrer Unterorte verschoben werden"
+
 export function isAppError(
   error: unknown,
   code?: ErrorCode,

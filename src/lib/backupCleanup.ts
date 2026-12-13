@@ -1,8 +1,10 @@
 import fs from "node:fs"
 import path from "node:path"
 import { backupDate, expiredBackups } from "./backupRetention"
+import { savedFolder } from "./serverConfig"
 
-export const BACKUPS_DIR = path.join(process.env.SAVE_PATH || "", "backups")
+/** Where backups are kept, under the save path */
+export const backupsDir = () => savedFolder("backups")
 
 const DAY = 24 * 60 * 60 * 1000
 const PARTIAL = ".partial"

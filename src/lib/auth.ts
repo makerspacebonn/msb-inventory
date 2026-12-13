@@ -8,6 +8,7 @@ import * as schema from "@/src/drizzle/schema"
 import { roleFromIdToken } from "@/src/lib/adminConfirm"
 import { mayLinkKanidm } from "@/src/lib/kanidmBinding"
 import { log } from "@/src/lib/log"
+import { serverConfig } from "./serverConfig"
 
 // Standard OIDC claims we read from IdP profiles. The conditional-spread
 // provider config below defeats better-auth's inference, so annotate explicitly.
@@ -18,23 +19,20 @@ type OidcProfile = {
   picture?: string
 }
 
-// Check if Kanidm is configured
-export const kanidmConfigured = !!(
-  process.env.KANIDM_CLIENT_ID &&
-  process.env.KANIDM_CLIENT_SECRET &&
-  process.env.KANIDM_URL
-)
+const config = serverConfig()
+const { kanidm } = config
+
+export const kanidmConfigured = kanidm !== null
 
 /**
  * One-click dev login (see devLogin.ts). Only when DEV_LOGIN=true AND
  * NODE_ENV is not production; it is the only user of email/password login.
  */
-export const devLoginEnabled =
-  process.env.DEV_LOGIN === "true" && process.env.NODE_ENV !== "production"
+export const devLoginEnabled = config.devLogin
 
 // Kanidm group whose members become app admins. Kanidm must be configured to
 // emit a `groups` claim containing this value (see .env_example / CLAUDE.md).
-export const KANIDM_ADMIN_GROUP = process.env.KANIDM_ADMIN_GROUP || "zeug-admin"
+export const KANIDM_ADMIN_GROUP = kanidm?.adminGroup ?? "zeug-admin"
 
 // Sync a user's role from their Kanidm group membership. Fires from the account
 // create/update hooks, which receive the full account row (userId, providerId,
@@ -161,13 +159,11 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: (request) => {
-    const configured = process.env.BETTER_AUTH_URL
-      ? [process.env.BETTER_AUTH_URL]
-      : ["http://localhost:3000"]
+    const configured = [config.authUrl ?? "http://localhost:3000"]
     // In development the app is also opened via the machine's network
     // address, e.g. from a phone. Requests from the page to its own address
     // are same-origin, so that address is trusted too.
-    if (process.env.NODE_ENV !== "production" && request) {
+    if (!config.production && request) {
       return [...configured, new URL(request.url).origin]
     }
     return configured
@@ -175,16 +171,16 @@ export const auth = betterAuth({
   plugins: [
     admin(),
     // Kanidm OAuth, only when configured
-    ...(kanidmConfigured
+    ...(kanidm
       ? [
           genericOAuth({
             config: [
               {
                 providerId: "kanidm",
-                clientId: process.env.KANIDM_CLIENT_ID ?? "",
-                clientSecret: process.env.KANIDM_CLIENT_SECRET ?? "",
+                clientId: kanidm.clientId,
+                clientSecret: kanidm.clientSecret,
                 // Kanidm OIDC discovery lives under /oauth2/openid/<client-id>/
-                discoveryUrl: `${process.env.KANIDM_URL}/oauth2/openid/${process.env.KANIDM_CLIENT_ID}/.well-known/openid-configuration`,
+                discoveryUrl: `${kanidm.url}/oauth2/openid/${kanidm.clientId}/.well-known/openid-configuration`,
                 // Kanidm emits the group claim via a claim-map (not a custom
                 // scope), so only standard scopes are requested here.
                 scopes: ["openid", "email", "profile"],

@@ -15,6 +15,7 @@ import type { ItemLending, ItemLendings } from "@/src/lib/lending"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
 import { currentRequest, log } from "@/src/lib/log"
 import { toPublicError } from "@/src/lib/publicError"
+import { serverConfig } from "@/src/lib/serverConfig"
 import {
   hasSimilarityInput,
   rankSimilarItems,
@@ -92,8 +93,7 @@ export const fetchItemWithLocation = createServerFn()
     const lendings = item
       ? await itemLendings(item.id, context, new Date())
       : { current: null, announced: [] }
-    const baseUrl = process.env.BASE_URL || ""
-    return { item, baseUrl, groups, lendings }
+    return { item, baseUrl: serverConfig().baseUrl, groups, lendings }
   })
 
 /**

@@ -1,3 +1,5 @@
+import { BONN_TIME_ZONE } from "./bonnTime"
+
 /** "06.12.2026, 21:30" in Bonn, the same on the server and in the browser */
 export function formatMoment(moment: Date): string {
   return moment.toLocaleString("de-DE", {
@@ -6,6 +8,6 @@ export function formatMoment(moment: Date): string {
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Europe/Berlin",
+    timeZone: BONN_TIME_ZONE,
   })
 }

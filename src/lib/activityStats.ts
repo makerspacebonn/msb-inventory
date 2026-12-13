@@ -2,32 +2,18 @@
 // as "YYYY-MM-DD" strings, so they compare and sort as text and don't shift
 // with the server's time zone
 
+import { bonnDay } from "./bonnTime"
 import { changeAuthor } from "./changeAuthor"
-
-export const STATS_TIME_ZONE = "Europe/Berlin"
 
 /** The periods the statistics page offers, in days */
 export const STATS_PERIODS = [7, 30, 90] as const
 export type StatsPeriod = (typeof STATS_PERIODS)[number]
 
-const dayFormat = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: STATS_TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-})
-
-/** The calendar day in Bonn at the given moment */
-export function berlinDay(moment: Date): string {
-  // Swedish formats dates as YYYY-MM-DD
-  return dayFormat.format(moment)
-}
-
 /** The days of a period ending today, oldest first */
 export function lastDays(count: number, now: Date = new Date()): string[] {
   // Count back on the calendar date itself (as UTC midnight), so changes of
   // summer time can't skip or repeat a day
-  const today = Date.parse(`${berlinDay(now)}T00:00:00Z`)
+  const today = Date.parse(`${bonnDay(now)}T00:00:00Z`)
   return Array.from({ length: count }, (_, i) =>
     new Date(today - (count - 1 - i) * 86_400_000).toISOString().slice(0, 10),
   )

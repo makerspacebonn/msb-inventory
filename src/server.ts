@@ -10,13 +10,14 @@ import {
   defaultStreamHandler,
 } from "@tanstack/react-start/server"
 import { db } from "./db"
-import { BACKUPS_DIR, removeExpiredBackups } from "./lib/backupCleanup"
+import { backupsDir, removeExpiredBackups } from "./lib/backupCleanup"
 import { log } from "./lib/log"
 import { smtpMailer } from "./lib/mailer"
 import { sendReminders } from "./lib/reminderJob"
 import { withRequestLog } from "./lib/requestLog"
 import { DAY, HOUR, scheduleEvery } from "./lib/schedule"
 import { NONCE_HEADER, newNonce, securityHeaders } from "./lib/securityHeaders"
+import { serverConfig } from "./lib/serverConfig"
 import { removeExpiredSessions } from "./lib/sessionCleanup"
 import { checkSettings } from "./lib/settings"
 import { ReminderRepository } from "./repositories/ReminderRepository"
@@ -34,7 +35,7 @@ const cleanUps = [
   ...(import.meta.env.PROD
     ? [
         scheduleEvery(DAY, "Removed expired backups", (now) =>
-          removeExpiredBackups(BACKUPS_DIR, now),
+          removeExpiredBackups(backupsDir(), now),
         ),
       ]
     : []),
@@ -43,12 +44,10 @@ const cleanUps = [
 // go out soon after 8 o'clock; each is sent once. Marks are kept a while
 // longer than any lending runs
 const KEEP_REMINDER_MARKS = 60 * DAY
-const smtpUrl = process.env.SMTP_URL?.trim()
-const mailFrom = process.env.MAIL_FROM?.trim()
-if (smtpUrl && mailFrom) {
-  const mailer = smtpMailer(smtpUrl, mailFrom)
+const { mail, baseUrl } = serverConfig()
+if (mail) {
+  const mailer = smtpMailer(mail.smtpUrl, mail.from)
   const store = new ReminderRepository(db)
-  const baseUrl = (process.env.BASE_URL ?? "").replace(/\/$/, "")
   cleanUps.push(
     scheduleEvery(HOUR, "Sent reminder emails", (now) =>
       sendReminders({ store, mailer, baseUrl, now }),

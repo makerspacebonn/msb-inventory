@@ -5,6 +5,7 @@ import { db } from "@/src/db"
 import { ItemTable } from "@/src/drizzle/schema"
 import { input } from "@/src/lib/input"
 import { labelSheetChangeSchema } from "@/src/lib/labelSheetState"
+import { serverConfig } from "@/src/lib/serverConfig"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { LabelSheetRepository } from "@/src/repositories/LabelSheetRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
@@ -28,7 +29,7 @@ export const fetchLabelData = createServerFn({ method: "POST" })
         : [],
       new LocationRepository().findLabelInfo(data.locationIds),
     ])
-    return { baseUrl: process.env.BASE_URL || "", items, locations }
+    return { baseUrl: serverConfig().baseUrl, items, locations }
   })
 
 /** A location and all its sublocations, for labelling a whole shelf */

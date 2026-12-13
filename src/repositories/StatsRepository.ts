@@ -9,7 +9,7 @@ import {
   SearchCountTable,
   UserTable,
 } from "../drizzle/schema"
-import { berlinDay, STATS_TIME_ZONE } from "../lib/activityStats"
+import { BONN_TIME_ZONE, bonnDay } from "../lib/bonnTime"
 import { log } from "../lib/log"
 import {
   CountingLimits,
@@ -20,7 +20,7 @@ import {
 
 // changed_at is stored without a time zone, in UTC (the database default):
 // convert it to the calendar day in Bonn, like the search counts
-const changeDay = sql<string>`to_char((${ChangelogTable.changedAt} AT TIME ZONE 'UTC') AT TIME ZONE ${sql.raw(`'${STATS_TIME_ZONE}'`)}, 'YYYY-MM-DD')`
+const changeDay = sql<string>`to_char((${ChangelogTable.changedAt} AT TIME ZONE 'UTC') AT TIME ZONE ${sql.raw(`'${BONN_TIME_ZONE}'`)}, 'YYYY-MM-DD')`
 
 export type ChangeCount = { day: string; changeType: ChangeType; count: number }
 export type UserChangeCount = {
@@ -138,7 +138,7 @@ const countingLimits = new CountingLimits()
  * failure is only logged: statistics must never stop a search
  */
 export async function recordSearch(visitor: Visitor): Promise<void> {
-  const day = berlinDay(new Date())
+  const day = bonnDay(new Date())
   if (!countingLimits.allowsSearch({ ...visitor, day })) return
   try {
     await new StatsRepository().countSearch(day)
@@ -157,7 +157,7 @@ export async function recordItemView(
   itemId: number,
   viewer: Visitor,
 ): Promise<void> {
-  const day = berlinDay(new Date())
+  const day = bonnDay(new Date())
   if (!recentViews.shouldCount(viewerKey({ ...viewer, day }), itemId)) return
   if (!countingLimits.allowsAddress({ ...viewer, day })) return
   try {

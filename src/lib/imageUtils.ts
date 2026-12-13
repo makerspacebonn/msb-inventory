@@ -4,10 +4,9 @@ import sharp from "sharp"
 import { v7 as uuidv7 } from "uuid"
 import { AppError } from "./errors"
 import { shrinkImage } from "./imageShrink"
+import type { ImageFolder } from "./imageUrls"
+import { savedFolder } from "./serverConfig"
 import { takeUpload } from "./usageLimits"
-
-/** Subfolders of SAVE_PATH that hold uploaded images */
-export type ImageFolder = "items" | "locations"
 
 /** Image formats accepted for uploads, mapped to their file extension */
 const ALLOWED_FORMATS: Record<string, string> = {
@@ -60,9 +59,8 @@ export async function readImageUpload(
   return { extension, buffer }
 }
 
-// Read at call time, so tests can point it at a temporary directory
 function folderPath(folder: ImageFolder): string {
-  return path.join(process.env.SAVE_PATH ?? "", folder)
+  return savedFolder(folder)
 }
 
 /** Writes a person's uploaded base64 image to disk and returns its file name */

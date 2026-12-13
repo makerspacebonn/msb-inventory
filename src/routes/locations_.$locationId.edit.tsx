@@ -24,6 +24,7 @@ import {
 } from "@/src/actions/locationActions"
 import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
+import { LOCATION_CYCLE_MESSAGE } from "@/src/lib/errors"
 import { showError } from "@/src/lib/showError"
 
 type LocationView = Awaited<ReturnType<typeof fetchLocationView>>
@@ -92,9 +93,7 @@ function RouteComponent() {
   const loadView = async (locationId: number | undefined) => {
     const view = await fetchLocationView({ data: locationId })
     if (view.locationPath.some((l) => l.id === location.id)) {
-      toast.error(
-        "Eine Location kann nicht in sich selbst oder einen ihrer Unterorte verschoben werden",
-      )
+      toast.error(LOCATION_CYCLE_MESSAGE)
       return null
     }
     return view

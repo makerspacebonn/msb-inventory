@@ -4,7 +4,7 @@ import {
   requireLendingAdmin,
   requireLogin,
 } from "@/src/lib/access"
-import { AppError } from "@/src/lib/errors"
+import { notLoggedIn } from "@/src/lib/errors"
 
 /**
  * Auth middleware that provides isLoggedIn and userId context to server functions.
@@ -47,7 +47,7 @@ export const authGuardMiddleware = createMiddleware({ type: "function" })
     requireLogin(context)
     const { userId } = context
     if (!userId) {
-      throw new AppError("UNAUTHORIZED", "Dafür musst du angemeldet sein.")
+      throw notLoggedIn()
     }
     // Handlers behind the guard get the user's id as a string
     return next({ context: { userId } })
