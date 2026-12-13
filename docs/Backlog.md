@@ -2057,14 +2057,20 @@ Photos taken with a phone are stored in full size, although the app never shows 
 
 ---
 
-### OPS-008: Don't publish an image whose tests fail
+### OPS-008: Don't publish an image whose tests fail ✅ COMPLETED 2026-12-14
 **Priority:** Medium
 
 **Description:**
 After a push, the Docker image is built and published independently of the end-to-end tests. An image can be published while its tests are red, and a release may ship broken code. Building and testing should still run at the same time, so nothing gets slower, but a failing test must stop the image from being published.
 
 **Acceptance Criteria:**
-- [ ] Build and tests run in parallel after a push
-- [ ] The image is published only when all tests passed
-- [ ] A failed test run is visible on the commit and says which tests failed
-- [ ] A release tag whose tests fail publishes no image
+- [x] Build and tests run in parallel after a push
+- [x] The image is published only when all tests passed
+- [x] A failed test run is visible on the commit and says which tests failed
+- [x] A release tag whose tests fail publishes no image
+
+**Implementation notes:**
+- `main.yml` (release tag): `checks` (lint, typecheck, unit tests; new `checks.yml`), `e2e-tests` (now also `workflow_call`) and `build` run in parallel; `publish` needs all three and pushes the image built by `build` (kept as artifact for a day)
+- Pushes to main run checks and e2e as before, without an image. Failed e2e tests: marked on the commit by Playwright's github reporter, and listed on the run page (`scripts/ci/failed-tests.py` reads the JUnit report)
+- The workflow fitness test allows the repository's own workflows (`./.github/workflows/…`). Verified with the first release after it
+

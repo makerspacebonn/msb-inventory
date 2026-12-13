@@ -20,10 +20,15 @@ describe("workflows", () => {
 
   it.each(workflows)("$file pins actions to a commit", ({ source }) => {
     // A version name can be moved to other code later, a commit can't. The
-    // version behind it is for people and for Renovate
+    // version behind it is for people and for Renovate. The repository's own
+    // workflows ("./.github/workflows/…") are reviewed with it (OPS-008)
     const used = [...source.matchAll(/uses:\s*(.+)/g)].map((match) => match[1])
     expect(
-      used.filter((use) => !/^[\w./-]+@[0-9a-f]{40} # v[\d.]+$/.test(use)),
+      used.filter(
+        (use) =>
+          !/^[\w./-]+@[0-9a-f]{40} # v[\d.]+$/.test(use) &&
+          !/^\.\/\.github\/workflows\/[\w-]+\.ya?ml$/.test(use),
+      ),
     ).toEqual([])
   })
 

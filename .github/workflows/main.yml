@@ -1,5 +1,7 @@
-name: Build and Push Docker Image
+name: Release
 
+# A release tag builds the image while its tests run, and publishes the image
+# only when all of them passed (OPS-008): a red release publishes nothing
 on:
   push:
     tags:
@@ -9,14 +11,16 @@ permissions:
   contents: read
 
 jobs:
-  build-and-push:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  e2e-tests:
+    uses: ./.github/workflows/e2e-tests.yml
+
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    permissions:
-      contents: read
-      packages: write # publish the image to ghcr.io
     env:
-      IMAGE: ghcr.io/makerspacebonn/msb-inventory
       VERSION: ${{ github.ref_name }}
     steps:
       - name: Checkout code
@@ -42,8 +46,33 @@ jobs:
             --label "org.opencontainers.image.created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --output type=oci,dest=image.tar,rewrite-timestamp=true .
 
+      # Kept until the tests are done; only the publish job reads it
+      - name: Keep the image for publishing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image
+          path: image.tar
+          retention-days: 1
+          compression-level: 0
+
+  publish:
+    needs: [checks, e2e-tests, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write # publish the image to ghcr.io
+    env:
+      IMAGE: ghcr.io/makerspacebonn/msb-inventory
+      VERSION: ${{ github.ref_name }}
+    steps:
+      - name: Get the built image
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+
       # With tools the runner already has instead of actions, so no
-      # third-party code gets the credentials. Logged in only after the build
+      # third-party code gets the credentials
       - name: Push the image
         env:
           # Made for this run, and expires with it
