@@ -9,6 +9,7 @@ import { AppError, notFound } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
+import { withSaveRules } from "@/src/lib/itemSaveRules"
 import { itemSchema } from "@/src/lib/itemSchema"
 import type { ItemLending, ItemLendings } from "@/src/lib/lending"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
@@ -137,6 +138,28 @@ export const countItemView = createServerFn({ method: "POST" })
     await recordItemView(itemId, visitor)
   })
 
+/**
+ * Stores newly added pictures and returns the item's picture columns. A
+ * failed upload stops the save, so the item isn't saved without them
+ */
+async function storePictures(
+  pictures: Parameters<typeof resolvePictures>[0],
+  before: Item | undefined,
+  userId: string,
+) {
+  try {
+    return await resolvePictures(
+      pictures,
+      before ? picturePaths(before) : [],
+      (dataUrl) => storeImage(dataUrl, "items", userId),
+    )
+  } catch (e) {
+    if (e instanceof AppError) throw e
+    log.error("Saving the item's pictures failed", { error: e })
+    throw toPublicError(e, currentRequest()?.id)
+  }
+}
+
 /** Creates a new item or updates an existing one (when `id` is set) */
 export const saveItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
@@ -160,22 +183,11 @@ export const saveItem = createServerFn({ method: "POST" })
       throw notFound("Location")
     }
 
-    // A failed image upload must not silently save the item without it
     if (pictures) {
-      try {
-        Object.assign(
-          item,
-          await resolvePictures(
-            pictures,
-            beforeItem ? picturePaths(beforeItem) : [],
-            (dataUrl) => storeImage(dataUrl, "items", context.userId),
-          ),
-        )
-      } catch (e) {
-        if (e instanceof AppError) throw e
-        log.error("Saving the item's pictures failed", { error: e })
-        throw toPublicError(e, currentRequest()?.id)
-      }
+      Object.assign(
+        item,
+        await storePictures(pictures, beforeItem, context.userId),
+      )
     }
 
     // Categories come from the curated list; a new one typed by an editor
@@ -184,25 +196,12 @@ export const saveItem = createServerFn({ method: "POST" })
       item.category = await new CategoryRepository().ensure(item.category)
     }
 
-    // A new location answers where a missing item is
-    if (
-      beforeItem?.missingSince &&
-      item.locationId &&
-      item.locationId !== beforeItem.locationId
-    ) {
-      item.missingSince = null
-    }
-
-    // Only consumables can be used up
-    if (item.consumable === false && beforeItem?.usedUpSince) {
-      item.usedUpSince = null
-    }
-
     // The pictures are tracked as the columns they were saved to
     const items = tracked("item", context.userId)
+    const ruled = withSaveRules(item, beforeItem)
     return beforeItem
-      ? items.update(beforeItem.id, () => item)
-      : items.create(item)
+      ? items.update(beforeItem.id, () => ruled)
+      : items.create(ruled)
   })
 
 /**

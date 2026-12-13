@@ -15,34 +15,27 @@ import {
   LocationTable,
   UserTable,
 } from "../drizzle/schema"
+import type { RecordedChange } from "../lib/undoEntityChange"
 
-type ChangelogCreateInput = {
-  entityType: EntityType
-  entityId: number
-  changeType: ChangeType
-  userId: string | null
-  beforeValues: JsonObject | null
-  afterValues: JsonObject | null
-  changedFields: string[]
-  groupId?: string | null
-}
+/** A change to record; changes made together share a groupId */
+type ChangeToRecord = RecordedChange & { groupId?: string | null }
 
 export class ChangelogRepository {
   /** Pass a transaction to make the calls part of it */
   constructor(private readonly db: Database = defaultDb) {}
 
-  async create(entry: ChangelogCreateInput): Promise<ChangelogEntry> {
+  async create(change: ChangeToRecord): Promise<ChangelogEntry> {
     const [result] = await this.db
       .insert(ChangelogTable)
       .values({
-        entityType: entry.entityType,
-        entityId: entry.entityId,
-        changeType: entry.changeType,
-        userId: entry.userId,
-        beforeValues: entry.beforeValues,
-        afterValues: entry.afterValues,
-        changedFields: entry.changedFields,
-        groupId: entry.groupId ?? null,
+        entityType: change.entityType,
+        entityId: change.entityId,
+        changeType: change.changeType,
+        userId: change.userId,
+        beforeValues: change.before as JsonObject | null,
+        afterValues: change.after as JsonObject | null,
+        changedFields: change.changedFields,
+        groupId: change.groupId ?? null,
       })
       .returning()
     return result as ChangelogEntry
@@ -284,26 +277,8 @@ export class ChangelogRepository {
  * entity snapshots (null for the side that doesn't exist on create/delete).
  */
 export function recordChange(
-  change: {
-    entityType: EntityType
-    entityId: number
-    changeType: ChangeType
-    userId: string | null
-    before: object | null
-    after: object | null
-    changedFields: string[]
-    groupId?: string | null
-  },
+  change: ChangeToRecord,
   database?: Database,
 ): Promise<ChangelogEntry> {
-  return new ChangelogRepository(database).create({
-    entityType: change.entityType,
-    entityId: change.entityId,
-    changeType: change.changeType,
-    userId: change.userId,
-    beforeValues: change.before as JsonObject | null,
-    afterValues: change.after as JsonObject | null,
-    changedFields: change.changedFields,
-    groupId: change.groupId,
-  })
+  return new ChangelogRepository(database).create(change)
 }
