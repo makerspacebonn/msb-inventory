@@ -77,6 +77,120 @@ Formatting and lint problems are only noticed when someone runs the checks by ha
 
 ---
 
+### ARCH-013: One way to report failures
+**Priority:** High
+
+**Description:**
+Older server steps answer a failure with a "did not work" result, some with English texts such as "Item not found"; newer ones raise the project's error. Each page handles both its own way, and some ignore a failed delete or move without a word. Members should always learn in German when something failed, and code should not have to guess which style a step uses. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] Every server step reports a failure the same way, with a German message meant for people
+- [ ] No page ignores a failed save, move or delete; each shows what went wrong
+- [ ] Pages handle failures through one shared way instead of their own copies
+- [ ] A check stops new code from going back to the old style
+
+---
+
+### ARCH-014: Changes and their history recorded in one place
+**Priority:** Medium
+
+**Description:**
+About twelve server steps repeat the same steps by hand: load the old state, change it, compare, write the changelog entry. ARCH-012 made them all write in one transaction, but each copy can still drift, for example in which fields count as changed. Adding a new kind of change should not mean copying this again. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] Recording a change and its history is written once and used by items, locations and groups
+- [ ] Which fields changed is worked out the same way everywhere
+- [ ] A new kind of change needs no copy of the recording steps
+- [ ] The changelog shows the same entries as before
+
+---
+
+### ARCH-015: Settings and fixed values defined once
+**Priority:** Medium
+
+**Description:**
+The storage folder is read in seven places in three different ways, the public address in four (only one strips a trailing slash), and the printer connection in two. The Bonn time zone, the image folders, the default lending days, role names and common error texts are each written down two to seven times. A change to one of them must be made everywhere, and a missed place shows up only in production. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] Each setting is checked once at start and read from one typed place
+- [ ] Time zone, image folders, default lending days, roles and repeated messages each exist once
+- [ ] A missing or wrong setting stops the start with a clear list, as today
+
+---
+
+### ARCH-016: Keep shared building blocks in use, and remove dead code
+**Priority:** Medium
+
+**Description:**
+Most duplication found in the review bypasses something the project already has: image addresses, Bonn time formatting, saving with a reload, error messages, page titles, item thumbnails. Without a check, new code keeps copying instead of reusing. The review also found code nothing uses: server steps, data access methods, two unused database columns, login helpers in the tests and package scripts. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] The test run fails when new code builds image addresses, formats dates, shows raw error texts or writes the page title by hand
+- [ ] Existing places that bypass the shared building blocks use them
+- [ ] Unused server steps, methods, columns, test helpers and scripts are removed
+- [ ] The app works as before
+
+---
+
+### ARCH-017: Shared building blocks for repeated screens
+**Priority:** Medium
+
+**Description:**
+The same screen pieces exist in several versions that look and behave slightly differently: about ten "are you sure?" dialogs, three searches with different handling of slow or failed answers, several item and location thumbnails with different placeholders, about seven ways to show a marker on a photo, and two ways to show the way to a place. Members see small inconsistencies, and a fix in one copy misses the others. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] All confirm dialogs look and behave the same, including while busy
+- [ ] All searches handle slow, outdated and failed answers the same way
+- [ ] Item and location thumbnails and their placeholders look the same everywhere
+- [ ] Markers on photos and the way to a place look the same on item and location pages
+- [ ] The app works as before for keyboard and screen reader users
+
+---
+
+### ARCH-018: Split the largest parts of the code
+**Priority:** Low
+
+**Description:**
+A few parts are much larger than the rest and mix many jobs: the add-item form (one component of about 670 lines), the changelog page with its untested word comparison, the lending rules module, label printing, backup restore and replacing a location photo. They are hard to read and risky to change, and their logic can't be tested on its own. Related: ARCH-007. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] Each of these parts reads as a sequence of named steps
+- [ ] Logic that doesn't need the screen or the database (word comparison, submit steps, label mapping, lending rules) has its own unit tests
+- [ ] The word comparison is checked by property tests: applying it gives back both texts
+- [ ] The answer from a label printer is checked before it is used
+- [ ] The app works as before
+
+---
+
+### ARCH-019: Data access in one place, with exact types
+**Priority:** Low
+
+**Description:**
+Some server steps query tables directly instead of through the data access layer, and some data access code holds rules that belong elsewhere. The changelog stores what kind of thing and change an entry is as free text, so the code needs about eleven unchecked casts. Searching locations runs one query per parent of every result, which gets slower with deep location trees. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] All database access goes through the data access layer
+- [ ] The database only accepts known kinds of changelog entries, and the code needs no casts for them
+- [ ] Location search runs a fixed number of queries, however deep the locations are
+- [ ] The app works as before
+
+---
+
+### TEST-002: End-to-end tests that are short and independent
+**Priority:** Medium
+
+**Description:**
+Creating an item through the app is written out in about twelve test files, several other steps in two to four. Tests use seed records by bare numbers, two test files share prepared users, a few checks can pass without checking anything, and the phone screen size is written out about 25 times. Tests are harder to read than needed, break together when the seed changes, and can affect each other. (Found in the code smell review, 2026-12-13.)
+
+**Acceptance Criteria:**
+- [ ] Common steps (create an item or location, open a menu, search) exist once for all tests
+- [ ] Seed records are used by name, not by bare number
+- [ ] No test depends on users or data another test changes
+- [ ] No check can pass without checking something
+- [ ] The tests take no longer than before
+
+---
+
 ## UX Improvements
 
 User experience enhancements for common workflows.
