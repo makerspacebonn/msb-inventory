@@ -39,6 +39,12 @@ export type MyLending = Pick<
 
 const open = isNull(LendingTable.returnedAt)
 
+/** How moving the end of lendings went */
+export type DueChange =
+  | { kind: "changed" }
+  | { kind: "gone" }
+  | { kind: "taken"; itemIds: number[] }
+
 /** One borrower's lendings, or anyone's (null) for a lending admin */
 const ofBorrower = (userId: string | null) =>
   userId === null ? undefined : eq(LendingTable.userId, userId)
@@ -134,26 +140,53 @@ export class LendingRepository {
    * Moves the end of an open lending; "gone" when there's none, "taken"
    * when the new end reaches into another lending of the item
    */
-  async changeDue(
-    lendingId: number,
+  changeDue(lendingId: number, dueAt: Date, now: Date): Promise<DueChange> {
+    return this.moveDue(eq(LendingTable.id, lendingId), dueAt, now)
+  }
+
+  /**
+   * Moves the end of everything lent together (LEND-009): all or none, so
+   * "taken" names the items whose new end reaches into another lending
+   */
+  changeDueTogether(
+    together: string,
     dueAt: Date,
     now: Date,
-  ): Promise<"changed" | "gone" | "taken"> {
+  ): Promise<DueChange> {
+    return this.moveDue(eq(LendingTable.together, together), dueAt, now)
+  }
+
+  private moveDue(which: SQL, dueAt: Date, now: Date): Promise<DueChange> {
     return this.db.transaction(async (tx) => {
-      const [lending] = await tx
-        .select()
+      // In item order, like lend(), so two changes can't wait for each other
+      const lendings = await tx
+        .select({
+          id: LendingTable.id,
+          itemId: LendingTable.itemId,
+          startedAt: LendingTable.startedAt,
+        })
         .from(LendingTable)
-        .where(and(eq(LendingTable.id, lendingId), open))
-      if (!lending) return "gone"
-      const others = await lockBookings(tx, lending.itemId, lendingId)
-      if (overlaps(others, { startAt: lending.startedAt, dueAt }, now)) {
-        return "taken"
+        .where(and(which, open))
+        .orderBy(asc(LendingTable.itemId))
+      if (lendings.length === 0) return { kind: "gone" }
+      const taken: number[] = []
+      for (const { id, itemId, startedAt } of lendings) {
+        const others = await lockBookings(tx, itemId, id)
+        if (overlaps(others, { startAt: startedAt, dueAt }, now)) {
+          taken.push(itemId)
+        }
       }
+      if (taken.length > 0) return { kind: "taken", itemIds: taken }
       await tx
         .update(LendingTable)
         .set({ dueAt })
-        .where(eq(LendingTable.id, lendingId))
-      return "changed"
+        .where(
+          inArray(
+            LendingTable.id,
+            lendings.map(({ id }) => id),
+          ),
+        )
+      return { kind: "changed" }
     })
   }
 

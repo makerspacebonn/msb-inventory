@@ -2,18 +2,18 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**27 open items**
+**26 open items**
 
 ## Medium (6)
 
 - [UX-042: Usable with keyboard and screen reader](./Backlog.md#L503)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1047)
-- [INV-001: Inventory check](./Backlog.md#L1066)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1085)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1100)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1571)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1051)
+- [INV-001: Inventory check](./Backlog.md#L1070)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1089)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1104)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1575)
 
-## Low (21)
+## Low (20)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -29,10 +29,9 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-049: One item in several places](./Backlog.md#L654)
 - [UX-050: Item details from a product barcode](./Backlog.md#L669)
 - [UX-056: Smaller captions on location photos](./Backlog.md#L772)
-- [LEND-009: Change a group's period at once](./Backlog.md#L1006)
-- [LEND-010: Name a lending](./Backlog.md#L1018)
-- [LEND-011: Return items by scanning them](./Backlog.md#L1030)
-- [PROMO-001: Promote items](./Backlog.md#L1119)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1137)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1485)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1499)
+- [LEND-010: Name a lending](./Backlog.md#L1022)
+- [LEND-011: Return items by scanning them](./Backlog.md#L1034)
+- [PROMO-001: Promote items](./Backlog.md#L1123)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1141)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1489)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1503)

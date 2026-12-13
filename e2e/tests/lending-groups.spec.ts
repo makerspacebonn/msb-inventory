@@ -1,11 +1,18 @@
 import { randomUUID } from "node:crypto"
 import type { Browser, Page } from "@playwright/test"
-import { and, inArray, isNull } from "drizzle-orm"
+import { and, eq, inArray, isNull } from "drizzle-orm"
 import { LendingTable } from "../../src/drizzle/schema"
 import { LendingRepository } from "../../src/repositories/LendingRepository"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
-import { addItem, aMember } from "../fixtures/lending"
+import {
+  addItem,
+  aMember,
+  announceFor,
+  bonnDay,
+  choosable,
+  dayCell,
+} from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
 import { tooSmall } from "../fixtures/sizes"
 
@@ -125,6 +132,66 @@ test.describe("Lent together: in one step", () => {
     expect(await stillLent(itemIds)).toBe(0)
   })
 
+  test("a lending admin moves the return of a group, all or none (LEND-009)", async ({
+    adminPage: admin,
+  }) => {
+    const names = [uniqueName("Zelt"), uniqueName("Heringe")]
+    const { together, itemIds } = await lentTogether(
+      { externalName: uniqueName("Pfadfinder") },
+      names,
+    )
+    // Someone else has announced the tent for later
+    await announceFor((await aMember()).id, itemIds[0], 5, 2)
+    const dues = async () =>
+      (
+        await db
+          .select({ dueAt: LendingTable.dueAt })
+          .from(LendingTable)
+          .where(eq(LendingTable.together, together))
+      ).map(({ dueAt }) => dueAt.getTime())
+
+    await admin.goto("/lendings/all")
+    const before = await dues()
+    const moveTo = async (day: string) => {
+      await groupWith(admin, names[1])
+        .getByRole("button", { name: "Rückgabe aller ändern" })
+        .click()
+      const dialog = admin.getByRole("dialog", { name: "Rückgabe ändern" })
+      await expect(dialog).toContainText("Alle 2 Items")
+      expect(await choosable(dialog, day)).toBe(true)
+      await dayCell(dialog, day).getByRole("button").click()
+      await dialog.getByLabel("Uhrzeit").fill("18:00")
+      await dialog.getByRole("button", { name: "Speichern" }).click()
+      return dialog
+    }
+
+    // Into the announcement: nothing moves, and it says which one
+    const dialog = await moveTo(bonnDay(6))
+    await expect(
+      admin.getByRole("region", { name: /Notifications/ }),
+    ).toContainText(`Für diese Zeit schon ausgeliehen: ${names[0]}.`)
+    expect(await dues()).toEqual(before)
+    await dialog.getByRole("button", { name: "Close" }).click()
+
+    const day = bonnDay(4)
+    await expect(await moveTo(day)).toBeHidden()
+    const after = await dues()
+    expect(new Set(after).size).toBe(1)
+    expect(after[0]).not.toBe(before[0])
+    await groupWith(admin, names[1])
+      .getByRole("button", { name: /Zusammen ausgeliehen/ })
+      .click()
+    for (const name of names) {
+      await expect(
+        groupWith(admin, names[1])
+          .getByRole("listitem")
+          .filter({ hasText: name }),
+      ).toContainText(
+        `Zurück bis ${day.slice(8)}.${day.slice(5, 7)}.${day.slice(0, 4)}, 18:00 Uhr`,
+      )
+    }
+  })
+
   test("nobody else ends a member's group", async () => {
     const owner = await aMember()
     const other = await aMember()
@@ -156,5 +223,23 @@ test.describe("Lent together: in one step", () => {
       groupWith(page, name).getByRole("button", { name: "Alle zurückgeben" }),
     ).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
+  })
+
+  test("the group steps for lending admins fit a phone (375 px)", async ({
+    adminPage: admin,
+  }) => {
+    const name = uniqueName("Bierzeltgarnitur")
+    await lentTogether({ externalName: uniqueName("Verein") }, [
+      name,
+      uniqueName("Sonnenschirm"),
+    ])
+    await admin.setViewportSize({ width: 375, height: 812 })
+    await admin.goto("/lendings/all")
+    await expect(
+      groupWith(admin, name).getByRole("button", {
+        name: "Rückgabe aller ändern",
+      }),
+    ).toBeVisible()
+    expect(await tooSmall(admin)).toEqual([])
   })
 })

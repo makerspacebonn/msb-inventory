@@ -1003,15 +1003,19 @@ Items lent together usually come back together. Giving back or calling off each 
 
 ---
 
-### LEND-009: Change a group's period at once
+### LEND-009: Change a group's period at once ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 When an event runs longer, every item lent for it needs a later return. Moving each one by hand is tedious.
 
 **Acceptance Criteria:**
-- [ ] A lending admin can move the return of all items lent together in one step
-- [ ] If one of them is taken in the new time, nothing changes and it is clear which one
+- [x] A lending admin can move the return of all items lent together in one step
+- [x] If one of them is taken in the new time, nothing changes and it is clear which one
+
+**Implementation notes:**
+- "Rückgabe aller ändern" on "Alle Ausleihen" for groups under way (`ChangeTogetherDueDialog`); single and group share one dialog
+- `changeTogetherDue`; repository `changeDue`/`changeDueTogether` share `moveDue`: one transaction, items locked in id order, `DueChange` says changed, gone or which items are taken
 
 ---
 

@@ -17,6 +17,7 @@ import {
 } from "@/src/middleware/authMiddleware"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import {
+  type DueChange,
   LendingRepository,
   type LendTo,
 } from "@/src/repositories/LendingRepository"
@@ -191,18 +192,62 @@ export const changeLendingDue = createServerFn({ method: "POST" })
   .validator(input(z.object({ lendingId: idSchema, due: z.string().max(20) })))
   .handler(async ({ data: { lendingId, due } }) => {
     const now = new Date()
-    const check = checkDue(due, now, null)
-    if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
-    const result = await new LendingRepository().changeDue(
+    const dueAt = checkedDue(due, now)
+    const change = await new LendingRepository().changeDue(
       lendingId,
-      check.dueAt,
+      dueAt,
       now,
     )
-    if (result === "gone") {
-      throw new AppError("NOT_FOUND", "Diese Ausleihe ist schon beendet.")
-    }
-    if (result === "taken") throw new AppError("CONFLICT", TAKEN)
+    await failUnlessChanged(change, "Diese Ausleihe ist schon beendet.")
   })
+
+/** Moves the end of everything lent together, all or none (LEND-009) */
+export const changeTogetherDue = createServerFn({ method: "POST" })
+  .middleware([lendingAdminGuardMiddleware])
+  .validator(input(z.object({ together: z.uuid(), due: z.string().max(20) })))
+  .handler(async ({ data: { together, due } }) => {
+    const now = new Date()
+    const dueAt = checkedDue(due, now)
+    const change = await new LendingRepository().changeDueTogether(
+      together,
+      dueAt,
+      now,
+    )
+    await failUnlessChanged(change, "Diese Ausleihen sind schon beendet.", true)
+  })
+
+/** The new end a lending admin chose, with no upper limit */
+function checkedDue(due: string, now: Date): Date {
+  const check = checkDue(due, now, null)
+  if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
+  return check.dueAt
+}
+
+/**
+ * Says why an end didn't move: ended meanwhile, or taken; for a group
+ * which of its items is taken
+ */
+async function failUnlessChanged(
+  change: DueChange,
+  gone: string,
+  group = false,
+): Promise<void> {
+  switch (change.kind) {
+    case "changed":
+      return
+    case "gone":
+      throw new AppError("NOT_FOUND", gone)
+    case "taken": {
+      if (!group) {
+        throw new AppError("CONFLICT", TAKEN)
+      }
+      const items = await new ItemRepository().findByIds(change.itemIds)
+      throw new AppError("CONFLICT", blockedText(items.map(({ name }) => name)))
+    }
+    default:
+      change satisfies never
+  }
+}
 
 /**
  * A lending admin takes an item back, whoever had it: an external party

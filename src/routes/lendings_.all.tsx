@@ -1,7 +1,10 @@
 import { BorrowerLine } from "@components/item/ItemLent"
 import { ItemRowLink } from "@components/item/ItemRowLink"
 import { CancelLendingButton } from "@components/lending/CancelLendingButton"
-import { ChangeDueDialog } from "@components/lending/ChangeDueDialog"
+import {
+  ChangeDueDialog,
+  ChangeTogetherDueDialog,
+} from "@components/lending/ChangeDueDialog"
 import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
 import { EndTogetherButton } from "@components/lending/EndTogetherButton"
@@ -50,17 +53,35 @@ function AllLendingsPage() {
             row={(lending) => <LendingRow lending={lending} now={now} />}
             line={(lending) => <DueText lending={lending} />}
             who={({ borrower }) => `Bei ${borrowerName(borrower)}`}
-            groupAction={([first]) =>
-              first.together && (
-                <EndTogetherButton
-                  together={first.together}
-                  announced={isAnnounced(first, now)}
-                  takeBack
-                />
-              )
-            }
+            groupAction={(group) => <GroupActions group={group} now={now} />}
           />
         </>
+      )}
+    </div>
+  )
+}
+
+/**
+ * For a whole group: take all back (LEND-008) and move their return
+ * (LEND-009), or call off an announced one
+ */
+function GroupActions({ group, now }: { group: AnyLending[]; now: Date }) {
+  const [first] = group
+  if (!first.together) return null
+  const announced = isAnnounced(first, now)
+  return (
+    <div className="flex flex-wrap gap-2 *:flex-1">
+      <EndTogetherButton
+        together={first.together}
+        announced={announced}
+        takeBack
+      />
+      {!announced && (
+        <ChangeTogetherDueDialog
+          together={first.together}
+          count={group.length}
+          dueAt={first.dueAt}
+        />
       )}
     </div>
   )
