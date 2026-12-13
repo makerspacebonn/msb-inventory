@@ -128,12 +128,20 @@ function TagOverlay({
     ...(isNew ? [{ tag: typed, isNew: true }] : []),
     ...shown.map((tag) => ({ tag, isNew: false })),
   ]
-  const [active, setActive] = useState(-1)
+  // The chosen tag, not its row: the server's answer can arrive after the
+  // arrow keys were used, with the rows in another order (in any case)
+  const [chosenTag, setChosenTag] = useState<string | null>(null)
+  const active = chosenTag
+    ? options.findIndex(
+        (option) => option.tag.toLowerCase() === chosenTag.toLowerCase(),
+      )
+    : -1
+  const choose = (index: number) => setChosenTag(options[index]?.tag ?? null)
   const optionId = (index: number) => `${listId}-${index}`
 
-  // A new text or new suggestions start without a selection
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the rows change
-  useEffect(() => setActive(-1), [query, suggestions])
+  // A new text starts without a selection
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the text changes
+  useEffect(() => setChosenTag(null), [query])
 
   // Keep the selected row visible in a long list
   useEffect(() => {
@@ -175,10 +183,10 @@ function TagOverlay({
             onKeyDown={(e) => {
               if (e.key === "ArrowDown") {
                 e.preventDefault()
-                setActive((i) => Math.min(i + 1, options.length - 1))
+                choose(Math.min(active + 1, options.length - 1))
               } else if (e.key === "ArrowUp") {
                 e.preventDefault()
-                setActive((i) => Math.max(i - 1, -1))
+                choose(active - 1)
               } else if (e.key === "Enter") {
                 e.preventDefault()
                 const chosen = options[active]?.tag ?? typed
@@ -216,7 +224,7 @@ function TagOverlay({
               aria-selected={index === active}
               // Keep the focus in the input, so typing can go on
               onMouseDown={(e) => e.preventDefault()}
-              onMouseMove={() => setActive(index)}
+              onMouseMove={() => choose(index)}
               onClick={() => add(option.tag)}
               className={cn(
                 "flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-3",

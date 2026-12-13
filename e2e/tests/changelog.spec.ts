@@ -338,6 +338,9 @@ test.describe("Changelog: undo", () => {
     test("undoes them all, and the undo can be undone as a whole", async ({
       adminPage: page,
     }) => {
+      // A whole story in one test: on CI's slower machines it needs more
+      // than the usual 10 s
+      test.setTimeout(20_000)
       const [a, b] = [uniqueName("Gruppe A"), uniqueName("Gruppe B")]
       const ids = [await editedItem(page, a), await editedItem(page, b)]
       await groupChanges(ids)

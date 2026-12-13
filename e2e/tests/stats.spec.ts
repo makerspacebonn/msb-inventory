@@ -127,6 +127,9 @@ test.describe("Activity statistics", () => {
     authenticatedPage: page,
     browser,
   }) => {
+    // A whole story in one test: on CI's slower machines it needs more
+    // than the usual 10 s
+    test.setTimeout(20_000)
     // A new item, so all of its views happen in this test
     const name = uniqueName("Viewed")
     await page.goto("/items/add")

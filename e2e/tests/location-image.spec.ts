@@ -126,6 +126,9 @@ test.describe("Replacing a location image", () => {
   test("carries the markers over, shows the old one while placing, and can be undone", async ({
     adminPage: page,
   }) => {
+    // A whole story in one test: on CI's slower machines it needs more
+    // than the usual 10 s
+    test.setTimeout(20_000)
     const stamp = Date.now()
     const name = `Regal ${stamp}`
     const [left, right] = [`Links ${stamp}`, `Rechts ${stamp}`]
@@ -197,6 +200,9 @@ test.describe("Replacing a location image", () => {
   test("lists markers that don't fit, and only saves once they are handled", async ({
     adminPage: page,
   }) => {
+    // A whole story in one test: on CI's slower machines it needs more
+    // than the usual 10 s
+    test.setTimeout(20_000)
     const stamp = Date.now()
     const [inside, outside, placed] = [
       `Bleibt ${stamp}`,

@@ -181,6 +181,44 @@ test.describe("Tag picker on a phone", () => {
 })
 
 test.describe("Tag picker on a desktop", () => {
+  test("a late answer from the server keeps the row chosen with the arrow keys", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/items/add")
+    await openOverlay(page)
+    // The rows show from the most used tags already; the server's own answer
+    // for the text comes later
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    let answered = false
+    await page.route(
+      (url) =>
+        url.pathname.includes("/_serverFn/") && url.href.includes("elektro"),
+      async (route) => {
+        await held
+        await route.continue()
+        answered = true
+      },
+    )
+    await tagInput(page).fill("elektro")
+    const options = overlay(page).getByRole("option")
+    await expect(options.first()).toBeVisible()
+    await tagInput(page).press("ArrowDown")
+    const chosen = options.and(page.locator('[aria-selected="true"]'))
+    // A new tag's row reads „elektro“ neu
+    const tag = (await chosen.textContent())?.replace(/[„“]|neu$/g, "").trim()
+    expect(tag).toBeTruthy()
+
+    release()
+    await expect.poll(() => answered).toBe(true)
+    // The server's rows may come in another order or with more tags; the
+    // chosen tag stays chosen
+    await expect(options).toHaveCount(2)
+    await expect(chosen).toHaveText(new RegExp(`^„?${tag}“?( neu)?$`, "i"))
+  })
+
   test("selects a suggestion with the arrow keys and accepts it with Enter", async ({
     authenticatedPage: page,
   }) => {
