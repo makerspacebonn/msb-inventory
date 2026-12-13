@@ -32,7 +32,7 @@ export type ItemLendingRow = LendingSelect & { borrower: Borrower }
 /** A lending of the current user, with the item it's about */
 export type MyLending = Pick<
   LendingSelect,
-  "id" | "startedAt" | "dueAt" | "together"
+  "id" | "startedAt" | "dueAt" | "together" | "title"
 > & {
   item: Item
 }
@@ -60,7 +60,7 @@ const borrowerColumns = {
 /** An open lending as lending admins see it */
 export type AnyLending = Pick<
   LendingSelect,
-  "id" | "startedAt" | "dueAt" | "together"
+  "id" | "startedAt" | "dueAt" | "together" | "title"
 > & {
   item: Pick<Item, "id" | "name" | "imagePath">
   borrower: Borrower
@@ -122,6 +122,7 @@ export class LendingRepository {
         startedAt: LendingTable.startedAt,
         dueAt: LendingTable.dueAt,
         together: LendingTable.together,
+        title: LendingTable.title,
         item: {
           id: ItemTable.id,
           name: ItemTable.name,
@@ -201,6 +202,8 @@ export class LendingRepository {
       borrower: LendTo
       startAt: Date
       dueAt: Date
+      /** What several are for (LEND-010) */
+      title: string | null
     },
     now: Date,
   ): Promise<{ ok: true } | { ok: false; taken: number[] }> {
@@ -214,7 +217,8 @@ export class LendingRepository {
         if (overlaps(bookings, fields, now)) taken.push(itemId)
       }
       if (taken.length > 0) return { ok: false, taken }
-      const together = itemIds.length > 1 ? crypto.randomUUID() : null
+      const several = itemIds.length > 1
+      const together = several ? crypto.randomUUID() : null
       await tx.insert(LendingTable).values(
         itemIds.map((itemId) => ({
           itemId,
@@ -222,6 +226,7 @@ export class LendingRepository {
           startedAt: fields.startAt,
           dueAt: fields.dueAt,
           together,
+          title: several ? fields.title : null,
         })),
       )
       return { ok: true }
@@ -330,6 +335,7 @@ export class LendingRepository {
         startedAt: LendingTable.startedAt,
         dueAt: LendingTable.dueAt,
         together: LendingTable.together,
+        title: LendingTable.title,
         item: {
           ...getTableColumns(ItemTable),
           locationName: LocationTable.name,

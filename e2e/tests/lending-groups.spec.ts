@@ -12,6 +12,7 @@ import {
   bonnDay,
   choosable,
   dayCell,
+  openLendDialog,
 } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
 import { tooSmall } from "../fixtures/sizes"
@@ -189,6 +190,44 @@ test.describe("Lent together: in one step", () => {
       ).toContainText(
         `Zurück bis ${day.slice(8)}.${day.slice(5, 7)}.${day.slice(0, 4)}, 18:00 Uhr`,
       )
+    }
+  })
+
+  test("a group can be named for what it is for (LEND-010)", async ({
+    browser,
+    adminPage: admin,
+  }) => {
+    const { page } = await asMember(browser)
+    const names = [uniqueName("Hüpfburg"), uniqueName("Gebläse")]
+    const ids = [await addItem(names[0]), await addItem(names[1])]
+    const title = uniqueName("Sommerfest")
+
+    // One item alone needs no name
+    await page.goto(`/i/${ids[0]}`)
+    const dialog = await openLendDialog(page)
+    await expect(dialog.getByLabel(/Wofür/)).toHaveCount(0)
+
+    await page.goto(`/lend?items=${ids.join(",")}`)
+    await page.getByLabel(/Wofür/).fill(` ${title} `)
+    await dayCell(page.getByRole("main"), bonnDay(1))
+      .getByRole("button")
+      .click()
+    await page.getByLabel("Ich bringe sie bis dahin zurück").check()
+    await page.getByRole("button", { name: "Ausleihen" }).click()
+    await expect(page).toHaveURL("/lendings")
+
+    for (const [viewer, path] of [
+      [page, "/lendings"],
+      [admin, "/lendings/all"],
+    ] as const) {
+      await viewer.goto(path)
+      const group = viewer.getByRole("region", {
+        name: `Zusammen ausgeliehen: 2 Items, ${title}`,
+      })
+      // Shown also when collapsed
+      await expect(
+        group.getByRole("button", { name: /Zusammen ausgeliehen/ }),
+      ).toContainText(title)
     }
   })
 

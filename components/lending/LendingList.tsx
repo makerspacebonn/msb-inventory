@@ -6,6 +6,8 @@ import { groupTogether } from "@/src/lib/lending"
 type Listed = {
   id: number
   together: string | null
+  /** What a group is for (LEND-010) */
+  title: string | null
   item: { name: string; imagePath: string | null }
 }
 
@@ -65,7 +67,8 @@ function LentTogether<T extends Listed>({
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
-  const label = `Zusammen ausgeliehen: ${group.length} Items`
+  const { title } = group[0]
+  const label = `Zusammen ausgeliehen: ${group.length} Items${title ? `, ${title}` : ""}`
   return (
     <section
       aria-label={label}
@@ -80,6 +83,9 @@ function LentTogether<T extends Listed>({
       >
         <LayersIcon className="size-5 shrink-0" aria-hidden="true" />
         <span className="grid min-w-0 flex-1">
+          {title && (
+            <span className="font-semibold wrap-anywhere">{title}</span>
+          )}
           <span className="text-sm font-semibold text-muted-foreground">
             Zusammen ausgeliehen · {group.length} Items
           </span>

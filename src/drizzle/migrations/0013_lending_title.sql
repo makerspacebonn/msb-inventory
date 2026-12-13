@@ -1,0 +1,1 @@
+ALTER TABLE "lendings" ADD COLUMN "title" varchar(100);

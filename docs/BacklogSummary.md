@@ -2,18 +2,18 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**26 open items**
+**25 open items**
 
 ## Medium (6)
 
 - [UX-042: Usable with keyboard and screen reader](./Backlog.md#L503)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L1051)
-- [INV-001: Inventory check](./Backlog.md#L1070)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L1089)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1104)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1575)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L1055)
+- [INV-001: Inventory check](./Backlog.md#L1074)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L1093)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L1108)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1579)
 
-## Low (20)
+## Low (19)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -29,9 +29,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-049: One item in several places](./Backlog.md#L654)
 - [UX-050: Item details from a product barcode](./Backlog.md#L669)
 - [UX-056: Smaller captions on location photos](./Backlog.md#L772)
-- [LEND-010: Name a lending](./Backlog.md#L1022)
-- [LEND-011: Return items by scanning them](./Backlog.md#L1034)
-- [PROMO-001: Promote items](./Backlog.md#L1123)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1141)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1489)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L1503)
+- [LEND-011: Return items by scanning them](./Backlog.md#L1038)
+- [PROMO-001: Promote items](./Backlog.md#L1127)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1145)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1493)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L1507)

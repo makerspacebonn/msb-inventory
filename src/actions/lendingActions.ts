@@ -62,6 +62,8 @@ const lendingFields = {
     })
     .nullable()
     .default(null),
+  // What several are for, e.g. "Sommerfest" (LEND-010); empty: none
+  title: z.string().trim().max(100).nullable().default(null),
 }
 
 type LendingRequest = {
@@ -69,6 +71,7 @@ type LendingRequest = {
   start: string | null
   due: string
   external: { name: string; contact: string } | null
+  title: string | null
 }
 
 /**
@@ -76,7 +79,7 @@ type LendingRequest = {
  * the time fits the shortest maximum period of them and is free for all
  */
 async function lendTogether(
-  { itemIds, start, due, external }: LendingRequest,
+  { itemIds, start, due, external, title }: LendingRequest,
   context: { userId: string; isLoggedIn: boolean; canManageLendings: boolean },
 ): Promise<void> {
   if (external) requireLendingAdmin(context)
@@ -99,7 +102,13 @@ async function lendTogether(
     ? { kind: "external", ...external, recordedBy: context.userId }
     : { kind: "member", userId: context.userId }
   const result = await new LendingRepository().lend(
-    { itemIds, borrower, startAt: check.startAt, dueAt: check.dueAt },
+    {
+      itemIds,
+      borrower,
+      startAt: check.startAt,
+      dueAt: check.dueAt,
+      title: title || null,
+    },
     now,
   )
   if (!result.ok) {

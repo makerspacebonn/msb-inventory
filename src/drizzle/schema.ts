@@ -357,6 +357,8 @@ export const LendingTable = pgTable(
     returnedAt: timestamp("returned_at"),
     /** The same for items lent together, none for one alone (LEND-006) */
     together: uuid("together"),
+    /** What items lent together are for, e.g. "Sommerfest" (LEND-010) */
+    title: varchar("title", { length: 100 }),
   },
   (t) => [
     // Lendings of an item mustn't overlap; LendingRepository.lend checks

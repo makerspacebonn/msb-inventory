@@ -6,9 +6,10 @@ import {
 } from "@components/lending/ExternalChoice"
 import { type Period, PeriodPicker } from "@components/lending/PeriodPicker"
 import { Button } from "@components/ui/button"
+import { Input } from "@components/ui/input"
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import { useRouteContext } from "@tanstack/react-router"
-import { type FormEvent, useState } from "react"
+import { type FormEvent, useId, useState } from "react"
 import { formatMoment } from "@/src/lib/formatMoment"
 import {
   blockedBy,
@@ -31,6 +32,8 @@ export type LendingWanted = {
   due: string
   promised: true
   external: External | null
+  /** What several are for (LEND-010) */
+  title: string | null
 }
 
 /**
@@ -76,6 +79,8 @@ export function LendForm({
   // Lending admins can record it for an external party (LEND-005)
   const { canManageLendings } = useRouteContext({ from: "__root__" })
   const [external, setExternal] = useState<External | null>(null)
+  const [title, setTitle] = useState("")
+  const titleId = useId()
   const { saving, save } = useSaveAndReload()
 
   const fail = (error: string) =>
@@ -96,7 +101,13 @@ export function LendForm({
     const taken = blockedBy(items, check, new Date())
     if (taken.length > 0) return fail(several ? blockedText(taken) : TAKEN)
     const done = await save(
-      () => lend({ ...wanted, promised: true, external }),
+      () =>
+        lend({
+          ...wanted,
+          promised: true,
+          external,
+          title: title.trim() || null,
+        }),
       later
         ? `Angekündigt ab ${formatMoment(check.startAt)} Uhr`
         : `Ausgeliehen bis ${formatMoment(check.dueAt)} Uhr`,
@@ -108,6 +119,25 @@ export function LendForm({
     <form onSubmit={submit} className="grid gap-4">
       {canManageLendings && (
         <ExternalChoice value={external} onChange={setExternal} />
+      )}
+      {several && (
+        <div className="grid gap-1">
+          <label htmlFor={titleId} className="font-medium">
+            Wofür? (freiwillig)
+          </label>
+          <Input
+            id={titleId}
+            aria-describedby={`${titleId}-hint`}
+            value={title}
+            maxLength={100}
+            placeholder="z. B. Sommerfest"
+            className="h-11"
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <p id={`${titleId}-hint`} className="text-sm text-muted-foreground">
+            So erkennt man die Sachen auf den Ausleih-Seiten wieder.
+          </p>
+        </div>
       )}
       <div className="grid gap-1">
         <ChoicePair

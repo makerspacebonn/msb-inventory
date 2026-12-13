@@ -1019,15 +1019,19 @@ When an event runs longer, every item lent for it needs a later return. Moving e
 
 ---
 
-### LEND-010: Name a lending
+### LEND-010: Name a lending ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 A group lent for an event is easier to recognise by what it is for ("Sommerfest", "Workshop Kita Nord") than by its photos.
 
 **Acceptance Criteria:**
-- [ ] When lending several items together, an optional name can be given
-- [ ] The lending pages show the name with the group
+- [x] When lending several items together, an optional name can be given
+- [x] The lending pages show the name with the group
+
+**Implementation notes:**
+- "Wofür? (freiwillig)" in `LendForm` only for several items; `lendings.title` (migration `0013_lending_title`), stored only for a group
+- `LentTogether` shows it above "Zusammen ausgeliehen" and in the region's name; listed in `docs/Datenschutz.md`
 
 ---
 
