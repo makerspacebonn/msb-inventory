@@ -18,6 +18,7 @@ export function LendingList<T extends Listed>({
   row,
   line,
   who,
+  groupAction,
 }: {
   lendings: T[]
   row: (lending: T) => ReactNode
@@ -25,6 +26,8 @@ export function LendingList<T extends Listed>({
   line: (lending: T) => ReactNode
   /** Who borrowed it, for a collapsed group; none on one's own page */
   who?: (lending: T) => string
+  /** A step for the whole group, e.g. give all back (LEND-008) */
+  groupAction?: (group: T[]) => ReactNode
 }) {
   return (
     <ul className="grid gap-2">
@@ -33,7 +36,13 @@ export function LendingList<T extends Listed>({
           {group.length === 1 ? (
             row(group[0])
           ) : (
-            <LentTogether group={group} row={row} line={line} who={who} />
+            <LentTogether
+              group={group}
+              row={row}
+              line={line}
+              who={who}
+              action={groupAction?.(group)}
+            />
           )}
         </li>
       ))}
@@ -46,11 +55,13 @@ function LentTogether<T extends Listed>({
   row,
   line,
   who,
+  action,
 }: {
   group: T[]
   row: (lending: T) => ReactNode
   line: (lending: T) => ReactNode
   who?: (lending: T) => string
+  action?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
@@ -97,6 +108,7 @@ function LentTogether<T extends Listed>({
           aria-hidden="true"
         />
       </button>
+      {action && <div className="grid">{action}</div>}
       <ul id={id} hidden={!open} className="grid gap-2">
         {group.map((lending) => (
           <li key={lending.id}>{row(lending)}</li>

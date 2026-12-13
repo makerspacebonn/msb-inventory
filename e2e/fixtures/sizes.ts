@@ -6,8 +6,8 @@ import type { Page } from "@playwright/test"
  * with a touch area below 44 x 44 px, or a page wider than the screen. The
  * touch area is tried out, so it also finds neighbours that cover each other
  */
-export const tooSmall = (page: Page): Promise<string[]> =>
-  page.evaluate(async () => {
+export const tooSmall = (page: Page, within?: string): Promise<string[]> =>
+  page.evaluate(async (within) => {
     // A dialog that is still opening moves and grows; spinners never end
     await Promise.all(
       document
@@ -17,9 +17,12 @@ export const tooSmall = (page: Page): Promise<string[]> =>
     )
 
     const found = new Set<string>()
-    // With a dialog open, only the dialog can be used
+    // With a dialog open, only the dialog can be used; a panel over the page
+    // (the search results) is checked on its own, as `within`
     const root =
-      [...document.querySelectorAll('[role="dialog"]')].at(-1) ?? document.body
+      (within && document.querySelector(within)) ||
+      [...document.querySelectorAll('[role="dialog"]')].at(-1) ||
+      document.body
 
     const isVisible = (element: Element) => {
       const { width, height } = element.getBoundingClientRect()
@@ -90,4 +93,4 @@ export const tooSmall = (page: Page): Promise<string[]> =>
       found.add(`page ${scrollWidth - clientWidth} px wider than the screen`)
     }
     return [...found]
-  })
+  }, within)

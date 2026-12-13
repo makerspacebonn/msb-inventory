@@ -983,16 +983,23 @@ Things that aren't returned in time are only noticed when someone needs them. Bo
 
 ---
 
-### LEND-008: Return or call off a group at once
+### LEND-008: Return or call off a group at once ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Items lent together usually come back together. Giving back or calling off each one on its own is tedious and easily misses one.
 
 **Acceptance Criteria:**
-- [ ] Items lent together can be given back in one step, from the lending pages
-- [ ] An announced group can be called off in one step
-- [ ] Single items of a group can still be given back on their own
+- [x] Items lent together can be given back in one step, from the lending pages
+- [x] An announced group can be called off in one step
+- [x] Single items of a group can still be given back on their own
+
+**Decided 2026-12-13:** lending admins can take back any group on "Alle Ausleihen" ("Alle zurückgenommen"), e.g. from an external party; members only their own.
+
+**Implementation notes:**
+- `returnTogether`/`cancelTogether` (by `lendings.together`), repository `giveBackTogether`/`cancelTogether`; members are limited to their own lendings
+- `EndTogetherButton` in the `groupAction` slot of `LendingList`, shown also when the group is collapsed
+- `tooSmall(page, within)` measures only a part of the page; the phone search test measures only the search, since the results panel grows with other tests' items
 
 ---
 

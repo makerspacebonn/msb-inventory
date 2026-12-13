@@ -70,7 +70,9 @@ test.describe("on a phone", () => {
     await expect(
       page.getByRole("list", { name: "Suchergebnisse" }),
     ).toBeVisible()
-    expect(await tooSmall(page)).toEqual([])
+    // The results lie over the page; how many there are depends on what
+    // other tests added, so only the search itself is measured
+    expect(await tooSmall(page, "search")).toEqual([])
   })
 
   test("the details of a change", async ({ adminPage: page }) => {

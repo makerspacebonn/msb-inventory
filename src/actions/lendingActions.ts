@@ -210,3 +210,39 @@ export const endLending = createServerFn({ method: "POST" })
       throw new AppError("NOT_FOUND", "Diese Ausleihe ist schon beendet.")
     }
   })
+
+/** The lendings recorded together (LEND-006) */
+const togetherSchema = z.object({ together: z.uuid() })
+
+/**
+ * Gives back everything lent together in one step (LEND-008): one's own, or
+ * any group for a lending admin, who takes it back e.g. from an external party
+ */
+export const returnTogether = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(togetherSchema))
+  .handler(async ({ data: { together }, context }) => {
+    const ended = await new LendingRepository().giveBackTogether(
+      together,
+      context.canManageLendings ? null : context.userId,
+      new Date(),
+    )
+    if (ended === 0) {
+      throw new AppError("NOT_FOUND", "Diese Ausleihen sind schon beendet.")
+    }
+  })
+
+/** Calls off everything announced together in one step (LEND-008) */
+export const cancelTogether = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(togetherSchema))
+  .handler(async ({ data: { together }, context }) => {
+    const gone = await new LendingRepository().cancelTogether(
+      together,
+      context.canManageLendings ? null : context.userId,
+      new Date(),
+    )
+    if (gone === 0) {
+      throw new AppError("NOT_FOUND", "Diese Ankündigung gibt es nicht mehr.")
+    }
+  })

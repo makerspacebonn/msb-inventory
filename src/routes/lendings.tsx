@@ -3,6 +3,7 @@ import { ReturnItemButton } from "@components/item/ReturnItemButton"
 import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
+import { EndTogetherButton } from "@components/lending/EndTogetherButton"
 import { LendingList } from "@components/lending/LendingList"
 import { createFileRoute } from "@tanstack/react-router"
 import { fetchMyLendings } from "@/src/actions/lendingActions"
@@ -35,6 +36,14 @@ function MyLendingsPage() {
           lendings={lendings}
           row={(lending) => <LendingRow lending={lending} />}
           line={(lending) => <DueText lending={lending} />}
+          groupAction={([first]) =>
+            first.together && (
+              <EndTogetherButton
+                together={first.together}
+                announced={isAnnounced(first, new Date())}
+              />
+            )
+          }
         />
       )}
     </div>

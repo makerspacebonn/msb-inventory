@@ -265,6 +265,53 @@ export class LendingRepository {
     return gone.length > 0
   }
 
+  /**
+   * Ends the lendings under way that were lent together (LEND-008): the
+   * borrower's own, or any for a lending admin (userId null); how many
+   */
+  async giveBackTogether(
+    together: string,
+    userId: string | null,
+    now: Date,
+  ): Promise<number> {
+    const ended = await this.db
+      .update(LendingTable)
+      .set({ returnedAt: now })
+      .where(
+        and(
+          eq(LendingTable.together, together),
+          userId === null ? undefined : eq(LendingTable.userId, userId),
+          lte(LendingTable.startedAt, now),
+          open,
+        ),
+      )
+      .returning({ id: LendingTable.id })
+    return ended.length
+  }
+
+  /**
+   * Calls off announced lendings that were lent together (LEND-008): the
+   * borrower's own, or any for a lending admin (userId null); how many
+   */
+  async cancelTogether(
+    together: string,
+    userId: string | null,
+    now: Date,
+  ): Promise<number> {
+    const gone = await this.db
+      .delete(LendingTable)
+      .where(
+        and(
+          eq(LendingTable.together, together),
+          userId === null ? undefined : eq(LendingTable.userId, userId),
+          gt(LendingTable.startedAt, now),
+          open,
+        ),
+      )
+      .returning({ id: LendingTable.id })
+    return gone.length
+  }
+
   /** What a user has borrowed and not brought back, or announced */
   async openForUser(userId: string): Promise<MyLending[]> {
     const rows = await this.db

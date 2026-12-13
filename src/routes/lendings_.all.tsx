@@ -4,6 +4,7 @@ import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { ChangeDueDialog } from "@components/lending/ChangeDueDialog"
 import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
+import { EndTogetherButton } from "@components/lending/EndTogetherButton"
 import { LendingList } from "@components/lending/LendingList"
 import { createFileRoute } from "@tanstack/react-router"
 import { fetchAllLendings } from "@/src/actions/lendingActions"
@@ -49,6 +50,15 @@ function AllLendingsPage() {
             row={(lending) => <LendingRow lending={lending} now={now} />}
             line={(lending) => <DueText lending={lending} />}
             who={({ borrower }) => `Bei ${borrowerName(borrower)}`}
+            groupAction={([first]) =>
+              first.together && (
+                <EndTogetherButton
+                  together={first.together}
+                  announced={isAnnounced(first, now)}
+                  takeBack
+                />
+              )
+            }
           />
         </>
       )}
