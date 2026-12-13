@@ -1,7 +1,7 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Locator, Page } from "@playwright/test"
-import { expect, test } from "../fixtures/auth.fixture"
+import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
 // Two photos of different sizes: cropping keeps the size, so a picture's
@@ -47,11 +47,6 @@ async function expectWidth(image: Locator, width: number) {
     .toBe(width)
 }
 
-async function startItem(page: Page, name: string) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-}
-
 async function save(page: Page) {
   await page
     .getByRole("button", { name: /^(Ohne Ort erstellen|Speichern)$/ })
@@ -65,7 +60,7 @@ test.describe("Several pictures per item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Pictures")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await addPicture(page, large)
     await addPicture(page, small)
 
@@ -102,7 +97,7 @@ test.describe("Several pictures per item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Browse Pictures")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await addPicture(page, large)
     await addPicture(page, small)
     await save(page)
@@ -133,7 +128,7 @@ test.describe("Several pictures per item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Remove Picture")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await addPicture(page, large)
     await addPicture(page, small)
     const itemPath = await save(page)
@@ -163,7 +158,7 @@ test.describe("Several pictures per item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Picture Sizes")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await addPicture(page, large)
     await addPicture(page, small)
     await save(page)
@@ -188,7 +183,7 @@ test.describe("Several pictures per item", () => {
   })
 
   test("takes at most six pictures", async ({ authenticatedPage: page }) => {
-    await startItem(page, uniqueName("Six Pictures"))
+    await startNewItem(page, uniqueName("Six Pictures"))
     const add = page.getByRole("button", { name: "Bild hinzufügen" })
 
     await addPicture(page, large)
@@ -207,7 +202,7 @@ test.describe("Several pictures per item", () => {
   test("sends all pictures to the AI analysis", async ({
     authenticatedPage: page,
   }) => {
-    await startItem(page, uniqueName("AI Pictures"))
+    await startNewItem(page, uniqueName("AI Pictures"))
     await addPicture(page, large)
     await addPicture(page, small)
 
@@ -230,7 +225,7 @@ test.describe("Link preview of an item", () => {
     baseURL,
   }) => {
     const name = uniqueName("Link Preview")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await addPicture(page, small)
     const itemPath = await save(page)
 

@@ -213,18 +213,26 @@ Some server steps query tables directly instead of through the data access layer
 
 ---
 
-### TEST-002: End-to-end tests that are short and independent
+### TEST-002: End-to-end tests that are short and independent ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 Creating an item through the app is written out in about twelve test files, several other steps in two to four. Tests use seed records by bare numbers, two test files share prepared users, a few checks can pass without checking anything, and the phone screen size is written out about 25 times. Tests are harder to read than needed, break together when the seed changes, and can affect each other. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] Common steps (create an item or location, open a menu, search) exist once for all tests
-- [ ] Seed records are used by name, not by bare number
-- [ ] No test depends on users or data another test changes
-- [ ] No check can pass without checking something
-- [ ] The tests take no longer than before
+- [x] Common steps (create an item or location, open a menu, search) exist once for all tests
+- [x] Seed records are used by name, not by bare number
+- [x] No test depends on users or data another test changes
+- [x] No check can pass without checking something
+- [x] The tests take no longer than before
+
+**Implementation notes:**
+- Shared steps in `e2e/fixtures/`: `records.ts` (`addItem`, `addLocation`, `aMember`, `seededItem`/`seededLocation` and their pages), `app.ts` (`createItemInApp`, `searchFor`, `itemLink`, `openMenu`), `devices.ts` (`PHONE`, `SMALL_PHONE`, `COMPUTER`); about 290 lines of copies removed
+- Seed records are looked up by name everywhere, no bare ids
+- The four seeded label sheet users are gone; tests of what belongs to a user use the new `memberPage`/`member` fixtures, a member of the test's own; no test lends to the shared test user any more
+- Silent checks fixed: the location image helper no longer clicks only if visible, the view count waits for its list
+- Run time unchanged: 1.8 to 2.1 min against 1.9 min before
+- `e2e/README.md` points to the shared steps
 
 ---
 

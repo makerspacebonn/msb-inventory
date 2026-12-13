@@ -1,6 +1,7 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
+import { createItemInApp } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
@@ -10,18 +11,6 @@ const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../fixtures/photo-small.jpg",
 )
-
-/** Adds an item without a location and returns the path of its page */
-async function addItem(page: Page, name: string, consumable: boolean) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-  await page
-    .getByRole("checkbox", { name: "Verbrauchsmaterial" })
-    .setChecked(consumable)
-  await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-  await expect(page).toHaveURL(/\/i\/\d+$/)
-  return new URL(page.url()).pathname
-}
 
 async function setConsumable(page: Page, path: string, consumable: boolean) {
   await page.goto(`/items/add?itemId=${path.split("/").at(-1)}`)
@@ -45,7 +34,9 @@ test.describe("Consumables reported as used up", () => {
   test("only consumables can be reported", async ({
     authenticatedPage: page,
   }) => {
-    const path = await addItem(page, uniqueName("Werkzeug"), false)
+    const path = await createItemInApp(page, uniqueName("Werkzeug"), {
+      consumable: false,
+    })
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible()
     await expect(reportButton(page)).toHaveCount(0)
 
@@ -57,7 +48,9 @@ test.describe("Consumables reported as used up", () => {
     authenticatedPage: page,
     browser,
   }) => {
-    const path = await addItem(page, uniqueName("Sekundenkleber"), true)
+    const path = await createItemInApp(page, uniqueName("Sekundenkleber"), {
+      consumable: true,
+    })
     await report(page)
     await expect(notice(page)).toContainText(
       /gemeldet am \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2} Uhr/,
@@ -82,7 +75,7 @@ test.describe("Consumables reported as used up", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Leeres")
-    await addItem(page, name, true)
+    await createItemInApp(page, name, { consumable: true })
     await report(page)
 
     await page.goto("/items")
@@ -104,7 +97,9 @@ test.describe("Consumables reported as used up", () => {
   test("is no longer used up once it isn't a consumable", async ({
     authenticatedPage: page,
   }) => {
-    const path = await addItem(page, uniqueName("Doch kein Material"), true)
+    const path = await createItemInApp(page, uniqueName("Doch kein Material"), {
+      consumable: true,
+    })
     await report(page)
 
     await setConsumable(page, path, false)

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { seededItemPage } from "../fixtures/records"
 import { repeatRequest } from "../fixtures/repeatRequest"
 
 // Runs in its own project after the other tests, as it compares exact
@@ -92,7 +93,7 @@ test.describe("Counting searches", () => {
     const before = await countedSearches(page)
 
     // Seed item 1, "Bohrmaschine Makita", has the tag "Werkzeug"
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     const counted = countRequest(page)
     await page.getByRole("link", { name: "Werkzeug", exact: true }).click()
     await counted

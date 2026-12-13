@@ -3,8 +3,10 @@ import { eq } from "drizzle-orm"
 import { ItemTable } from "../../src/drizzle/schema"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
-import { addItem, aMember, lendTo } from "../fixtures/lending"
+import { PHONE } from "../fixtures/devices"
+import { lendTo } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // The home page as a starting point: search, what concerns the user now,
@@ -87,7 +89,7 @@ test.describe("Home page for visitors", () => {
   })
 
   test("works at 375 px", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
+    await page.setViewportSize(PHONE)
     await page.reload()
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),

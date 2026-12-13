@@ -5,6 +5,7 @@ import {
   expect,
   type Page,
 } from "@playwright/test"
+import { aMember, type Member } from "./records"
 
 export const TEST_USER = {
   email: "e2e-user@example.com",
@@ -18,6 +19,12 @@ export const TEST_ADMIN = {
 
 export type TestFixtures = {
   authenticatedPage: Page
+  /**
+   * Logged in as a new member of the test's own: for what belongs to the
+   * user (lendings, label sheet, limits), so no other test sees or changes it
+   */
+  memberPage: Page
+  member: Member
   adminPage: Page
   logoutTestPage: Page
   phoneLogoutTestPage: Page
@@ -114,17 +121,12 @@ export async function loginAsTestUser(context: BrowserContext): Promise<void> {
   await setAuthCookie(context)
 }
 
-/**
- * Logs a browser context in as one of the seeded label sheet users
- * (scripts/seed-e2e-data.ts). The label sheet belongs to the user, so each
- * test that changes it uses its own number, and parallel tests don't see
- * each other's labels.
- */
-export async function loginAsLabelUser(
+/** Logs a browser context in as a member the test created (`aMember`) */
+export async function loginAs(
   context: BrowserContext,
-  n: 1 | 2 | 3 | 4,
+  member: Pick<Member, "token">,
 ): Promise<void> {
-  await setAuthCookie(context, `e2e-labels-${n}-session-token`)
+  await setAuthCookie(context, member.token)
 }
 
 export const test = base.extend<TestFixtures>({
@@ -138,6 +140,17 @@ export const test = base.extend<TestFixtures>({
       timeout: 5000,
     })
 
+    await use(page)
+  },
+  // biome-ignore lint/correctness/noEmptyPattern: Playwright reads the fixtures a fixture needs from this pattern
+  member: async ({}, use) => {
+    await use(await aMember())
+  },
+  memberPage: async ({ page, context, member }, use) => {
+    await loginAs(context, member)
+    await page.goto("/")
+    // The page has started
+    await expect(page.getByRole("button", { name: "Abmelden" })).toBeVisible()
     await use(page)
   },
   adminPage: async ({ page, context }, use) => {

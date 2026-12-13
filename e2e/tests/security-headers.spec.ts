@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { seededItemPage } from "../fixtures/records"
 
 // Collects what the browser blocks because of the content policy, so a
 // blocked script, image or font shows up here even if the page looks fine
@@ -65,7 +66,7 @@ test.describe("Security headers", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     await page.goto("/items")
     await expect(page).toHaveTitle(/Items/)
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
     await page.goto("/locations")
     await expect(

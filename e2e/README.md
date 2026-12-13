@@ -62,11 +62,25 @@ Tests run in parallel against the same database: 6 workers by default
 6 barely helps because all workers share one app and database).
 
 - Read seed data, but don't change it. A test that changes something
-  creates its own data first (see `createItem` in `item-crud.spec.ts`).
+  creates its own data first.
+- Find seed records by name, never by number: `seededItem("Bohrmaschine
+  Makita")`, `seededLocation("Werkbank 2")`, `seededItemPage(...)`,
+  `seededLocationPage(...)` (`fixtures/records.ts`).
 - Don't rely on positions in lists that other tests add to. Find entries by
   name instead.
-- The homepage statistics are cached for 24 hours and filled before seeding,
-  so don't assert exact counts there.
 - Use the fixtures in `fixtures/auth.fixture.ts` for logged-in pages:
   `authenticatedPage` (normal user), `adminPage`, `logoutTestPage` (session
   that may be invalidated).
+- What belongs to a user (lendings, the label sheet, usage limits) is tested
+  with `memberPage`: a new member of the test's own, `member` gives their id.
+
+### Shared steps
+
+Write a step that more than one test needs once, in `fixtures/`:
+
+- `fixtures/records.ts`: set up records in the database, faster than the
+  app: `addItem`, `addLocation`, `aMember`
+- `fixtures/app.ts`: steps through the app: `createItemInApp` (when the
+  test needs what the form does, e.g. a changelog entry), `searchFor`,
+  `itemLink`, `openMenu`
+- `fixtures/devices.ts`: screen sizes, `PHONE`, `SMALL_PHONE`, `COMPUTER`

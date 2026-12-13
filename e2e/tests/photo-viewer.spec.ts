@@ -1,28 +1,24 @@
 import type { Locator, Page } from "@playwright/test"
-import { ItemTable } from "../../src/drizzle/schema"
 import { expect, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import { uniqueName } from "../fixtures/names"
+import { addItem, seededLocation } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Location photos full screen with zoom (UX-045). Seed data: "Werkbank 1"
-// (id 10) has a 4:3 photo
+// has a 4:3 photo
 
-const db = openDatabase()
-
-const PHONE = { width: 375, height: 812 }
+const _db = openDatabase()
 
 /** An item of its own on Werkbank 1, its marker a bit right of the middle */
 async function itemOnBench(): Promise<number> {
-  const [item] = await db
-    .insert(ItemTable)
-    .values({
-      name: uniqueName("Im Regal"),
-      locationId: 10,
-      parentLocationMarker: { id: 10, x: 60, y: 55 },
-    })
-    .returning({ id: ItemTable.id })
-  return item.id
+  const bench = await seededLocation("Werkbank 1")
+  return addItem({
+    name: uniqueName("Im Regal"),
+    locationId: bench,
+    parentLocationMarker: { id: bench, x: 60, y: 55 },
+  })
 }
 
 async function openLocationPhoto(page: Page) {

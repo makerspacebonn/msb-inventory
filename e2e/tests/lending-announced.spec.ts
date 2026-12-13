@@ -1,8 +1,7 @@
 import type { Browser, Locator } from "@playwright/test"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
 import {
-  addItem,
-  aMember,
   announceFor,
   bonnDay,
   choosable,
@@ -11,6 +10,7 @@ import {
   openLendDialog,
 } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Lendings announced for later (LEND-004)
@@ -189,7 +189,7 @@ test.describe("Announced lendings", () => {
   })
 
   test("fits a phone (375 px)", async ({ authenticatedPage: page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
+    await page.setViewportSize(PHONE)
     const itemId = await addItem(uniqueName("Leinwand"))
     await page.goto(`/i/${itemId}`)
     const dialog = await openLendDialog(page)

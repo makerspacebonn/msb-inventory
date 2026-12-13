@@ -1,10 +1,9 @@
 import type { Browser, Page } from "@playwright/test"
-import { eq } from "drizzle-orm"
-import { ItemTable, SettingsTable } from "../../src/drizzle/schema"
+import { SettingsTable } from "../../src/drizzle/schema"
 import { expect, loginAsTestUser, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
-import { addItem } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, seededLocation } from "../fixtures/records"
 
 // Admins decide whether visitors see where things are (PRIV-009). The
 // setting is global: this file runs in a project of its own, one test at a
@@ -12,8 +11,8 @@ import { uniqueName } from "../fixtures/names"
 
 const db = openDatabase()
 
-// Seeded: Werkstatt (1) › Werkbank 1 (10), which has a photo
-const WORKBENCH = { id: 10, name: "Werkbank 1", photo: "e2e-werkbank-1.png" }
+// Seeded: Werkstatt › Werkbank 1, which has a photo
+const WORKBENCH = { name: "Werkbank 1", photo: "e2e-werkbank-1.png" }
 
 test.describe.configure({ mode: "serial" })
 
@@ -23,11 +22,10 @@ test.afterAll(async () => {
 
 async function itemOnWorkbench(): Promise<{ id: number; name: string }> {
   const name = uniqueName("Am Ort")
-  const id = await addItem(name)
-  await db
-    .update(ItemTable)
-    .set({ locationId: WORKBENCH.id })
-    .where(eq(ItemTable.id, id))
+  const id = await addItem({
+    name,
+    locationId: await seededLocation(WORKBENCH.name),
+  })
   return { id, name }
 }
 
@@ -79,7 +77,7 @@ test("visitors see no locations once an admin switches them off", async ({
   await expect(visitor.getByText(WORKBENCH.name)).toHaveCount(0)
 
   // A label's link leads to the login, not to the location
-  await visitor.goto(`/l/${WORKBENCH.id}`)
+  await visitor.goto(`/l/${await seededLocation(WORKBENCH.name)}`)
   await expect(
     visitor.getByText("Wo Dinge liegen, siehst du nach dem Anmelden."),
   ).toBeVisible()
@@ -119,7 +117,7 @@ test("switched on again, visitors see locations; the change is in the changelog"
 
   await visitor.goto(`/i/${item.id}`)
   await expect(visitor.getByText(WORKBENCH.name).first()).toBeVisible()
-  await visitor.goto(`/l/${WORKBENCH.id}`)
+  await visitor.goto(`/l/${await seededLocation(WORKBENCH.name)}`)
   await expect(visitor.getByText(WORKBENCH.name).first()).toBeVisible()
   await visitor.context().close()
 

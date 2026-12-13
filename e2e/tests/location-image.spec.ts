@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { BrowserContext, Locator, Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
 
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -103,21 +104,27 @@ async function expectMarkerAt(page: Page, label: string, x: number, y: number) {
   expect(parseFloat(position.top)).toBeCloseTo(y, -0.5)
 }
 
-/** The faint dot of a marker on the location's page */
-async function savedMarker(page: Page, label: string) {
-  const dot = page.getByTitle(label, { exact: true })
-  const enlarge = page.getByRole("button", { name: "Bild vergrößern" })
-  // Markers show on the enlarged image; repeated, as a click may come before
-  // the page has loaded
-  await expect(async () => {
-    if (await enlarge.isVisible()) await enlarge.click()
-    await expect(dot).toBeAttached({ timeout: 500 })
-  }).toPass()
-  return dot.evaluate((element) => ({
-    x: parseFloat((element as HTMLElement).style.left),
-    y: parseFloat((element as HTMLElement).style.top),
-  }))
+/** Where the faint dots of markers are on the location's page, in order */
+async function savedMarkers(page: Page, labels: string[]) {
+  // Markers show on the enlarged image. Clicked once the page has loaded:
+  // before, the button does nothing
+  await page.waitForLoadState("networkidle")
+  await page.getByRole("button", { name: "Bild vergrößern" }).click()
+  return Promise.all(
+    labels.map(async (label) => {
+      const dot = page.getByTitle(label, { exact: true })
+      await expect(dot).toBeAttached()
+      return dot.evaluate((element) => ({
+        x: parseFloat((element as HTMLElement).style.left),
+        y: parseFloat((element as HTMLElement).style.top),
+      }))
+    }),
+  )
 }
+
+/** Where the faint dot of one marker is on the location's page */
+const savedMarker = async (page: Page, label: string) =>
+  (await savedMarkers(page, [label]))[0]
 
 const locationImageSrc = async (page: Page, name: string) =>
   page.getByRole("img", { name, exact: true }).first().getAttribute("src")
@@ -166,9 +173,9 @@ test.describe("Replacing a location image", () => {
     await expect(page).toHaveURL(url)
 
     expect(await locationImageSrc(page, name)).not.toBe(originalSrc)
-    const movedLeft = await savedMarker(page, left)
+    const [movedLeft, movedRight] = await savedMarkers(page, [left, right])
     expect(movedLeft.x).toBeCloseTo(35, -0.5)
-    expect(await savedMarker(page, right)).toEqual({ x: 50, y: 50 })
+    expect(movedRight).toEqual({ x: 50, y: 50 })
 
     // One line in the changelog, leading with the image
     await page.goto("/changelog")
@@ -193,8 +200,10 @@ test.describe("Replacing a location image", () => {
     // Everything as it was before
     await page.goto(url)
     expect(await locationImageSrc(page, name)).toBe(originalSrc)
-    expect(await savedMarker(page, left)).toEqual({ x: 25, y: 25 })
-    expect(await savedMarker(page, right)).toEqual({ x: 60, y: 70 })
+    expect(await savedMarkers(page, [left, right])).toEqual([
+      { x: 25, y: 25 },
+      { x: 60, y: 70 },
+    ])
   })
 
   test("lists markers that don't fit, and only saves once they are handled", async ({
@@ -319,7 +328,7 @@ test.describe("Replacing a location image", () => {
     const stamp = Date.now()
     const label = `Handy ${stamp}`
     await locationWithMarkers(page, `Klein ${stamp}`, { [label]: [30, 30] })
-    await page.setViewportSize({ width: 390, height: 844 })
+    await page.setViewportSize(PHONE)
 
     await startReplacing(page)
     await setPoints(page, [5, 0])
@@ -374,7 +383,7 @@ test.describe("Replacing a location image by touch", () => {
       [long]: [70, 20],
       [short]: [30, 30],
     })
-    await page.setViewportSize({ width: 390, height: 844 })
+    await page.setViewportSize(PHONE)
 
     await startReplacing(page)
     await page.getByRole("button", { name: "Marker von Hand setzen" }).click()
@@ -520,7 +529,7 @@ test.describe("Placing a marker with the loupe by touch", () => {
   }) => {
     const stamp = Date.now()
     const label = `Fach ${stamp}`
-    await page.setViewportSize({ width: 390, height: 844 })
+    await page.setViewportSize(PHONE)
     const { at, url } = await startMarking(page, `Finger Lupe ${stamp}`, label)
     const finger = await touch(page, context)
     const loupe = page.getByTestId("loupe")
@@ -541,7 +550,7 @@ test.describe("Placing a marker with the loupe by touch", () => {
     context,
   }) => {
     const stamp = Date.now()
-    await page.setViewportSize({ width: 390, height: 844 })
+    await page.setViewportSize(PHONE)
     const { at } = await startMarking(page, `Wisch ${stamp}`, `Fach ${stamp}`)
     const finger = await touch(page, context)
 

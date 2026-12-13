@@ -1,14 +1,10 @@
 import type { Page } from "@playwright/test"
-import { expect, test } from "../fixtures/auth.fixture"
+import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
+import { seededItem, seededItemPage } from "../fixtures/records"
 
 // Seed data: Werkstatt → Werkbank 2 (no image), Werkstatt → Werkbank 1
 // (with an image to mark the spot on)
-
-async function startItem(page: Page, name: string) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-}
 
 const picker = (page: Page, name: string) =>
   page.getByRole("heading", { name: `Ort auswählen für ${name}` })
@@ -25,7 +21,7 @@ test.describe("Choosing the location when adding an item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Mit Ort")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
 
     // Nothing is saved yet
@@ -56,7 +52,7 @@ test.describe("Choosing the location when adding an item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Mit Markierung")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await page.getByRole("button", { name: "Werkstatt", exact: true }).click()
     await page.getByRole("button", { name: "Werkbank 1", exact: true }).click()
@@ -81,7 +77,7 @@ test.describe("Choosing the location when adding an item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Zurück")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await page.getByLabel("Name", { exact: true }).press("Enter")
     await expect(picker(page, name)).toBeVisible()
 
@@ -94,7 +90,7 @@ test.describe("Choosing the location when adding an item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Ohne Ort")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await expect(picker(page, name)).toBeVisible()
 
@@ -106,11 +102,13 @@ test.describe("Choosing the location when adding an item", () => {
   test("doesn't ask for a location when editing", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/items/add?itemId=2")
+    await page.goto(
+      `/items/add?itemId=${await seededItem("Lötstation Weller")}`,
+    )
     await expect(
       page.getByRole("button", { name: "Weiter zum Ort" }),
     ).toHaveCount(0)
     await page.getByRole("button", { name: "Speichern" }).click()
-    await expect(page).toHaveURL("/i/2")
+    await expect(page).toHaveURL(await seededItemPage("Lötstation Weller"))
   })
 })

@@ -8,9 +8,11 @@ import {
   SessionTable,
   UserTable,
 } from "../../src/drizzle/schema"
+import { openMenu } from "../fixtures/app"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
 import { uniqueName } from "../fixtures/names"
+import { seededItem } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // PRIV-002: admins see what is stored about a person and can delete it
@@ -52,7 +54,12 @@ async function aMember() {
     state: {
       collecting: false,
       entries: [
-        { kind: "item", id: 1, name: "Gesammeltes Etikett", copies: 1 },
+        {
+          kind: "item",
+          id: await seededItem("Bohrmaschine Makita"),
+          name: "Gesammeltes Etikett",
+          copies: 1,
+        },
       ],
       startByTemplate: {},
     },
@@ -80,11 +87,8 @@ test("an admin sees what is stored about a person", async ({
 }) => {
   const member = await aMember()
   try {
-    await page.getByRole("button", { name: "Menü öffnen" }).click()
-    await page
-      .getByRole("dialog", { name: "Menü" })
-      .getByRole("link", { name: "Konten" })
-      .click()
+    const menu = await openMenu(page)
+    await menu.getByRole("link", { name: "Konten" }).click()
     await page.getByRole("link", { name: member.name }).click()
 
     await expect(
@@ -233,8 +237,7 @@ test("an admin can't delete their own account", async ({ adminPage: page }) => {
 test("members without admin rights don't get to the accounts", async ({
   authenticatedPage: page,
 }) => {
-  await page.getByRole("button", { name: "Menü öffnen" }).click()
-  const menu = page.getByRole("dialog", { name: "Menü" })
+  const menu = await openMenu(page)
   await expect(menu.getByRole("link", { name: "Changelog" })).toBeVisible()
   await expect(menu.getByRole("link", { name: "Konten" })).toHaveCount(0)
 

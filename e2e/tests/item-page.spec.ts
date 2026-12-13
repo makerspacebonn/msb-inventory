@@ -1,33 +1,22 @@
 import type { Page } from "@playwright/test"
+import { createItemInApp } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
 import { uniqueName } from "../fixtures/names"
+import { seededItemPage } from "../fixtures/records"
 
 // The item page answers "where is it?" first (UX-044). Seed data: item 2,
 // "Lötstation Weller", lies in Werkstatt → Werkbank 1, which has a photo
 
-const PHONE = { width: 375, height: 812 }
-
 const bar = (page: Page) =>
   page.getByRole("button", { name: "Mehr", exact: true }).locator("..")
-
-/** Adds an item without a location and returns the path of its page */
-async function addItem(page: Page, name: string, consumable = false) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-  await page
-    .getByRole("checkbox", { name: "Verbrauchsmaterial" })
-    .setChecked(consumable)
-  await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-  await expect(page).toHaveURL(/\/i\/\d+$/)
-  return new URL(page.url()).pathname
-}
 
 test.describe("Item page", () => {
   test("shows name and location photo on the first phone screen", async ({
     page,
   }) => {
     await page.setViewportSize(PHONE)
-    await page.goto("/i/2")
+    await page.goto(await seededItemPage("Lötstation Weller"))
     await expect(
       page.getByRole("heading", { level: 1, name: "Lötstation Weller" }),
     ).toBeInViewport({ ratio: 1 })
@@ -54,7 +43,7 @@ test.describe("Item page", () => {
     authenticatedPage: page,
   }) => {
     await page.setViewportSize(PHONE)
-    await page.goto("/i/2")
+    await page.goto(await seededItemPage("Lötstation Weller"))
     const actions = bar(page)
     await expect(
       actions.getByRole("button", { name: "Nicht da" }),
@@ -71,7 +60,7 @@ test.describe("Item page", () => {
   test("a consumable's main action is reordering", async ({
     authenticatedPage: page,
   }) => {
-    await addItem(page, uniqueName("Lötzinn"), true)
+    await createItemInApp(page, uniqueName("Lötzinn"), { consumable: true })
     const actions = bar(page)
     await expect(
       actions.getByRole("button", { name: "Nachbestellen" }),
@@ -90,7 +79,7 @@ test.describe("Item page", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Ohne alles")
-    await addItem(page, name)
+    await createItemInApp(page, name)
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible()
     await expect(
       page.getByRole("button", { name: /Fotos? ansehen/ }),
@@ -105,7 +94,7 @@ test.describe("Item page", () => {
   test("the rare actions are in the menu", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/i/2")
+    await page.goto(await seededItemPage("Lötstation Weller"))
     await page.getByRole("button", { name: "Mehr", exact: true }).click()
     await expect(
       page.getByRole("dialog", { name: "Mehr" }).getByRole("button"),

@@ -2,12 +2,14 @@ import { randomUUID } from "node:crypto"
 import type { Page } from "@playwright/test"
 import { and, desc, eq } from "drizzle-orm"
 import { ChangelogTable } from "../../src/drizzle/schema"
+import { createItemInApp } from "../fixtures/app"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
 import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
+import { seededLocation } from "../fixtures/records"
 
 const db = openDatabase()
 
@@ -31,14 +33,6 @@ function changeEntry(page: Page, change: string, kind: string, name: string) {
       name: new RegExp(`${change}\\s*${kind}\\s*${escapeRegExp(name)}\\b`),
     }),
   })
-}
-
-async function createItem(page: Page, name: string) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-  await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-  await expect(page).toHaveURL(/\/i\/\d+$/)
-  return new URL(page.url()).pathname
 }
 
 test.describe("Changelog / Audit Log", () => {
@@ -117,7 +111,7 @@ test.describe("Changelog: seen from another time zone", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Bonner Zeit")
-    await createItem(page, name)
+    await createItemInApp(page, name)
     await page.goto("/changelog")
     await expect(changeEntry(page, "Erstellt", "Item", name)).toContainText(
       recentBonnTime(2),
@@ -149,11 +143,13 @@ test.describe("Changelog: links", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Link")
-    const itemPath = await createItem(page, name)
+    const itemPath = await createItemInApp(page, name)
     const id = itemPath.split("/").at(-1)
 
     // Move it into "Werkbank 2", which has no image to place it on
-    await page.goto(`/items/${id}/location/add?at=11`)
+    await page.goto(
+      `/items/${id}/location/add?at=${await seededLocation("Werkbank 2")}`,
+    )
     await page.getByRole("button", { name: "Hier ablegen" }).click()
     await expect(page).toHaveURL(itemPath)
 
@@ -199,7 +195,7 @@ test.describe("Changelog: undo", () => {
     adminPage: page,
   }) => {
     const name = uniqueName("Undo Edit")
-    const itemPath = await createItem(page, name)
+    const itemPath = await createItemInApp(page, name)
     await page.goto(`/items/add?itemId=${itemPath.split("/").at(-1)}`)
     await page.getByLabel("Name", { exact: true }).fill(`${name} neu`)
     await page.getByRole("button", { name: "Speichern" }).click()
@@ -217,7 +213,7 @@ test.describe("Changelog: undo", () => {
 
   test("undoing a creation deletes the item", async ({ adminPage: page }) => {
     const name = uniqueName("Undo Create")
-    const itemPath = await createItem(page, name)
+    const itemPath = await createItemInApp(page, name)
 
     await page.goto("/changelog")
     await undo(page, changeEntry(page, "Erstellt", "Item", name))
@@ -281,7 +277,7 @@ test.describe("Changelog: undo", () => {
   test.describe("of changes made together", () => {
     /** Creates an item and renames it; returns its id */
     async function editedItem(page: Page, name: string) {
-      const itemPath = await createItem(page, name)
+      const itemPath = await createItemInApp(page, name)
       const id = Number(itemPath.split("/").at(-1))
       await page.goto(`/items/add?itemId=${id}`)
       await page.getByLabel("Name", { exact: true }).fill(`${name} neu`)

@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { seededLocationPage } from "../fixtures/records"
 
 // Creates a top-level location and opens its page, so tests that change
 // locations don't touch the seed data
@@ -118,7 +119,7 @@ test.describe("Edit a location", () => {
   })
 
   test("isn't offered to visitors", async ({ page }) => {
-    await page.goto("/locations?id=3")
+    await page.goto(await seededLocationPage("Büro"))
 
     await expect(
       page.getByRole("heading", { name: "Büro", exact: true }),
@@ -135,7 +136,7 @@ test.describe("The way to a location", () => {
     page,
   }) => {
     // Schublade 1 sits in Werkstatt → Werkbank 1 (which has a photo)
-    await page.goto("/locations?id=100")
+    await page.goto(await seededLocationPage("Schublade 1", "Werkbank 1"))
 
     await page.getByRole("button", { name: "Ganzen Weg zeigen" }).click()
     const way = page.getByRole("dialog", { name: "Weg zu diesem Ort" })
@@ -154,7 +155,7 @@ test.describe("The way to a location", () => {
   })
 
   test("isn't offered for top-level locations", async ({ page }) => {
-    await page.goto("/locations?id=1")
+    await page.goto(await seededLocationPage("Werkstatt"))
 
     await expect(
       page.getByRole("heading", { name: "Werkstatt", exact: true }),

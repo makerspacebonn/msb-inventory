@@ -1,12 +1,7 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
-import {
-  expect,
-  loginAsLabelUser,
-  startNewItem,
-  test,
-} from "../fixtures/auth.fixture"
+import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 import { repeatRequest } from "../fixtures/repeatRequest"
 
@@ -26,10 +21,9 @@ async function searchByPhoto(page: Page) {
 }
 
 test("a person's AI requests are limited, with a clear message", async ({
-  page,
+  memberPage: page,
 }) => {
-  // Not the user of the other AI tests, who would hit the limit then
-  await loginAsLabelUser(page.context(), 1)
+  // A member of its own: the user of the other AI tests would hit the limit
   await page.goto("/items/photo")
   const sent = page.waitForRequest(isUpload)
   await searchByPhoto(page)

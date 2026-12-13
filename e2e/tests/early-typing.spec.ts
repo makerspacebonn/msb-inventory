@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
+import { seededLocation } from "../fixtures/records"
 
 // UX-041: on a slow connection the page is visible before its scripts have
 // loaded. What is typed until then must stay
@@ -105,7 +106,10 @@ test("editing a location keeps what was typed before the page started", async ({
   authenticatedPage: page,
 }) => {
   // Not saved, so the seeded location stays as it is
-  const start = await openSlowly(page, "/locations/1/edit")
+  const start = await openSlowly(
+    page,
+    `/locations/${await seededLocation("Werkstatt")}/edit`,
+  )
   const name = page.getByLabel("Name", { exact: true })
   await name.fill("Früh umbenannt")
   await page.getByLabel("Beschreibung").fill("Früh beschrieben")

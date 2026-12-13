@@ -1,4 +1,7 @@
+import { openMenu } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
+import { seededItemPage } from "../fixtures/records"
 
 test.describe("Header: add item", () => {
   test("is an icon button for logged-in users", async ({
@@ -35,9 +38,8 @@ test.describe("Header: menu", () => {
     await expect(banner.getByRole("link", { name: "Changelog" })).toHaveCount(0)
     await expect(banner.getByRole("link", { name: "Drucker" })).toHaveCount(0)
 
-    await page.getByRole("button", { name: "Menü öffnen" }).click()
+    const menu = await openMenu(page)
 
-    const menu = page.getByRole("dialog", { name: "Menü" })
     await expect(menu.getByRole("link", { name: "Changelog" })).toBeVisible()
     await expect(menu.getByRole("link", { name: "Drucker" })).toBeVisible()
     // Backup is for admins only
@@ -51,10 +53,10 @@ test.describe("Header: menu", () => {
   test("offers the backup to admins", async ({ adminPage: page }) => {
     await page.goto("/")
 
-    await page.getByRole("button", { name: "Menü öffnen" }).click()
+    const menu = await openMenu(page)
 
     await expect(
-      page.getByRole("dialog", { name: "Menü" }).getByRole("link", {
+      menu.getByRole("link", {
         name: "Backup",
       }),
     ).toBeVisible()
@@ -63,9 +65,8 @@ test.describe("Header: menu", () => {
   test("only offers pages visitors may open", async ({ page }) => {
     await page.goto("/")
 
-    await page.getByRole("button", { name: "Menü öffnen" }).click()
+    const menu = await openMenu(page)
 
-    const menu = page.getByRole("dialog", { name: "Menü" })
     await expect(menu.getByRole("link", { name: "Changelog" })).toBeVisible()
     await expect(menu.getByRole("link", { name: "Drucker" })).toHaveCount(0)
     await expect(menu.getByRole("link", { name: "Backup" })).toHaveCount(0)
@@ -78,7 +79,7 @@ test.describe("Header: menu", () => {
   })
 
   test.describe("on a phone", () => {
-    test.use({ viewport: { width: 390, height: 844 } })
+    test.use({ viewport: PHONE })
 
     test("holds the main pages and the login", async ({ page }) => {
       await page.goto("/")
@@ -86,9 +87,8 @@ test.describe("Header: menu", () => {
         page.getByRole("banner").getByRole("link", { name: "Items" }),
       ).toBeHidden()
 
-      await page.getByRole("button", { name: "Menü öffnen" }).click()
+      const menu = await openMenu(page)
 
-      const menu = page.getByRole("dialog", { name: "Menü" })
       await expect(menu.getByRole("link", { name: "Items" })).toBeVisible()
       await expect(menu.getByRole("link", { name: "Locations" })).toBeVisible()
       await expect(menu.getByRole("link", { name: "Anmelden" })).toBeVisible()
@@ -105,7 +105,7 @@ test.describe("Header: search", () => {
     const results = page.getByRole("list", { name: "Suchergebnisse" })
     await results.getByRole("link", { name: /Bohrmaschine Makita/ }).click()
 
-    await expect(page).toHaveURL("/i/1")
+    await expect(page).toHaveURL(await seededItemPage("Bohrmaschine Makita"))
     await expect(
       page.getByRole("heading", { level: 1, name: "Bohrmaschine Makita" }),
     ).toBeVisible()
@@ -158,7 +158,7 @@ test.describe("Header: search", () => {
   })
 
   test.describe("on a phone", () => {
-    test.use({ viewport: { width: 390, height: 844 } })
+    test.use({ viewport: PHONE })
 
     test("is usable", async ({ page }) => {
       await page.goto("/")
@@ -175,7 +175,7 @@ test.describe("Header: search", () => {
 })
 
 test.describe("Header: sticky", () => {
-  test.use({ viewport: { width: 390, height: 844 } })
+  test.use({ viewport: PHONE })
 
   test("stays at the top while scrolling a long page", async ({ page }) => {
     await page.goto("/items")

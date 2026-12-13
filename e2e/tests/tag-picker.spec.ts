@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
 import { uniqueName } from "../fixtures/names"
 
 const photo = path.join(
@@ -25,7 +26,7 @@ async function openOverlay(page: Page) {
 test.describe("Tag picker on a phone", () => {
   test.beforeEach(async ({ authenticatedPage: page }) => {
     // After logging in: the login check needs the wider header
-    await page.setViewportSize({ width: 390, height: 844 })
+    await page.setViewportSize(PHONE)
     await page.goto("/items/add")
   })
 

@@ -1,15 +1,22 @@
 import fs from "node:fs"
 import type { BrowserContext, Page } from "@playwright/test"
-import { expect, loginAsLabelUser, test } from "../fixtures/auth.fixture"
+import { expect, loginAs, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
+import {
+  aMember,
+  type Member,
+  seededItemPage,
+  seededLocationPage,
+} from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
-// Seed: "Regal A" (20) holds "Fach A1" and "Fach A2"; no other test
-// changes them. Item 1 is "Bohrmaschine Makita".
+// Seed: "Regal A" holds "Fach A1" and "Fach A2"; no other test changes
+// them.
 
-// The label sheet belongs to the user: each test that changes it logs in as
-// its own seeded user, so parallel tests don't share a list
-async function openAs(context: BrowserContext, n: 1 | 2 | 3 | 4) {
-  await loginAsLabelUser(context, n)
+// The label sheet belongs to the user: each test logs in as a new member of
+// its own, so parallel tests don't share a list
+async function openAs(context: BrowserContext, member: Member) {
+  await loginAs(context, member)
   const page = await context.newPage()
   await page.goto("/labels")
   // Visitors get the login prompt instead. The header's user name can't be
@@ -36,7 +43,7 @@ test.describe("Label sheets", () => {
   test("creates a PDF for the selected labels, from the chosen start label", async ({
     context,
   }) => {
-    const page = await openAs(context, 1)
+    const page = await openAs(context, await aMember())
     await expect(
       page.getByRole("heading", { name: "Etiketten drucken" }),
     ).toBeVisible()
@@ -88,11 +95,11 @@ test.describe("Label sheets", () => {
   test("collects items and locations while browsing, only when started", async ({
     context,
   }) => {
-    const page = await openAs(context, 2)
+    const page = await openAs(context, await aMember())
     const toggle = page.getByRole("button", { name: "Auf den Etikettenbogen" })
 
     // Not collecting: item pages stay as they are
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     await expect(
       page.getByRole("heading", { name: "Bohrmaschine Makita" }),
     ).toBeVisible()
@@ -104,13 +111,13 @@ test.describe("Label sheets", () => {
       page.getByRole("link", { name: "Etikettenbogen: 0 Etiketten" }),
     ).toBeVisible()
 
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     await toggle.click()
     await expect(
       page.getByRole("button", { name: "Auf dem Etikettenbogen" }),
     ).toHaveAttribute("aria-pressed", "true")
 
-    await page.goto("/locations?id=20")
+    await page.goto(await seededLocationPage("Regal A"))
     await page.getByRole("button", { name: "Mit Unterorten" }).click()
     await expect(
       page.getByRole("link", { name: "Etikettenbogen: 4 Etiketten" }),
@@ -137,7 +144,7 @@ test.describe("Label sheets", () => {
     await expect(
       page.getByRole("link", { name: /^Etikettenbogen:/ }),
     ).toHaveCount(0)
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     await expect(
       page.getByRole("heading", { name: "Bohrmaschine Makita" }),
     ).toBeVisible()
@@ -149,7 +156,7 @@ test.describe("Label sheets", () => {
   }) => {
     // "Filament PLA Schwarz" lies in Fach A1, "Schraubenset M3" in Fach A2,
     // both below Regal A; "Bohrmaschine Makita" lies elsewhere
-    const page = await openAs(context, 3)
+    const page = await openAs(context, await aMember())
     await addFromSearch(page, "Regal A", "Alle Items in Regal A hinzufügen")
 
     const list = labelList(page)
@@ -171,14 +178,15 @@ test.describe("Label sheets", () => {
     authenticatedPage: someoneElse,
   }) => {
     const phoneContext = await browser.newContext({
-      viewport: { width: 375, height: 812 },
+      viewport: PHONE,
     })
     const computerContext = await browser.newContext()
+    const member = await aMember()
     try {
       // Collect on the phone while walking through the space
-      const phone = await openAs(phoneContext, 4)
+      const phone = await openAs(phoneContext, member)
       await phone.getByRole("button", { name: "Beim Stöbern sammeln" }).click()
-      await phone.goto("/i/1")
+      await phone.goto(await seededItemPage("Bohrmaschine Makita"))
       await phone
         .getByRole("button", { name: "Auf den Etikettenbogen" })
         .click()
@@ -198,7 +206,7 @@ test.describe("Label sheets", () => {
       ).toHaveAttribute("aria-pressed", "true")
 
       // Print on the computer: same labels, same next free label
-      const computer = await openAs(computerContext, 4)
+      const computer = await openAs(computerContext, member)
       const list = labelList(computer)
       await expect(
         list.getByText("Bohrmaschine Makita", { exact: true }),

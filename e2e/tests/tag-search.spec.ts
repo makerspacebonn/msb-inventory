@@ -1,29 +1,17 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, test } from "@playwright/test"
+import { itemLink, searchFor, searchQuery } from "../fixtures/app"
+import { seededItemPage } from "../fixtures/records"
 
-// Seed data: the tag "Elektro" is only on "Bohrmaschine Makita" (item 1)
+// Seed data: the tag "Elektro" is only on "Bohrmaschine Makita"
 // and "Akkuschrauber Bosch" ("Elektronik" is a different tag). The tag
 // "Schrauben" is on "Akkuschrauber Bosch" and "Schraubenset M3"; of these,
 // only the Akkuschrauber also has "Werkzeug".
-
-const searchQuery = (page: Page) =>
-  expect.poll(() => new URL(page.url()).searchParams.get("q"))
-
-const searchFor = async (page: Page, query: string) => {
-  await page.goto("/items")
-  const search = page.getByRole("searchbox", { name: "Items suchen" })
-  await search.fill(query)
-  await search.press("Enter")
-  await searchQuery(page).toBe(query)
-}
-
-const itemLink = (page: Page, name: string) =>
-  page.getByRole("main").getByRole("link", { name, exact: true })
 
 test.describe("Search by tags", () => {
   test("clicking an item's tag shows all items with that tag", async ({
     page,
   }) => {
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
 
     await page.getByRole("link", { name: "Elektro", exact: true }).click()
 

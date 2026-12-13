@@ -2,9 +2,8 @@ import { eq } from "drizzle-orm"
 import { ItemTable } from "../../src/drizzle/schema"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import {
-  addItem,
-  aMember,
   bonnDay,
   choosable,
   dayCell,
@@ -12,6 +11,7 @@ import {
   openLendDialog,
 } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Lending to external parties without an account (LEND-005)
@@ -86,7 +86,7 @@ test.describe("Lending to external parties", () => {
     ).toBeVisible()
   })
   test("fits a phone (375 px)", async ({ adminPage: admin }) => {
-    await admin.setViewportSize({ width: 375, height: 812 })
+    await admin.setViewportSize(PHONE)
     await admin.goto(`/i/${await addItem(uniqueName("Lötkolben"))}`)
     const dialog = await openLendDialog(admin)
     await dialog.getByRole("button", { name: "Für Externe" }).click()

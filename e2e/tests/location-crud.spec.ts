@@ -1,10 +1,11 @@
 import { expect, test } from "../fixtures/auth.fixture"
+import { seededLocationPage } from "../fixtures/records"
 
 test.describe("Location Management (Authenticated)", () => {
   test("offers adding an image to a location", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/locations?id=1")
+    await page.goto(await seededLocationPage("Werkstatt"))
 
     await page.getByRole("button", { name: "Bild hinzufügen" }).click()
 
@@ -38,7 +39,7 @@ test.describe("Location Management (Authenticated)", () => {
     authenticatedPage: page,
   }) => {
     // Büro has neither sublocations nor items
-    await page.goto("/locations?id=3")
+    await page.goto(await seededLocationPage("Büro"))
 
     await expect(
       page.getByRole("button", { name: "Location löschen" }),
@@ -49,7 +50,7 @@ test.describe("Location Management (Authenticated)", () => {
     authenticatedPage: page,
   }) => {
     // Werkstatt has sublocations
-    await page.goto("/locations?id=1")
+    await page.goto(await seededLocationPage("Werkstatt"))
 
     await expect(
       page.getByRole("heading", { name: "Werkstatt", exact: true }),
@@ -63,7 +64,7 @@ test.describe("Location Management (Authenticated)", () => {
     authenticatedPage: page,
   }) => {
     // Schublade 1 has items but no sublocations
-    await page.goto("/locations?id=100")
+    await page.goto(await seededLocationPage("Schublade 1", "Werkbank 1"))
 
     await expect(
       page.getByRole("heading", { name: "Schublade 1", exact: true }),
@@ -76,7 +77,7 @@ test.describe("Location Management (Authenticated)", () => {
 
 test.describe("Location Management (Unauthenticated)", () => {
   test("offers no management actions", async ({ page }) => {
-    await page.goto("/locations?id=3")
+    await page.goto(await seededLocationPage("Büro"))
 
     await expect(
       page.getByRole("heading", { name: "Büro", exact: true }),

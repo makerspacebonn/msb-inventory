@@ -1,9 +1,12 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
+import { createItemInApp, openMenu } from "../fixtures/app"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
+import { COMPUTER, PHONE } from "../fixtures/devices"
 import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
+import { seededItem, seededItemPage, seededLocation } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // UX-035, UX-036: text and controls have at least the styleguide's sizes
@@ -13,28 +16,34 @@ const photo = path.join(
   "../fixtures/photo-search.jpg",
 )
 
-const PHONE = { width: 375, height: 812 }
-const COMPUTER = { width: 1280, height: 800 }
-
 // Some parts appear only in the browser, e.g. the account and the QR code
 async function open(page: Page, url: string) {
   await page.goto(url, { waitUntil: "networkidle" })
   await expect(page.getByRole("button", { name: "Menü öffnen" })).toBeVisible()
 }
 
+// {item} and {location} stand for a seeded item and location
+const ITEM = "Bohrmaschine Makita"
+const LOCATION = "Werkstatt"
+
+const withSeed = async (url: string) =>
+  url
+    .replace("{item}", String(await seededItem(ITEM)))
+    .replace("{location}", String(await seededLocation(LOCATION)))
+
 for (const url of [
   "/",
   "/items",
   "/items?q=Werkzeug",
   "/items?q=tag:Werkzeug",
-  "/i/1",
+  "/i/{item}",
   "/items/add",
-  "/items/add?itemId=1",
+  "/items/add?itemId={item}",
   "/items/photo",
-  "/items/1/location/add",
+  "/items/{item}/location/add",
   "/locations",
-  "/locations?id=1",
-  "/locations/1/edit",
+  "/locations?id={location}",
+  "/locations/{location}/edit",
   "/most-viewed",
   "/labels",
   "/printers",
@@ -47,7 +56,7 @@ for (const url of [
   test(`${url} is easy to read and to tap`, async ({ adminPage: page }) => {
     for (const size of [PHONE, COMPUTER]) {
       await page.setViewportSize(size)
-      await open(page, url)
+      await open(page, await withSeed(url))
       expect(await tooSmall(page)).toEqual([])
     }
   })
@@ -59,8 +68,7 @@ test.describe("on a phone", () => {
   test("the menu", async ({ adminPage: page }) => {
     await page.setViewportSize(PHONE)
     await open(page, "/")
-    await page.getByRole("button", { name: "Menü öffnen" }).click()
-    await expect(page.getByRole("dialog", { name: "Menü" })).toBeVisible()
+    await openMenu(page)
     expect(await tooSmall(page)).toEqual([])
   })
 
@@ -89,7 +97,7 @@ test.describe("on a phone", () => {
     authenticatedPage: page,
   }) => {
     await page.setViewportSize(PHONE)
-    await open(page, "/i/2")
+    await open(page, await seededItemPage("Lötstation Weller"))
     expect(await tooSmall(page)).toEqual([])
     await page.getByRole("button", { name: "Mehr", exact: true }).click()
     await expect(page.getByRole("dialog", { name: "Mehr" })).toBeVisible()
@@ -104,7 +112,7 @@ test.describe("on a phone", () => {
 
   test("an item's page for visitors (UX-047)", async ({ page }) => {
     await page.setViewportSize(PHONE)
-    await open(page, "/i/2")
+    await open(page, await seededItemPage("Lötstation Weller"))
     await expect(page.getByText("Melde dich an")).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
   })
@@ -120,9 +128,7 @@ test.describe("on a phone", () => {
     const group = uniqueName(`${long} Werkzeuggruppe`)
     const dialog = page.getByRole("dialog", { name: "Zu Gruppe hinzufügen" })
 
-    await startNewItem(page, other)
-    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-    await expect(page).toHaveURL(/\/i\/\d+$/)
+    await createItemInApp(page, other)
     await startNewItem(page, item)
     await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
     // Its name resembles the first one's

@@ -1,9 +1,10 @@
 import type { Page } from "@playwright/test"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
+import { addItem, seededLocation } from "../fixtures/records"
 
 // UX-040: while a tapped location is still opening, nothing can be placed in
-// the location before. Seed data: Werkstatt (1) → Werkbank 2 (11, no image)
+// the location before. Seed data: Werkstatt → Werkbank 2 (no image)
 
 /** Holds all answers of the server back until the returned function is called */
 async function holdAnswers(page: Page) {
@@ -23,14 +24,6 @@ const placeHere = (page: Page) =>
 const opening = (page: Page) => page.getByText("Ort wird geöffnet")
 const current = (page: Page, name: string) =>
   page.getByRole("heading", { level: 2, name, exact: true })
-
-/** Adds an item without a location and returns its id */
-async function addItem(page: Page, name: string) {
-  await startNewItem(page, name)
-  await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-  await expect(page).toHaveURL(/\/i\/\d+$/)
-  return page.url().split("/").at(-1)
-}
 
 async function addRootLocation(page: Page, name: string) {
   await page.goto("/locations")
@@ -77,8 +70,10 @@ test.describe("While a location is opening", () => {
   test("an existing item can't land in the previous one", async ({
     authenticatedPage: page,
   }) => {
-    const id = await addItem(page, uniqueName("Weggeräumt"))
-    await page.goto(`/items/${id}/location/add?at=1`)
+    const id = await addItem(uniqueName("Weggeräumt"))
+    await page.goto(
+      `/items/${id}/location/add?at=${await seededLocation("Werkstatt")}`,
+    )
     await expect(current(page, "Werkstatt")).toBeVisible()
 
     const release = await holdAnswers(page)
@@ -89,14 +84,19 @@ test.describe("While a location is opening", () => {
   test("the same holds for a recently used location", async ({
     authenticatedPage: page,
   }) => {
-    const id = await addItem(page, uniqueName("Zuletzt"))
-    await page.addInitScript(() =>
-      localStorage.setItem(
-        "msb-inventory:recent-locations",
-        JSON.stringify([{ id: 11, name: "Werkbank 2", path: "Werkstatt" }]),
-      ),
+    const id = await addItem(uniqueName("Zuletzt"))
+    const workbench = await seededLocation("Werkbank 2")
+    await page.addInitScript(
+      (id) =>
+        localStorage.setItem(
+          "msb-inventory:recent-locations",
+          JSON.stringify([{ id, name: "Werkbank 2", path: "Werkstatt" }]),
+        ),
+      workbench,
     )
-    await page.goto(`/items/${id}/location/add?at=1`)
+    await page.goto(
+      `/items/${id}/location/add?at=${await seededLocation("Werkstatt")}`,
+    )
     const recent = page.getByRole("list", { name: "Zuletzt verwendet" })
     await expect(recent).toBeVisible()
 

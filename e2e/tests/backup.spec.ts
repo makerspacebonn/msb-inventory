@@ -10,7 +10,9 @@ import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import { uniqueName } from "../fixtures/names"
+import { seededItemPage } from "../fixtures/records"
 
 test.describe("Backup", () => {
   // One after the other: the first test counts the backups on the server
@@ -20,7 +22,7 @@ test.describe("Backup", () => {
   test("creates exactly one backup, even when the button is tapped twice", async ({
     adminPage: page,
   }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
+    await page.setViewportSize(PHONE)
     await page.goto("/backup")
     const rows = page.getByTestId("backup-row")
     const before = await rows.count()
@@ -43,7 +45,7 @@ test.describe("Backup", () => {
   test("fits a phone, with readable details and easy to tap actions", async ({
     adminPage: page,
   }) => {
-    await page.setViewportSize({ width: 360, height: 740 })
+    await page.setViewportSize(PHONE)
     await page.goto("/backup")
     const create = page.getByRole("button", { name: "Neues Backup erstellen" })
     await create.click()
@@ -118,7 +120,7 @@ test.describe("Backup", () => {
     ).toBeVisible()
 
     // And one item view
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible()
 
     // And a lending (LEND-001)

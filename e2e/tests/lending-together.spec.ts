@@ -6,19 +6,14 @@ import {
   ItemTable,
   LendingTable,
 } from "../../src/drizzle/schema"
+import { openMenu } from "../fixtures/app"
 import { expect, TEST_ADMIN, TEST_USER, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import { chooseMore } from "../fixtures/itemPage"
-import {
-  addItem,
-  aMember,
-  bonnDay,
-  dayCell,
-  lendTo,
-  openLendDialog,
-  testUserId,
-} from "../fixtures/lending"
+import { bonnDay, dayCell, lendTo, openLendDialog } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Lending several items together, all or none (LEND-006)
@@ -35,7 +30,7 @@ async function collect(page: Page, itemId: number) {
 }
 
 async function openList(page: Page, count: number) {
-  await page.getByRole("button", { name: "Menü öffnen" }).click()
+  await openMenu(page)
   await page.getByRole("link", { name: `Ausleihliste (${count})` }).click()
   await expect(
     page.getByRole("heading", { name: "Zusammen ausleihen" }),
@@ -103,7 +98,7 @@ test.describe("Lending together", () => {
       }
     }
     // The list is empty again
-    await page.getByRole("button", { name: "Menü öffnen" }).click()
+    await openMenu(page)
     await expect(page.getByRole("link", { name: /Ausleihliste/ })).toHaveCount(
       0,
     )
@@ -194,8 +189,8 @@ test.describe("Lending together", () => {
     }
   })
 
-  test("fits a phone (375 px)", async ({ authenticatedPage: page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
+  test("fits a phone (375 px)", async ({ memberPage: page, member }) => {
+    await page.setViewportSize(PHONE)
     const ids = [
       await addItem(
         uniqueName(
@@ -210,11 +205,10 @@ test.describe("Lending together", () => {
 
     // Lent together, framed as a group on the borrower's page
     const together = crypto.randomUUID()
-    const userId = await testUserId()
     await db.insert(LendingTable).values(
       ids.map((itemId) => ({
         itemId,
-        userId,
+        userId: member.id,
         dueAt: new Date(Date.now() + 86_400_000),
         together,
       })),

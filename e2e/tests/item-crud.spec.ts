@@ -1,27 +1,15 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import type { Page } from "@playwright/test"
+import { createItemInApp } from "../fixtures/app"
 import { endLogin, expect, test } from "../fixtures/auth.fixture"
 import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
+import { addItem, seededItem, seededItemPage } from "../fixtures/records"
 
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../fixtures/photo-search.jpg",
 )
-
-// Creates an item through the form and returns its id
-async function createItem(page: Page, name: string) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-  await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-
-  await expect(page).toHaveURL(/\/i\/\d+$/)
-  await expect(
-    page.getByRole("heading", { level: 1, name, exact: true }),
-  ).toBeVisible()
-  return page.url().match(/\/i\/(\d+)$/)?.[1]
-}
 
 test.describe("Item CRUD Operations", () => {
   test.describe("Create Item", () => {
@@ -51,7 +39,11 @@ test.describe("Item CRUD Operations", () => {
     })
 
     test("creates a new item", async ({ authenticatedPage: page }) => {
-      await createItem(page, uniqueName("E2E Test Item"))
+      const name = uniqueName("E2E Test Item")
+      await createItemInApp(page, name)
+      await expect(
+        page.getByRole("heading", { level: 1, name, exact: true }),
+      ).toBeVisible()
     })
 
     test("creates an item with a cropped photo", async ({
@@ -92,11 +84,13 @@ test.describe("Item CRUD Operations", () => {
     test("opens the edit form from the item page", async ({
       authenticatedPage: page,
     }) => {
-      await page.goto("/i/1")
+      await page.goto(await seededItemPage("Bohrmaschine Makita"))
 
       await page.getByRole("link", { name: "Bearbeiten" }).click()
 
-      await expect(page).toHaveURL("/items/add?itemId=1")
+      await expect(page).toHaveURL(
+        `/items/add?itemId=${await seededItem("Bohrmaschine Makita")}`,
+      )
       await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
         "Bohrmaschine Makita",
       )
@@ -105,7 +99,7 @@ test.describe("Item CRUD Operations", () => {
     test("saves an edited item", async ({ authenticatedPage: page }) => {
       // Uses its own item, so other tests reading seed items aren't affected
       const originalName = uniqueName("Edit Test")
-      const id = await createItem(page, originalName)
+      const id = await addItem(originalName)
 
       await page.goto(`/items/add?itemId=${id}`)
       const nameInput = page.getByLabel("Name", { exact: true })
@@ -128,7 +122,8 @@ test.describe("Item CRUD Operations", () => {
       authenticatedPage: page,
     }) => {
       const name = uniqueName("Delete Test")
-      const id = await createItem(page, name)
+      const id = await addItem(name)
+      await page.goto(`/i/${id}`)
 
       await chooseMore(page, "Item löschen")
       const dialog = page.getByRole("dialog")
@@ -147,7 +142,8 @@ test.describe("Item CRUD Operations", () => {
     test("deletes the item after confirmation", async ({
       authenticatedPage: page,
     }) => {
-      const id = await createItem(page, uniqueName("Delete Me"))
+      const id = await addItem(uniqueName("Delete Me"))
+      await page.goto(`/i/${id}`)
 
       await chooseMore(page, "Item löschen")
       await page

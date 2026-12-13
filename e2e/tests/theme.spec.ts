@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "@playwright/test"
+import { openMenu } from "../fixtures/app"
 
 // Light or dark look (UX-032): the class `dark` on <html> switches the colours
 const html = (page: Page) => page.locator("html")
 
 async function chooseTheme(page: Page, label: "Auto" | "Hell" | "Dunkel") {
-  await page.getByRole("button", { name: "Menü öffnen" }).click()
+  await openMenu(page)
   const option = page
     .getByRole("group", { name: "Darstellung" })
     .getByRole("button", { name: label })

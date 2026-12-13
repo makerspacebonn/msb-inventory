@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test"
+import { createItemInApp } from "../fixtures/app"
 import { expect, TEST_USER, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
@@ -24,8 +25,10 @@ const viewRequest = (page: Page) =>
 /** The views of an item in the "most viewed" list on the front page */
 async function viewsOf(page: Page, name: string) {
   await page.goto("/most-viewed?period=7")
-  const entry = page
-    .getByRole("list", { name: "Meistgesehen (7 Tage)" })
+  const list = page.getByRole("list", { name: "Meistgesehen (7 Tage)" })
+  // The list is there (the seed has views), so a missing entry means none
+  await expect(list).toBeVisible()
+  const entry = list
     .getByRole("listitem")
     .filter({ has: page.getByRole("link", { name }) })
   if ((await entry.count()) === 0) return 0
@@ -41,10 +44,7 @@ test.describe("Activity statistics", () => {
     await page.goto("/stats?days=7")
     const before = await total(page, "Hinzugefügt")
 
-    await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(uniqueName("Stats"))
-    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-    await expect(page).toHaveURL(/\/i\/\d+$/)
+    await createItemInApp(page, uniqueName("Stats"))
 
     await page.goto("/stats?days=7")
     expect(await total(page, "Hinzugefügt")).toBeGreaterThanOrEqual(before + 1)
@@ -132,10 +132,7 @@ test.describe("Activity statistics", () => {
     test.setTimeout(20_000)
     // A new item, so all of its views happen in this test
     const name = uniqueName("Viewed")
-    await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(name)
-    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-    await expect(page).toHaveURL(/\/i\/\d+$/)
+    await createItemInApp(page, name)
     const itemUrl = page.url()
 
     // The creator opened it once; reloading doesn't add views
@@ -196,10 +193,7 @@ test.describe("Activity statistics", () => {
     expect(Number.isNaN(before)).toBe(false)
 
     // A new item, so its view is a new one for this person
-    await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(uniqueName("Seen"))
-    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-    await expect(page).toHaveURL(/\/i\/\d+$/)
+    await createItemInApp(page, uniqueName("Seen"))
     const counted = viewRequest(page)
     await page.reload()
     await counted
@@ -220,10 +214,7 @@ test.describe("Activity statistics", () => {
     request,
   }) => {
     const name = uniqueName("Crawled")
-    await page.goto("/items/add")
-    await page.getByLabel("Name", { exact: true }).fill(name)
-    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-    await expect(page).toHaveURL(/\/i\/\d+$/)
+    await createItemInApp(page, name)
     const itemUrl = page.url()
     // Opening it after creating is the creator's one view. Navigating away
     // right after could cancel that request, so wait for one to complete

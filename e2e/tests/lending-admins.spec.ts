@@ -1,11 +1,11 @@
 import type { Page } from "@playwright/test"
 import { eq } from "drizzle-orm"
 import { ItemTable } from "../../src/drizzle/schema"
+import { openMenu } from "../fixtures/app"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import {
-  addItem,
-  aMember,
   bonnDay,
   choosable,
   dayCell,
@@ -13,6 +13,7 @@ import {
   lentNotice,
 } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Lending admins keep track of everything lent out (LEND-003)
@@ -54,7 +55,7 @@ test.describe("Lending admins", () => {
     ).toBeVisible()
 
     await page.goto("/")
-    await page.getByRole("button", { name: "Menü öffnen" }).click()
+    await openMenu(page)
     await page.getByRole("link", { name: "Alle Ausleihen" }).click()
     await expect(
       page.getByRole("heading", { name: "Alle Ausleihen" }),
@@ -148,7 +149,7 @@ test.describe("Lending admins", () => {
       "Rindfleischetikettierungsüberwachungsaufgabenübertragungsgesetz",
     )
     await lendTo(borrower.id, await addItem(name), -2)
-    await admin.setViewportSize({ width: 375, height: 800 })
+    await admin.setViewportSize(PHONE)
     await admin.goto("/lendings/all")
     await expect(row(admin, name)).toBeVisible()
     expect(await tooSmall(admin)).toEqual([])

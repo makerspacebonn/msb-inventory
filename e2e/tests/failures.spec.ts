@@ -3,8 +3,8 @@ import { ItemTable, LocationTable } from "../../src/drizzle/schema"
 import { expect, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
 import { chooseMore } from "../fixtures/itemPage"
-import { addItem } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem } from "../fixtures/records"
 
 // ARCH-013: a change that fails says so in German, instead of doing nothing.
 // Here someone else deleted the thing while the page was open

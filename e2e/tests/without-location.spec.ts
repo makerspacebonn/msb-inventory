@@ -1,18 +1,11 @@
 import type { Page } from "@playwright/test"
+import { itemLink } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
+import { addItem } from "../fixtures/records"
 
 // Items without a location (UX-007). All seed items have one, so each test
 // adds its own
-async function addItemWithoutLocation(page: Page, name: string) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-  await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
-  await expect(page).toHaveURL(/\/i\/\d+$/)
-}
-
-const itemLink = (page: Page, name: string) =>
-  page.getByRole("main").getByRole("link", { name, exact: true })
 
 const filterLink = (page: Page) =>
   page.getByRole("link", { name: "Nur Items ohne Ort anzeigen" })
@@ -22,7 +15,7 @@ test.describe("Items without a location", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Ortlos")
-    await addItemWithoutLocation(page, name)
+    await addItem(name)
 
     await page.goto("/items")
     await filterLink(page).click()
@@ -42,7 +35,7 @@ test.describe("Items without a location", () => {
   }) => {
     const name = uniqueName("Einsortieren")
     const token = name.split(" ")[1]
-    await addItemWithoutLocation(page, name)
+    await addItem(name)
 
     const search = page.getByRole("searchbox", { name: "Items suchen" })
     await search.fill(token)

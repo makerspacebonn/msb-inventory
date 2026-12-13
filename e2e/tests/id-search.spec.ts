@@ -1,19 +1,11 @@
 import { expect, type Page, test } from "@playwright/test"
-import { ItemTable } from "../../src/drizzle/schema"
 import { openDatabase } from "../fixtures/database"
 import { uniqueName } from "../fixtures/names"
+import { addItem } from "../fixtures/records"
 
 // Finding an item by the ID on its label (UX-048)
 
-const db = openDatabase()
-
-async function addItem(name: string): Promise<number> {
-  const [item] = await db
-    .insert(ItemTable)
-    .values({ name })
-    .returning({ id: ItemTable.id })
-  return item.id
-}
+const _db = openDatabase()
 
 const results = (page: Page) => page.getByRole("main").getByRole("listitem")
 

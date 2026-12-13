@@ -1,6 +1,8 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { SMALL_PHONE } from "../fixtures/devices"
 import { uniqueName } from "../fixtures/names"
+import { seededLocation, seededLocationPage } from "../fixtures/records"
 
 // UX-034. In production a proxy in front of the app rejects requests that
 // are too large; here the tests answer saves the way it does
@@ -83,7 +85,7 @@ test.describe("A save that is too large", () => {
   }) => {
     const name = uniqueName("Zu groß mit Marker")
     // Werkbank 1 has an image, so a sublocation gets a marker on it
-    await page.goto("/locations?id=10")
+    await page.goto(await seededLocationPage("Werkbank 1"))
     await page.getByRole("button", { name: "Neue Location" }).click()
     await page.getByLabel("Name").fill(name)
     await addPhoto(page, await twoColouredPhoto(page, 400, 300))
@@ -102,7 +104,9 @@ test.describe("A save that is too large", () => {
   test("keeps the changes to a location", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/locations/11/edit", { waitUntil: "networkidle" })
+    await page.goto(`/locations/${await seededLocation("Werkbank 2")}/edit`, {
+      waitUntil: "networkidle",
+    })
     await page.getByLabel("Beschreibung").fill("Nicht gespeichert")
 
     await rejectSaves(page)
@@ -119,7 +123,7 @@ test.describe("A save that is too large", () => {
   test("returns from choosing the location to the item's form", async ({
     authenticatedPage: page,
   }) => {
-    await page.setViewportSize({ width: 375, height: 667 })
+    await page.setViewportSize(SMALL_PHONE)
     const name = uniqueName("Zu großes Item")
     await page.goto("/items/add")
     await page.getByLabel("Name", { exact: true }).fill(name)
@@ -143,7 +147,7 @@ test.describe("A text that is too long", () => {
   test("is named at the item's field and can be shortened", async ({
     authenticatedPage: page,
   }) => {
-    await page.setViewportSize({ width: 375, height: 667 })
+    await page.setViewportSize(SMALL_PHONE)
     const name = uniqueName("Langer Text")
     await page.goto("/items/add")
     await page.getByLabel("Name", { exact: true }).fill(name)
@@ -165,7 +169,9 @@ test.describe("A text that is too long", () => {
   test("is named when saving a location", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/locations/11/edit", { waitUntil: "networkidle" })
+    await page.goto(`/locations/${await seededLocation("Werkbank 2")}/edit`, {
+      waitUntil: "networkidle",
+    })
     await page.getByLabel("Beschreibung").fill("Wort ".repeat(10_001))
     await page.getByRole("button", { name: "Speichern" }).click()
 

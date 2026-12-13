@@ -4,8 +4,8 @@ import { ItemTable, LocationTable } from "../../src/drizzle/schema"
 import { expect, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
 import { chooseMore } from "../fixtures/itemPage"
-import { addItem } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, addLocation } from "../fixtures/records"
 
 // A change and its changelog entry are saved together or not at all
 // (ARCH-012). A trigger makes the changelog refuse entries naming
@@ -58,14 +58,6 @@ const locationNamed = async (id: number) =>
       .from(LocationTable)
       .where(eq(LocationTable.id, id))
   )[0]?.name
-
-async function addLocation(name: string): Promise<number> {
-  const [location] = await db
-    .insert(LocationTable)
-    .values({ name })
-    .returning({ id: LocationTable.id })
-  return location.id
-}
 
 test.describe("A change and its changelog entry", () => {
   test("an item isn't renamed when its changelog entry fails", async ({

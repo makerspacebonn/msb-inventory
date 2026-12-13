@@ -1,26 +1,30 @@
 import type { Page } from "@playwright/test"
-import { ItemTable } from "../../src/drizzle/schema"
 import { expect, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import { uniqueName } from "../fixtures/names"
+import {
+  addItem,
+  seededItemPage,
+  seededLocation,
+  seededLocationPage,
+} from "../fixtures/records"
 
-// The whole way to an item (UX-046). Seed data: Werkstatt (id 1, no photo)
-// → Werkbank 1 (id 10, photo)
+// The whole way to an item (UX-046). Seed data: Werkstatt (no photo)
+// → Werkbank 1 (photo)
 
-const db = openDatabase()
+const _db = openDatabase()
 
 /** An item of its own on Werkbank 1, marked in its photo */
 async function itemOnBench() {
   const name = uniqueName("Auf der Werkbank")
-  const [item] = await db
-    .insert(ItemTable)
-    .values({
-      name,
-      locationId: 10,
-      parentLocationMarker: { id: 10, x: 40, y: 60 },
-    })
-    .returning({ id: ItemTable.id })
-  return { id: item.id, name }
+  const bench = await seededLocation("Werkbank 1")
+  const id = await addItem({
+    name,
+    locationId: bench,
+    parentLocationMarker: { id: bench, x: 40, y: 60 },
+  })
+  return { id, name }
 }
 
 const wholeWay = (page: Page) =>
@@ -66,8 +70,8 @@ test.describe("The whole way to an item", () => {
 
   test("opens at the tapped step on a phone", async ({ page }) => {
     // Seed item 1 lies in Werkstatt → Werkbank 1 → Schublade 1
-    await page.setViewportSize({ width: 375, height: 812 })
-    await page.goto("/i/1")
+    await page.setViewportSize(PHONE)
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     await page
       .getByRole("button", { name: "Werkbank 1 auf dem Weg zeigen" })
       .click()
@@ -85,7 +89,7 @@ test.describe("The whole way to an item", () => {
     await wholeWay(page)
       .getByRole("link", { name: /Werkbank 1/ })
       .click()
-    await expect(page).toHaveURL("/locations?id=10")
+    await expect(page).toHaveURL(await seededLocationPage("Werkbank 1"))
 
     await page.goBack()
     await expect(page).toHaveURL(`/i/${item.id}`)

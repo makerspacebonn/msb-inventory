@@ -6,8 +6,9 @@ import { smtpMailer } from "../../src/lib/mailer"
 import { sendReminders } from "../../src/lib/reminderJob"
 import { ReminderRepository } from "../../src/repositories/ReminderRepository"
 import { openDatabase } from "../fixtures/database"
-import { addItem, bonnDay } from "../fixtures/lending"
+import { bonnDay } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem } from "../fixtures/records"
 
 // Reminder emails for returns (LEND-007), from the real database through
 // real SMTP to Mailpit. The hourly job is run here with a fixed time, so

@@ -1,22 +1,12 @@
 import type { Page } from "@playwright/test"
 import { LendingTable } from "../../src/drizzle/schema"
-import {
-  expect,
-  loginAsLabelUser,
-  TEST_USER,
-  test,
-} from "../fixtures/auth.fixture"
+import { expect, loginAs, TEST_USER, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import { chooseMore } from "../fixtures/itemPage"
-import {
-  addItem,
-  bonnDay,
-  choosable,
-  dayCell,
-  lentNotice,
-  testUserId,
-} from "../fixtures/lending"
+import { bonnDay, choosable, dayCell, lentNotice } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Borrowing and returning an item (LEND-001)
@@ -69,7 +59,7 @@ test.describe("Lending", () => {
 
     // Another member sees until when, not who has it, and can't borrow it now
     const other = await browser.newContext()
-    await loginAsLabelUser(other, 4)
+    await loginAs(other, await aMember())
     const otherPage = await other.newPage()
     await otherPage.goto(`/i/${itemId}`)
     await expect(lentNotice(otherPage)).toContainText(/^Ausgeliehen\s*Bis /)
@@ -106,13 +96,14 @@ test.describe("Lending", () => {
   })
 
   test("an overdue lending says so, and the item page gives it back", async ({
-    authenticatedPage: page,
+    memberPage: page,
+    member,
   }) => {
     const name = uniqueName("Überfällig")
     const itemId = await addItem(name)
     await db.insert(LendingTable).values({
       itemId,
-      userId: await testUserId(),
+      userId: member.id,
       startedAt: new Date(Date.now() - 3 * 86_400_000),
       dueAt: new Date(Date.now() - 86_400_000),
     })
@@ -129,7 +120,7 @@ test.describe("Lending", () => {
   })
 
   test("fits a phone (375 px)", async ({ authenticatedPage: page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
+    await page.setViewportSize(PHONE)
     // A long word of its own: the sizes test's would make its new items
     // look like this one
     const name = uniqueName(

@@ -3,8 +3,8 @@ import { eq } from "drizzle-orm"
 import { ItemTable } from "../../src/drizzle/schema"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
-import { addItem } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem } from "../fixtures/records"
 
 // An item's links say what they are and where they lead (UX-059)
 

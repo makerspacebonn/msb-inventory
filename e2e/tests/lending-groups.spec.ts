@@ -5,9 +5,8 @@ import { LendingTable } from "../../src/drizzle/schema"
 import { LendingRepository } from "../../src/repositories/LendingRepository"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { PHONE } from "../fixtures/devices"
 import {
-  addItem,
-  aMember,
   announceFor,
   bonnDay,
   choosable,
@@ -15,6 +14,7 @@ import {
   openLendDialog,
 } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Giving back or calling off items lent together in one step (LEND-008)
@@ -254,7 +254,7 @@ test.describe("Lent together: in one step", () => {
 
   test("fits a phone (375 px)", async ({ browser }) => {
     const { member, page } = await asMember(browser)
-    await page.setViewportSize({ width: 375, height: 812 })
+    await page.setViewportSize(PHONE)
     const name = uniqueName("Lötstation")
     await lentTogether({ userId: member.id }, [name, uniqueName("Lötzinn")])
     await page.goto("/lendings")
@@ -272,7 +272,7 @@ test.describe("Lent together: in one step", () => {
       name,
       uniqueName("Sonnenschirm"),
     ])
-    await admin.setViewportSize({ width: 375, height: 812 })
+    await admin.setViewportSize(PHONE)
     await admin.goto("/lendings/all")
     await expect(
       groupWith(admin, name).getByRole("button", {

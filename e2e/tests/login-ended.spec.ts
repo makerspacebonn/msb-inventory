@@ -10,6 +10,7 @@ import {
   test,
 } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
+import { seededItem, seededItemPage } from "../fixtures/records"
 
 // UX-033: the login ends while a page is open
 
@@ -102,7 +103,7 @@ test.describe("When the login has ended", () => {
       }
       await route.fulfill({ response, json: body })
     })
-    await page.goto("/i/2")
+    await page.goto(await seededItemPage("Lötstation Weller"))
     await expect(page.getByRole("link", { name: "Bearbeiten" })).toBeVisible()
 
     await endLogin(page)
@@ -115,7 +116,7 @@ test.describe("When the login has ended", () => {
   test("going on without it hides the editing options", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/i/2")
+    await page.goto(await seededItemPage("Lötstation Weller"))
     const edit = page.getByRole("link", { name: "Bearbeiten" })
     await expect(edit).toBeVisible()
 
@@ -145,7 +146,9 @@ test.describe("When the login has ended", () => {
   test("going on without it leaves pages that need a login", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/items/add?itemId=2")
+    await page.goto(
+      `/items/add?itemId=${await seededItem("Lötstation Weller")}`,
+    )
     await expect(page.getByLabel("Name", { exact: true })).toBeVisible()
     // The form comes from the server, before the browser knows the session
     await expect(
@@ -168,7 +171,7 @@ test.describe("When the login has ended", () => {
   test("a lost connection isn't mistaken for it", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/i/2")
+    await page.goto(await seededItemPage("Lötstation Weller"))
     const edit = page.getByRole("link", { name: "Bearbeiten" })
     await expect(edit).toBeVisible()
 

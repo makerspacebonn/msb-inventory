@@ -1,7 +1,7 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
-import { expect, test } from "../fixtures/auth.fixture"
+import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
 // UX-020. Seed data: "Akkuschrauber Bosch" in Schublade 2. The stubbed AI
@@ -18,16 +18,11 @@ const dialog = (page: Page) =>
 const similarItems = (page: Page) =>
   dialog(page).getByRole("list", { name: "Ähnliche Items" })
 
-async function startItem(page: Page, name: string) {
-  await page.goto("/items/add")
-  await page.getByLabel("Name", { exact: true }).fill(name)
-}
-
 test.describe("Similar items when adding an item", () => {
   test("shows existing items with a similar name, which open the item", async ({
     authenticatedPage: page,
   }) => {
-    await startItem(page, "Akkuschrauber")
+    await startNewItem(page, "Akkuschrauber")
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
 
     const existing = similarItems(page).getByRole("link", {
@@ -47,7 +42,7 @@ test.describe("Similar items when adding an item", () => {
   }) => {
     // Not uniqueName(): a random token would make the name too unlike
     const name = "Akkuschrauber Makita"
-    await startItem(page, name)
+    await startNewItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
     await expect(similarItems(page)).toContainText("Akkuschrauber Bosch")
     await dialog(page).getByRole("button", { name: "Keins davon" }).click()
@@ -90,7 +85,7 @@ test.describe("Similar items when adding an item", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Quarzuhrwerk")
-    await startItem(page, name)
+    await startNewItem(page, name)
     await page.getByRole("button", { name: "Weiter zum Ort" }).click()
 
     await expect(

@@ -1,4 +1,6 @@
+import { openMenu } from "../fixtures/app"
 import { expect, TEST_USER, test } from "../fixtures/auth.fixture"
+import { PHONE } from "../fixtures/devices"
 
 test.describe("Session Management", () => {
   test("shows the user and a logout button when authenticated", async ({
@@ -27,11 +29,10 @@ test.describe("Session Management", () => {
   })
 
   test.describe("on a phone", () => {
-    test.use({ viewport: { width: 390, height: 844 } })
+    test.use({ viewport: PHONE })
 
     test("logs out from the menu", async ({ phoneLogoutTestPage: page }) => {
-      await page.getByRole("button", { name: "Menü öffnen" }).click()
-      const menu = page.getByRole("dialog", { name: "Menü" })
+      const menu = await openMenu(page)
       await expect(menu.getByText(TEST_USER.name)).toBeVisible()
 
       // Wait for the server to end the session: while the menu is open the
@@ -47,11 +48,8 @@ test.describe("Session Management", () => {
       ).toHaveCount(0)
       // The session is gone, also after reloading
       await page.reload()
-      await page.getByRole("button", { name: "Menü öffnen" }).click()
       await expect(
-        page.getByRole("dialog", { name: "Menü" }).getByRole("link", {
-          name: "Anmelden",
-        }),
+        (await openMenu(page)).getByRole("link", { name: "Anmelden" }),
       ).toBeVisible()
     })
   })

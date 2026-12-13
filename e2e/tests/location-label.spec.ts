@@ -1,12 +1,13 @@
 import { expect, test } from "../fixtures/auth.fixture"
+import { seededLocation, seededLocationPage } from "../fixtures/records"
 
-// Seed: "Werkbank 1" has the id 10. The E2E environment has no MQTT broker,
+// Seed: "Werkbank 1". The E2E environment has no MQTT broker,
 // so no printer reports and these tests stop before a job would be sent.
 test.describe("Location labels", () => {
   test("the short link from a label opens the location", async ({ page }) => {
-    await page.goto("/l/10")
+    await page.goto(`/l/${await seededLocation("Werkbank 1")}`)
 
-    await expect(page).toHaveURL("/locations?id=10")
+    await expect(page).toHaveURL(await seededLocationPage("Werkbank 1"))
     await expect(
       page.getByRole("heading", { name: "Werkbank 1", exact: true }),
     ).toBeVisible()
@@ -15,7 +16,7 @@ test.describe("Location labels", () => {
   test("visitors can see and download the QR code, but not print", async ({
     page,
   }) => {
-    await page.goto("/locations?id=10")
+    await page.goto(await seededLocationPage("Werkbank 1"))
 
     await expect(page.getByRole("heading", { name: "QR-Code" })).toBeVisible()
     await expect(
@@ -36,7 +37,7 @@ test.describe("Location labels", () => {
   test("logged-in users can print a label for the location", async ({
     authenticatedPage: page,
   }) => {
-    await page.goto("/locations?id=10")
+    await page.goto(await seededLocationPage("Werkbank 1"))
 
     await page.getByRole("button", { name: "Label drucken" }).click()
 

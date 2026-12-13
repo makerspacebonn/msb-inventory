@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test"
 import { test as authTest } from "../fixtures/auth.fixture"
+import { seededItemPage, seededLocationPage } from "../fixtures/records"
 
-// Item 1 is "Bohrmaschine Makita" from the seed data, stored in
+// "Bohrmaschine Makita" from the seed data is stored in
 // Werkstatt → Werkbank 1 → Schublade 1
 test.describe("Item Detail Page", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
   })
 
   test("shows the item name", async ({ page }) => {
@@ -47,7 +48,9 @@ test.describe("Item Detail Page", () => {
   test("opens the innermost location from its name", async ({ page }) => {
     await page.getByRole("link", { name: "Schublade 1", exact: true }).click()
 
-    await expect(page).toHaveURL("/locations?id=100")
+    await expect(page).toHaveURL(
+      await seededLocationPage("Schublade 1", "Werkbank 1"),
+    )
     await expect(
       page.getByRole("heading", { name: "Schublade 1", exact: true }),
     ).toBeVisible()
@@ -98,7 +101,7 @@ test.describe("Item location buttons", () => {
       .getByRole("button", { name: "Ort entfernen" })
 
   test("aren't shown to visitors", async ({ page }) => {
-    await page.goto("/i/1")
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
     await expect(locationHeading(page)).toBeVisible()
 
     await expect(page.getByRole("link", { name: "Ort ändern" })).toHaveCount(0)
@@ -108,7 +111,7 @@ test.describe("Item location buttons", () => {
   })
 
   authTest("are shown to logged-in users", async ({ authenticatedPage }) => {
-    await authenticatedPage.goto("/i/1")
+    await authenticatedPage.goto(await seededItemPage("Bohrmaschine Makita"))
     await expect(locationHeading(authenticatedPage)).toBeVisible()
 
     await expect(
@@ -123,7 +126,7 @@ test.describe("Item location buttons", () => {
   authTest(
     "keep the QR code and label in the menu",
     async ({ authenticatedPage: page }) => {
-      await page.goto("/i/1")
+      await page.goto(await seededItemPage("Bohrmaschine Makita"))
       await page.getByRole("button", { name: "Mehr", exact: true }).click()
       await page
         .getByRole("dialog", { name: "Mehr" })

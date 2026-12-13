@@ -4,8 +4,10 @@ import QRCode from "qrcode"
 import { LendingTable } from "../../src/drizzle/schema"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
-import { addItem, aMember, announceFor, lendTo } from "../fixtures/lending"
+import { PHONE } from "../fixtures/devices"
+import { announceFor, lendTo } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
+import { addItem, aMember, seededLocation } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
 // Giving items back by scanning their labels (LEND-011). Only the camera is
@@ -127,7 +129,7 @@ test.describe("Returning by scanning labels", () => {
       `${tent} hast du noch nicht abgeholt.`,
     )
     // A location's label
-    await show(page, "/l/1")
+    await show(page, `/l/${await seededLocation("Werkstatt")}`)
     await expect(notice(page)).toHaveText(
       "Das ist kein Etikett aus dem Inventar.",
     )
@@ -260,7 +262,7 @@ test.describe("Returning by scanning labels", () => {
     )
     const itemId = await addItem(name)
     await lendTo(member.id, itemId, 2)
-    await page.setViewportSize({ width: 375, height: 812 })
+    await page.setViewportSize(PHONE)
     await page.goto("/lendings/scan")
     await show(page, `/i/${itemId}`)
     await expect(

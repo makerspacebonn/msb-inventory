@@ -1,37 +1,12 @@
-import { randomUUID } from "node:crypto"
 import { expect, type Locator, type Page } from "@playwright/test"
-import { eq } from "drizzle-orm"
-import {
-  ItemTable,
-  LendingTable,
-  SessionTable,
-  UserTable,
-} from "../../src/drizzle/schema"
+import { LendingTable } from "../../src/drizzle/schema"
 import { bonnDay as bonnDayOf } from "../../src/lib/bonnTime"
-import { TEST_USER } from "./auth.fixture"
 import { openDatabase } from "./database"
 import { chooseMore } from "./itemPage"
-import { uniqueName } from "./names"
 
 // Helpers for the lending specs (LEND-001 to LEND-003)
 
 const db = openDatabase()
-
-export async function addItem(name: string): Promise<number> {
-  const [item] = await db
-    .insert(ItemTable)
-    .values({ name })
-    .returning({ id: ItemTable.id })
-  return item.id
-}
-
-export async function testUserId(): Promise<string> {
-  const [user] = await db
-    .select({ id: UserTable.id })
-    .from(UserTable)
-    .where(eq(UserTable.email, TEST_USER.email))
-  return user.id
-}
 
 /** A day in Bonn, some days from today, as the calendar names it */
 export function bonnDay(offset: number): string {
@@ -66,30 +41,6 @@ export async function choosable(
 
 export const lentNotice = (page: Page) =>
   page.getByRole("region", { name: "Ausgeliehen" })
-
-/** A member of their own, logged in with their own session */
-export async function aMember(rights: { canManageLendings?: boolean } = {}) {
-  const id = randomUUID()
-  const member = {
-    id,
-    name: uniqueName("Mitglied"),
-    email: `${id}@example.com`,
-    token: `token-${id}`,
-  }
-  await db.insert(UserTable).values({
-    id,
-    name: member.name,
-    email: member.email,
-    canManageLendings: rights.canManageLendings ?? false,
-  })
-  await db.insert(SessionTable).values({
-    id,
-    userId: id,
-    token: member.token,
-    expiresAt: new Date(Date.now() + 86_400_000),
-  })
-  return member
-}
 
 /** An item lent to someone, due some days from now (negative: overdue) */
 export async function lendTo(
