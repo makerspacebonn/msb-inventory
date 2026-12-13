@@ -1,4 +1,4 @@
-import { DuePicker } from "@components/lending/DuePicker"
+import { DuePicker, useDuePicker } from "@components/lending/DuePicker"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -13,7 +13,7 @@ import type { Item } from "@server/app/types"
 import { type FormEvent, useState } from "react"
 import { lendItem } from "@/src/actions/lendingActions"
 import { formatMoment } from "@/src/lib/formatMoment"
-import { checkDue, daysText, dueWindow, initialDue } from "@/src/lib/lending"
+import { daysText, initialDue } from "@/src/lib/lending"
 
 /**
  * Borrowing an item now (LEND-001): until when, confirmed by the borrower.
@@ -51,24 +51,20 @@ function LendForm({
   item: Pick<Item, "id" | "maxLendingDays">
   onDone: () => void
 }) {
-  const [allowed] = useState(() => dueWindow(new Date(), maxLendingDays))
   // A week, unless the item has to be back sooner
-  const [due, setDue] = useState(() => initialDue(new Date(), allowed))
+  const { picker, check } = useDuePicker(maxLendingDays, (allowed) =>
+    initialDue(new Date(), allowed),
+  )
   const [promised, setPromised] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const { saving, save } = useSaveAndReload()
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const value = `${due.day}T${due.time}`
-    const check = checkDue(value, new Date(), maxLendingDays)
-    if (!check.ok) {
-      setError(check.error)
-      return
-    }
+    const checked = check()
+    if (!checked) return
     const done = await save(
-      () => lendItem({ data: { itemId, due: value, promised: true } }),
-      `Ausgeliehen bis ${formatMoment(check.dueAt)} Uhr`,
+      () => lendItem({ data: { itemId, due: checked.due, promised: true } }),
+      `Ausgeliehen bis ${formatMoment(checked.dueAt)} Uhr`,
     )
     if (done) onDone()
   }
@@ -76,14 +72,8 @@ function LendForm({
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DuePicker
-        allowed={allowed}
-        value={due}
-        onChange={(value) => {
-          setDue(value)
-          setError(null)
-        }}
+        {...picker}
         hint={maxLendingDays && `Höchstens ${daysText(maxLendingDays)}.`}
-        error={error}
       />
       <label className="flex min-h-11 items-center gap-2">
         <input

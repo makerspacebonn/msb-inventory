@@ -1,11 +1,13 @@
 import { Calendar } from "@components/ui/calendar"
 import { Input } from "@components/ui/input"
 import { Label } from "@components/ui/label"
-import { type ReactNode, useId } from "react"
+import { type ReactNode, useId, useState } from "react"
 import {
+  checkDue,
   clampDueTime,
   type DueWindow,
   dueTimes,
+  dueWindow,
   isDueDay,
   LENDING_TIME_ZONE,
   noonOf,
@@ -16,6 +18,36 @@ import {
 export type DueValue = { day: string; time: string }
 
 const bonnDay = (date: Date) => toBonnInput(date).slice(0, 10)
+
+/**
+ * The state of a DuePicker: the days allowed from now on, the chosen end,
+ * and its error. check() says whether the end may be saved, and shows why
+ * not; the server checks again
+ */
+export function useDuePicker(
+  maxDays: number | null,
+  start: (allowed: DueWindow) => DueValue,
+) {
+  const [allowed] = useState(() => dueWindow(new Date(), maxDays))
+  const [value, setValue] = useState(() => start(allowed))
+  const [error, setError] = useState<string | null>(null)
+
+  const check = () => {
+    const due = `${value.day}T${value.time}`
+    const result = checkDue(due, new Date(), maxDays)
+    if (!result.ok) {
+      setError(result.error)
+      return null
+    }
+    return { due, dueAt: result.dueAt }
+  }
+
+  const onChange = (next: DueValue) => {
+    setValue(next)
+    setError(null)
+  }
+  return { picker: { allowed, value, onChange, error }, check }
+}
 
 /**
  * When a lending ends: a calendar offering only the allowed days

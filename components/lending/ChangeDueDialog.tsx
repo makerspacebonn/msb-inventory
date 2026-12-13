@@ -1,4 +1,4 @@
-import { DuePicker } from "@components/lending/DuePicker"
+import { DuePicker, useDuePicker } from "@components/lending/DuePicker"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -13,7 +13,7 @@ import { useSaveAndReload } from "@components/useSaveAndReload"
 import { type FormEvent, useState } from "react"
 import { changeLendingDue } from "@/src/actions/lendingActions"
 import { formatMoment } from "@/src/lib/formatMoment"
-import { checkDue, dueInWindow, dueWindow } from "@/src/lib/lending"
+import { dueInWindow } from "@/src/lib/lending"
 
 /**
  * A lending admin moves the end of a lending, also beyond the item's
@@ -59,37 +59,27 @@ function ChangeDueForm({
   lending: { id: number; dueAt: Date }
   onDone: () => void
 }) {
-  const [allowed] = useState(() => dueWindow(new Date(), null))
-  const [due, setDue] = useState(() => dueInWindow(lending.dueAt, allowed))
-  const [error, setError] = useState<string | null>(null)
+  // No upper limit: that's the exception lending admins make
+  const { picker, check } = useDuePicker(null, (allowed) =>
+    dueInWindow(lending.dueAt, allowed),
+  )
   const { saving, save } = useSaveAndReload()
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const value = `${due.day}T${due.time}`
-    const check = checkDue(value, new Date(), null)
-    if (!check.ok) {
-      setError(check.error)
-      return
-    }
+    const checked = check()
+    if (!checked) return
     const done = await save(
-      () => changeLendingDue({ data: { lendingId: lending.id, due: value } }),
-      `Zurück bis ${formatMoment(check.dueAt)} Uhr`,
+      () =>
+        changeLendingDue({ data: { lendingId: lending.id, due: checked.due } }),
+      `Zurück bis ${formatMoment(checked.dueAt)} Uhr`,
     )
     if (done) onDone()
   }
 
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <DuePicker
-        allowed={allowed}
-        value={due}
-        onChange={(value) => {
-          setDue(value)
-          setError(null)
-        }}
-        error={error}
-      />
+      <DuePicker {...picker} />
       <DialogFooter>
         <Button type="submit" className="h-11" disabled={saving}>
           Speichern

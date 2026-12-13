@@ -17,6 +17,9 @@ export type MyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
 
 const open = isNull(LendingTable.returnedAt)
 
+/** Who has it, as lending admins see it (LEND-003) */
+const borrowerColumns = { name: UserTable.name, email: UserTable.email }
+
 /** An open lending as lending admins see it */
 export type AnyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
   item: Pick<Item, "id" | "name" | "imagePath">
@@ -35,7 +38,7 @@ export class LendingRepository {
     const [lending] = await this.db
       .select({
         ...getTableColumns(LendingTable),
-        borrower: { name: UserTable.name, email: UserTable.email },
+        borrower: borrowerColumns,
       })
       .from(LendingTable)
       .innerJoin(UserTable, eq(LendingTable.userId, UserTable.id))
@@ -55,7 +58,7 @@ export class LendingRepository {
           name: ItemTable.name,
           imagePath: ItemTable.imagePath,
         },
-        borrower: { name: UserTable.name, email: UserTable.email },
+        borrower: borrowerColumns,
       })
       .from(LendingTable)
       .innerJoin(ItemTable, eq(LendingTable.itemId, ItemTable.id))
