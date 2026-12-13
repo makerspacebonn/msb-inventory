@@ -148,6 +148,13 @@
       "when": 1797195613084,
       "tag": "0020_item_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797197987342,
+      "tag": "0021_search_properties",
+      "breakpoints": true
     }
   ]
 }

@@ -116,7 +116,7 @@ function SearchResults({
 }) {
   const { isLoggedIn } = useAuth()
   const parsed = parseSearchQuery(q)
-  const { text, categories, tags, withoutLocation } = parsed
+  const { text, categories, tags, properties, withoutLocation } = parsed
   const resultCount = `${results.length} Ergebnis${results.length !== 1 ? "se" : ""}`
   const narrowing = narrowingTags(results, tags)
   const searchWith = (changes: Partial<ParsedSearch>) =>
@@ -160,6 +160,16 @@ function SearchResults({
             label={`Schlagwort: ${tag}`}
             removeLabel={`Schlagwort-Filter "${tag}" entfernen`}
             searchWithout={searchWith({ tags: tags.filter((t) => t !== tag) })}
+          />
+        ))}
+        {properties.map((property) => (
+          <FilterChip
+            key={`eig:${property}`}
+            label={`Eigenschaft: ${property}`}
+            removeLabel={`Eigenschaft-Filter "${property}" entfernen`}
+            searchWithout={searchWith({
+              properties: properties.filter((p) => p !== property),
+            })}
           />
         ))}
         {tags.length > 1 && (

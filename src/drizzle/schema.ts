@@ -171,7 +171,9 @@ export const ItemTable = pgTable(
     // Tags count like words (UX-061). Weights for the rank: the name most,
     // then tags, then category, manufacturer and model, then the texts.
     // item_tags_text (migration 0017) joins the tags; array_to_string
-    // isn't allowed in a generated column
+    // isn't allowed in a generated column. Properties (UX-057) count like
+    // manufacturer and model; item_properties_text (migration 0021) joins
+    // their names and values
     searchVector: tsVector("search_vector", {
       dimensions: 3,
     }).generatedAlwaysAs(
@@ -180,7 +182,8 @@ export const ItemTable = pgTable(
          setweight(to_tsvector('german',
            COALESCE(category, '') || ' ' ||
            COALESCE(manufacturer, '') || ' ' ||
-           COALESCE(model, '')), 'C') ||
+           COALESCE(model, '') || ' ' ||
+           item_properties_text(properties)), 'C') ||
          setweight(to_tsvector('german',
            COALESCE(description, '') || ' ' ||
            COALESCE(morestuff, '')), 'D')`,
@@ -192,7 +195,8 @@ export const ItemTable = pgTable(
             COALESCE(model, '') || ' ' ||
             COALESCE(category, '') || ' ' ||
             COALESCE(morestuff, '') || ' ' ||
-            item_tags_text(tags)`,
+            item_tags_text(tags) || ' ' ||
+            item_properties_text(properties)`,
     ),
   },
   (t) => [

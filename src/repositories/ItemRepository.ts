@@ -21,6 +21,7 @@ import {
   type ParsedSearch,
   parseSearchQuery,
   patternToLike,
+  propertyFilter,
 } from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
 import { expandSearchText, hasSynonyms, type SearchTerm } from "../lib/synonyms"
@@ -304,6 +305,7 @@ function searchesForAnything({
   text,
   categories,
   tags,
+  properties,
   withoutLocation,
   missing,
   usedUp,
@@ -312,16 +314,18 @@ function searchesForAnything({
     text ||
       categories.length > 0 ||
       tags.length > 0 ||
+      properties.length > 0 ||
       withoutLocation ||
       missing ||
       usedUp,
   )
 }
 
-/** The filters of a search: categories, tags and flags */
+/** The filters of a search: categories, tags, properties and flags */
 function searchFilters({
   categories,
   tags,
+  properties,
   withoutLocation,
   missing,
   usedUp,
@@ -344,9 +348,18 @@ function searchFilters({
       WHERE item_tag ILIKE ${patternToLike(tag)}
     )`,
   )
+  // Properties narrow down too; the name is compared ignoring case (UX-057)
+  const propertyFilters = properties.map(propertyFilter).map(
+    ({ name, value }) => sql`EXISTS (
+      SELECT 1 FROM jsonb_array_elements(${ItemTable.properties}) AS property
+      WHERE lower(property->>'name') = lower(${name})
+      ${value === null ? sql`` : sql`AND property->>'value' ILIKE ${patternToLike(value)}`}
+    )`,
+  )
   return and(
     categoryFilter,
     ...tagFilters,
+    ...propertyFilters,
     withoutLocation ? isNull(ItemTable.locationId) : undefined,
     missing ? isNotNull(ItemTable.missingSince) : undefined,
     usedUp ? isNotNull(ItemTable.usedUpSince) : undefined,

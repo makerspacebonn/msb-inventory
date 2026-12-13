@@ -6,6 +6,8 @@ import {
   narrowingTags,
   parseSearchQuery,
   patternToLike,
+  propertyFilter,
+  propertySearchTerm,
   tagSearchTerm,
 } from "./searchQuery"
 
@@ -15,6 +17,7 @@ describe("parseSearchQuery", () => {
       text: "Bohrmaschine Makita",
       categories: [],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -26,6 +29,7 @@ describe("parseSearchQuery", () => {
       text: "",
       categories: ["3D Druck"],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -37,6 +41,7 @@ describe("parseSearchQuery", () => {
       text: "akku",
       categories: ["Elektro*"],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -50,6 +55,7 @@ describe("parseSearchQuery", () => {
       text: "akku bosch",
       categories: ["Elektrowerkzeug", "Messtechnik"],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -61,6 +67,7 @@ describe("parseSearchQuery", () => {
       text: "bohrer",
       categories: [],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -72,6 +79,7 @@ describe("parseSearchQuery", () => {
       text: "bobcat:x",
       categories: [],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -87,6 +95,7 @@ describe("parseSearchQuery with tags", () => {
       text: "bosch",
       categories: ["Elektro*"],
       tags: ["Akku Pack", "Schrauben"],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -100,6 +109,7 @@ describe("buildSearchQuery", () => {
       text: "akku",
       categories: ["Elektrowerkzeug", "3D*"],
       tags: ["Bohren", "Elektro"],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: false,
@@ -129,6 +139,7 @@ describe("on/off filters", () => {
       text,
       categories: [],
       tags: [],
+      properties: [],
       withoutLocation,
       missing: false,
       usedUp: false,
@@ -143,6 +154,7 @@ describe("on/off filters", () => {
       text,
       categories: [],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: true,
       usedUp: false,
@@ -157,6 +169,7 @@ describe("on/off filters", () => {
       text,
       categories: [],
       tags: [],
+      properties: [],
       withoutLocation: false,
       missing: false,
       usedUp: true,
@@ -172,6 +185,7 @@ describe("on/off filters", () => {
       text: "akku",
       categories: ["Elektro*"],
       tags: ["Bohren"],
+      properties: [],
       withoutLocation: true,
       missing: true,
       usedUp: true,
@@ -243,5 +257,39 @@ describe("itemIdIn", () => {
     ["1 585", null],
   ])("%j", (text, expected) => {
     expect(itemIdIn(text)).toBe(expected)
+  })
+})
+
+// UX-057
+describe("property filters", () => {
+  it("reads eig: filters next to the others", () => {
+    expect(
+      parseSearchQuery('bohrer eig:"Durchmesser: 6 mm" EIG:Gewinde tag:HSS'),
+    ).toMatchObject({
+      text: "bohrer",
+      tags: ["HSS"],
+      properties: ["Durchmesser: 6 mm", "Gewinde"],
+    })
+  })
+
+  it("writes a property filter that reads back the same", () => {
+    const term = propertySearchTerm("Durchmesser: 6 mm")
+    expect(term).toBe('eig:"Durchmesser: 6 mm"')
+    expect(parseSearchQuery(term).properties).toEqual(["Durchmesser: 6 mm"])
+  })
+
+  it("keeps a value with an inch mark in one term", () => {
+    expect(
+      parseSearchQuery(propertySearchTerm('Display: 2,4" TFT')).properties,
+    ).toEqual(["Display: 2,4* TFT"])
+  })
+
+  it.each([
+    ["Durchmesser: 6 mm", { name: "Durchmesser", value: "6 mm" }],
+    ["Gewinde", { name: "Gewinde", value: null }],
+    ["Gewinde:", { name: "Gewinde", value: null }],
+    ["Zeit: 10:30", { name: "Zeit", value: "10:30" }],
+  ])("splits %j", (filter, expected) => {
+    expect(propertyFilter(filter)).toEqual(expected)
   })
 })

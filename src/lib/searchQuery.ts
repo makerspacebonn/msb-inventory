@@ -1,5 +1,7 @@
-// Search queries can contain category and tag filters next to free text:
+// Search queries can contain category, tag and property filters next to
+// free text:
 //   cat:"Elektrowerkzeug" tag:Akku bosch   or   cat:Elektro*
+//   eig:"Durchmesser: 6 mm" (UX-057), or eig:Durchmesser for any value
 // A `*` matches any characters; matching ignores case.
 // `ohne:ort` finds only items without a location, `ist:vermisst` only items
 // reported missing, `ist:leer` only items reported used up.
@@ -11,6 +13,8 @@ export type ParsedSearch = {
   categories: string[]
   /** Tag names or patterns; an item matches only if it has all of them */
   tags: string[]
+  /** Properties as "Name: Wert" or a name only; an item needs all (UX-057) */
+  properties: string[]
   /** Only items without a location */
   withoutLocation: boolean
   /** Only items reported as not being at their location */
@@ -23,7 +27,12 @@ export type ParsedSearch = {
 export type SearchFlag = "withoutLocation" | "missing" | "usedUp"
 
 // A filter must start a word, so e.g. "bobcat:x" stays plain text
-const FILTER_TERM = /(?<!\S)(cat|tag):(?:"([^"]*)"|(\S+))/gi
+const FILTER_TERM = /(?<!\S)(cat|tag|eig):(?:"([^"]*)"|(\S+))/gi
+const FILTER_LISTS = {
+  cat: "categories",
+  tag: "tags",
+  eig: "properties",
+} as const
 const FLAG_TERMS: Record<SearchFlag, string> = {
   withoutLocation: "ohne:ort",
   missing: "ist:vermisst",
@@ -37,8 +46,10 @@ const FLAG_TERM = new RegExp(
 )
 
 export function parseSearchQuery(query: string): ParsedSearch {
-  const categories: string[] = []
-  const tags: string[] = []
+  const lists = { categories: [], tags: [], properties: [] } as Pick<
+    ParsedSearch,
+    "categories" | "tags" | "properties"
+  >
   const flags = new Set<string>()
   const text = query
     .replace(
@@ -46,7 +57,9 @@ export function parseSearchQuery(query: string): ParsedSearch {
       (_match, kind: string, quoted?: string, bare?: string) => {
         const value = (quoted ?? bare ?? "").trim()
         if (value) {
-          ;(kind.toLowerCase() === "cat" ? categories : tags).push(value)
+          lists[
+            FILTER_LISTS[kind.toLowerCase() as keyof typeof FILTER_LISTS]
+          ].push(value)
         }
         return " "
       },
@@ -60,7 +73,7 @@ export function parseSearchQuery(query: string): ParsedSearch {
   const flagValues = Object.fromEntries(
     FLAGS.map((flag) => [flag, flags.has(FLAG_TERMS[flag])]),
   ) as Record<SearchFlag, boolean>
-  return { text, categories, tags, ...flagValues }
+  return { text, ...lists, ...flagValues }
 }
 
 /** The search term that finds all items of one category */
@@ -73,13 +86,35 @@ export function tagSearchTerm(tag: string): string {
   return `tag:"${tag}"`
 }
 
+/**
+ * The search term that finds all items with a property (UX-057). A quote
+ * would end the term early, so it becomes `*`, which matches it: 2,4" Zoll
+ */
+export function propertySearchTerm(property: string): string {
+  return `eig:"${property.replaceAll('"', "*")}"`
+}
+
+/** A property filter's name and value; no value: any value */
+export function propertyFilter(filter: string): {
+  name: string
+  value: string | null
+} {
+  const colon = filter.indexOf(":")
+  if (colon < 0) return { name: filter.trim(), value: null }
+  return {
+    name: filter.slice(0, colon).trim(),
+    value: filter.slice(colon + 1).trim() || null,
+  }
+}
+
 /** Builds a query string from filters and free text */
 export function buildSearchQuery(search: ParsedSearch): string {
-  const { text, categories, tags } = search
+  const { text, categories, tags, properties } = search
   return [
     ...FLAGS.filter((flag) => search[flag]).map((flag) => FLAG_TERMS[flag]),
     ...categories.map(categorySearchTerm),
     ...tags.map(tagSearchTerm),
+    ...properties.map(propertySearchTerm),
     text,
   ]
     .filter(Boolean)

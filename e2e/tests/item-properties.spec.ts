@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { PHONE } from "../fixtures/devices"
-import { uniqueName } from "../fixtures/names"
+import { uniqueName, uniqueWord } from "../fixtures/names"
 import { addItem } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
@@ -163,5 +163,42 @@ test.describe("Item properties", () => {
     await expect(
       page.getByRole("listbox", { name: "Namen anderer Items" }),
     ).toHaveCount(0)
+  })
+
+  test("the search finds items by their properties, and a property shows all items with it", async ({
+    authenticatedPage: page,
+  }) => {
+    // Words of the test's own, so other items don't interfere
+    const value = `${uniqueWord()} mm`
+    const name = uniqueName("Bohrer")
+    const same = uniqueName("Bohrer")
+    const other = uniqueName("Bohrer")
+    for (const [item, diameter] of [
+      [name, value],
+      [same, value],
+      [other, `${uniqueWord()} mm`],
+    ]) {
+      await addItem({
+        name: item,
+        properties: [{ name: "Durchmesser", value: diameter }],
+      })
+    }
+
+    await page.goto(`/items?q=${encodeURIComponent(value.split(" ")[0])}`)
+    const results = page.getByRole("main").getByRole("link")
+    await expect(results.filter({ hasText: name })).toHaveCount(1)
+    await expect(results.filter({ hasText: same })).toHaveCount(1)
+    await expect(results.filter({ hasText: other })).toHaveCount(0)
+
+    await results.filter({ hasText: name }).first().click()
+    await details(page).getByText("Details", { exact: true }).click()
+    await details(page).getByRole("link", { name: value }).click()
+
+    await expect(page).toHaveURL(/\/items\?q=/)
+    await expect(
+      page.getByText(`Eigenschaft: Durchmesser: ${value}`),
+    ).toBeVisible()
+    await expect(page.getByText("2 Ergebnisse")).toBeVisible()
+    await expect(page.getByRole("main").getByText(other)).toHaveCount(0)
   })
 })

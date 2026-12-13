@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import type { Item } from "@/src/app/types"
-import { categorySearchTerm } from "@/src/lib/searchQuery"
+import { propertyText } from "@/src/lib/itemProperties"
+import { categorySearchTerm, propertySearchTerm } from "@/src/lib/searchQuery"
 
 /** Whether the item has anything for its "Details" */
 export const hasAdditionalInfo = (item: Item): boolean =>
@@ -29,7 +30,7 @@ function InfoRow({
   const Label = inList ? "dt" : "span"
   const Value = inList ? "dd" : "span"
   return (
-    <div className="flex gap-2 text-sm">
+    <div className={`flex gap-2 text-sm ${inList ? "items-center" : ""}`}>
       <Label className="text-muted-foreground font-medium">{label}:</Label>
       <Value>{children}</Value>
     </div>
@@ -43,10 +44,20 @@ export function AdditionalInfo({ item }: { item: Item }) {
       <div className="space-y-2">
         {item.properties.length > 0 && (
           <section aria-label="Eigenschaften">
-            <dl className="space-y-2">
+            <dl>
               {item.properties.map(({ name, value }) => (
                 <InfoRow key={name} label={name} inList>
-                  {value}
+                  <Link
+                    to="/items"
+                    search={{
+                      q: propertySearchTerm(propertyText({ name, value })),
+                    }}
+                    title={`Alle Items mit ${name}: ${value} anzeigen`}
+                    // Rows lie close together: each tall enough to tap
+                    className="inline-flex min-h-11 items-center text-brand-text hover:underline"
+                  >
+                    {value}
+                  </Link>
                 </InfoRow>
               ))}
             </dl>
