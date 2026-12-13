@@ -1,4 +1,9 @@
+import { ChoicePair } from "@components/lending/ChoicePair"
 import { DuePicker, inputOf, usePicked } from "@components/lending/DuePicker"
+import {
+  type External,
+  ExternalChoice,
+} from "@components/lending/ExternalChoice"
 import { type Period, PeriodPicker } from "@components/lending/PeriodPicker"
 import { Button } from "@components/ui/button"
 import {
@@ -9,12 +14,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@components/ui/dialog"
-import { Input } from "@components/ui/input"
-import { Label } from "@components/ui/label"
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import type { Item } from "@server/app/types"
 import { useRouteContext } from "@tanstack/react-router"
-import { type FormEvent, useId, useState } from "react"
+import { type FormEvent, useState } from "react"
 import { lendItem } from "@/src/actions/lendingActions"
 import { formatMoment } from "@/src/lib/formatMoment"
 import {
@@ -137,28 +140,13 @@ function LendForm({
         <ExternalChoice value={external} onChange={setExternal} />
       )}
       <div className="grid gap-1">
-        <fieldset className="grid grid-cols-2 gap-2">
-          <legend className="sr-only">Ab wann</legend>
-          <Button
-            type="button"
-            variant={later ? "outline" : "default"}
-            className="h-11"
-            aria-pressed={!later}
-            disabled={!freeNow}
-            onClick={() => setLater(false)}
-          >
-            Jetzt
-          </Button>
-          <Button
-            type="button"
-            variant={later ? "default" : "outline"}
-            className="h-11"
-            aria-pressed={later}
-            onClick={() => setLater(true)}
-          >
-            Später
-          </Button>
-        </fieldset>
+        <ChoicePair
+          legend="Ab wann"
+          first={{ label: "Jetzt", disabled: !freeNow }}
+          second={{ label: "Später" }}
+          secondChosen={later}
+          onChoose={setLater}
+        />
         {!freeNow && (
           <p className="text-sm text-muted-foreground">
             Gerade ist es ausgeliehen.
@@ -205,69 +193,5 @@ function LendForm({
         </Button>
       </DialogFooter>
     </form>
-  )
-}
-
-/** An external party a lending is recorded for (LEND-005) */
-type External = { name: string; contact: string }
-
-/** For a lending admin: is it for them, or for someone without an account? */
-function ExternalChoice({
-  value,
-  onChange,
-}: {
-  value: External | null
-  onChange: (value: External | null) => void
-}) {
-  const nameId = useId()
-  const contactId = useId()
-  return (
-    <div className="grid gap-3">
-      <fieldset className="grid grid-cols-2 gap-2">
-        <legend className="sr-only">Für wen</legend>
-        <Button
-          type="button"
-          variant={value ? "outline" : "default"}
-          className="h-11"
-          aria-pressed={!value}
-          onClick={() => onChange(null)}
-        >
-          Für mich
-        </Button>
-        <Button
-          type="button"
-          variant={value ? "default" : "outline"}
-          className="h-11"
-          aria-pressed={!!value}
-          onClick={() => onChange(value ?? { name: "", contact: "" })}
-        >
-          Für Externe
-        </Button>
-      </fieldset>
-      {value && (
-        <>
-          <div className="grid gap-2">
-            <Label htmlFor={nameId}>Name</Label>
-            <Input
-              id={nameId}
-              required
-              maxLength={200}
-              value={value.name}
-              onChange={(e) => onChange({ ...value, name: e.target.value })}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor={contactId}>Telefon oder E-Mail</Label>
-            <Input
-              id={contactId}
-              required
-              maxLength={200}
-              value={value.contact}
-              onChange={(e) => onChange({ ...value, contact: e.target.value })}
-            />
-          </div>
-        </>
-      )}
-    </div>
   )
 }

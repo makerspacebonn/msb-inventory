@@ -1,5 +1,4 @@
-import { Button } from "@components/ui/button"
-import { useSaveAndReload } from "@components/useSaveAndReload"
+import { LendingActionButton } from "@components/lending/LendingActionButton"
 import { XIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import { cancelLending } from "@/src/actions/lendingActions"
@@ -7,9 +6,7 @@ import { cancelLending } from "@/src/actions/lendingActions"
 /** Calls off an announced lending before it starts (LEND-004) */
 export function CancelLendingButton({
   lendingId,
-  className,
-  label,
-  children,
+  ...button
 }: {
   lendingId: number
   className?: string
@@ -17,19 +14,12 @@ export function CancelLendingButton({
   label?: string
   children: ReactNode
 }) {
-  const { saving, save } = useSaveAndReload()
   return (
-    <Button
-      variant="outline"
-      className={className}
-      disabled={saving}
-      aria-label={label}
-      onClick={() =>
-        save(() => cancelLending({ data: { lendingId } }), "Abgesagt")
-      }
-    >
-      <XIcon />
-      {children}
-    </Button>
+    <LendingActionButton
+      run={() => cancelLending({ data: { lendingId } })}
+      done="Abgesagt"
+      icon={<XIcon />}
+      {...button}
+    />
   )
 }

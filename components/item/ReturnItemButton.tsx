@@ -1,5 +1,4 @@
-import { Button } from "@components/ui/button"
-import { useSaveAndReload } from "@components/useSaveAndReload"
+import { LendingActionButton } from "@components/lending/LendingActionButton"
 import { Undo2Icon } from "lucide-react"
 import type { ReactNode } from "react"
 import { returnItem } from "@/src/actions/lendingActions"
@@ -7,9 +6,7 @@ import { returnItem } from "@/src/actions/lendingActions"
 /** Ends the user's lending of an item (LEND-001) */
 export function ReturnItemButton({
   itemId,
-  className,
-  label,
-  children,
+  ...button
 }: {
   itemId: number
   className?: string
@@ -17,19 +14,12 @@ export function ReturnItemButton({
   label?: string
   children: ReactNode
 }) {
-  const { saving, save } = useSaveAndReload()
   return (
-    <Button
-      variant="outline"
-      className={className}
-      disabled={saving}
-      aria-label={label}
-      onClick={() =>
-        save(() => returnItem({ data: { itemId } }), "Danke, zurückgegeben")
-      }
-    >
-      <Undo2Icon />
-      {children}
-    </Button>
+    <LendingActionButton
+      run={() => returnItem({ data: { itemId } })}
+      done="Danke, zurückgegeben"
+      icon={<Undo2Icon />}
+      {...button}
+    />
   )
 }
