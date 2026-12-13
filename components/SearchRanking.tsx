@@ -63,63 +63,62 @@ export function SearchRanking({ q }: { q: string }) {
           ) : rows.length === 0 ? (
             <p>Nichts zu gewichten: die Suche hat keinen Suchtext.</p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full tabular-nums">
-                <thead className="text-left text-muted-foreground">
-                  <tr>
-                    <th className="pr-3">#</th>
-                    <th className="pr-3">Item</th>
-                    <th className="pr-3 text-right">Name A</th>
-                    <th className="pr-3 text-right">Tags B</th>
-                    <th className="pr-3 text-right">Kat./Herst. C</th>
-                    <th className="pr-3 text-right">Text D</th>
-                    <th className="pr-3 text-right">Textrang</th>
-                    <th className="pr-3 text-right">Ähnlichk.</th>
-                    <th className="text-right">Punkte</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row, index) => (
-                    <tr key={row.id} className="border-t">
-                      <td className="pr-3">{index + 1}</td>
-                      <td className="pr-3">
-                        {row.name}
-                        {!row.fullText && (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            (nur Textähnlichkeit)
-                          </span>
-                        )}
-                      </td>
-                      <td className="pr-3 text-right">
-                        {number(row.nameShare)}
-                      </td>
-                      <td className="pr-3 text-right">
-                        {number(row.tagShare)}
-                      </td>
-                      <td className="pr-3 text-right">
-                        {number(row.detailShare)}
-                      </td>
-                      <td className="pr-3 text-right">
-                        {number(row.textShare)}
-                      </td>
-                      <td className="pr-3 text-right">
-                        {number(row.textRank)}
-                      </td>
-                      <td className="pr-3 text-right">
-                        {number(row.similarity)}
-                      </td>
-                      <td className="text-right font-semibold">
-                        {number(row.textRank * 2 + row.similarity)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <RankingTable rows={rows} />
           )}
         </>
       )}
     </section>
+  )
+}
+
+/** Columns after the item: label and value, in the order of the table */
+const COLUMNS: { label: string; value: (row: Ranking) => number }[] = [
+  { label: "Name A", value: (row) => row.nameShare },
+  { label: "Tags B", value: (row) => row.tagShare },
+  { label: "Kat./Herst. C", value: (row) => row.detailShare },
+  { label: "Text D", value: (row) => row.textShare },
+  { label: "Textrang", value: (row) => row.textRank },
+  { label: "Ähnlichk.", value: (row) => row.similarity },
+  { label: "Punkte", value: (row) => row.score },
+]
+
+function RankingTable({ rows }: { rows: Ranking[] }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full tabular-nums">
+        <thead className="text-left text-muted-foreground">
+          <tr>
+            <th className="pr-3">#</th>
+            <th className="pr-3">Item</th>
+            {COLUMNS.map(({ label }) => (
+              <th key={label} className="pr-3 text-right">
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.id} className="border-t">
+              <td className="pr-3">{index + 1}</td>
+              <td className="pr-3">
+                {row.name}
+                {!row.fullText && (
+                  <span className="text-muted-foreground">
+                    {" "}
+                    (nur Textähnlichkeit)
+                  </span>
+                )}
+              </td>
+              {COLUMNS.map(({ label, value }) => (
+                <td key={label} className="pr-3 text-right">
+                  {number(value(row))}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   )
 }

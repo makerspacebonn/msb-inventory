@@ -36,6 +36,8 @@ export type SearchRanking = {
   textShare: number
   textRank: number
   similarity: number
+  /** What the results are sorted by */
+  score: number
   fullText: boolean
 }
 
@@ -178,9 +180,10 @@ export class ItemRepository {
     const parsed = parseSearchQuery(query)
     if (!parsed.text) return []
     const match = textMatch(parsed.text)
-    const tsQuery = sql`plainto_tsquery('german', ${parsed.text})`
-    const share = (weight: string) =>
-      sql<number>`ts_rank(ts_filter(search_vector, ${`{${weight}}`}::"char"[]), ${tsQuery})`.mapWith(
+    const rank = textRanking(parsed.text)
+    // The rank of the words under one weight only
+    const share = (weight: "a" | "b" | "c" | "d") =>
+      sql<number>`ts_rank(ts_filter(search_vector, ${`{${weight}}`}::"char"[]), ${rank.query})`.mapWith(
         Number,
       )
     return this.db
@@ -191,14 +194,10 @@ export class ItemRepository {
         tagShare: share("b"),
         detailShare: share("c"),
         textShare: share("d"),
-        textRank: sql<number>`ts_rank(search_vector, ${tsQuery})`.mapWith(
-          Number,
-        ),
-        similarity:
-          sql<number>`similarity(searchable_text, ${parsed.text})`.mapWith(
-            Number,
-          ),
-        fullText: sql<boolean>`search_vector @@ ${tsQuery}`,
+        textRank: rank.textRank,
+        similarity: rank.similarity,
+        score: rank.score,
+        fullText: rank.fullText,
       })
       .from(ItemTable)
       .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
@@ -341,6 +340,26 @@ function searchFilters({
 }
 
 /**
+ * How well an item fits a search text: its full-text rank (weighted by
+ * where the words are, see the schema) and how similar its whole text is.
+ * The search sorts by `score`; explainRanking shows the parts
+ */
+function textRanking(text: string) {
+  const query = sql`plainto_tsquery('german', ${text})`
+  const textRank = sql<number>`ts_rank(search_vector, ${query})`.mapWith(Number)
+  const similarity = sql<number>`similarity(searchable_text, ${text})`.mapWith(
+    Number,
+  )
+  return {
+    query,
+    fullText: sql<boolean>`search_vector @@ ${query}`,
+    textRank,
+    similarity,
+    score: sql<number>`(${textRank} * 2 + ${similarity})`.mapWith(Number),
+  }
+}
+
+/**
  * Which items a search text finds, best first. A number as on a label
  * finds that item first (UX-048); the text still finds everything that
  * contains it
@@ -348,20 +367,19 @@ function searchFilters({
 function textMatch(text: string): { where: SQL | undefined; order: SQL[] } {
   const id = itemIdIn(text)
   const thatItem = id === null ? undefined : eq(ItemTable.id, id)
+  const rank = textRanking(text)
   const where = or(
-    sql`search_vector @@ plainto_tsquery('german', ${text})`,
+    rank.fullText,
     sql`searchable_text % ${text}`,
     // The tags are part of the searchable text (UX-061)
     sql`searchable_text ILIKE ${`%${text}%`}`,
     thatItem,
   )
-  const relevance = sql`(ts_rank(search_vector, plainto_tsquery('german', ${text})) * 2
-                     + similarity(searchable_text, ${text})) DESC`
   // Postgres refuses a constant in ORDER BY, so the ID only adds a term
   // when there is one
   const order = [
     ...(thatItem ? [sql`${thatItem} DESC`] : []),
-    relevance,
+    sql`${rank.score} DESC`,
     desc(ItemTable.id),
   ]
   return { where, order }
