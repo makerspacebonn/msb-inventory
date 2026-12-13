@@ -481,6 +481,8 @@ function formatFieldName(field: string): string {
     missingSince: "Vermisst seit",
     consumable: "Verbrauchsmaterial",
     usedUpSince: "Leer seit",
+    lendable: "Ausleihbar",
+    maxLendingDays: "Längste Ausleihe (Tage)",
     kind: "Art",
     memberIds: "Items (Nummern)",
   }

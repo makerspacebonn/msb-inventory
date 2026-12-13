@@ -44,10 +44,38 @@ export function fromBonnInput(value: string): Date | null {
   return toBonnInput(result) === value ? result : null
 }
 
-/** What the end of a new lending is set to at first: tomorrow, 18:00 */
+/** How long a new lending lasts unless the borrower picks another end */
+export const DEFAULT_LENDING_DAYS = 7
+
+/**
+ * What the end of a new lending is set to at first: the end of the day a
+ * week from today, counted in Bonn calendar days
+ */
 export function defaultDueInput(now: Date): string {
-  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000)
-  return `${toBonnInput(tomorrow).slice(0, 10)}T18:00`
+  return endOfBonnDay(now, DEFAULT_LENDING_DAYS)
+}
+
+/** The last minute of the Bonn day some calendar days after now's */
+function endOfBonnDay(now: Date, days: number): string {
+  const [y, m, d] = toBonnInput(now).slice(0, 10).split("-").map(Number)
+  const day = new Date(Date.UTC(y, m - 1, d + days))
+  return `${day.toISOString().slice(0, 10)}T23:59`
+}
+
+/**
+ * The end a new lending starts with: the usual one, or the latest the
+ * item allows when that's sooner
+ */
+export function initialDue(
+  now: Date,
+  allowed: DueWindow,
+): { day: string; time: string } {
+  const usual = defaultDueInput(now)
+  const day = usual.slice(0, 10)
+  if (isDueDay(day, allowed)) {
+    return { day, time: clampDueTime(day, usual.slice(11), allowed) }
+  }
+  return { day: allowed.lastDay ?? day, time: allowed.lastTime ?? "23:59" }
 }
 
 /** A lending as everyone may see it: until when, and whether it's yours */
@@ -64,14 +92,41 @@ export function isOverdue({ dueAt }: { dueAt: Date }, now: Date): boolean {
 
 export type DueCheck = { ok: true; dueAt: Date } | { ok: false; error: string }
 
-/** The end a borrower entered, if it's a real moment still to come */
-export function checkDue(value: string, now: Date): DueCheck {
+/**
+ * The latest end an item's maximum lending period allows (LEND-002): the
+ * end of the last of its days, counted in Bonn calendar days
+ */
+export function latestDue(now: Date, maxDays: number | null): Date | null {
+  return maxDays === null ? null : fromBonnInput(endOfBonnDay(now, maxDays))
+}
+
+/**
+ * The end a borrower entered, if it's a real moment still to come and
+ * within the item's maximum lending period
+ */
+export function checkDue(
+  value: string,
+  now: Date,
+  maxDays: number | null = null,
+): DueCheck {
   const dueAt = fromBonnInput(value)
   if (!dueAt) return { ok: false, error: "Bitte Datum und Uhrzeit angeben." }
   if (dueAt.getTime() <= now.getTime()) {
     return { ok: false, error: "Die Rückgabe muss in der Zukunft liegen." }
   }
+  const latest = latestDue(now, maxDays)
+  if (latest && dueAt.getTime() > latest.getTime()) {
+    return {
+      ok: false,
+      error: `Dieses Item darf höchstens ${daysText(maxDays ?? 0)} ausgeliehen werden.`,
+    }
+  }
   return { ok: true, dueAt }
+}
+
+/** "1 Tag", "14 Tage" */
+export function daysText(days: number): string {
+  return days === 1 ? "1 Tag" : `${days} Tage`
 }
 
 /** What the item page says about a lending (LEND-001) */
@@ -92,4 +147,62 @@ export function dueLine(dueAt: Date, now: Date): string {
   return isOverdue({ dueAt }, now)
     ? `Sollte seit ${until} zurück sein`
     : `Zurück bis ${until}`
+}
+
+/**
+ * The days and times a lending can end on (LEND-002), as Bonn dates
+ * ("2026-12-14") and times ("18:00"): from now until the latest end, if the
+ * item has one. The calendar offers only these days
+ */
+export type DueWindow = {
+  firstDay: string
+  /** The last day the item may be back; null: no limit */
+  lastDay: string | null
+  /** The earliest time on the first day */
+  firstTime: string
+  /** The latest time on the last day */
+  lastTime: string | null
+}
+
+export function dueWindow(now: Date, maxDays: number | null): DueWindow {
+  // From the next whole minute, as an end must be after now
+  const start = toBonnInput(new Date(now.getTime() + 60_000))
+  const latest = latestDue(now, maxDays)
+  const end = latest ? toBonnInput(latest) : null
+  return {
+    firstDay: start.slice(0, 10),
+    lastDay: end?.slice(0, 10) ?? null,
+    firstTime: start.slice(11),
+    lastTime: end?.slice(11) ?? null,
+  }
+}
+
+/** Whether a lending can end on a day */
+export function isDueDay(day: string, window: DueWindow): boolean {
+  return (
+    day >= window.firstDay && (window.lastDay === null || day <= window.lastDay)
+  )
+}
+
+/** The earliest and latest time a lending can end on a day */
+export function dueTimes(
+  day: string,
+  window: DueWindow,
+): { min: string | null; max: string | null } {
+  return {
+    min: day === window.firstDay ? window.firstTime : null,
+    max: day === window.lastDay ? window.lastTime : null,
+  }
+}
+
+/** A time moved into what a day allows */
+export function clampDueTime(
+  day: string,
+  time: string,
+  window: DueWindow,
+): string {
+  const { min, max } = dueTimes(day, window)
+  if (min && time < min) return min
+  if (max && time > max) return max
+  return time
 }

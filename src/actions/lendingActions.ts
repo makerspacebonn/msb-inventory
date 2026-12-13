@@ -24,11 +24,14 @@ export const lendItem = createServerFn({ method: "POST" })
     ),
   )
   .handler(async ({ data: { itemId, due }, context }) => {
-    const check = checkDue(due, new Date())
-    if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
-    if (!(await new ItemRepository().findById(itemId))) {
-      throw new AppError("NOT_FOUND", "Item nicht gefunden")
+    const item = await new ItemRepository().findById(itemId)
+    if (!item) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+    // Lending rules of the item (LEND-002)
+    if (!item.lendable) {
+      throw new AppError("FORBIDDEN", "Dieses Item bleibt im Space.")
     }
+    const check = checkDue(due, new Date(), item.maxLendingDays)
+    if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
     const lending = await new LendingRepository().lend({
       itemId,
       userId: context.userId,

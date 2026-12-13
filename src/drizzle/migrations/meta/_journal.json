@@ -50,6 +50,13 @@
       "when": 1797123089676,
       "tag": "0006_lendings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797125007115,
+      "tag": "0007_lending_rules",
+      "breakpoints": true
     }
   ]
 }

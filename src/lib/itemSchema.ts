@@ -14,6 +14,9 @@ const linkSchema = z.object({
   type: z.string(),
 })
 
+/** The longest limit an item's lending period can have, a year */
+export const MAX_LENDING_DAYS = 365
+
 export const itemSchema = z.object({
   id: z.number().optional(),
   name: line.min(1, "Muss mindestens einen Buchstaben haben!"),
@@ -44,6 +47,15 @@ export const itemSchema = z.object({
   category: line.optional(),
   // Only consumables can be reported as used up (UX-017)
   consumable: z.boolean().optional(),
+  // Lending rules (LEND-002)
+  lendable: z.boolean().optional(),
+  maxLendingDays: z
+    .number("Bitte eine Zahl von Tagen angeben")
+    .int("Bitte ganze Tage angeben")
+    .min(1, "Mindestens 1 Tag")
+    .max(MAX_LENDING_DAYS, `Höchstens ${MAX_LENDING_DAYS} Tage`)
+    .nullable()
+    .optional(),
   links: z.array(linkSchema).optional(),
   morestuff: text.optional(),
 })

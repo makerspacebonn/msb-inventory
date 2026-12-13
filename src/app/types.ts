@@ -26,6 +26,10 @@ export type Item = {
   groups?: ItemGroupRef[]
   /** When it was reported as used up, else null */
   usedUpSince: Date | null
+  /** Whether it may leave the space (LEND-002) */
+  lendable: boolean
+  /** How many days it may be away at most; null: no limit */
+  maxLendingDays: number | null
   createdAt: Date
   updatedAt: Date | null
 }

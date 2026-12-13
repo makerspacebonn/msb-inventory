@@ -149,6 +149,11 @@ export const ItemTable = pgTable(
     consumable: boolean("consumable").notNull().default(false),
     // When the item was reported as used up; null: there is some left
     usedUpSince: timestamp("used_up_since"),
+    // Lending rules (LEND-002): some items stay in the space; the others
+    // may be away for at most this many days, a week unless set otherwise.
+    // null: no limit, chosen for the item on purpose
+    lendable: boolean("lendable").notNull().default(true),
+    maxLendingDays: integer("max_lending_days").default(7),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at"),
     searchVector: tsVector("search_vector", {
@@ -179,6 +184,7 @@ export const ItemTable = pgTable(
       t.searchableText.op("gin_trgm_ops"),
     ),
     index("items_tags_idx").using("gin", t.tags),
+    check("items_max_lending_days", sql`${t.maxLendingDays} > 0`),
   ],
 )
 

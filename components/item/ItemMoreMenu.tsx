@@ -73,7 +73,7 @@ export function ItemMoreMenu({
             </DialogDescription>
           </DialogHeader>
           <ul className="grid gap-2">
-            {!lent && (
+            {item.lendable && !lent && (
               <MenuEntry
                 icon={<HandHelpingIcon />}
                 onClick={() => choose("lend")}
@@ -107,11 +107,7 @@ export function ItemMoreMenu({
         </DialogContent>
       </Dialog>
 
-      <LendDialog
-        itemId={item.id}
-        itemName={item.name}
-        {...dialogProps("lend")}
-      />
+      <LendDialog item={item} {...dialogProps("lend")} />
       <ItemQrDialog item={item} baseUrl={baseUrl} {...dialogProps("qr")} />
       <AddToGroupDialog
         itemId={item.id}

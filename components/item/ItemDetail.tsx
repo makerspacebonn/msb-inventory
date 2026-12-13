@@ -6,6 +6,7 @@ import {
 import { ItemHeader } from "@components/item/ItemHeader"
 import { ItemLent } from "@components/item/ItemLent"
 import { ItemMissing } from "@components/item/ItemMissing"
+import { ItemStaysHere } from "@components/item/ItemStaysHere"
 import { ItemUsedUp } from "@components/item/ItemUsedUp"
 import { ItemWhere } from "@components/item/ItemWhere"
 import { Tags } from "@components/item/Tags"
@@ -37,6 +38,7 @@ export function ItemDetail({
       <ItemLent itemId={item.id} lending={lending} />
       <ItemWhere item={item} canEdit={canEdit} />
       <ItemGroups item={item} groups={groups} />
+      <ItemStaysHere item={item} />
       {item.description && (
         <p className="whitespace-pre-wrap">{item.description}</p>
       )}

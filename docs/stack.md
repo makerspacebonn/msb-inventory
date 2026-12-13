@@ -16,6 +16,7 @@ Last reviewed: 2026-11-12
 | errors | `AppError` (`src/lib/errors.ts`), shown with `showError` / `errorMessage` | raw `error.message` in the UI | | |
 | server logs | own `src/lib/log.ts` (about 200 lines); see [Logs.md](Logs.md) | `console.*` (Biome `noConsole`), pino | readable lines instead of JSON, as they are read with `docker logs`; what matters is removing personal data, which pino leaves to each caller | 2026-12-09 |
 | AI item description, photo search | any provider with the OpenAI chat completions API, called with `fetch` (`src/lib/aiClient.ts`); setup in [AI.md](AI.md) | provider SDKs (`@google/generative-ai` until 2026-12-08) | one client for cloud and own models, with fallback; see [DECISIONS.md](DECISIONS.md) | 2026-12-08 |
+| date picker | `react-day-picker` 10 in `components/ui/calendar.tsx` (own shadcn-style wrapper, German locale, Bonn time zone) | native `datetime-local` (iPhone ignores `min`/`max` in its picker), the shadcn CLI (it also added unrelated packages such as `cn`) | only allowed days can be chosen, on every device; accessible grid with keyboard support | 2026-12-13 |
 | image upload | `browser-image-compression` + `react-easy-crop` on the client, sent as base64; `sharp` on the server | | | |
 | labels / QR | `qrcode`, `qrcode.react`, `jspdf`; MQTT (`mqtt`) to the label printer | | | |
 | backup archives | `yazl` / `yauzl` | | | |

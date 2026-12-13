@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 import { eq } from "drizzle-orm"
 import { ItemTable, LendingTable, UserTable } from "../../src/drizzle/schema"
 import {
@@ -32,6 +32,36 @@ async function testUserId(): Promise<string> {
   return user.id
 }
 
+/** A day in Bonn, some days from today, as the calendar names it */
+function bonnDay(offset: number): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(
+    new Date(Date.now() + offset * 86_400_000),
+  )
+}
+
+/** A day of the borrow dialog's calendar, in the month shown */
+const dayCell = (dialog: Locator, day: string) =>
+  dialog.locator(`[data-day="${day}"]:not([data-outside])`)
+
+/**
+ * Whether the calendar lets you choose a day: going to its month, if the
+ * calendar can go there, and finding its button enabled
+ */
+async function choosable(dialog: Locator, day: string): Promise<boolean> {
+  const shown = await dialog.locator("[data-day]:not([data-outside])").first()
+  const month = (await shown.getAttribute("data-day"))?.slice(0, 7) ?? ""
+  const step =
+    day.slice(0, 7) > month ? "Zum nächsten Monat" : "Zum vorherigen Monat"
+  const go = dialog.getByRole("button", { name: step })
+  for (let tries = 0; (await dayCell(dialog, day).count()) === 0; tries++) {
+    if (tries > 1 || (await go.getAttribute("aria-disabled")) === "true") {
+      return false
+    }
+    await go.click()
+  }
+  return dayCell(dialog, day).getByRole("button").isEnabled()
+}
+
 const lentNotice = (page: Page) =>
   page.getByRole("region", { name: "Ausgeliehen" })
 
@@ -57,8 +87,13 @@ test.describe("Lending", () => {
     await chooseMore(page, "Ausleihen")
     const dialog = page.getByRole("dialog", { name: "Ausleihen" })
     await expect(dialog).toContainText(name)
-    // Tomorrow 18:00 is set already; the borrower has to confirm it
-    await expect(dialog.getByLabel("Zurück bis")).toHaveValue(/T18:00$/)
+    // A week, to the end of that day, is set already; the borrower has to
+    // confirm it
+    await expect(dialog.getByLabel("Uhrzeit")).toHaveValue("23:59")
+    await expect(dayCell(dialog, bonnDay(7))).toHaveAttribute(
+      "aria-selected",
+      "true",
+    )
     const lend = dialog.getByRole("button", { name: "Ausleihen" })
     await expect(lend).toBeDisabled()
     await dialog.getByLabel("Ich bringe es bis dahin zurück").check()
@@ -66,7 +101,7 @@ test.describe("Lending", () => {
     await expect(dialog).toBeHidden()
 
     await expect(lentNotice(page)).toContainText("Du hast es ausgeliehen, bis")
-    await expect(lentNotice(page)).toContainText("18:00 Uhr")
+    await expect(lentNotice(page)).toContainText("23:59 Uhr")
     expect(await moreEntries(page)).not.toContain("Ausleihen")
 
     // Another member sees until when, not who has it, and can't borrow it
@@ -163,5 +198,83 @@ test.describe("Lending", () => {
     ).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
     await page.screenshot({ path: "e2e/test-results/my-lendings.png" })
+  })
+
+  test("an item can stay in the space, or be away for limited days (LEND-002)", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = uniqueName("Standbohrmaschine")
+    const itemId = await addItem(name)
+    const edit = async (rules: { lendable: boolean; maxDays?: string }) => {
+      await page.goto(`/items/add?itemId=${itemId}`)
+      await page
+        .getByRole("checkbox", { name: "Kann ausgeliehen werden" })
+        .setChecked(rules.lendable)
+      if (rules.maxDays !== undefined) {
+        await page
+          .getByRole("spinbutton", { name: "Höchstens so viele Tage" })
+          .fill(rules.maxDays)
+      }
+      await page.getByRole("button", { name: "Speichern" }).click()
+      await expect(page).toHaveURL(`/i/${itemId}`)
+    }
+
+    // It stays here: the page says so, and nobody is offered to borrow it
+    await edit({ lendable: false })
+    await expect(
+      page.getByText("Bleibt im Space, kann nicht ausgeliehen werden."),
+    ).toBeVisible()
+    expect(await moreEntries(page)).not.toContain("Ausleihen")
+
+    // At most 2 days: the dialog says so and won't take a later end
+    await edit({ lendable: true, maxDays: "2" })
+    await expect(page.getByText("Bleibt im Space")).toHaveCount(0)
+    await chooseMore(page, "Ausleihen")
+    const dialog = page.getByRole("dialog", { name: "Ausleihen" })
+    await expect(dialog).toContainText("Höchstens 2 Tage.")
+    // The calendar offers today up to the last allowed day, nothing else
+    const offered = []
+    for (const offset of [-1, 0, 2, 3]) {
+      if (await choosable(dialog, bonnDay(offset))) offered.push(offset)
+    }
+    expect(offered).toEqual([0, 2])
+    // The last day can be chosen to its end
+    await dayCell(dialog, bonnDay(2)).getByRole("button").click()
+    await expect(dialog.getByLabel("Uhrzeit")).toHaveValue("23:59")
+    await dialog.getByLabel("Ich bringe es bis dahin zurück").check()
+    await dialog.getByRole("button", { name: "Ausleihen" }).click()
+    await expect(dialog).toBeHidden()
+    await expect(lentNotice(page)).toBeVisible()
+  })
+
+  test("a week is the usual limit; no limit is chosen on purpose (LEND-002)", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/items/add")
+    const days = page.getByRole("spinbutton", {
+      name: "Höchstens so viele Tage",
+    })
+    await expect(days).toHaveValue("7")
+    // Emptying the field doesn't mean "no limit"
+    await page.getByLabel("Name", { exact: true }).fill(uniqueName("Leer"))
+    await days.fill("")
+    await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
+    await expect(
+      page.getByText("Bitte eine Zahl von Tagen angeben"),
+    ).toBeVisible()
+
+    const name = uniqueName("Leiter")
+    const itemId = await addItem(name)
+    await page.goto(`/items/add?itemId=${itemId}`)
+    await expect(days).toHaveValue("7")
+    await page.getByRole("checkbox", { name: "Ohne Grenze" }).check()
+    await expect(days).toBeDisabled()
+    await page.getByRole("button", { name: "Speichern" }).click()
+    await expect(page).toHaveURL(`/i/${itemId}`)
+
+    await chooseMore(page, "Ausleihen")
+    const dialog = page.getByRole("dialog", { name: "Ausleihen" })
+    await expect(dialog).not.toContainText("Höchstens")
+    expect(await choosable(dialog, bonnDay(40))).toBe(true)
   })
 })

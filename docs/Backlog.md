@@ -847,16 +847,24 @@ This is the first of several lending stories (LEND-002 to LEND-007); together th
 
 ---
 
-### LEND-002: Lending rules per item
+### LEND-002: Lending rules per item ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Some items must stay in the space, and others should only be away for a limited time.
 
 **Acceptance Criteria:**
-- [ ] Items can be marked as not lendable; this is visible on the item's page, and they can't be lent
-- [ ] A maximum lending period can be set per item; by default there is none
-- [ ] An end date beyond the maximum is not accepted
+- [x] Items can be marked as not lendable; this is visible on the item's page, and they can't be lent
+- [x] A maximum lending period can be set per item; by default it's 7 days, and "no limit" is chosen on purpose (changed 2026-12-13)
+- [x] An end date beyond the maximum is not accepted
+- [x] The date picker offers only days the lending may end on (added 2026-12-13)
+- [x] A new lending ends a week later at the end of the day, or at the latest the item allows (added 2026-12-13)
+
+**Implementation notes:**
+- Columns `items.lendable` (default true) and `items.max_lending_days` (default 7, null = no limit; migration `0007_lending_rules`); in the item form under "Kann ausgeliehen werden", with "Ohne Grenze"
+- The limit counts Bonn calendar days: back by the end of the last day (`latestDue`, `dueWindow` in `src/lib/lending.ts`, table-tested)
+- Borrow dialog: calendar `components/ui/calendar.tsx` (react-day-picker 10, own wrapper; the shadcn CLI added unrelated packages) plus a time field; the server checks the rules again
+- Not lendable: note on the item page, no "Ausleihen" in the menu, refused by the server
 
 ---
 

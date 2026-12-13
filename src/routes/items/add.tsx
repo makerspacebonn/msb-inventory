@@ -41,7 +41,12 @@ import { requireLogin } from "@/src/lib/access"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
 import { isAppError } from "@/src/lib/errors"
 import { picturePaths } from "@/src/lib/itemPictures"
-import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
+import {
+  type ItemFormData,
+  itemSchema,
+  MAX_LENDING_DAYS,
+} from "@/src/lib/itemSchema"
+import { DEFAULT_LENDING_DAYS } from "@/src/lib/lending"
 import { toPhotoDescription } from "@/src/lib/photoMatch"
 import { showError } from "@/src/lib/showError"
 import { addTags, suggestionsFor } from "@/src/lib/tagInput"
@@ -268,6 +273,11 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       model: existingItem?.model ?? undefined,
       category: existingItem?.category ?? undefined,
       consumable: existingItem?.consumable ?? false,
+      lendable: existingItem?.lendable ?? true,
+      // A week unless set otherwise; null only when chosen ("Ohne Grenze")
+      maxLendingDays: existingItem
+        ? existingItem.maxLendingDays
+        : DEFAULT_LENDING_DAYS,
       links: existingItem?.links ?? [],
       morestuff: existingItem?.morestuff ?? undefined,
     } as ItemFormData,
@@ -619,6 +629,79 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
                     ? "Verbrauchsmaterial"
                     : null,
                   () => field.handleChange(true),
+                )}
+              </FieldContent>
+            )}
+          </form.Field>
+
+          {/* Lending rules (LEND-002) */}
+          <form.Field name="lendable">
+            {(lendable) => (
+              <FieldContent>
+                <label className="flex min-h-11 items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="size-5 shrink-0"
+                    name={lendable.name}
+                    checked={lendable.state.value ?? true}
+                    onBlur={lendable.handleBlur}
+                    onChange={(e) => lendable.handleChange(e.target.checked)}
+                  />
+                  Kann ausgeliehen werden
+                </label>
+                {(lendable.state.value ?? true) && (
+                  <form.Field name="maxLendingDays">
+                    {(field) => {
+                      const unlimited = field.state.value === null
+                      const days = field.state.value
+                      return (
+                        <div className="grid gap-2">
+                          <FieldLabel htmlFor={field.name}>
+                            Höchstens so viele Tage
+                          </FieldLabel>
+                          <Input
+                            id={field.name}
+                            name={field.name}
+                            type="number"
+                            inputMode="numeric"
+                            min={1}
+                            max={MAX_LENDING_DAYS}
+                            className="w-32"
+                            disabled={unlimited}
+                            value={
+                              days === null ||
+                              days === undefined ||
+                              Number.isNaN(days)
+                                ? ""
+                                : days
+                            }
+                            onBlur={field.handleBlur}
+                            // Empty is not "no limit": that's the checkbox
+                            onChange={(e) =>
+                              field.handleChange(e.target.valueAsNumber)
+                            }
+                            aria-invalid={!field.state.meta.isValid}
+                          />
+                          <FieldError errors={field.state.meta.errors} />
+                          <label className="flex min-h-11 items-center gap-2">
+                            <input
+                              type="checkbox"
+                              className="size-5 shrink-0"
+                              checked={unlimited}
+                              onChange={(e) =>
+                                field.handleChange(
+                                  e.target.checked
+                                    ? null
+                                    : DEFAULT_LENDING_DAYS,
+                                )
+                              }
+                            />
+                            Ohne Grenze
+                          </label>
+                        </div>
+                      )
+                    }}
+                  </form.Field>
                 )}
               </FieldContent>
             )}
