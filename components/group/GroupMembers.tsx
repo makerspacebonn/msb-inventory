@@ -1,3 +1,4 @@
+import { ItemRowLink } from "@components/item/ItemRowLink"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -11,10 +12,8 @@ import {
 } from "@components/ui/dialog"
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import type { Item, ItemGroup } from "@server/app/types"
-import { Link } from "@tanstack/react-router"
 import { MapPinIcon, XIcon } from "lucide-react"
 import { setItemGroupMember } from "@/src/actions/itemGroupActions"
-import { ItemThumb } from "../item/ItemThumb"
 
 /** The group the items are listed for */
 type GroupRef = Pick<ItemGroup, "id" | "name">
@@ -54,20 +53,12 @@ function MemberRow({
 }) {
   return (
     <div className="flex items-center gap-1 rounded-xl border bg-card pr-1">
-      <Link
-        to="/i/$itemId"
-        params={{ itemId: item.id.toString() }}
-        className="flex min-w-0 flex-1 items-center gap-3 p-2 hover:underline"
-      >
-        <ItemThumb item={item} />
-        <span className="grid min-w-0">
-          <span className="font-semibold wrap-anywhere">{item.name}</span>
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
-            <MapPinIcon className="size-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">{item.locationName ?? "Ohne Ort"}</span>
-          </span>
+      <ItemRowLink item={item} className="p-2">
+        <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <MapPinIcon className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{item.locationName ?? "Ohne Ort"}</span>
         </span>
-      </Link>
+      </ItemRowLink>
       {canEdit && <RemoveMember group={group} item={item} />}
     </div>
   )

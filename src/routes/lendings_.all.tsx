@@ -1,11 +1,11 @@
 import { BorrowerLine } from "@components/item/ItemLent"
-import { ItemThumb } from "@components/item/ItemThumb"
+import { ItemRowLink } from "@components/item/ItemRowLink"
 import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { ChangeDueDialog } from "@components/lending/ChangeDueDialog"
 import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
 import { LendingList } from "@components/lending/LendingList"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { fetchAllLendings } from "@/src/actions/lendingActions"
 import { requireLendingAdmin } from "@/src/lib/access"
 import {
@@ -13,7 +13,6 @@ import {
   byUrgency,
   isAnnounced,
   isOverdue,
-  lendingLine,
 } from "@/src/lib/lending"
 import type { AnyLending } from "@/src/repositories/LendingRepository"
 
@@ -66,21 +65,9 @@ function LendingRow({ lending, now }: { lending: AnyLending; now: Date }) {
       className={`grid gap-1 rounded-xl border bg-card p-2 ${overdue ? "border-warning" : ""}`}
     >
       <div className="flex items-center gap-1">
-        <Link
-          to="/i/$itemId"
-          params={{ itemId: item.id.toString() }}
-          className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
-        >
-          <ItemThumb item={item} />
-          <span className="grid min-w-0">
-            <span className="font-semibold wrap-anywhere">{item.name}</span>
-            <span
-              className={`text-sm ${overdue ? "font-medium text-warning" : "text-muted-foreground"}`}
-            >
-              {lendingLine(lending, now)}
-            </span>
-          </span>
-        </Link>
+        <ItemRowLink item={item}>
+          <DueText lending={lending} now={now} className="text-sm" />
+        </ItemRowLink>
         {announced ? (
           <CancelLendingButton
             lendingId={lending.id}

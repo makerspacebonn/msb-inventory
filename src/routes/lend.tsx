@@ -1,7 +1,7 @@
-import { ItemThumb } from "@components/item/ItemThumb"
+import { ItemRowLink } from "@components/item/ItemRowLink"
 import { LendForm } from "@components/lending/LendForm"
 import { Button } from "@components/ui/button"
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { HouseIcon, XIcon } from "lucide-react"
 import { fetchLendingCandidates, lendItems } from "@/src/actions/lendingActions"
 import { useLendingList } from "@/src/hooks/useLendingList"
@@ -62,24 +62,14 @@ function LendTogetherPage() {
                 key={item.id}
                 className="flex items-center gap-1 rounded-xl border bg-card pr-2"
               >
-                <Link
-                  to="/i/$itemId"
-                  params={{ itemId: item.id.toString() }}
-                  className="flex min-w-0 flex-1 items-center gap-3 p-2 hover:underline"
-                >
-                  <ItemThumb item={item} />
-                  <span className="grid min-w-0">
-                    <span className="font-semibold wrap-anywhere">
-                      {item.name}
+                <ItemRowLink item={item} className="p-2">
+                  {!item.lendable && (
+                    <span className="flex items-center gap-1 text-sm font-medium text-warning">
+                      <HouseIcon className="size-4" aria-hidden="true" />
+                      Bleibt im Space
                     </span>
-                    {!item.lendable && (
-                      <span className="flex items-center gap-1 text-sm font-medium text-warning">
-                        <HouseIcon className="size-4" aria-hidden="true" />
-                        Bleibt im Space
-                      </span>
-                    )}
-                  </span>
-                </Link>
+                  )}
+                </ItemRowLink>
                 <Button
                   variant="outline"
                   className="h-11 min-w-11 shrink-0"

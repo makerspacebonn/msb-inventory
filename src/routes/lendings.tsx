@@ -1,18 +1,13 @@
-import { ItemThumb } from "@components/item/ItemThumb"
+import { ItemRowLink } from "@components/item/ItemRowLink"
 import { ReturnItemButton } from "@components/item/ReturnItemButton"
 import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { DueText } from "@components/lending/DueText"
 import { LendingList } from "@components/lending/LendingList"
-import { createFileRoute, Link } from "@tanstack/react-router"
+import { createFileRoute } from "@tanstack/react-router"
 import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
-import {
-  byUrgency,
-  isAnnounced,
-  isOverdue,
-  lendingLine,
-} from "@/src/lib/lending"
+import { byUrgency, isAnnounced } from "@/src/lib/lending"
 import type { MyLending } from "@/src/repositories/LendingRepository"
 
 // What the user has borrowed and not brought back yet (LEND-001), and
@@ -49,24 +44,11 @@ function MyLendingsPage() {
 function LendingRow({ lending }: { lending: MyLending }) {
   const { item } = lending
   const now = new Date()
-  const overdue = !isAnnounced(lending, now) && isOverdue(lending, now)
   return (
     <div className="flex items-center gap-1 rounded-xl border bg-card pr-2">
-      <Link
-        to="/i/$itemId"
-        params={{ itemId: item.id.toString() }}
-        className="flex min-w-0 flex-1 items-center gap-3 p-2 hover:underline"
-      >
-        <ItemThumb item={item} />
-        <span className="grid min-w-0">
-          <span className="font-semibold wrap-anywhere">{item.name}</span>
-          <span
-            className={`text-sm ${overdue ? "font-medium text-warning" : "text-muted-foreground"}`}
-          >
-            {lendingLine(lending, now)}
-          </span>
-        </span>
-      </Link>
+      <ItemRowLink item={item} className="p-2">
+        <DueText lending={lending} now={now} className="text-sm" />
+      </ItemRowLink>
       {isAnnounced(lending, now) ? (
         <CancelLendingButton
           lendingId={lending.id}
