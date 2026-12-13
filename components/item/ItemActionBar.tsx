@@ -21,6 +21,7 @@ import type { ItemLendings } from "@/src/lib/lending"
 import { returnTo } from "@/src/lib/loginReturn"
 import { useSaveAndReload } from "../useSaveAndReload"
 import { ItemMoreMenu } from "./ItemMoreMenu"
+import type { ItemSet } from "./LendDialog"
 import { NotHereDialog } from "./NotHereDialog"
 
 /** A bar button's text and icon, and either what it does or where it leads */
@@ -41,6 +42,7 @@ export function ItemActionBar({
   baseUrl,
   groupIds,
   lendings,
+  sets,
   onDelete,
   onDeleteLocation,
 }: {
@@ -50,6 +52,7 @@ export function ItemActionBar({
   groupIds: number[]
   /** Someone has borrowed it (LEND-001) */
   lendings: ItemLendings
+  sets: ItemSet[]
   onDelete: () => void
   onDeleteLocation: () => void
 }) {
@@ -129,6 +132,7 @@ export function ItemActionBar({
         baseUrl={baseUrl}
         groupIds={groupIds}
         lendings={lendings}
+        sets={sets}
         onDelete={onDelete}
         onDeleteLocation={onDeleteLocation}
       />

@@ -1,4 +1,14 @@
-import { and, asc, eq, getTableColumns, gt, isNull, lte, ne } from "drizzle-orm"
+import {
+  and,
+  asc,
+  eq,
+  getTableColumns,
+  gt,
+  inArray,
+  isNull,
+  lte,
+  ne,
+} from "drizzle-orm"
 import type { Item } from "../app/types"
 import { type Database, db as defaultDb } from "../db"
 import {
@@ -19,7 +29,10 @@ import {
 export type ItemLendingRow = LendingSelect & { borrower: Borrower }
 
 /** A lending of the current user, with the item it's about */
-export type MyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
+export type MyLending = Pick<
+  LendingSelect,
+  "id" | "startedAt" | "dueAt" | "together"
+> & {
   item: Item
 }
 
@@ -34,7 +47,10 @@ const borrowerColumns = {
 }
 
 /** An open lending as lending admins see it */
-export type AnyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
+export type AnyLending = Pick<
+  LendingSelect,
+  "id" | "startedAt" | "dueAt" | "together"
+> & {
   item: Pick<Item, "id" | "name" | "imagePath">
   borrower: Borrower
 }
@@ -94,6 +110,7 @@ export class LendingRepository {
         id: LendingTable.id,
         startedAt: LendingTable.startedAt,
         dueAt: LendingTable.dueAt,
+        together: LendingTable.together,
         item: {
           id: ItemTable.id,
           name: ItemTable.name,
@@ -136,32 +153,57 @@ export class LendingRepository {
   }
 
   /**
-   * Records that a user borrows an item from a start (now or later) until
-   * `dueAt`; null when that meets another lending of the item (LEND-004)
+   * Records that items are borrowed together from a start (now or later)
+   * until `dueAt` (LEND-004, LEND-006): all of them, or none when one of
+   * them is taken then; the ids of those that are
    */
   async lend(
     fields: {
-      itemId: number
+      itemIds: number[]
       borrower: LendTo
       startAt: Date
       dueAt: Date
     },
     now: Date,
-  ): Promise<LendingSelect | null> {
+  ): Promise<{ ok: true } | { ok: false; taken: number[] }> {
     return this.db.transaction(async (tx) => {
-      const bookings = await lockBookings(tx, fields.itemId)
-      if (overlaps(bookings, fields, now)) return null
-      const [lending] = await tx
-        .insert(LendingTable)
-        .values({
-          itemId: fields.itemId,
+      // Locked in the same order everywhere, so two lendings can't wait
+      // for each other
+      const itemIds = [...new Set(fields.itemIds)].sort((a, b) => a - b)
+      const taken: number[] = []
+      for (const itemId of itemIds) {
+        const bookings = await lockBookings(tx, itemId)
+        if (overlaps(bookings, fields, now)) taken.push(itemId)
+      }
+      if (taken.length > 0) return { ok: false, taken }
+      const together = itemIds.length > 1 ? crypto.randomUUID() : null
+      await tx.insert(LendingTable).values(
+        itemIds.map((itemId) => ({
+          itemId,
           ...lendToColumns(fields.borrower),
           startedAt: fields.startAt,
           dueAt: fields.dueAt,
-        })
-        .returning()
-      return lending
+          together,
+        })),
+      )
+      return { ok: true }
     })
+  }
+
+  /** The open lendings of items, by item, to choose a free time (LEND-006) */
+  async bookingsFor(itemIds: number[]): Promise<Map<number, Booking[]>> {
+    const byItem = new Map<number, Booking[]>(itemIds.map((id) => [id, []]))
+    if (itemIds.length === 0) return byItem
+    const rows = await this.db
+      .select({
+        itemId: LendingTable.itemId,
+        startedAt: LendingTable.startedAt,
+        dueAt: LendingTable.dueAt,
+      })
+      .from(LendingTable)
+      .where(and(inArray(LendingTable.itemId, itemIds), open))
+    for (const { itemId, ...booking } of rows) byItem.get(itemId)?.push(booking)
+    return byItem
   }
 
   /**
@@ -230,6 +272,7 @@ export class LendingRepository {
         id: LendingTable.id,
         startedAt: LendingTable.startedAt,
         dueAt: LendingTable.dueAt,
+        together: LendingTable.together,
         item: {
           ...getTableColumns(ItemTable),
           locationName: LocationTable.name,

@@ -3,6 +3,7 @@ import { HandHelpingIcon, Undo2Icon } from "lucide-react"
 import { endLending } from "@/src/actions/lendingActions"
 import {
   type Borrower,
+  borrowerName,
   contactHref,
   type ItemLending,
   lentNotice,
@@ -60,10 +61,8 @@ export function ItemLent({
  * external party (LEND-005) is marked as such
  */
 export function BorrowerLine({ borrower }: { borrower: Borrower }) {
-  const [name, reach] =
-    borrower.kind === "external"
-      ? [`${borrower.name} (extern)`, borrower.contact]
-      : [borrower.name || "einem Konto ohne Namen", borrower.email]
+  const name = borrowerName(borrower)
+  const reach = borrower.kind === "external" ? borrower.contact : borrower.email
   const href =
     reach &&
     (borrower.kind === "external" ? contactHref(reach) : `mailto:${reach}`)

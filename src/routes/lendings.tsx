@@ -1,6 +1,9 @@
 import { ItemThumb } from "@components/item/ItemThumb"
 import { ReturnItemButton } from "@components/item/ReturnItemButton"
 import { CancelLendingButton } from "@components/lending/CancelLendingButton"
+import { CollectedToLend } from "@components/lending/CollectedToLend"
+import { DueText } from "@components/lending/DueText"
+import { LendingList } from "@components/lending/LendingList"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
@@ -26,19 +29,18 @@ function MyLendingsPage() {
   return (
     <div className="mx-auto grid max-w-128 gap-4">
       <h1 className="text-2xl font-bold">Meine Ausleihen</h1>
+      <CollectedToLend />
       {lendings.length === 0 ? (
         <p className="text-muted-foreground">
           Du hast gerade nichts ausgeliehen. Ausleihen kannst du auf der Seite
           eines Items, unter „Mehr“.
         </p>
       ) : (
-        <ul className="grid gap-2">
-          {lendings.map((lending) => (
-            <li key={lending.id}>
-              <LendingRow lending={lending} />
-            </li>
-          ))}
-        </ul>
+        <LendingList
+          lendings={lendings}
+          row={(lending) => <LendingRow lending={lending} />}
+          line={(lending) => <DueText lending={lending} />}
+        />
       )}
     </div>
   )

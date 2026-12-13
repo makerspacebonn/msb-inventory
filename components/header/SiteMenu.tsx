@@ -10,6 +10,8 @@ import { Link, useRouteContext } from "@tanstack/react-router"
 import { MenuIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
+import { useLendingList } from "@/src/hooks/useLendingList"
+import { lendingListParam } from "@/src/lib/lendingList"
 import { ThemeSwitch } from "./ThemeSwitch"
 
 const linkClass =
@@ -26,6 +28,7 @@ export function SiteMenu({
   const [open, setOpen] = useState(false)
   const { isLoggedIn, isAdmin } = useAuth()
   const { canManageLendings } = useRouteContext({ from: "__root__" })
+  const lendingList = useLendingList()
   const close = () => setOpen(false)
 
   return (
@@ -52,6 +55,16 @@ export function SiteMenu({
           {isLoggedIn && (
             <Link to="/lendings" className={linkClass} onClick={close}>
               Meine Ausleihen
+            </Link>
+          )}
+          {isLoggedIn && lendingList.ids.length > 0 && (
+            <Link
+              to="/lend"
+              search={{ items: lendingListParam(lendingList.ids) }}
+              className={linkClass}
+              onClick={close}
+            >
+              Ausleihliste ({lendingList.ids.length})
             </Link>
           )}
           {canManageLendings && (

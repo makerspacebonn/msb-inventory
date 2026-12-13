@@ -2,10 +2,14 @@ import { BorrowerLine } from "@components/item/ItemLent"
 import { ItemThumb } from "@components/item/ItemThumb"
 import { CancelLendingButton } from "@components/lending/CancelLendingButton"
 import { ChangeDueDialog } from "@components/lending/ChangeDueDialog"
+import { CollectedToLend } from "@components/lending/CollectedToLend"
+import { DueText } from "@components/lending/DueText"
+import { LendingList } from "@components/lending/LendingList"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { fetchAllLendings } from "@/src/actions/lendingActions"
 import { requireLendingAdmin } from "@/src/lib/access"
 import {
+  borrowerName,
   byUrgency,
   isAnnounced,
   isOverdue,
@@ -31,6 +35,7 @@ function AllLendingsPage() {
   return (
     <div className="mx-auto grid max-w-128 gap-4">
       <h1 className="text-2xl font-bold">Alle Ausleihen</h1>
+      <CollectedToLend />
       {lendings.length === 0 ? (
         <p className="text-muted-foreground">Gerade ist nichts ausgeliehen.</p>
       ) : (
@@ -40,13 +45,12 @@ function AllLendingsPage() {
             {overdue > 0 && `, ${overdue} überfällig`}. Die als Nächstes
             fälligen stehen oben, die angekündigten danach.
           </p>
-          <ul className="grid gap-2">
-            {lendings.map((lending) => (
-              <li key={lending.id}>
-                <LendingRow lending={lending} now={now} />
-              </li>
-            ))}
-          </ul>
+          <LendingList
+            lendings={lendings}
+            row={(lending) => <LendingRow lending={lending} now={now} />}
+            line={(lending) => <DueText lending={lending} />}
+            who={({ borrower }) => `Bei ${borrowerName(borrower)}`}
+          />
         </>
       )}
     </div>

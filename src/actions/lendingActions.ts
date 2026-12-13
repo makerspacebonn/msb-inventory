@@ -3,7 +3,14 @@ import z from "zod/v4"
 import { requireLendingAdmin } from "@/src/lib/access"
 import { AppError } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
-import { checkDue, checkLending, TAKEN } from "@/src/lib/lending"
+import {
+  blockedText,
+  checkDue,
+  checkLending,
+  type LendingCandidate,
+  TAKEN,
+  together,
+} from "@/src/lib/lending"
 import {
   authGuardMiddleware,
   lendingAdminGuardMiddleware,
@@ -16,51 +23,112 @@ import {
 
 // Borrowing and returning items (LEND-001)
 
+const lendingFields = {
+  // datetime-local values, meant in Bonn; no start: now
+  start: z.string().max(20).nullable(),
+  due: z.string().max(20),
+  // The borrower confirms the end
+  promised: z.literal(true),
+  // For an external party, recorded by a lending admin (LEND-005)
+  external: z
+    .object({
+      name: z.string().trim().min(1).max(200),
+      contact: z.string().trim().min(1).max(200),
+    })
+    .nullable()
+    .default(null),
+}
+
+type LendingRequest = {
+  itemIds: number[]
+  start: string | null
+  due: string
+  external: { name: string; contact: string } | null
+}
+
+/**
+ * Lends items together, all or none (LEND-006): each may be lent (LEND-002),
+ * the time fits the shortest maximum period of them and is free for all
+ */
+async function lendTogether(
+  { itemIds, start, due, external }: LendingRequest,
+  context: { userId: string; isLoggedIn: boolean; canManageLendings: boolean },
+): Promise<void> {
+  if (external) requireLendingAdmin(context)
+  const items = await new ItemRepository().findByIds(itemIds)
+  if (items.length !== new Set(itemIds).size) {
+    throw new AppError("NOT_FOUND", "Item nicht gefunden")
+  }
+  const staying = items.filter(({ lendable }) => !lendable)
+  if (staying.length > 0) {
+    const names = staying.map(({ name }) => name).join(", ")
+    throw new AppError("FORBIDDEN", `Bleibt im Space: ${names}.`)
+  }
+  const now = new Date()
+  const { maxLendingDays } = together(
+    items.map((item) => ({ ...item, bookings: [] })),
+  )
+  const check = checkLending({ start, due }, now, maxLendingDays)
+  if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
+  const borrower: LendTo = external
+    ? { kind: "external", ...external, recordedBy: context.userId }
+    : { kind: "member", userId: context.userId }
+  const result = await new LendingRepository().lend(
+    { itemIds, borrower, startAt: check.startAt, dueAt: check.dueAt },
+    now,
+  )
+  if (!result.ok) {
+    if (itemIds.length === 1) throw new AppError("CONFLICT", TAKEN)
+    const names = items
+      .filter(({ id }) => result.taken.includes(id))
+      .map(({ name }) => name)
+    throw new AppError("CONFLICT", blockedText(names))
+  }
+}
+
 /**
  * Records that the user borrows an item, now or from a start still to come
  * (LEND-004), until the end they entered
  */
 export const lendItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
+  .validator(input(z.object({ itemId: idSchema, ...lendingFields })))
+  .handler(({ data: { itemId, ...wanted }, context }) =>
+    lendTogether({ itemIds: [itemId], ...wanted }, context),
+  )
+
+/** Lends several items together, e.g. a set or for an event (LEND-006) */
+export const lendItems = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
   .validator(
     input(
       z.object({
-        itemId: idSchema,
-        // datetime-local values, meant in Bonn; no start: now
-        start: z.string().max(20).nullable(),
-        due: z.string().max(20),
-        // The borrower confirms the end
-        promised: z.literal(true),
-        // For an external party, recorded by a lending admin (LEND-005)
-        external: z
-          .object({
-            name: z.string().trim().min(1).max(200),
-            contact: z.string().trim().min(1).max(200),
-          })
-          .nullable()
-          .default(null),
+        itemIds: z.array(idSchema).min(1).max(100),
+        ...lendingFields,
       }),
     ),
   )
-  .handler(async ({ data: { itemId, start, due, external }, context }) => {
-    if (external) requireLendingAdmin(context)
-    const item = await new ItemRepository().findById(itemId)
-    if (!item) throw new AppError("NOT_FOUND", "Item nicht gefunden")
-    // Lending rules of the item (LEND-002)
-    if (!item.lendable) {
-      throw new AppError("FORBIDDEN", "Dieses Item bleibt im Space.")
-    }
-    const now = new Date()
-    const check = checkLending({ start, due }, now, item.maxLendingDays)
-    if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
-    const borrower: LendTo = external
-      ? { kind: "external", ...external, recordedBy: context.userId }
-      : { kind: "member", userId: context.userId }
-    const lending = await new LendingRepository().lend(
-      { itemId, borrower, startAt: check.startAt, dueAt: check.dueAt },
-      now,
+  .handler(({ data, context }) => lendTogether(data, context))
+
+/** Items to lend together, with what they allow and when they're taken */
+export const fetchLendingCandidates = createServerFn()
+  .middleware([authGuardMiddleware])
+  .validator(input(z.object({ itemIds: z.array(idSchema).max(100) })))
+  .handler(async ({ data: { itemIds } }) => {
+    const items = await new ItemRepository().findByIds(itemIds)
+    const bookings = await new LendingRepository().bookingsFor(
+      items.map(({ id }) => id),
     )
-    if (!lending) throw new AppError("CONFLICT", TAKEN)
+    return items.map(
+      (item): LendingCandidate & { imagePath: string | null } => ({
+        id: item.id,
+        name: item.name,
+        imagePath: item.imagePath,
+        lendable: item.lendable,
+        maxLendingDays: item.maxLendingDays,
+        bookings: bookings.get(item.id) ?? [],
+      }),
+    )
   })
 
 /**

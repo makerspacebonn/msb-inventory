@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
+  blockedBy,
+  blockedText,
+  borrowerName,
   borrowerOf,
   busyDays,
   byUrgency,
@@ -13,6 +16,7 @@ import {
   dueTimes,
   dueWindow,
   fromBonnInput,
+  groupTogether,
   isDueDay,
   isOverdue,
   lendingLine,
@@ -22,6 +26,7 @@ import {
   overlaps,
   startWindow,
   toBonnInput,
+  together,
 } from "./lending"
 
 describe("fromBonnInput", () => {
@@ -473,5 +478,94 @@ describe("borrowers (LEND-005)", () => {
     ["too short for a number", "12", null],
   ])("contactHref: %s", (_, contact, href) => {
     expect(contactHref(contact)).toBe(href)
+  })
+})
+
+describe("several items together (LEND-006)", () => {
+  const now = new Date("2026-12-13T12:00:00Z")
+  const at = (bonn: string) => fromBonnInput(bonn) as Date
+  const item = (
+    name: string,
+    maxLendingDays: number | null,
+    bookings: [string, string][] = [],
+  ) => ({
+    id: name.length,
+    name,
+    lendable: true,
+    maxLendingDays,
+    bookings: bookings.map(([from, to]) => ({
+      startedAt: at(from),
+      dueAt: at(to),
+    })),
+  })
+
+  it.each([
+    ["the shortest limit", [item("a", 7), item("b", 2), item("c", null)], 2],
+    ["no limit when none has one", [item("a", null), item("b", null)], null],
+  ])("together: %s", (_, items, maxLendingDays) => {
+    expect(together(items).maxLendingDays).toBe(maxLendingDays)
+  })
+
+  it("together: every booking of any of them", () => {
+    const items = [
+      item("a", 7, [["2026-12-20T10:00", "2026-12-21T10:00"]]),
+      item("b", 7, [["2026-12-24T10:00", "2026-12-25T10:00"]]),
+    ]
+    expect(together(items).bookings).toHaveLength(2)
+  })
+
+  it("blockedBy: names the items taken in that time", () => {
+    const items = [
+      item("Beamer", 7, [["2026-12-20T10:00", "2026-12-21T10:00"]]),
+      item("Leinwand", 7),
+      item("Kabel", 7, [["2026-12-20T18:00", "2026-12-22T10:00"]]),
+    ]
+    const wanted = {
+      startAt: at("2026-12-20T12:00"),
+      dueAt: at("2026-12-20T20:00"),
+    }
+    expect(blockedBy(items, wanted, now)).toEqual(["Beamer", "Kabel"])
+    expect(blockedText(["Beamer", "Kabel"])).toBe(
+      "Für diese Zeit schon ausgeliehen: Beamer, Kabel.",
+    )
+  })
+})
+
+describe("groupTogether (LEND-006)", () => {
+  const lending = (id: number, together: string | null = null) => ({
+    id,
+    together,
+  })
+  const ids = (groups: { id: number }[][]) =>
+    groups.map((group) => group.map(({ id }) => id))
+
+  it.each([
+    ["none together", [lending(1), lending(2)], [[1], [2]]],
+    [
+      "together where the first of them is",
+      [lending(1, "a"), lending(2), lending(3, "a"), lending(4, "b")],
+      [[1, 3], [2], [4]],
+    ],
+    ["nothing", [], []],
+  ])("%s", (_, lendings, groups) => {
+    expect(ids(groupTogether(lendings))).toEqual(groups)
+  })
+
+  it("keeps every lending once", () => {
+    const lendings = [lending(1, "a"), lending(2, "b"), lending(3, "a")]
+    expect(groupTogether(lendings).flat()).toHaveLength(lendings.length)
+  })
+})
+
+describe("borrowerName", () => {
+  it.each([
+    [{ kind: "member", name: "Anna", email: "a@x.de" }, "Anna"],
+    [{ kind: "member", name: null, email: null }, "einem Konto ohne Namen"],
+    [
+      { kind: "external", name: "Kita Nord", contact: "0228 1" },
+      "Kita Nord (extern)",
+    ],
+  ] as const)("%o", (borrower, name) => {
+    expect(borrowerName(borrower)).toBe(name)
   })
 })

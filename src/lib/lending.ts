@@ -406,3 +406,79 @@ export function contactHref(contact: string): string | null {
   }
   return null
 }
+
+/** An item as a lending of several sees it (LEND-006) */
+export type LendingCandidate = {
+  id: number
+  name: string
+  lendable: boolean
+  maxLendingDays: number | null
+  bookings: Booking[]
+}
+
+/**
+ * What items lent together allow (LEND-006): the shortest maximum period
+ * of them, and every time any of them is booked
+ */
+export function together(items: LendingCandidate[]): {
+  maxLendingDays: number | null
+  bookings: Booking[]
+} {
+  const limits = items
+    .map(({ maxLendingDays }) => maxLendingDays)
+    .filter((days): days is number => days !== null)
+  return {
+    maxLendingDays: limits.length > 0 ? Math.min(...limits) : null,
+    bookings: items.flatMap(({ bookings }) => bookings),
+  }
+}
+
+/** The items that are taken for a wanted time, by name */
+export function blockedBy(
+  items: LendingCandidate[],
+  wanted: { startAt: Date; dueAt: Date },
+  now: Date,
+): string[] {
+  return items
+    .filter(({ bookings }) => overlaps(bookings, wanted, now))
+    .map(({ name }) => name)
+}
+
+/** "Für diese Zeit schon ausgeliehen: Beamer, Leinwand." */
+export function blockedText(names: string[]): string {
+  return `Für diese Zeit schon ausgeliehen: ${names.join(", ")}.`
+}
+
+/**
+ * Lendings in their order, those lent together (LEND-006) in one group
+ * where the first of them is; one alone is a group of its own
+ */
+export function groupTogether<T extends { together: string | null }>(
+  lendings: T[],
+): T[][] {
+  const groups: T[][] = []
+  const byKey = new Map<string, T[]>()
+  for (const lending of lendings) {
+    const known = lending.together && byKey.get(lending.together)
+    if (known) {
+      known.push(lending)
+      continue
+    }
+    const group = [lending]
+    groups.push(group)
+    if (lending.together) byKey.set(lending.together, group)
+  }
+  return groups
+}
+
+/** Who has it, by name: "Anna (extern)" for an external party (LEND-005) */
+export function borrowerName(borrower: Borrower): string {
+  switch (borrower.kind) {
+    case "external":
+      return `${borrower.name} (extern)`
+    case "member":
+      return borrower.name || "einem Konto ohne Namen"
+    default:
+      return borrower satisfies never
+  }
+}

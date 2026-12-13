@@ -769,6 +769,18 @@ A "set" (UX-039) is defined as parts that are stored together, and the item page
 
 ---
 
+### UX-056: Smaller captions on location photos
+**Priority:** Low
+
+**Description:**
+On the item page, the text on the location photos is too large. It covers much of the photo, which is what shows where the item is.
+
+**Acceptance Criteria:**
+- [ ] The captions on the location photos are smaller and cover less of the photo
+- [ ] They stay readable on a phone
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
@@ -931,15 +943,23 @@ Other associations, events and partners borrow things too, without an account in
 
 ---
 
-### LEND-006: Lend a whole set
+### LEND-006: Lend a whole set ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 The parts of a set are used and lent together (UX-055). Lending one part on its own easily leaves the rest behind.
 
 **Acceptance Criteria:**
-- [ ] Lending a part of a set offers lending the whole set
-- [ ] Several items can be lent together, for example for an event (moved from LEND-004, 2026-12-13)
+- [x] Lending a part of a set offers lending the whole set
+- [x] Several items can be lent together, for example for an event (moved from LEND-004, 2026-12-13)
+- [x] The lending pages show items lent together as one group, collapsed to their photos, who has them and when they are due
+
+**Decided 2026-12-13:** items are collected on the device, like labels for a sheet; a group is lent all or nothing.
+
+**Implementation notes:**
+- "Zum Ausleihen sammeln" in an item's "Mehr" menu; the list lives in localStorage (`src/lib/lendingList.ts`, item ids only) and shows as "Ausleihliste" in the site menu and on the lending pages
+- `/lend?items=…` lends them with the shared `LendForm`: times free for all, the shortest maximum period; `lendItems` locks the items in id order and inserts all or none
+- Lendings recorded together share `lendings.together` (migration `0011_lent_together`); `groupTogether` and `LendingList` group them
 
 ---
 
@@ -951,9 +971,62 @@ Things that aren't returned in time are only noticed when someone needs them. Bo
 
 **Acceptance Criteria:**
 - [ ] Borrowers, including external ones, and lending admins are reminded when a return is due or overdue
+- [ ] Borrowers get a reminder email shortly before their lending ends (inbox note 2026-12-13)
 
 **Open Questions:**
-- How are reminders sent (email, Discord, a display in the space via MQTT, …)? External parties can only be reached by their contact details
+- How are reminders sent (email, Discord, a display in the space via MQTT, …)? External parties can only be reached by their contact details. Email is wanted at least for the reminder before the end (2026-12-13)
+- How long before the end is the reminder sent?
+
+---
+
+### LEND-008: Return or call off a group at once
+**Priority:** Low
+
+**Description:**
+Items lent together usually come back together. Giving back or calling off each one on its own is tedious and easily misses one.
+
+**Acceptance Criteria:**
+- [ ] Items lent together can be given back in one step, from the lending pages
+- [ ] An announced group can be called off in one step
+- [ ] Single items of a group can still be given back on their own
+
+---
+
+### LEND-009: Change a group's period at once
+**Priority:** Low
+
+**Description:**
+When an event runs longer, every item lent for it needs a later return. Moving each one by hand is tedious.
+
+**Acceptance Criteria:**
+- [ ] A lending admin can move the return of all items lent together in one step
+- [ ] If one of them is taken in the new time, nothing changes and it is clear which one
+
+---
+
+### LEND-010: Name a lending
+**Priority:** Low
+
+**Description:**
+A group lent for an event is easier to recognise by what it is for ("Sommerfest", "Workshop Kita Nord") than by its photos.
+
+**Acceptance Criteria:**
+- [ ] When lending several items together, an optional name can be given
+- [ ] The lending pages show the name with the group
+
+---
+
+### LEND-011: Return items by scanning them
+**Priority:** Low
+
+**Description:**
+To give an item back, a member has to find it in the app first. When bringing several things back to the space, that is tedious. Scanning the label on each item should be enough to return it.
+
+**Acceptance Criteria:**
+- [ ] Scanning the label of an item the member borrowed offers to return it
+- [ ] Several items can be scanned one after the other and returned together
+- [ ] Scanning an item that someone else borrowed doesn't return it, and the member is told so
+
 ---
 
 ## Briefings

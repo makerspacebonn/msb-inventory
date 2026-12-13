@@ -5,6 +5,6 @@ export async function chooseMore(page: Page, entry: string): Promise<void> {
   await page.getByRole("button", { name: "Mehr", exact: true }).click()
   await page
     .getByRole("dialog", { name: "Mehr" })
-    .getByRole("button", { name: entry })
+    .getByRole("button", { name: entry, exact: true })
     .click()
 }

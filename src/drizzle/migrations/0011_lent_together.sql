@@ -1,0 +1,1 @@
+ALTER TABLE "lendings" ADD COLUMN "together" uuid;

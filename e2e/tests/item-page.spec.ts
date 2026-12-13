@@ -111,6 +111,7 @@ test.describe("Item page", () => {
       page.getByRole("dialog", { name: "Mehr" }).getByRole("button"),
     ).toHaveText([
       "Ausleihen",
+      "Zum Ausleihen sammeln",
       "QR-Code und Etikett",
       "Zu Gruppe hinzufügen",
       "Ort entfernen",

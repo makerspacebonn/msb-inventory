@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BackupRouteImport } from './routes/backup'
 import { Route as ChangelogRouteImport } from './routes/changelog'
 import { Route as LabelsRouteImport } from './routes/labels'
+import { Route as LendRouteImport } from './routes/lend'
 import { Route as LendingsRouteImport } from './routes/lendings'
 import { Route as LocationsRouteImport } from './routes/locations'
 import { Route as LoginRouteImport } from './routes/login'
@@ -56,6 +57,11 @@ const ChangelogRoute = ChangelogRouteImport.update({
 const LabelsRoute = LabelsRouteImport.update({
   id: '/labels',
   path: '/labels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LendRoute = LendRouteImport.update({
+  id: '/lend',
+  path: '/lend',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LendingsRoute = LendingsRouteImport.update({
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
+  '/lend': typeof LendRoute
   '/lendings': typeof LendingsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
@@ -215,6 +222,7 @@ export interface FileRoutesByTo {
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
+  '/lend': typeof LendRoute
   '/lendings': typeof LendingsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
   '/labels': typeof LabelsRoute
+  '/lend': typeof LendRoute
   '/lendings': typeof LendingsRoute
   '/locations': typeof LocationsRoute
   '/login': typeof LoginRoute
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/backup'
     | '/changelog'
     | '/labels'
+    | '/lend'
     | '/lendings'
     | '/locations'
     | '/login'
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/backup'
     | '/changelog'
     | '/labels'
+    | '/lend'
     | '/lendings'
     | '/locations'
     | '/login'
@@ -338,6 +349,7 @@ export interface FileRouteTypes {
     | '/backup'
     | '/changelog'
     | '/labels'
+    | '/lend'
     | '/lendings'
     | '/locations'
     | '/login'
@@ -369,6 +381,7 @@ export interface RootRouteChildren {
   BackupRoute: typeof BackupRouteWithChildren
   ChangelogRoute: typeof ChangelogRoute
   LabelsRoute: typeof LabelsRoute
+  LendRoute: typeof LendRoute
   LendingsRoute: typeof LendingsRoute
   LocationsRoute: typeof LocationsRoute
   LoginRoute: typeof LoginRoute
@@ -422,6 +435,13 @@ declare module '@tanstack/react-router' {
       path: '/labels'
       fullPath: '/labels'
       preLoaderRoute: typeof LabelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lend': {
+      id: '/lend'
+      path: '/lend'
+      fullPath: '/lend'
+      preLoaderRoute: typeof LendRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/lendings': {
@@ -611,6 +631,7 @@ const rootRouteChildren: RootRouteChildren = {
   BackupRoute: BackupRouteWithChildren,
   ChangelogRoute: ChangelogRoute,
   LabelsRoute: LabelsRoute,
+  LendRoute: LendRoute,
   LendingsRoute: LendingsRoute,
   LocationsRoute: LocationsRoute,
   LoginRoute: LoginRoute,

@@ -78,6 +78,13 @@
       "when": 1797128088422,
       "tag": "0010_external_lendings",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797129384128,
+      "tag": "0011_lent_together",
+      "breakpoints": true
     }
   ]
 }

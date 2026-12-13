@@ -18,6 +18,7 @@ import {
   serial,
   text,
   timestamp,
+  uuid,
   varchar,
 } from "drizzle-orm/pg-core"
 import type {
@@ -354,6 +355,8 @@ export const LendingTable = pgTable(
     /** When the borrower said they'd bring it back */
     dueAt: timestamp("due_at").notNull(),
     returnedAt: timestamp("returned_at"),
+    /** The same for items lent together, none for one alone (LEND-006) */
+    together: uuid("together"),
   },
   (t) => [
     // Lendings of an item mustn't overlap; LendingRepository.lend checks

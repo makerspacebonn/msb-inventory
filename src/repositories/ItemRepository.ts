@@ -53,6 +53,15 @@ export class ItemRepository {
     })
     return item
   }
+  /** Items by id, in the order asked for; missing ones are left out */
+  async findByIds(ids: number[]): Promise<Item[]> {
+    if (ids.length === 0) return []
+    const items: Item[] = await this.db.query.ItemTable.findMany({
+      where: (items, { inArray }) => inArray(items.id, ids),
+    })
+    const byId = new Map(items.map((item) => [item.id, item]))
+    return [...new Set(ids)].flatMap((id) => byId.get(id) ?? [])
+  }
   async findLatest(): Promise<Item[]> {
     return this.db.query.ItemTable.findMany({
       orderBy: (items, { desc }) => [desc(items.id)],

@@ -12,16 +12,20 @@ import {
   EllipsisIcon,
   HandHelpingIcon,
   LayersIcon,
+  ListCheckIcon,
+  ListPlusIcon,
   MapPinOffIcon,
   QrCodeIcon,
   Trash2Icon,
 } from "lucide-react"
 import { type ReactNode, useState } from "react"
+import { toast } from "sonner"
+import { useLendingList } from "@/src/hooks/useLendingList"
 import type { ItemLendings } from "@/src/lib/lending"
 import { ItemDeleteDialog } from "./ItemDeleteDialog"
 import { ItemLocationDeleteDialog } from "./ItemLocationDeleteDialog"
 import { ItemQrDialog } from "./ItemQrDialog"
-import { LendDialog } from "./LendDialog"
+import { type ItemSet, LendDialog } from "./LendDialog"
 
 type Rare = "lend" | "qr" | "group" | "removeLocation" | "delete"
 
@@ -31,6 +35,7 @@ export function ItemMoreMenu({
   baseUrl,
   groupIds,
   lendings,
+  sets,
   onDelete,
   onDeleteLocation,
 }: {
@@ -40,11 +45,14 @@ export function ItemMoreMenu({
   groupIds: number[]
   /** Someone has it already, so it can't be borrowed */
   lendings: ItemLendings
+  sets: ItemSet[]
   onDelete: () => void
   onDeleteLocation: () => void
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<Rare | null>(null)
+  const lendingList = useLendingList()
+  const collected = lendingList.has(item.id)
   const dialogProps = (name: Rare) => ({
     open: dialog === name,
     onOpenChange: (open: boolean) => setDialog(open ? name : null),
@@ -83,6 +91,25 @@ export function ItemMoreMenu({
                 Ausleihen
               </MenuEntry>
             )}
+            {/* To lend several together, e.g. for an event (LEND-006) */}
+            {item.lendable && (
+              <MenuEntry
+                icon={collected ? <ListCheckIcon /> : <ListPlusIcon />}
+                onClick={() => {
+                  setMenuOpen(false)
+                  lendingList.toggle(item.id)
+                  toast.success(
+                    collected
+                      ? "Nicht mehr zum Ausleihen gesammelt"
+                      : "Zum Ausleihen gesammelt: im Menü unter „Ausleihliste“",
+                  )
+                }}
+              >
+                {collected
+                  ? "Nicht mehr zum Ausleihen sammeln"
+                  : "Zum Ausleihen sammeln"}
+              </MenuEntry>
+            )}
             <MenuEntry icon={<QrCodeIcon />} onClick={() => choose("qr")}>
               QR-Code und Etikett
             </MenuEntry>
@@ -109,7 +136,12 @@ export function ItemMoreMenu({
         </DialogContent>
       </Dialog>
 
-      <LendDialog item={item} lendings={lendings} {...dialogProps("lend")} />
+      <LendDialog
+        item={item}
+        lendings={lendings}
+        sets={sets}
+        {...dialogProps("lend")}
+      />
       <ItemQrDialog item={item} baseUrl={baseUrl} {...dialogProps("qr")} />
       <AddToGroupDialog
         itemId={item.id}

@@ -94,6 +94,13 @@ function RouteComponent() {
           baseUrl={baseUrl}
           groupIds={groups.map(({ id }) => id)}
           lendings={lendings}
+          sets={groups
+            .filter(({ kind }) => kind === "set")
+            .map(({ id, name, members }) => ({
+              id,
+              name,
+              itemIds: members.map((member) => member.id),
+            }))}
           onDelete={handleDelete}
           onDeleteLocation={handleDeleteLocation}
         />
