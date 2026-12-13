@@ -1,4 +1,5 @@
 import z from "zod/v4"
+import { LINK_KINDS } from "./itemLinks"
 
 /**
  * Prompt and response format for describing an item from a photo.
@@ -52,6 +53,11 @@ Beispiel für eine Akku-Bohrmaschine von Makita: ["Bohrmaschine", "Akku", "18V",
 "verbrauchsmaterial": true, wenn der Gegenstand beim Benutzen aufgebraucht wird und nachgekauft werden muss,
 z.B. Kleber, Filament, Lötzinn, Schrauben, Schleifpapier, Kabelbinder. false für Werkzeuge, Geräte und Bauteile, die bleiben.
 
+"links": Höchstens 5 Links, die beim Benutzen dieses Gegenstands helfen, jeweils mit ihrer Art:
+"manual" (Bedienungsanleitung, Handbuch, Wiki), "product" (Produktseite des Herstellers), "datasheet" (Datenblatt),
+"video" (Anleitungsvideo), "shop" (Bezugsquelle für Ersatzteile oder Verbrauchsmaterial), "other" (sonst Hilfreiches).
+Nur vollständige Adressen mit https://, die du sicher kennst, bevorzugt vom Hersteller. Keine erfundenen Adressen; lieber keine Links als falsche.
+
 Wenn etwas unbekannt ist, verwende null.`
 }
 
@@ -75,9 +81,16 @@ export function itemAnswerSchema(categories: string[]) {
     verbrauchsmaterial: z
       .boolean()
       .describe("Wird beim Benutzen aufgebraucht und muss nachgekauft werden"),
-    bedienungsanleitungen: z
-      .array(z.string())
-      .describe("Links zu Bedienungsanleitungen (PDF oder Webseite)"),
+    links: z
+      .array(
+        z.object({
+          art: z.enum(LINK_KINDS),
+          url: z.string(),
+        }),
+      )
+      .describe(
+        "Links, die beim Benutzen helfen: Anleitung, Herstellerseite, Datenblatt, Video",
+      ),
     zusatzinfos: z
       .string()
       .nullable()

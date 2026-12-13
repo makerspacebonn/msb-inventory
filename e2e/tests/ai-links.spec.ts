@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
 
 // Links the AI suggests are checked before they are offered (AI-005). The
-// fake AI suggests two manuals and serves only the first
+// fake AI suggests a manual and a datasheet and serves only the first
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
   "../fixtures/photo-small.jpg",
@@ -37,6 +37,9 @@ test.describe("Links suggested by the AI", () => {
     const suggestion = await analyse(page)
     const rows = suggestion.getByRole("listitem")
     await expect(rows.filter({ hasText: existing })).toContainText("gefunden")
+    // Each says what kind of link it is (UX-059)
+    await expect(rows.filter({ hasText: existing })).toContainText("Anleitung")
+    await expect(rows.filter({ hasText: missing })).toContainText("Datenblatt")
     await expect(rows.filter({ hasText: missing })).toContainText(
       "existiert nicht",
     )
@@ -44,9 +47,10 @@ test.describe("Links suggested by the AI", () => {
     await expect(suggestion.getByRole("link", { name: missing })).toHaveCount(0)
 
     await suggestion.getByRole("button", { name: "Übernehmen" }).click()
-    const urls = page.getByPlaceholder("URL")
+    const urls = page.getByLabel("Adresse", { exact: true })
     await expect(urls).toHaveCount(1)
     await expect(urls).toHaveValue(existing)
+    await expect(page.getByLabel("Art")).toHaveValue("manual")
   })
 
   test("shows the other suggestions while the links are checked", async ({

@@ -6,6 +6,7 @@ import {
 import { ItemAnnounced } from "@components/item/ItemAnnounced"
 import { ItemHeader } from "@components/item/ItemHeader"
 import { ItemLent } from "@components/item/ItemLent"
+import { ItemLinks } from "@components/item/ItemLinks"
 import { ItemMissing } from "@components/item/ItemMissing"
 import { ItemStaysHere } from "@components/item/ItemStaysHere"
 import { ItemUsedUp } from "@components/item/ItemUsedUp"
@@ -44,6 +45,7 @@ export function ItemDetail({
       {item.description && (
         <p className="whitespace-pre-wrap">{item.description}</p>
       )}
+      <ItemLinks links={item.links ?? []} />
       <ItemDetails item={item} />
       <Tags tags={item.tags} />
     </div>
@@ -53,10 +55,7 @@ export function ItemDetail({
 function ItemDetails({ item }: { item: Item }) {
   if (!hasAdditionalInfo(item)) return null
   // Manufacturer and model are under the name already; this says what else
-  const more = [
-    item.links?.length ? "Links" : null,
-    item.morestuff ? "weitere Infos" : null,
-  ].filter(Boolean)
+  const more = [item.morestuff ? "weitere Infos" : null].filter(Boolean)
   return (
     <details className="group rounded-xl border bg-card">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 px-4 py-2 [&::-webkit-details-marker]:hidden">

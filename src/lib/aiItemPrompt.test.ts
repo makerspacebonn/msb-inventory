@@ -78,7 +78,7 @@ it("turns empty texts and the word null into null, and keeps the rest", () => {
     beschreibung_kurz: "",
     schlagworte: [],
     verbrauchsmaterial: false,
-    bedienungsanleitungen: [],
+    links: [],
     zusatzinfos: "Nullpunkt einstellbar",
   }
   expect(withRealNulls(answer)).toEqual({

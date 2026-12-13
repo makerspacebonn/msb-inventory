@@ -5,12 +5,16 @@ import {
   SparklesIcon,
   XIcon,
 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { checkSuggestedLinks } from "@/src/actions/aiActions"
+import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
+import { LINK_KIND_LABEL } from "@/src/lib/itemLinks"
 import type { LinkStatus } from "@/src/lib/linkCheck"
 import { SuggestionButtons } from "./SuggestionButtons"
 
 type Checked = LinkStatus | "checking"
+
+type SuggestedLink = AiItemDescription["links"][number]
 
 const STATUS_TEXT: Record<Checked, string> = {
   checking: "wird geprüft …",
@@ -20,18 +24,21 @@ const STATUS_TEXT: Record<Checked, string> = {
 }
 
 /**
- * The links the AI suggested (AI-005). Each is checked on the server after
- * the analysis; links that don't exist are shown crossed out and not taken
+ * The links the AI suggested (AI-005), each with its kind (UX-059). Each is
+ * checked on the server after the analysis; links that don't exist are
+ * shown crossed out and not taken
  */
 export function LinkSuggestions({
-  urls,
+  links,
   onUse,
   onDismiss,
 }: {
-  urls: string[]
-  onUse: (urls: string[]) => void
+  links: SuggestedLink[]
+  onUse: (links: SuggestedLink[]) => void
   onDismiss: () => void
 }) {
+  // A new list on every render would check the links again each time
+  const urls = useMemo(() => links.map((link) => link.url), [links])
   const [statuses, setStatuses] = useState<Record<string, LinkStatus>>({})
 
   useEffect(() => {
@@ -55,7 +62,7 @@ export function LinkSuggestions({
   }, [urls])
 
   const statusOf = (url: string): Checked => statuses[url] ?? "checking"
-  const usable = urls.filter((url) => statusOf(url) !== "missing")
+  const usable = links.filter((link) => statusOf(link.url) !== "missing")
 
   return (
     <fieldset
@@ -67,8 +74,8 @@ export function LinkSuggestions({
         <span>KI-Vorschlag</span>
       </div>
       <ul className="space-y-1 mb-2">
-        {urls.map((url) => (
-          <LinkRow key={url} url={url} status={statusOf(url)} />
+        {links.map((link) => (
+          <LinkRow key={link.url} link={link} status={statusOf(link.url)} />
         ))}
       </ul>
       {usable.length === 0 && (
@@ -84,7 +91,13 @@ export function LinkSuggestions({
   )
 }
 
-function LinkRow({ url, status }: { url: string; status: Checked }) {
+function LinkRow({
+  link: { art, url },
+  status,
+}: {
+  link: SuggestedLink
+  status: Checked
+}) {
   const Icon = {
     checking: Loader2Icon,
     ok: CheckIcon,
@@ -93,15 +106,16 @@ function LinkRow({ url, status }: { url: string; status: Checked }) {
   }[status]
   return (
     <li className="pb-2 text-sm">
+      <span className="block pt-2 font-medium">{LINK_KIND_LABEL[art]}</span>
       {status === "missing" ? (
-        <s className="block pt-3 pb-1 break-all text-muted-foreground">{url}</s>
+        <s className="block pt-1 pb-1 break-all text-muted-foreground">{url}</s>
       ) : (
         <a
           href={url}
           target="_blank"
           rel="noopener noreferrer"
           // Tall enough to tap on a phone
-          className="block pt-3 pb-1 min-h-11 break-all text-brand-text hover:underline"
+          className="block pt-1 pb-1 min-h-11 break-all text-brand-text hover:underline"
         >
           {url}
         </a>

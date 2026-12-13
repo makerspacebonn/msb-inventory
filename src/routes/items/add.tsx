@@ -41,6 +41,13 @@ import { useOpenLocation } from "@/src/hooks/useOpenLocation"
 import { requireLogin } from "@/src/lib/access"
 import type { AiItemDescription } from "@/src/lib/aiItemPrompt"
 import { isAppError } from "@/src/lib/errors"
+import {
+  completeWebAddress,
+  LINK_KIND_LABEL,
+  LINK_KINDS,
+  type LinkKind,
+  linkKind,
+} from "@/src/lib/itemLinks"
 import { picturePaths } from "@/src/lib/itemPictures"
 import { type ItemFormData, itemSchema } from "@/src/lib/itemSchema"
 import { DEFAULT_LENDING_DAYS } from "@/src/lib/lending"
@@ -104,19 +111,6 @@ const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
 })
-
-type ItemLinks = NonNullable<ItemFormData["links"]>
-
-/**
- * Changes one link in the latest list, as several fields can change at once
- * when the page starts
- */
-const changeLink =
-  (index: number, change: Partial<ItemLinks[number]>) =>
-  (links: ItemFormData["links"]): ItemLinks =>
-    (links ?? []).map((link, i) =>
-      i === index ? { ...link, ...change } : link,
-    )
 
 function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const navigate = useNavigate()
@@ -276,7 +270,11 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       maxLendingDays: existingItem
         ? existingItem.maxLendingDays
         : DEFAULT_LENDING_DAYS,
-      links: existingItem?.links ?? [],
+      // Older links were saved without a kind (UX-059)
+      links: (existingItem?.links ?? []).map((link) => ({
+        ...link,
+        type: linkKind(link),
+      })),
       morestuff: existingItem?.morestuff ?? undefined,
     } as ItemFormData,
     validators: {
@@ -640,93 +638,133 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
             )}
           </form.Field>
 
-          <form.Field name="links">
+          <form.Field name="links" mode="array">
             {(field) => (
-              <FieldContent>
-                <FieldLabel>Links</FieldLabel>
-                <div className="space-y-2">
-                  {(field.state.value ?? []).map((link, index) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: links have no stable id; keying by content would remount inputs on every keystroke
-                    <div key={index} className="flex gap-2 items-start">
-                      <div className="flex-1 grid gap-2 sm:grid-cols-3">
-                        <Input
-                          placeholder="Name"
-                          value={link.name}
-                          onChange={(e) =>
-                            field.handleChange(
-                              changeLink(index, { name: e.target.value }),
-                            )
-                          }
-                        />
-                        <Input
-                          placeholder="URL"
-                          value={link.url}
-                          onChange={(e) =>
-                            field.handleChange(
-                              changeLink(index, { url: e.target.value }),
-                            )
-                          }
-                        />
-                        <Input
-                          placeholder="Typ"
-                          value={link.type}
-                          onChange={(e) =>
-                            field.handleChange(
-                              changeLink(index, { type: e.target.value }),
-                            )
-                          }
-                        />
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          const newLinks = (field.state.value ?? []).filter(
-                            (_, i) => i !== index,
-                          )
-                          field.handleChange(newLinks)
-                        }}
+              <fieldset className="grid gap-3">
+                <legend className="text-sm font-medium">Links</legend>
+                <p className="text-sm text-muted-foreground">
+                  Was beim Benutzen hilft: Anleitung, Herstellerseite,
+                  Datenblatt, Video.
+                </p>
+                {(field.state.value ?? []).length > 0 && (
+                  <ul className="grid gap-3">
+                    {(field.state.value ?? []).map((link, index) => (
+                      <li
+                        // biome-ignore lint/suspicious/noArrayIndexKey: links have no stable id; keying by content would remount inputs on every keystroke
+                        key={index}
+                        className="grid gap-3 rounded-xl border bg-card p-3"
                       >
-                        <TrashIcon className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      field.handleChange([
-                        ...(field.state.value ?? []),
-                        { name: "", url: "", type: "" },
-                      ])
-                    }}
-                  >
-                    <PlusIcon className="w-4 h-4 mr-1" />
-                    Link hinzufügen
-                  </Button>
-                </div>
-                {aiData?.bedienungsanleitungen &&
-                  aiData.bedienungsanleitungen.length > 0 &&
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium">Link {index + 1}</span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Link ${index + 1} entfernen`}
+                            onClick={() => field.removeValue(index)}
+                          >
+                            <TrashIcon aria-hidden="true" />
+                          </Button>
+                        </div>
+                        <form.Field name={`links[${index}].type`}>
+                          {(sub) => (
+                            <FieldContent>
+                              <FieldLabel htmlFor={sub.name}>Art</FieldLabel>
+                              <select
+                                id={sub.name}
+                                value={sub.state.value}
+                                onChange={(e) =>
+                                  sub.handleChange(e.target.value as LinkKind)
+                                }
+                                className="h-11 w-full rounded-md border border-input bg-background px-3 text-base"
+                              >
+                                {LINK_KINDS.map((kind) => (
+                                  <option key={kind} value={kind}>
+                                    {LINK_KIND_LABEL[kind]}
+                                  </option>
+                                ))}
+                              </select>
+                            </FieldContent>
+                          )}
+                        </form.Field>
+                        <form.Field name={`links[${index}].url`}>
+                          {(sub) => (
+                            <FieldContent>
+                              <FieldLabel htmlFor={sub.name}>
+                                Adresse
+                              </FieldLabel>
+                              <Input
+                                id={sub.name}
+                                {...errorProps(sub)}
+                                type="url"
+                                inputMode="url"
+                                autoComplete="url"
+                                placeholder="makita.de/…"
+                                value={sub.state.value}
+                                onBlur={() => {
+                                  sub.handleChange(
+                                    completeWebAddress(String(sub.state.value)),
+                                  )
+                                  sub.handleBlur()
+                                }}
+                                onChange={(e) =>
+                                  sub.handleChange(e.target.value)
+                                }
+                              />
+                              <FieldMessage field={sub} />
+                            </FieldContent>
+                          )}
+                        </form.Field>
+                        <form.Field name={`links[${index}].name`}>
+                          {(sub) => (
+                            <FieldContent>
+                              <FieldLabel htmlFor={sub.name}>
+                                Bezeichnung (freiwillig)
+                              </FieldLabel>
+                              <Input
+                                id={sub.name}
+                                {...errorProps(sub)}
+                                placeholder={LINK_KIND_LABEL[linkKind(link)]}
+                                value={sub.state.value}
+                                onBlur={sub.handleBlur}
+                                onChange={(e) =>
+                                  sub.handleChange(e.target.value)
+                                }
+                              />
+                              <FieldMessage field={sub} />
+                            </FieldContent>
+                          )}
+                        </form.Field>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 justify-self-start"
+                  onClick={() =>
+                    field.pushValue({ name: "", url: "", type: "manual" })
+                  }
+                >
+                  <PlusIcon aria-hidden="true" />
+                  Link hinzufügen
+                </Button>
+                {aiData?.links &&
+                  aiData.links.length > 0 &&
                   !dismissedSuggestions.has("links") && (
                     <LinkSuggestions
-                      urls={aiData.bedienungsanleitungen}
-                      onUse={(urls) => {
-                        field.handleChange([
-                          ...(field.state.value ?? []),
-                          ...urls.map((url) => ({
-                            name: "Bedienungsanleitung",
-                            url,
-                            type: "manual",
-                          })),
-                        ])
+                      links={aiData.links}
+                      onUse={(links) => {
+                        for (const { art, url } of links) {
+                          field.pushValue({ name: "", url, type: art })
+                        }
                         dismissSuggestion("links")
                       }}
                       onDismiss={() => dismissSuggestion("links")}
                     />
                   )}
-              </FieldContent>
+              </fieldset>
             )}
           </form.Field>
 

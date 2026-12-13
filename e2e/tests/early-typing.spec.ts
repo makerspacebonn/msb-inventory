@@ -85,8 +85,8 @@ test("several fields of one link keep what was typed", async ({
 }) => {
   await startNewItem(page, uniqueName("Frühe Links"))
   await page.getByRole("button", { name: "Link hinzufügen" }).click()
-  const linkName = page.getByPlaceholder("Name", { exact: true })
-  const linkUrl = page.getByPlaceholder("URL", { exact: true })
+  const linkName = page.getByLabel("Bezeichnung (freiwillig)")
+  const linkUrl = page.getByLabel("Adresse", { exact: true })
   await linkName.fill("Anleitung")
   await linkUrl.fill("https://example.com/alt")
   await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()

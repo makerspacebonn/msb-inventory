@@ -1013,18 +1013,25 @@ The home page shows four totals and the most viewed items. Nobody acts on those 
 
 ---
 
-### UX-059: Redesign the links of an item
+### UX-059: Redesign the links of an item ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 An item's links (product page, manual, datasheet, video) sit as a plain list folded away in the details, all looking alike. A member at the machine who wants the manual has to open the details and guess which link is which. The links should be easy to find on the item page and say what they lead to, and adding or changing them should be just as clear.
 
 **Acceptance Criteria:**
-- [ ] The links of an item are easy to find on its page, without opening the details
-- [ ] Each link shows what kind it is (for example manual, product page, video) and where it leads, so members can tell them apart before opening one
-- [ ] Items without links show nothing for them
-- [ ] Adding, naming, changing and removing a link is clear on a phone
-- [ ] Works on a phone at 375 px and with keyboard and screen reader
+- [x] The links of an item are easy to find on its page, without opening the details
+- [x] Each link shows what kind it is (for example manual, product page, video) and where it leads, so members can tell them apart before opening one
+- [x] Items without links show nothing for them
+- [x] Adding, naming, changing and removing a link is clear on a phone
+- [x] Works on a phone at 375 px and with keyboard and screen reader
+
+**Implementation notes:**
+- Links have their own section "Links" on the item page (`components/item/ItemLinks.tsx`), no longer inside the folded "Details"; each row shows an icon for its kind, its name, the kind and the site ("Anleitung · wiki.creality.com")
+- Kinds in `src/lib/itemLinks.ts`: manual, product, datasheet, video, shop, other; older links without a kind get one from their name or address (YouTube → video) when shown and in the form, saved on the next edit
+- Form: one card per link with "Art", "Adresse", optional "Bezeichnung" and a remove button; an address without `https://` is completed, one that isn't a web address is refused (`itemSchema`)
+- The AI suggests up to 5 links of every kind, each with its kind (`links` in the answer schema, replacing `bedienungsanleitungen`); the suggestion box shows the kind, links are still checked (AI-005)
+- Tests: `itemLinks.test.ts`, `e2e/tests/item-links.spec.ts`, `ai-links.spec.ts` checks the kinds
 
 ---
 

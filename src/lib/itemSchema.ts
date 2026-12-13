@@ -1,5 +1,6 @@
 import z from "zod/v4"
 import { markerSchema } from "./input"
+import { completeWebAddress, isWebAddress, LINK_KINDS } from "./itemLinks"
 import { MAX_ITEM_PICTURES } from "./itemPictures"
 import { MAX_LINE_LENGTH, MAX_TEXT_LENGTH, tooLongMessage } from "./textLimits"
 
@@ -8,10 +9,15 @@ import { MAX_LINE_LENGTH, MAX_TEXT_LENGTH, tooLongMessage } from "./textLimits"
 const line = z.string().max(MAX_LINE_LENGTH, tooLongMessage(MAX_LINE_LENGTH))
 const text = z.string().max(MAX_TEXT_LENGTH, tooLongMessage(MAX_TEXT_LENGTH))
 
+// A link's address is completed ("makita.de" → "https://makita.de") and
+// must open as a web page (UX-059)
 const linkSchema = z.object({
-  url: z.string(),
-  name: z.string(),
-  type: z.string(),
+  url: z
+    .string()
+    .transform(completeWebAddress)
+    .refine(isWebAddress, "Bitte eine Webadresse eingeben, z. B. makita.de"),
+  name: line,
+  type: z.enum(LINK_KINDS),
 })
 
 /** The longest limit an item's lending period can have, a year */
