@@ -1,12 +1,5 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { Button } from "@components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@components/ui/dialog"
 import { LendingRightSwitch } from "@components/user/LendingRightSwitch"
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
@@ -48,14 +41,11 @@ function UserPage() {
   const { user, sessions, logins, collectedLabels, changes, isSelf } =
     Route.useLoaderData()
   const router = useRouter()
-  const [confirming, setConfirming] = useState(false)
-  const [deleting, setDeleting] = useState(false)
   const [removingLogin, setRemovingLogin] = useState<string | null>(null)
   const { save } = useSaveAndReload()
   const name = user.name || user.email || "Ohne Namen"
 
   const handleDelete = async () => {
-    setDeleting(true)
     try {
       await deleteUser({ data: user.id })
       toast.success("Konto gelöscht")
@@ -64,8 +54,7 @@ function UserPage() {
       await router.navigate({ to: "/users", replace: true })
     } catch (error) {
       showError(error, "Das Konto konnte nicht gelöscht werden.")
-      setDeleting(false)
-      setConfirming(false)
+      return false
     }
   }
 
@@ -216,51 +205,20 @@ function UserPage() {
         ) : (
           <>
             <DeletionEffects />
-            <Button
-              variant="destructive"
-              className="mt-2"
-              onClick={() => setConfirming(true)}
-            >
-              Konto löschen
-            </Button>
+            <ConfirmDialog
+              title="Konto löschen?"
+              description={`Möchtest du das Konto von ${name}${user.name && user.email ? ` (${user.email})` : ""} wirklich löschen? Das kann nicht rückgängig gemacht werden.`}
+              confirmLabel="Löschen"
+              onConfirm={handleDelete}
+              trigger={
+                <Button variant="destructive" className="mt-2">
+                  Konto löschen
+                </Button>
+              }
+            />
           </>
         )}
       </Section>
-
-      <Dialog
-        open={confirming}
-        onOpenChange={(open) => {
-          if (!deleting) setConfirming(open)
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Konto löschen</DialogTitle>
-            <DialogDescription className="break-words">
-              Möchtest du das Konto von {name}
-              {user.name && user.email && ` (${user.email})`} wirklich löschen?
-              Das kann nicht rückgängig gemacht werden.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setConfirming(false)}
-              disabled={deleting}
-            >
-              Abbrechen
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Löschen
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }

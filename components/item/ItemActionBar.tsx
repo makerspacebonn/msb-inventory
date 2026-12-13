@@ -53,8 +53,8 @@ export function ItemActionBar({
   /** Someone has borrowed it (LEND-001) */
   lendings: ItemLendings
   sets: ItemSet[]
-  onDelete: () => void
-  onDeleteLocation: () => void
+  onDelete: () => Promise<boolean>
+  onDeleteLocation: () => Promise<boolean>
 }) {
   const { saving, save } = useSaveAndReload()
   const [askNotHere, setAskNotHere] = useState(false)

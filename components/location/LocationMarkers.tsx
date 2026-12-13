@@ -1,6 +1,7 @@
+import { MarkerRing } from "@components/photo/MarkerRing"
 import { Button } from "@components/ui/button"
 import type { Item, Location, LocationWithImage } from "@server/app/types"
-import { CheckIcon, ChevronLeftIcon, CrosshairIcon } from "lucide-react"
+import { CheckIcon, ChevronLeftIcon } from "lucide-react"
 import { useState } from "react"
 import { imageUrl } from "@/src/lib/imageUrls"
 import type { MarkerOwner } from "@/src/lib/markerUpdates"
@@ -102,16 +103,10 @@ function LocationMarkerPicker({
     >
       <MarkerDots markers={markers} />
       {markerPosition && (
-        <div
-          className="absolute pointer-events-none"
-          style={{
-            left: `${markerPosition.x}%`,
-            top: `${markerPosition.y}%`,
-            transform: "translate(-50%, -50%)",
-          }}
-        >
-          <CrosshairIcon className="w-8 h-8 text-red-500 drop-shadow-lg" />
-        </div>
+        <MarkerRing
+          testId="placed-marker"
+          at={{ left: `${markerPosition.x}%`, top: `${markerPosition.y}%` }}
+        />
       )}
     </PlacementSurface>
   )

@@ -1,7 +1,7 @@
+import { Thumb } from "@components/Thumb"
 import type { Item, ItemGroupWithMembers } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ChevronRightIcon, LayersIcon } from "lucide-react"
-import { imageUrl } from "@/src/lib/imageUrls"
 import { GROUP_KIND_LABEL, groupSummary } from "@/src/lib/itemGroups"
 
 /** The item whose page shows the groups */
@@ -64,12 +64,7 @@ function GroupLine({
         {groupSummary(group, item)}
       </span>
       {pictured?.imagePath && (
-        <img
-          src={imageUrl("items", pictured.imagePath, "s")}
-          alt=""
-          loading="lazy"
-          className="size-10 shrink-0 rounded-md object-cover"
-        />
+        <Thumb folder="items" imagePath={pictured.imagePath} size="sm" />
       )}
       <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
     </Link>

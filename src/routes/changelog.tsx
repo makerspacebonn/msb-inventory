@@ -1,13 +1,6 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@components/ui/dialog"
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router"
 import {
   ArrowLeftIcon,
@@ -204,7 +197,6 @@ function ChangelogEntryCard({
   }
 
   const handleConfirmUndo = async () => {
-    setShowConfirmDialog(false)
     setUndoState({ kind: "checking" })
     try {
       const check = await checkUndoConflict({ data: entry.id })
@@ -222,6 +214,7 @@ function ChangelogEntryCard({
     } catch (error) {
       setUndoState({ kind: "idle" })
       showError(error, "Das konnte nicht rückgängig gemacht werden.")
+      return false
     }
   }
 
@@ -329,26 +322,14 @@ function ChangelogEntryCard({
         )}
       </div>
 
-      {/* Confirmation Dialog */}
-      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>Änderung rückgängig machen?</DialogTitle>
-            <DialogDescription>{getUndoDescription()}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowConfirmDialog(false)}
-            >
-              Abbrechen
-            </Button>
-            <Button variant="destructive" onClick={handleConfirmUndo}>
-              Ja, rückgängig machen
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        title="Änderung rückgängig machen?"
+        description={getUndoDescription()}
+        confirmLabel="Ja, rückgängig machen"
+        onConfirm={handleConfirmUndo}
+        open={showConfirmDialog}
+        onOpenChange={setShowConfirmDialog}
+      />
     </>
   )
 }

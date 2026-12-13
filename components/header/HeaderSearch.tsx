@@ -1,12 +1,13 @@
+import { SearchStatus } from "@components/SearchStatus"
+import { Thumb } from "@components/Thumb"
 import { Input } from "@components/ui/input"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { CameraIcon, PackageIcon, SearchIcon } from "lucide-react"
+import { CameraIcon, SearchIcon } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { searchItems } from "@/src/actions/itemActions"
 import { countSearch } from "@/src/actions/statsActions"
 import type { Item } from "@/src/app/types"
-import { useDebounce } from "@/src/hooks/useDebounce"
-import { imageUrl } from "@/src/lib/imageUrls"
+import { useSearch } from "@/src/hooks/useSearch"
 
 const MAX_RESULTS = 6
 
@@ -15,28 +16,12 @@ const MAX_RESULTS = 6
 // With `photoSearch`, a camera at its end starts the photo search (UX-051)
 export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
   const [query, setQuery] = useState("")
-  const [results, setResults] = useState<Item[] | null>(null)
+  const search = useSearch(query, (q) => searchItems({ data: q }))
   const [open, setOpen] = useState(false)
-  const debouncedQuery = useDebounce(query.trim(), 250)
   const navigate = useNavigate()
   const containerRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const panelId = useId()
-
-  useEffect(() => {
-    if (!debouncedQuery) {
-      setResults(null)
-      return
-    }
-    // Ignore answers for queries the user has already typed past
-    let current = true
-    searchItems({ data: debouncedQuery }).then((found) => {
-      if (current) setResults(found)
-    })
-    return () => {
-      current = false
-    }
-  }, [debouncedQuery])
 
   // Close the results when clicking anywhere else
   useEffect(() => {
@@ -50,7 +35,6 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
 
   const reset = () => {
     setQuery("")
-    setResults(null)
     setOpen(false)
   }
 
@@ -106,15 +90,15 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
             id={panelId}
             className="seitenfarben text-foreground fixed inset-x-2 top-14 z-50 md:absolute md:inset-x-0 md:top-full md:mt-1 rounded-lg border bg-background shadow-lg overflow-hidden"
           >
-            {results === null ? (
-              <p className="p-3 text-sm text-muted-foreground">Suche...</p>
-            ) : results.length === 0 ? (
+            {search.kind !== "found" ? (
+              <SearchStatus search={search} className="p-3 text-sm" />
+            ) : search.results.length === 0 ? (
               <p className="p-3 text-sm text-muted-foreground">
                 Keine Items gefunden
               </p>
             ) : (
               <ul aria-label="Suchergebnisse">
-                {results.slice(0, MAX_RESULTS).map((item) => (
+                {search.results.slice(0, MAX_RESULTS).map((item) => (
                   <li key={item.id}>
                     <SearchResult item={item} onOpen={reset} />
                   </li>
@@ -159,20 +143,7 @@ function SearchResult({ item, onOpen }: { item: Item; onOpen: () => void }) {
       onClick={onOpen}
       className="flex items-center gap-3 p-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
     >
-      {item.imagePath ? (
-        <img
-          src={imageUrl("items", item.imagePath, "s")}
-          alt=""
-          className="size-10 shrink-0 rounded object-cover"
-        />
-      ) : (
-        <div className="flex size-10 shrink-0 items-center justify-center rounded bg-muted">
-          <PackageIcon
-            className="size-5 text-muted-foreground"
-            aria-hidden="true"
-          />
-        </div>
-      )}
+      <Thumb folder="items" imagePath={item.imagePath} size="sm" />
       <span className="min-w-0">
         <span className="block truncate font-medium">{item.name}</span>
         {item.locationName && (

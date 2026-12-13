@@ -1,13 +1,6 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { UnusedImages } from "@components/UnusedImages"
 import { Button } from "@components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@components/ui/dialog"
 import { createFileRoute } from "@tanstack/react-router"
 import { Download, Loader2, RotateCcw, Trash2 } from "lucide-react"
 import { useState } from "react"
@@ -43,14 +36,7 @@ function BackupPage() {
   const initialBackups = Route.useLoaderData()
   const [backups, setBackups] = useState<BackupInfo[]>(initialBackups)
   const [isGenerating, setIsGenerating] = useState(false)
-  const [deletingFile, setDeletingFile] = useState<string | null>(null)
-  const [restoringFile, setRestoringFile] = useState<string | null>(null)
   const [restoreResult, setRestoreResult] = useState<string | null>(null)
-  // The backup waiting for the user to confirm its deletion
-  const [confirmingDelete, setConfirmingDelete] = useState<string | null>(null)
-  const [confirmingRestore, setConfirmingRestore] = useState<string | null>(
-    null,
-  )
 
   const handleGenerate = async () => {
     setIsGenerating(true)
@@ -66,19 +52,17 @@ function BackupPage() {
   }
 
   const handleDelete = async (filename: string) => {
-    setDeletingFile(filename)
     try {
       await deleteBackup({ data: filename })
-      setBackups((prev) => prev.filter((b) => b.filename !== filename))
     } catch (error) {
       showError(error, "Das Backup konnte nicht gelöscht werden.")
-    } finally {
-      setDeletingFile(null)
+      return false
     }
+    setBackups((prev) => prev.filter((b) => b.filename !== filename))
   }
 
+  // The outcome, good or bad, shows on the page
   const handleRestore = async (filename: string) => {
-    setRestoringFile(filename)
     setRestoreResult(null)
     try {
       const taskId = await startRestore({ data: filename })
@@ -88,8 +72,6 @@ function BackupPage() {
       // biome-ignore lint/suspicious/noConsole: runs in the browser
       console.error("Restore failed:", error)
       setRestoreResult(errorMessage(error, "Wiederherstellung fehlgeschlagen"))
-    } finally {
-      setRestoringFile(null)
     }
   }
 
@@ -153,32 +135,33 @@ function BackupPage() {
                     Download
                   </a>
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setConfirmingRestore(backup.filename)}
-                  disabled={restoringFile === backup.filename}
-                >
-                  {restoringFile === backup.filename ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <RotateCcw className="mr-2 h-4 w-4" />
-                  )}
-                  Restore
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  onClick={() => setConfirmingDelete(backup.filename)}
-                  disabled={deletingFile === backup.filename}
-                  aria-label="Backup löschen"
-                >
-                  {deletingFile === backup.filename ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Trash2 className="h-4 w-4" />
-                  )}
-                </Button>
+                <ConfirmDialog
+                  title="Backup wiederherstellen?"
+                  description={`Möchtest du „${backup.filename}“ wirklich wiederherstellen? Alle aktuellen Daten werden überschrieben. Konten, die ein Admin gelöscht hat, bleiben gelöscht.`}
+                  confirmLabel="Wiederherstellen"
+                  onConfirm={() => handleRestore(backup.filename)}
+                  trigger={
+                    <Button variant="outline" size="sm">
+                      <RotateCcw className="mr-2 h-4 w-4" />
+                      Restore
+                    </Button>
+                  }
+                />
+                <ConfirmDialog
+                  title="Backup löschen?"
+                  description={`Möchtest du „${backup.filename}“ wirklich löschen? Das kann nicht rückgängig gemacht werden.`}
+                  confirmLabel="Löschen"
+                  onConfirm={() => handleDelete(backup.filename)}
+                  trigger={
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      aria-label="Backup löschen"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  }
+                />
               </div>
             </div>
           ))}
@@ -186,72 +169,6 @@ function BackupPage() {
       )}
 
       <UnusedImages />
-
-      <Dialog
-        open={confirmingRestore !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmingRestore(null)
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Backup wiederherstellen</DialogTitle>
-            <DialogDescription className="break-all">
-              Möchtest du "{confirmingRestore}" wirklich wiederherstellen? Alle
-              aktuellen Daten werden überschrieben. Konten, die ein Admin
-              gelöscht hat, bleiben gelöscht.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setConfirmingRestore(null)}
-            >
-              Abbrechen
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (confirmingRestore) handleRestore(confirmingRestore)
-                setConfirmingRestore(null)
-              }}
-            >
-              Wiederherstellen
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={confirmingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) setConfirmingDelete(null)
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Backup löschen</DialogTitle>
-            <DialogDescription className="break-all">
-              Möchtest du "{confirmingDelete}" wirklich löschen? Das kann nicht
-              rückgängig gemacht werden.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmingDelete(null)}>
-              Abbrechen
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={() => {
-                if (confirmingDelete) handleDelete(confirmingDelete)
-                setConfirmingDelete(null)
-              }}
-            >
-              Löschen
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   )
 }

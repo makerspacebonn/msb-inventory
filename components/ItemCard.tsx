@@ -1,14 +1,8 @@
+import { Thumb } from "@components/Thumb"
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import {
-  ImageOffIcon,
-  LayersIcon,
-  MapPinIcon,
-  PackageXIcon,
-  SearchXIcon,
-} from "lucide-react"
+import { LayersIcon, MapPinIcon, PackageXIcon, SearchXIcon } from "lucide-react"
 import type { ReactNode } from "react"
-import { responsiveImage } from "@/src/lib/imageUrls"
 
 // Matches the grid columns in ItemList, so the browser picks the smallest
 // image that is still sharp at the tile's size
@@ -31,23 +25,14 @@ export function ItemCard({
         className="block rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <div className="aspect-square overflow-hidden rounded-lg border bg-muted transition-shadow group-hover:shadow-md">
-          {item.imagePath ? (
-            // The name below already labels the link, so the image is decorative
-            <img
-              className="h-full w-full object-cover transition-transform group-hover:scale-105"
-              {...responsiveImage("items", item.imagePath, TILE_SIZES)}
-              alt=""
-              loading="lazy"
-            />
-          ) : (
-            <div
-              className="flex h-full w-full flex-col items-center justify-center gap-1 text-muted-foreground"
-              aria-hidden="true"
-            >
-              <ImageOffIcon className="h-8 w-8" />
-              <span className="text-sm">Kein Foto</span>
-            </div>
-          )}
+          {/* The name below already labels the link */}
+          <Thumb
+            folder="items"
+            imagePath={item.imagePath}
+            size="tile"
+            sizes={TILE_SIZES}
+            className="h-full rounded-none transition-transform group-hover:scale-105"
+          />
         </div>
         <p className="mt-2 line-clamp-2 text-sm font-semibold leading-snug wrap-anywhere group-hover:underline">
           {item.name}

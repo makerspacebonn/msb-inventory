@@ -1,4 +1,6 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { MyCropper } from "@components/form/MyCropper"
+import { WayThere } from "@components/item/WayThere"
 import {
   LabelSheetItemsButton,
   LabelSheetSubtreeButton,
@@ -14,8 +16,8 @@ import {
   collectMarkers,
   MarkerStep,
 } from "@components/location/LocationMarkers"
-import { LocationPathPhotos } from "@components/location/LocationPathPhotos"
 import { QRCodeLabel } from "@components/QRCodeLabel"
+import { Thumb } from "@components/Thumb"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -44,7 +46,6 @@ import {
 } from "@/src/actions/locationActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
-import { GRID_TILE_SIZES, responsiveImage } from "@/src/lib/imageUrls"
 import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
@@ -81,7 +82,6 @@ function RouteComponent() {
   const { isLoggedIn } = useAuth()
   const [newImage, setNewImage] = useState("")
   const [isDialogOpen, setIsDialogOpen] = useState(false)
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
 
   const parentLocation =
     locationPath.length > 1 ? locationPath[locationPath.length - 2] : null
@@ -120,14 +120,13 @@ function RouteComponent() {
   }
 
   const handleDelete = async () => {
-    if (!currentLocation) return
+    if (!currentLocation) return false
     try {
       await deleteLocationAction({ data: currentLocation.id })
     } catch (error) {
       showError(error, "Die Location konnte nicht gelöscht werden.")
-      return
+      return false
     }
-    setIsDeleteDialogOpen(false)
     await goToLocation(parentLocation?.id)
   }
 
@@ -256,11 +255,12 @@ function RouteComponent() {
                       </Dialog>
                     )}
                     {canDelete && (
-                      <Dialog
-                        open={isDeleteDialogOpen}
-                        onOpenChange={setIsDeleteDialogOpen}
-                      >
-                        <DialogTrigger asChild>
+                      <ConfirmDialog
+                        title="Location löschen?"
+                        description={`„${currentLocation.name}“ wird gelöscht. Im Änderungsprotokoll lässt sich das rückgängig machen.`}
+                        confirmLabel="Löschen"
+                        onConfirm={handleDelete}
+                        trigger={
                           <Button
                             variant="outline"
                             size="sm"
@@ -268,29 +268,8 @@ function RouteComponent() {
                           >
                             <Trash2Icon className="w-4 h-4 text-destructive" />
                           </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Location löschen</DialogTitle>
-                            <DialogDescription>
-                              Möchtest du "{currentLocation.name}" wirklich
-                              löschen? Diese Aktion kann nicht rückgängig
-                              gemacht werden.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <DialogFooter>
-                            <DialogClose asChild>
-                              <Button variant="outline">Abbrechen</Button>
-                            </DialogClose>
-                            <Button
-                              variant="destructive"
-                              onClick={handleDelete}
-                            >
-                              Löschen
-                            </Button>
-                          </DialogFooter>
-                        </DialogContent>
-                      </Dialog>
+                        }
+                      />
                     )}
                   </>
                 )
@@ -300,7 +279,13 @@ function RouteComponent() {
               {isLoggedIn && (
                 <NewLocationButton onClick={create.start} className="w-full" />
               )}
-              <LocationPathPhotos locationPath={locationPath} />
+              {locationPath.length > 1 && (
+                <WayThere
+                  way={locationPath.slice(0, -1)}
+                  target={currentLocation}
+                  title="Weg zu diesem Ort"
+                />
+              )}
             </CurrentLocationCard>
           ) : null
         }
@@ -319,22 +304,11 @@ function RouteComponent() {
                       params={{ itemId: item.id.toString() }}
                       className="border rounded-lg p-3 flex flex-col items-center gap-2 hover:bg-muted transition-colors"
                     >
-                      {item.imagePath ? (
-                        <img
-                          {...responsiveImage(
-                            "items",
-                            item.imagePath,
-                            GRID_TILE_SIZES,
-                          )}
-                          loading="lazy"
-                          alt={item.name}
-                          className="w-full aspect-square object-cover rounded-lg"
-                        />
-                      ) : (
-                        <div className="w-full aspect-square rounded-2xl bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center">
-                          <PackageIcon className="w-12 h-12 text-muted-foreground" />
-                        </div>
-                      )}
+                      <Thumb
+                        folder="items"
+                        imagePath={item.imagePath}
+                        size="tile"
+                      />
                       <span className="text-sm font-medium text-center">
                         {item.name}
                       </span>

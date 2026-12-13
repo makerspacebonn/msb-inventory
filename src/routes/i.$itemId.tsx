@@ -48,8 +48,8 @@ function RouteComponent() {
 
   const { save } = useSaveAndReload()
   const handleDeleteLocation = async () => {
-    if (!item) return
-    await save(
+    if (!item) return false
+    return save(
       () => removeItemLocation({ data: item.id }),
       "Ort entfernt",
       "Der Ort konnte nicht entfernt werden.",
@@ -57,14 +57,15 @@ function RouteComponent() {
   }
 
   const handleDelete = async () => {
-    if (!item) return
+    if (!item) return false
     try {
       await deleteItem({ data: item.id })
     } catch (error) {
       showError(error, "Das Item konnte nicht gelöscht werden.")
-      return
+      return false
     }
     await navigate({ to: "/items" })
+    return true
   }
 
   if (!item) {

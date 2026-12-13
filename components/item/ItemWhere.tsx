@@ -16,7 +16,7 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
   }
   // The chain starts with the innermost location
   const [inner, ...outer] = chain
-  const way = [...outer].reverse()
+  const way = [...chain].reverse()
   // A missing item isn't where the photo shows; it was there last (UX-047)
   const missing = item.missingSince !== null
 
@@ -77,7 +77,14 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
           Hier lag es zuletzt. Schau auch in der Nähe.
         </p>
       )}
-      {way.length > 0 && <WayThere way={way} item={item} />}
+      {outer.length > 0 && (
+        <WayThere
+          way={way}
+          target={item}
+          title="Weg zum Item"
+          innermostShownAbove
+        />
+      )}
     </section>
   )
 }

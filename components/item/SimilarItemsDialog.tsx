@@ -1,3 +1,4 @@
+import { ItemThumb } from "@components/item/ItemThumb"
 import { Button } from "@components/ui/button"
 import {
   Dialog,
@@ -9,8 +10,7 @@ import {
 } from "@components/ui/dialog"
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { ImageOffIcon, MapPinIcon } from "lucide-react"
-import { imageUrl } from "@/src/lib/imageUrls"
+import { MapPinIcon } from "lucide-react"
 
 /**
  * "Is it one of those?" while adding an item (UX-020): similar existing
@@ -68,24 +68,8 @@ function SimilarItemRow({ item }: { item: Item }) {
       params={{ itemId: item.id.toString() }}
       className="flex items-center gap-3 rounded-md p-1.5 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
     >
-      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-md border bg-muted">
-        {item.imagePath ? (
-          // The name next to it labels the link, so the image is decorative
-          <img
-            className="h-full w-full object-cover"
-            src={imageUrl("items", item.imagePath, "s")}
-            alt=""
-            loading="lazy"
-          />
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center text-muted-foreground"
-            aria-hidden="true"
-          >
-            <ImageOffIcon className="h-6 w-6" />
-          </div>
-        )}
-      </div>
+      {/* The name next to it labels the link, so the image is decorative */}
+      <ItemThumb item={item} />
       <div className="min-w-0">
         <p className="line-clamp-2 text-sm font-semibold leading-snug">
           {item.name}

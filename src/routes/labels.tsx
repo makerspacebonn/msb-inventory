@@ -1,4 +1,8 @@
-import { addItemsInLocation } from "@components/labels/LabelSheetButtons"
+import {
+  addItemsInLocation,
+  addLocationSubtree,
+} from "@components/labels/LabelSheetButtons"
+import { SearchStatus } from "@components/SearchStatus"
 import { Badge } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { Input } from "@components/ui/input"
@@ -15,13 +19,10 @@ import {
 import { useEffect, useId, useState } from "react"
 import { toast } from "sonner"
 import { searchItems } from "@/src/actions/itemActions"
-import {
-  fetchLabelData,
-  fetchLocationSubtree,
-} from "@/src/actions/labelActions"
+import { fetchLabelData } from "@/src/actions/labelActions"
 import { searchLocations } from "@/src/actions/locationActions"
 import { type LabelEntry, useLabelSheet } from "@/src/context/LabelSheetContext"
-import { useDebounce } from "@/src/hooks/useDebounce"
+import { useSearch } from "@/src/hooks/useSearch"
 import { requireLogin } from "@/src/lib/access"
 import {
   findTemplate,
@@ -464,45 +465,14 @@ function CollectingToggle() {
 function AddEntries() {
   const sheet = useLabelSheet()
   const [query, setQuery] = useState("")
-  const debounced = useDebounce(query.trim(), 250)
-  const [results, setResults] = useState<{
-    items: { id: number; name: string }[]
-    locations: { id: number; name: string; path: string }[]
-  } | null>(null)
-
-  useEffect(() => {
-    if (!debounced) {
-      setResults(null)
-      return
-    }
-    let current = true
-    Promise.all([
-      searchItems({ data: debounced }),
-      searchLocations({ data: debounced }),
-    ]).then(([items, locations]) => {
-      if (current) {
-        setResults({
-          items: items.slice(0, 8),
-          locations: locations.slice(0, 8),
-        })
-      }
-    })
-    return () => {
-      current = false
-    }
-  }, [debounced])
-
-  const addSubtree = async (locationId: number) => {
-    try {
-      const locations = await fetchLocationSubtree({ data: locationId })
-      sheet.add(
-        locations.map(({ id, name }) => ({ kind: "location", id, name })),
-      )
-      toast.success(`${locations.length} Orte hinzugefügt`)
-    } catch {
-      toast.error("Die Unterorte konnten nicht geladen werden")
-    }
-  }
+  const search = useSearch(query, async (q) => {
+    const [items, locations] = await Promise.all([
+      searchItems({ data: q }),
+      searchLocations({ data: q }),
+    ])
+    return { items: items.slice(0, 8), locations: locations.slice(0, 8) }
+  })
+  const results = search.kind === "found" ? search.results : null
 
   return (
     <div className="space-y-2">
@@ -513,6 +483,7 @@ function AddEntries() {
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
+      <SearchStatus search={search} />
       {results && (
         <ul
           aria-label="Suchergebnisse"
@@ -544,7 +515,7 @@ function AddEntries() {
                 size="sm"
                 aria-label={`${location.name} mit Unterorten hinzufügen`}
                 title="Mit Unterorten"
-                onClick={() => addSubtree(location.id)}
+                onClick={() => addLocationSubtree(location.id, sheet.add)}
               >
                 <ListTreeIcon className="w-4 h-4" />
               </Button>

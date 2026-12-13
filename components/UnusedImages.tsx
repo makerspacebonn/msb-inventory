@@ -1,12 +1,5 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { Button } from "@components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@components/ui/dialog"
 import { Loader2 } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -29,22 +22,20 @@ const images = (count: number) => (count === 1 ? "1 Bild" : `${count} Bilder`)
 /** OPS-004: admins free the space of images nothing needs anymore */
 export function UnusedImages() {
   const [found, setFound] = useState<ImageCleanup | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [confirming, setConfirming] = useState(false)
+  const [checking, setChecking] = useState(false)
 
   const handleCheck = async () => {
-    setBusy(true)
+    setChecking(true)
     try {
       setFound(await checkUnusedImages())
     } catch (error) {
       showError(error, "Die Bilder konnten nicht geprüft werden.")
     } finally {
-      setBusy(false)
+      setChecking(false)
     }
   }
 
   const handleRemove = async () => {
-    setBusy(true)
     try {
       const removed = await removeUnusedImages()
       if (removed.kind === "ready") {
@@ -57,9 +48,7 @@ export function UnusedImages() {
       }
     } catch (error) {
       showError(error, "Die Bilder konnten nicht gelöscht werden.")
-    } finally {
-      setBusy(false)
-      setConfirming(false)
+      return false
     }
   }
 
@@ -92,60 +81,29 @@ export function UnusedImages() {
           variant="outline"
           className="min-h-11"
           onClick={handleCheck}
-          disabled={busy}
+          disabled={checking}
         >
-          {busy && !confirming && (
-            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          )}
+          {checking && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Ungenutzte Bilder suchen
         </Button>
         {found?.kind === "ready" && found.count > 0 && (
-          <Button
-            variant="destructive"
-            className="min-h-11"
-            onClick={() => setConfirming(true)}
-            disabled={busy}
-          >
-            Löschen
-          </Button>
+          <ConfirmDialog
+            title="Ungenutzte Bilder löschen?"
+            description={`${images(found.count)} mit ${space(found.bytes)} löschen? Was bis dahin wieder gebraucht wird, bleibt. Das Löschen kann nur ein Backup rückgängig machen.`}
+            confirmLabel="Löschen"
+            onConfirm={handleRemove}
+            trigger={
+              <Button
+                variant="destructive"
+                className="min-h-11"
+                disabled={checking}
+              >
+                Löschen
+              </Button>
+            }
+          />
         )}
       </div>
-
-      <Dialog
-        open={confirming}
-        onOpenChange={(open) => {
-          if (!busy) setConfirming(open)
-        }}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Ungenutzte Bilder löschen</DialogTitle>
-            <DialogDescription>
-              {found?.kind === "ready" &&
-                `${images(found.count)} mit ${space(found.bytes)} löschen? `}
-              Was bis dahin wieder gebraucht wird, bleibt. Das Löschen kann nur
-              ein Backup rückgängig machen.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setConfirming(false)}
-              disabled={busy}
-            >
-              Abbrechen
-            </Button>
-            <Button
-              variant="destructive"
-              onClick={handleRemove}
-              disabled={busy}
-            >
-              {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Löschen
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </section>
   )
 }

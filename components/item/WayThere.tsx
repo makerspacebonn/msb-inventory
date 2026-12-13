@@ -1,14 +1,29 @@
-import type { Item, Location } from "@server/app/types"
-import { ChevronRightIcon, MapPinIcon } from "lucide-react"
+import { Thumb } from "@components/Thumb"
+import type { Location, ParentLocationMarker } from "@server/app/types"
+import { ChevronRightIcon } from "lucide-react"
 import { type MouseEvent, useRef, useState } from "react"
-import { imageUrl } from "@/src/lib/imageUrls"
+import { wayToItem } from "@/src/lib/wayToItem"
 import { WholeWay } from "./WholeWay"
 
 /**
  * The outer locations, outermost first; each opens the whole way at that
- * step (UX-046)
+ * step (UX-046). Used for items and locations alike (ARCH-017)
  */
-export function WayThere({ way, item }: { way: Location[]; item: Item }) {
+export function WayThere({
+  way,
+  target,
+  title,
+  innermostShownAbove = false,
+}: {
+  /** The locations around the target, outermost first */
+  way: Location[]
+  /** The page already shows the innermost one large: not again in the strip */
+  innermostShownAbove?: boolean
+  /** Where the way leads, and where it is in the innermost photo */
+  target: { name: string; parentLocationMarker?: ParentLocationMarker | null }
+  /** The whole way's heading, e.g. "Weg zum Item" */
+  title: string
+}) {
   const [at, setAt] = useState<number | "start" | null>(null)
   // Focus returns to the button that opened the whole way
   const opener = useRef<HTMLButtonElement | null>(null)
@@ -31,7 +46,7 @@ export function WayThere({ way, item }: { way: Location[]; item: Item }) {
         </button>
       </div>
       <ol className="flex gap-2 overflow-x-auto">
-        {way.map((location) => (
+        {(innermostShownAbove ? way.slice(0, -1) : way).map((location) => (
           <li key={location.id} className="w-[calc((100%-1.5rem)/4)] shrink-0">
             <button
               type="button"
@@ -39,21 +54,13 @@ export function WayThere({ way, item }: { way: Location[]; item: Item }) {
               aria-label={`${location.name} auf dem Weg zeigen`}
               className="block w-full rounded-lg text-center text-sm hover:underline"
             >
-              {location.imagePath ? (
-                <img
-                  src={imageUrl("locations", location.imagePath, "s")}
-                  alt=""
-                  loading="lazy"
-                  className="mb-1 aspect-square w-full rounded-lg bg-black object-cover"
-                />
-              ) : (
-                <span
-                  className="mb-1 flex aspect-square w-full items-center justify-center rounded-lg bg-muted text-muted-foreground"
-                  aria-hidden="true"
-                >
-                  <MapPinIcon className="size-6" />
-                </span>
-              )}
+              <Thumb
+                folder="locations"
+                imagePath={location.imagePath}
+                size="tile"
+                sizes="96px"
+                className="mb-1 bg-black"
+              />
               <span className="line-clamp-2 block hyphens-auto wrap-break-word">
                 {location.name}
               </span>
@@ -62,7 +69,9 @@ export function WayThere({ way, item }: { way: Location[]; item: Item }) {
         ))}
       </ol>
       <WholeWay
-        item={item}
+        title={title}
+        target={target.name}
+        steps={wayToItem([...way].reverse(), target)}
         at={at}
         onClose={() => {
           setAt(null)

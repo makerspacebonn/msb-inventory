@@ -1,15 +1,6 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { ItemRowLink } from "@components/item/ItemRowLink"
 import { Button } from "@components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@components/ui/dialog"
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import type { Item, ItemGroup } from "@server/app/types"
 import { MapPinIcon, XIcon } from "lucide-react"
@@ -77,8 +68,12 @@ function RemoveMember({ group, item }: { group: GroupRef; item: Item }) {
       `"${item.name}" aus "${group.name}" entfernt`,
     )
   return (
-    <Dialog>
-      <DialogTrigger asChild>
+    <ConfirmDialog
+      title="Aus der Gruppe entfernen?"
+      description={`„${item.name}“ gehört dann nicht mehr zu „${group.name}“. Das Item selbst bleibt. Im Änderungsprotokoll lässt sich das rückgängig machen.`}
+      confirmLabel="Entfernen"
+      onConfirm={remove}
+      trigger={
         <Button
           variant="ghost"
           size="icon"
@@ -88,27 +83,7 @@ function RemoveMember({ group, item }: { group: GroupRef; item: Item }) {
         >
           <XIcon />
         </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Aus der Gruppe entfernen?</DialogTitle>
-          <DialogDescription className="wrap-anywhere">
-            „{item.name}“ gehört dann nicht mehr zu „{group.name}“. Das Item
-            selbst bleibt. Im Änderungsprotokoll lässt sich das rückgängig
-            machen.
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">Abbrechen</Button>
-          </DialogClose>
-          <DialogClose asChild>
-            <Button variant="destructive" onClick={remove}>
-              Entfernen
-            </Button>
-          </DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      }
+    />
   )
 }

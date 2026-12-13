@@ -1,29 +1,35 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import type { Item } from "@server/app/types"
+import type { Location } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
 import { ChevronRightIcon, XIcon } from "lucide-react"
 import { responsiveImage } from "@/src/lib/imageUrls"
-import { wayToItem } from "@/src/lib/wayToItem"
+import type { WayStep } from "@/src/lib/wayToItem"
 import { MarkerRing } from "../photo/MarkerRing"
 
 /**
- * The whole way to the item, from the building to its place (UX-046): each
- * step with its photo and a ring where the next step is. It opens at the
- * step `at` (a location id), or at the start. A step opens its location
- * page; going back from there returns to the item
+ * The whole way to an item or a location, from the building inwards
+ * (UX-046, the same on both pages since ARCH-017): each step with its photo
+ * and a ring where the next step is. It opens at the step `at` (a location
+ * id), or at the start. A step opens its location page; going back from
+ * there returns here
  */
 export function WholeWay({
-  item,
+  title,
+  target,
+  steps,
   at,
   onClose,
 }: {
-  item: Item
+  /** "Weg zum Item" */
+  title: string
+  /** The name of what the way leads to */
+  target: string
+  steps: WayStep<Location>[]
   /** Open at this location; null is closed */
   at: number | "start" | null
   /** Closed; focus goes back to what opened it */
   onClose: () => void
 }) {
-  const steps = wayToItem(item.locationChain ?? [], item)
   return (
     <DialogPrimitive.Root
       open={at !== null}
@@ -47,7 +53,7 @@ export function WholeWay({
           <div className="mx-auto max-w-128 px-4 pb-10">
             <div className="sticky top-0 z-10 -mx-4 flex items-center gap-2 bg-background/95 py-2 pr-2 pl-4 backdrop-blur">
               <DialogPrimitive.Title className="flex-1 text-lg font-bold">
-                Weg zum Item
+                {title}
               </DialogPrimitive.Title>
               <DialogPrimitive.Close
                 aria-label="Schließen"
@@ -56,7 +62,7 @@ export function WholeWay({
                 <XIcon className="size-6" aria-hidden="true" />
               </DialogPrimitive.Close>
             </div>
-            <p className="font-semibold wrap-anywhere">{item.name}</p>
+            <p className="font-semibold wrap-anywhere">{target}</p>
             <DialogPrimitive.Description className="mb-4 text-sm text-muted-foreground">
               Von außen nach innen. Der grüne Ring zeigt jeweils, wo es
               weitergeht.

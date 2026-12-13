@@ -41,7 +41,7 @@ test.describe("Location labels", () => {
     await page.getByRole("button", { name: "Label drucken" }).click()
 
     const dialog = page.getByRole("dialog", { name: "Label drucken?" })
-    await expect(dialog).toContainText('"Werkbank 1"')
+    await expect(dialog).toContainText("„Werkbank 1“")
     await expect(dialog).toContainText("Ort 10")
     // Without a broker no printer reports, so printing is blocked with a reason
     await expect(dialog).toContainText("Kein Labeldrucker gefunden.")

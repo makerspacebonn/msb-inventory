@@ -1,14 +1,5 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { Button } from "@components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@components/ui/dialog"
 import { Download, Printer } from "lucide-react"
 import { QRCodeCanvas } from "qrcode.react"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -126,7 +117,7 @@ export function QRCodeLabel({
   const labelSize = printer ? labelPixelSize(printer) : null
 
   const handlePrint = async () => {
-    if (!printer) return
+    if (!printer) return false
     setIsPrinting(true)
     try {
       await printLabelFn({
@@ -142,6 +133,7 @@ export function QRCodeLabel({
       toast.success("Label gedruckt")
     } catch (error) {
       showError(error, "Das Label konnte nicht gedruckt werden.")
+      return false
     } finally {
       setIsPrinting(false)
     }
@@ -180,41 +172,29 @@ export function QRCodeLabel({
         </Button>
 
         {isLoggedIn && (
-          <Dialog>
-            <DialogTrigger asChild>
+          <ConfirmDialog
+            title="Label drucken?"
+            description={`Ein QR-Code-Label für „${name}“ (${caption}) wird an den Labeldrucker gesendet.`}
+            confirmLabel="Drucken"
+            destructive={false}
+            canConfirm={printer !== null}
+            onConfirm={handlePrint}
+            trigger={
               <Button variant="outline" size="sm" disabled={isPrinting}>
                 <Printer className="w-4 h-4 mr-2" />
                 {isPrinting ? "Drucke..." : "Label drucken"}
               </Button>
-            </DialogTrigger>
-            <DialogContent showCloseButton={false}>
-              <DialogHeader>
-                <DialogTitle>Label drucken?</DialogTitle>
-                <DialogDescription>
-                  Ein QR-Code Label für "{name}" ({caption}) wird an den
-                  Labeldrucker gesendet.
-                </DialogDescription>
-              </DialogHeader>
-              <LabelPrinterChoice selected={printer} onSelect={setPrinter} />
-              {labelSize && (
-                <LabelPreview
-                  content={{ link: url, id: printedId, name }}
-                  widthPx={labelSize.widthPx}
-                  heightPx={labelSize.heightPx}
-                />
-              )}
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline">Abbrechen</Button>
-                </DialogClose>
-                <DialogClose asChild>
-                  <Button onClick={handlePrint} disabled={!printer}>
-                    Drucken
-                  </Button>
-                </DialogClose>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+            }
+          >
+            <LabelPrinterChoice selected={printer} onSelect={setPrinter} />
+            {labelSize && (
+              <LabelPreview
+                content={{ link: url, id: printedId, name }}
+                widthPx={labelSize.widthPx}
+                heightPx={labelSize.heightPx}
+              />
+            )}
+          </ConfirmDialog>
         )}
       </div>
     </div>

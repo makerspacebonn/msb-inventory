@@ -1,8 +1,7 @@
+import { Thumb } from "@components/Thumb"
 import type { Location } from "@server/app/types"
 import { hasImage } from "@server/app/types"
-import { MapPinIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
-import { imageUrl } from "@/src/lib/imageUrls"
 import {
   type ExistingMarker,
   LocationImageWithMarkers,
@@ -38,16 +37,15 @@ export function CurrentLocationCard({
             onClick={() => setEnlarged(!enlarged)}
             aria-label={enlarged ? "Bild verkleinern" : "Bild vergrößern"}
           >
-            <img
-              src={imageUrl("locations", location.imagePath, "s")}
+            <Thumb
+              folder="locations"
+              imagePath={location.imagePath}
+              size="md"
               alt={location.name}
-              className="w-16 h-16 rounded-lg object-cover"
             />
           </button>
         ) : (
-          <div className="w-16 h-16 flex-shrink-0 rounded-lg bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center">
-            <MapPinIcon className="w-6 h-6 text-muted-foreground" />
-          </div>
+          <Thumb folder="locations" imagePath={null} size="md" />
         )}
         <div className="flex-1 min-w-0">
           <h2 className="text-xl font-bold">{location.name}</h2>

@@ -161,18 +161,26 @@ Most duplication found in the review bypasses something the project already has:
 
 ---
 
-### ARCH-017: Shared building blocks for repeated screens
+### ARCH-017: Shared building blocks for repeated screens ✅ COMPLETED 2026-12-13
 **Priority:** Medium
 
 **Description:**
 The same screen pieces exist in several versions that look and behave slightly differently: about ten "are you sure?" dialogs, three searches with different handling of slow or failed answers, several item and location thumbnails with different placeholders, about seven ways to show a marker on a photo, and two ways to show the way to a place. Members see small inconsistencies, and a fix in one copy misses the others. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] All confirm dialogs look and behave the same, including while busy
-- [ ] All searches handle slow, outdated and failed answers the same way
-- [ ] Item and location thumbnails and their placeholders look the same everywhere
-- [ ] Markers on photos and the way to a place look the same on item and location pages
-- [ ] The app works as before for keyboard and screen reader users
+- [x] All confirm dialogs look and behave the same, including while busy
+- [x] All searches handle slow, outdated and failed answers the same way
+- [x] Item and location thumbnails and their placeholders look the same everywhere
+- [x] Markers on photos and the way to a place look the same on item and location pages
+- [x] The app works as before for keyboard and screen reader users
+
+**Implementation notes:**
+- `components/ConfirmDialog.tsx`: stays open and locked while its action runs, closes when done, stays open when the action returns false; used by all eleven confirm dialogs (`e2e/tests/failures.spec.ts` checks busy and failure)
+- `src/hooks/useSearch.ts` with `components/SearchStatus.tsx`: pause before searching, newest answer only, failures shown, earlier results kept until new ones arrive; used by the header, location and label searches
+- `components/Thumb.tsx`: small, medium and tile thumbnails with one placeholder per kind (package for items, pin for locations)
+- Every position on a photo uses `MarkerRing`, also while placing one
+- The location page shows its way with the item page's `WayThere`/`WholeWay` ("Weg zu diesem Ort"); `LocationPathPhotos` and `LocationComponent` are gone
+- The location delete dialog no longer claims it can't be undone
 
 ---
 

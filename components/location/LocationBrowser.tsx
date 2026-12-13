@@ -1,3 +1,5 @@
+import { SearchStatus } from "@components/SearchStatus"
+import { Thumb } from "@components/Thumb"
 import { Button } from "@components/ui/button"
 import { Input } from "@components/ui/input"
 import type { Location } from "@server/app/types"
@@ -8,20 +10,12 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react"
-import { type ReactNode, useRef, useState } from "react"
+import { type ReactNode, useState } from "react"
 import type { RecentLocation } from "@/lib/recent-locations"
 import { cn } from "@/lib/utils"
 import { searchLocations } from "@/src/actions/locationActions"
-import { GRID_TILE_SIZES, imageUrl, responsiveImage } from "@/src/lib/imageUrls"
+import { useSearch } from "@/src/hooks/useSearch"
 import { RecentLocationsList } from "./RecentLocationsList"
-
-type LocationWithPath = Location & { path: string }
-
-type SearchState =
-  | { kind: "idle" }
-  | { kind: "searching" }
-  | { kind: "failed" }
-  | { kind: "found"; results: LocationWithPath[] }
 
 type LocationBrowserProps = {
   locations: Location[]
@@ -56,30 +50,10 @@ export function LocationBrowser({
 }: LocationBrowserProps) {
   const atRoot = locationPath.length === 0
   const [searchQuery, setSearchQuery] = useState("")
-  const [search, setSearch] = useState<SearchState>({ kind: "idle" })
-  // Only the newest search's answer counts: an older one may arrive later
-  const latestSearch = useRef(0)
-
-  const handleSearch = async (query: string) => {
-    setSearchQuery(query)
-    const current = ++latestSearch.current
-    if (!query.trim()) {
-      setSearch({ kind: "idle" })
-      return
-    }
-    setSearch({ kind: "searching" })
-    const answer: SearchState = await searchLocations({ data: query }).then(
-      (results) => ({ kind: "found", results }),
-      () => ({ kind: "failed" }),
-    )
-    if (current === latestSearch.current) setSearch(answer)
-  }
-
-  const clearSearch = () => {
-    latestSearch.current++
-    setSearchQuery("")
-    setSearch({ kind: "idle" })
-  }
+  const search = useSearch(searchQuery, (query) =>
+    searchLocations({ data: query }),
+  )
+  const clearSearch = () => setSearchQuery("")
 
   return (
     <>
@@ -102,7 +76,7 @@ export function LocationBrowser({
         <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
           value={searchQuery}
-          onChange={(e) => handleSearch(e.target.value)}
+          onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Location suchen..."
           className="pl-9 pr-11"
         />
@@ -121,13 +95,9 @@ export function LocationBrowser({
       {/* Search results */}
       {searchQuery && (
         <div className="mb-6">
-          {search.kind === "searching" ? (
-            <p className="text-muted-foreground text-sm">Suche...</p>
-          ) : search.kind === "failed" ? (
-            <p role="alert" className="text-destructive text-sm">
-              Die Suche hat nicht geklappt. Bitte versuch es noch einmal.
-            </p>
-          ) : search.kind === "found" && search.results.length > 0 ? (
+          {search.kind !== "found" ? (
+            <SearchStatus search={search} />
+          ) : search.results.length > 0 ? (
             <div className="space-y-2">
               {search.results.map((location) => (
                 <button
@@ -139,18 +109,11 @@ export function LocationBrowser({
                     onLocationClick(location)
                   }}
                 >
-                  {location.imagePath ? (
-                    <img
-                      src={imageUrl("locations", location.imagePath, "s")}
-                      loading="lazy"
-                      alt=""
-                      className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
-                    />
-                  ) : (
-                    <div className="w-12 h-12 rounded-lg bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center flex-shrink-0">
-                      <MapPinIcon className="w-6 h-6 text-muted-foreground" />
-                    </div>
-                  )}
+                  <Thumb
+                    folder="locations"
+                    imagePath={location.imagePath}
+                    size="md"
+                  />
                   <div className="min-w-0">
                     <p className="font-medium truncate">{location.name}</p>
                     <p className="text-sm text-muted-foreground truncate">
@@ -220,22 +183,11 @@ export function LocationBrowser({
                   className="border rounded-lg p-2 flex flex-col items-center gap-2 hover:bg-muted transition-colors"
                   onClick={() => onLocationClick(location)}
                 >
-                  {location.imagePath ? (
-                    <img
-                      {...responsiveImage(
-                        "locations",
-                        location.imagePath,
-                        GRID_TILE_SIZES,
-                      )}
-                      loading="lazy"
-                      alt=""
-                      className="w-full aspect-square object-cover rounded-lg"
-                    />
-                  ) : (
-                    <div className="w-full aspect-square rounded-2xl bg-card border-2 border-dashed border-muted-foreground flex items-center justify-center">
-                      <MapPinIcon className="w-12 h-12 text-muted-foreground" />
-                    </div>
-                  )}
+                  <Thumb
+                    folder="locations"
+                    imagePath={location.imagePath}
+                    size="tile"
+                  />
                   <span className="text-sm font-medium text-center">
                     {location.name}
                   </span>

@@ -129,28 +129,28 @@ test.describe("Edit a location", () => {
   })
 })
 
-test.describe("Location path photos", () => {
-  test("shows the path from the top level as photos", async ({ page }) => {
+// ARCH-017: the same way as on an item's page
+test.describe("The way to a location", () => {
+  test("shows the way from the top level, with the marker", async ({
+    page,
+  }) => {
     // Schublade 1 sits in Werkstatt → Werkbank 1 (which has a photo)
     await page.goto("/locations?id=100")
 
-    const toggle = page.getByRole("button", { name: "Pfad anzeigen" })
-    await expect(toggle).toHaveAttribute("aria-expanded", "false")
-    await toggle.click()
-
-    const path = page.getByRole("list").filter({
-      has: page.getByRole("link", { name: "Werkstatt" }),
-    })
-    await expect(path.getByRole("link", { name: "Werkstatt" })).toBeVisible()
-    await expect(path.getByRole("link", { name: "Werkbank 1" })).toBeVisible()
+    await page.getByRole("button", { name: "Ganzen Weg zeigen" }).click()
+    const way = page.getByRole("dialog", { name: "Weg zu diesem Ort" })
+    await expect(way.getByRole("link")).toHaveText([
+      "1Werkstatt",
+      "2Werkbank 1",
+    ])
     await expect(
-      path.getByRole("button", { name: "Bild von Werkbank 1 vergrößern" }),
+      way.getByRole("img", { name: "Foto von Werkbank 1" }),
     ).toBeVisible()
-    // The current location is the card above, not part of the path
-    await expect(path.getByRole("link", { name: "Schublade 1" })).toHaveCount(0)
+    // The current location is what the way leads to, not a step of it
+    await expect(way.getByRole("link", { name: /Schublade 1/ })).toHaveCount(0)
 
-    await page.getByRole("button", { name: "Pfad ausblenden" }).click()
-    await expect(path).toHaveCount(0)
+    await way.getByRole("button", { name: "Schließen" }).click()
+    await expect(way).toBeHidden()
   })
 
   test("isn't offered for top-level locations", async ({ page }) => {
@@ -160,7 +160,7 @@ test.describe("Location path photos", () => {
       page.getByRole("heading", { name: "Werkstatt", exact: true }),
     ).toBeVisible()
     await expect(
-      page.getByRole("button", { name: "Pfad anzeigen" }),
+      page.getByRole("button", { name: "Ganzen Weg zeigen" }),
     ).toHaveCount(0)
   })
 })

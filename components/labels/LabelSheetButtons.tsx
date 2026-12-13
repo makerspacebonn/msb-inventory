@@ -12,6 +12,7 @@ import {
   type LabelEntryKind,
   useLabelSheet,
 } from "@/src/context/LabelSheetContext"
+import { showError } from "@/src/lib/showError"
 
 // These controls only appear while a label sheet is being put together
 // (started on the label page), so they don't clutter the pages otherwise.
@@ -71,13 +72,7 @@ export function LabelSheetSubtreeButton({
       onClick={async () => {
         setLoading(true)
         try {
-          const locations = await fetchLocationSubtree({ data: locationId })
-          sheet.add(
-            locations.map(({ id, name }) => ({ kind: "location", id, name })),
-          )
-          toast.success(`${locations.length} Orte auf dem Etikettenbogen`)
-        } catch {
-          toast.error("Die Unterorte konnten nicht geladen werden")
+          await addLocationSubtree(locationId, sheet.add)
         } finally {
           setLoading(false)
         }
@@ -127,8 +122,22 @@ export async function addItemsInLocation(
     }
     add(items.map(({ id, name }) => ({ kind: "item", id, name })))
     toast.success(`${items.length} Items auf dem Etikettenbogen`)
-  } catch {
-    toast.error("Die Items konnten nicht geladen werden")
+  } catch (error) {
+    showError(error, "Die Items konnten nicht geladen werden.")
+  }
+}
+
+/** Adds a location and all its sublocations, with feedback */
+export async function addLocationSubtree(
+  locationId: number,
+  add: ReturnType<typeof useLabelSheet>["add"],
+) {
+  try {
+    const locations = await fetchLocationSubtree({ data: locationId })
+    add(locations.map(({ id, name }) => ({ kind: "location", id, name })))
+    toast.success(`${locations.length} Orte auf dem Etikettenbogen`)
+  } catch (error) {
+    showError(error, "Die Unterorte konnten nicht geladen werden.")
   }
 }
 

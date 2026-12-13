@@ -1,5 +1,5 @@
+import { MarkerRing } from "@components/photo/MarkerRing"
 import { PhotoViewer } from "@components/photo/PhotoViewer"
-import { CircleIcon } from "lucide-react"
 import { useState } from "react"
 import { cropAround, type Percent } from "@/src/lib/cropAround"
 import { responsiveImage } from "@/src/lib/imageUrls"
@@ -87,14 +87,8 @@ function CroppedPhoto({
         alt={`Foto von ${name}`}
       />
       {crop && marker && (
-        <CircleIcon
-          className="absolute size-8 text-brand drop-shadow-[0_0_2px_white]"
-          strokeWidth={3}
-          aria-hidden="true"
-          style={{
-            top: `calc(${crop.marker.y}% - 1rem)`,
-            left: `calc(${crop.marker.x}% - 1rem)`,
-          }}
+        <MarkerRing
+          at={{ top: `${crop.marker.y}%`, left: `${crop.marker.x}%` }}
         />
       )}
     </div>

@@ -1,3 +1,4 @@
+import { ConfirmDialog } from "@components/ConfirmDialog"
 import { AddToGroupDialog } from "@components/group/AddToGroupDialog"
 import { Button } from "@components/ui/button"
 import {
@@ -22,8 +23,6 @@ import { type ReactNode, useState } from "react"
 import { toast } from "sonner"
 import { useLendingList } from "@/src/hooks/useLendingList"
 import type { ItemLendings } from "@/src/lib/lending"
-import { ItemDeleteDialog } from "./ItemDeleteDialog"
-import { ItemLocationDeleteDialog } from "./ItemLocationDeleteDialog"
 import { ItemQrDialog } from "./ItemQrDialog"
 import { type ItemSet, LendDialog } from "./LendDialog"
 
@@ -46,8 +45,8 @@ export function ItemMoreMenu({
   /** Someone has it already, so it can't be borrowed */
   lendings: ItemLendings
   sets: ItemSet[]
-  onDelete: () => void
-  onDeleteLocation: () => void
+  onDelete: () => Promise<boolean>
+  onDeleteLocation: () => Promise<boolean>
 }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [dialog, setDialog] = useState<Rare | null>(null)
@@ -148,13 +147,18 @@ export function ItemMoreMenu({
         memberOf={groupIds}
         {...dialogProps("group")}
       />
-      <ItemLocationDeleteDialog
-        onDeleteLocation={onDeleteLocation}
+      <ConfirmDialog
+        title="Ort entfernen?"
+        description="Das Item ist danach keinem Ort mehr zugeordnet. Im Änderungsprotokoll lässt sich das rückgängig machen."
+        confirmLabel="Entfernen"
+        onConfirm={onDeleteLocation}
         {...dialogProps("removeLocation")}
       />
-      <ItemDeleteDialog
-        itemName={item.name}
-        onDelete={onDelete}
+      <ConfirmDialog
+        title="Item löschen?"
+        description={`„${item.name}“ wird gelöscht. Im Änderungsprotokoll lässt sich das rückgängig machen.`}
+        confirmLabel="Löschen"
+        onConfirm={onDelete}
         {...dialogProps("delete")}
       />
     </>
