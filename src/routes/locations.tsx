@@ -105,10 +105,9 @@ function RouteComponent() {
   const handleSaveImage = async () => {
     if (!currentLocation || !newImage) return
     try {
-      const result = await updateLocation({
+      await updateLocation({
         data: { id: currentLocation.id, image: newImage },
       })
-      if (!result.success) throw new Error(result.message)
     } catch (error) {
       showError(error, "Das Bild konnte nicht gespeichert werden.")
       return
@@ -120,11 +119,14 @@ function RouteComponent() {
 
   const handleDelete = async () => {
     if (!currentLocation) return
-    const result = await deleteLocationAction({ data: currentLocation.id })
-    if (result.success) {
-      setIsDeleteDialogOpen(false)
-      await goToLocation(parentLocation?.id)
+    try {
+      await deleteLocationAction({ data: currentLocation.id })
+    } catch (error) {
+      showError(error, "Die Location konnte nicht gelöscht werden.")
+      return
     }
+    setIsDeleteDialogOpen(false)
+    await goToLocation(parentLocation?.id)
   }
 
   const handleBreadcrumbClick = (index: number) =>

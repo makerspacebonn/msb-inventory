@@ -128,11 +128,9 @@ export type ChangelogEntryWithUser = ChangelogEntry & {
   groupSize: number
 }
 
+/** What an undo did; a failed undo throws an AppError */
 export type UndoResult = {
-  success: boolean
-  action?: "deleted" | "restored"
-  error?: string
-  conflictId?: number
+  action: "deleted" | "restored"
   newId?: number
   /** How many changelog entries were undone */
   undoneCount?: number

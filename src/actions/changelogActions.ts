@@ -9,6 +9,7 @@ import type {
   UndoResult,
 } from "@/src/app/types"
 import { type Database, db } from "@/src/db"
+import { AppError } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
 import { reviveItemDates } from "@/src/lib/itemDates"
 import { pageSchema } from "@/src/lib/listLimits"
@@ -48,7 +49,9 @@ export const fetchChangelogEntry = createServerFn()
 async function loadUndoTarget(changelogId: number) {
   const changelog = new ChangelogRepository()
   const entry = await changelog.findById(changelogId)
-  if (!entry) return null
+  if (!entry) {
+    throw new AppError("NOT_FOUND", "Changelog-Eintrag nicht gefunden")
+  }
 
   const entries = await changelog.findWithGroup(entry)
   for (const member of entries) {
@@ -63,76 +66,50 @@ async function loadUndoTarget(changelogId: number) {
   return { entries, conflict: null }
 }
 
+/**
+ * A newer change to the entry blocks undoing it: an expected outcome the
+ * page shows next to that change, so a result and not an error
+ */
+type Blocked = { kind: "blocked"; conflictId: number; message: string }
+export type UndoCheck = { kind: "possible" } | Blocked
+export type UndoOutcome = ({ kind: "undone" } & UndoResult) | Blocked
+
+const blocked = (conflictId: number): Blocked => ({
+  kind: "blocked",
+  conflictId,
+  message: "Rückgängig nicht möglich: Es gibt eine neuere Änderung",
+})
+
 export const checkUndoConflict = createServerFn()
   .middleware([adminGuardMiddleware])
   .validator(input(idSchema))
-  .handler(
-    async ({
-      data: changelogId,
-    }): Promise<{
-      canUndo: boolean
-      error?: string
-      conflictId?: number
-      conflictMessage?: string
-    }> => {
-      const target = await loadUndoTarget(changelogId)
-      if (!target) {
-        return { canUndo: false, error: "Changelog-Eintrag nicht gefunden" }
-      }
-      if (target.conflict) {
-        return {
-          canUndo: false,
-          conflictId: target.conflict.id,
-          conflictMessage: `Eine neuere Änderung existiert (ID: ${target.conflict.id})`,
-        }
-      }
-      return { canUndo: true }
-    },
-  )
-
-/** Leaves the transaction, so everything undone so far is rolled back */
-class UndoFailed extends Error {
-  constructor(readonly result: UndoResult) {
-    super(result.error)
-  }
-}
+  .handler(async ({ data: changelogId }): Promise<UndoCheck> => {
+    const { conflict } = await loadUndoTarget(changelogId)
+    return conflict ? blocked(conflict.id) : { kind: "possible" }
+  })
 
 export const undoChange = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
   .validator(input(idSchema))
-  .handler(async ({ data: changelogId, context }): Promise<UndoResult> => {
+  .handler(async ({ data: changelogId, context }): Promise<UndoOutcome> => {
     const target = await loadUndoTarget(changelogId)
-    if (!target) {
-      return { success: false, error: "Changelog-Eintrag nicht gefunden" }
-    }
-    if (target.conflict) {
-      return {
-        success: false,
-        error: "Rückgängig nicht möglich: Es gibt neuere Änderungen",
-        conflictId: target.conflict.id,
-      }
-    }
+    if (target.conflict) return blocked(target.conflict.id)
 
     // The undo is one action too, so it can be undone as a whole again
     const groupId = target.entries.length > 1 ? uuidv7() : null
 
-    try {
-      return await db.transaction(async (tx) => {
-        const result = await undoEntries(
-          target.entries,
-          (entityType) => undoStores[entityType]?.(tx),
-          {
-            userId: context.userId,
-            record: (change) => recordChange({ ...change, groupId }, tx),
-          },
-        )
-        if (!result.success) throw new UndoFailed(result)
-        return result
-      })
-    } catch (error) {
-      if (error instanceof UndoFailed) return error.result
-      throw error
-    }
+    // A failure throws, which rolls back everything undone so far
+    const result = await db.transaction((tx) =>
+      undoEntries(
+        target.entries,
+        (entityType) => undoStores[entityType]?.(tx),
+        {
+          userId: context.userId,
+          record: (change) => recordChange({ ...change, groupId }, tx),
+        },
+      ),
+    )
+    return { kind: "undone", ...result }
   })
 
 const undoStores: Record<

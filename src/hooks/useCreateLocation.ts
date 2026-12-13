@@ -35,9 +35,9 @@ export function useCreateLocation(
 
   const save = async (marker: MarkerPosition | null) => {
     if (state.step === "idle" || !state.name.trim()) return
-    let result: Awaited<ReturnType<typeof createLocation>>
+    let created: Awaited<ReturnType<typeof createLocation>>
     try {
-      result = await createLocation({
+      created = await createLocation({
         data: {
           name: state.name,
           description: state.description,
@@ -54,10 +54,8 @@ export function useCreateLocation(
       if (isAppError(error, "TOO_LARGE")) setState({ ...state, step: "form" })
       return
     }
-    if (result.success && result.location) {
-      setState({ step: "idle" })
-      await onCreated(result.location)
-    }
+    setState({ step: "idle" })
+    await onCreated(created)
   }
 
   // Form submit: go to the marker step if the parent has an image, else save

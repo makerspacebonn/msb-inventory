@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from "uuid"
 import { z } from "zod"
 import { db } from "@/src/db"
 import { isSameValue } from "@/src/lib/changelogUtils"
-import { AppError } from "@/src/lib/errors"
+import { AppError, notFound } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import {
   idSchema,
@@ -151,7 +151,7 @@ export const createLocation = createServerFn({ method: "POST" })
       return created
     })
 
-    return { success: true, location }
+    return location
   })
 
 export const updateLocation = createServerFn({ method: "POST" })
@@ -173,13 +173,11 @@ export const updateLocation = createServerFn({ method: "POST" })
     const locationRepo = new LocationRepository()
     const beforeLocation = await locationRepo.findById(data.id)
 
-    if (!beforeLocation) {
-      return { success: false, message: "Location not found" }
-    }
+    if (!beforeLocation) throw notFound("Location")
 
     const name = data.name?.trim()
     if (data.name !== undefined && !name) {
-      return { success: false, message: "Der Name darf nicht leer sein" }
+      throw new AppError("INVALID_INPUT", "Der Name darf nicht leer sein")
     }
     // An empty description is stored as "no description"
     const description =
@@ -194,14 +192,13 @@ export const updateLocation = createServerFn({ method: "POST" })
       // otherwise the hierarchy would become a cycle
       const parentChain = await locationRepo.findChainForId(data.parentId)
       if (parentChain.length === 0) {
-        return { success: false, message: "Ziel-Location existiert nicht" }
+        throw new AppError("NOT_FOUND", "Ziel-Location existiert nicht")
       }
       if (parentChain.some((location) => location.id === data.id)) {
-        return {
-          success: false,
-          message:
-            "Eine Location kann nicht in sich selbst oder einen ihrer Unterorte verschoben werden",
-        }
+        throw new AppError(
+          "INVALID_INPUT",
+          "Eine Location kann nicht in sich selbst oder einen ihrer Unterorte verschoben werden",
+        )
       }
     }
 
@@ -247,10 +244,10 @@ export const updateLocation = createServerFn({ method: "POST" })
     }
 
     if (changedFields.length === 0) {
-      return { success: true, location: beforeLocation, message: "No changes" }
+      return beforeLocation
     }
 
-    const updatedLocation = await db.transaction(async (tx) => {
+    return db.transaction(async (tx) => {
       const updated = await new LocationRepository(tx).update(
         data.id,
         updateData,
@@ -267,10 +264,9 @@ export const updateLocation = createServerFn({ method: "POST" })
         },
         tx,
       )
+      if (!updated) throw notFound("Location")
       return updated
     })
-
-    return { success: true, location: updatedLocation }
   })
 
 /**
@@ -306,7 +302,7 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
 
       const location = await locations.findById(data.locationId)
       if (!location) {
-        throw new AppError("NOT_FOUND", "Location nicht gefunden")
+        throw notFound("Location")
       }
 
       // One after the other: a transaction has a single connection
@@ -377,7 +373,7 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
         })
       }
 
-      return { success: true, location: updated }
+      return updated
     })
   })
 
@@ -388,13 +384,13 @@ export const deleteLocation = createServerFn({ method: "POST" })
     const locationRepo = new LocationRepository()
     const location = await locationRepo.findById(locationId)
 
-    if (!location) {
-      return { success: false, message: "Location not found" }
-    }
+    if (!location) throw notFound("Location")
 
     // The image file is kept, so undoing the deletion restores it too
-    const deleted = await db.transaction(async (tx) => {
-      if (!(await new LocationRepository(tx).delete(locationId))) return false
+    await db.transaction(async (tx) => {
+      if (!(await new LocationRepository(tx).delete(locationId))) {
+        throw notFound("Location")
+      }
       await recordChange(
         {
           entityType: "location",
@@ -407,8 +403,5 @@ export const deleteLocation = createServerFn({ method: "POST" })
         },
         tx,
       )
-      return true
     })
-
-    return { success: deleted }
   })

@@ -129,9 +129,8 @@ function RouteComponent() {
 
   const handleSave = async () => {
     setIsSaving(true)
-    let result: Awaited<ReturnType<typeof updateLocation>>
     try {
-      result = await updateLocation({
+      await updateLocation({
         data: {
           id: location.id,
           name,
@@ -145,10 +144,6 @@ function RouteComponent() {
       return
     } finally {
       setIsSaving(false)
-    }
-    if (!result.success) {
-      toast.error(result.message ?? "Speichern fehlgeschlagen")
-      return
     }
     toast.success("Location gespeichert")
     await backToLocation()

@@ -35,5 +35,4 @@ export const devLogin = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server")
     const { signInAsDevUser } = await import("@/src/lib/devLogin")
     await signInAsDevUser(role, getRequest().headers)
-    return { success: true }
   })

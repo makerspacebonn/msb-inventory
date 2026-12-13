@@ -414,7 +414,9 @@ test.describe("Changelog: undo", () => {
       })
       await undo(page, group.getByTestId("changelog-entry"))
       await expect(
-        page.getByText(/Eine neuere Änderung existiert/),
+        page.getByText(
+          "Rückgängig nicht möglich: Es gibt eine neuere Änderung",
+        ),
       ).toBeVisible()
 
       await expectItemName(page, ids[0], `${a} neu`)

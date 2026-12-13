@@ -4,6 +4,7 @@ import type {
   EntityType,
   UndoResult,
 } from "@/src/app/types"
+import { AppError } from "./errors"
 
 type Fields = Record<string, unknown>
 
@@ -54,15 +55,13 @@ export async function undoEntityChange<T extends { id: number }>(
 ): Promise<UndoResult> {
   const log = (change: Omit<RecordedChange, "entityType" | "userId">) =>
     record({ ...change, entityType: store.entityType, userId })
-  const notFound = {
-    success: false,
-    error: `${store.label} existiert nicht mehr`,
-  }
+  const gone = () =>
+    new AppError("CONFLICT", `${store.label} existiert nicht mehr`)
 
   switch (entry.changeType) {
     case "create": {
       const current = await store.findById(entry.entityId)
-      if (!current) return notFound
+      if (!current) throw gone()
       await store.delete(entry.entityId)
       await log({
         entityId: entry.entityId,
@@ -71,12 +70,12 @@ export async function undoEntityChange<T extends { id: number }>(
         after: null,
         changedFields: Object.keys(current),
       })
-      return { success: true, action: "deleted" }
+      return { action: "deleted" }
     }
 
     case "update": {
       const current = await store.findById(entry.entityId)
-      if (!current) return notFound
+      if (!current) throw gone()
       const changedFields = entry.changedFields ?? []
       const updated = await store.update(
         entry.entityId,
@@ -89,23 +88,21 @@ export async function undoEntityChange<T extends { id: number }>(
         after: updated ?? null,
         changedFields,
       })
-      return { success: true, action: "restored" }
+      return { action: "restored" }
     }
 
     case "delete": {
       if (!entry.beforeValues) {
-        return {
-          success: false,
-          error: "Keine Daten zum Wiederherstellen vorhanden",
-        }
+        throw new AppError(
+          "CONFLICT",
+          "Keine Daten zum Wiederherstellen vorhanden",
+        )
       }
       const data = store.prepareRestore
         ? store.prepareRestore(entry.beforeValues)
         : entry.beforeValues
       const restored = await store.restore(data)
-      if (!restored) {
-        return { success: false, error: "Fehler beim Wiederherstellen" }
-      }
+      if (!restored) throw new Error("Restoring returned no row")
       await log({
         entityId: restored.id,
         changeType: "create",
@@ -113,11 +110,11 @@ export async function undoEntityChange<T extends { id: number }>(
         after: restored,
         changedFields: Object.keys(data),
       })
-      return { success: true, action: "restored", newId: restored.id }
+      return { action: "restored", newId: restored.id }
     }
 
     default:
-      return { success: false, error: "Unbekannter Änderungstyp" }
+      throw new Error(`Unknown change type ${entry.changeType satisfies never}`)
   }
 }
 
@@ -129,26 +126,23 @@ function pick(saved: Fields, fields: string[]): Fields {
 }
 
 /**
- * Reverts changelog entries that belong together, last change first. Stops
- * at the first one that fails and returns that failure: the caller runs this
- * in a transaction and has to roll it back then
+ * Reverts changelog entries that belong together, last change first. Throws
+ * at the first one that fails: the caller runs this in a transaction, which
+ * the error rolls back
  */
 export async function undoEntries(
   entries: ChangelogEntry[],
   storeFor: (entityType: EntityType) => UndoStore<{ id: number }> | undefined,
   context: UndoContext,
 ): Promise<UndoResult> {
-  let last: UndoResult = {
-    success: false,
-    error: "Nichts rückgängig zu machen",
-  }
+  let last: UndoResult | undefined
   for (const entry of entries) {
     const store = storeFor(entry.entityType)
-    if (!store) return { success: false, error: "Unbekannter Entity-Typ" }
+    if (!store) throw new Error(`No undo store for ${entry.entityType}`)
     last = await undoEntityChange(entry, store, context)
-    if (!last.success) return last
   }
+  if (!last) throw new AppError("INVALID_INPUT", "Nichts rückgängig zu machen")
   return entries.length === 1
     ? { ...last, undoneCount: 1 }
-    : { success: true, action: "restored", undoneCount: entries.length }
+    : { action: "restored", undoneCount: entries.length }
 }

@@ -3,7 +3,7 @@ import path from "node:path"
 import { createServerFn } from "@tanstack/react-start"
 import { eq, sql } from "drizzle-orm"
 import z from "zod/v4"
-import { AppError } from "@/src/lib/errors"
+import { AppError, notFound } from "@/src/lib/errors"
 import { input } from "@/src/lib/input"
 import { adminGuardMiddleware } from "@/src/middleware/authMiddleware"
 import { db } from "../db"
@@ -176,23 +176,18 @@ export const listBackups = createServerFn()
 export const deleteBackup = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
   .validator(input(z.string().min(1).max(255)))
-  .handler(async ({ data: filename }): Promise<{ success: boolean }> => {
+  .handler(async ({ data: filename }): Promise<void> => {
     // Security: the file must be a .zip inside the backups directory
     const filePath = resolveInside(BACKUPS_DIR, filename)
     if (!filePath || !filename.endsWith(".zip")) {
       throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
     }
 
-    if (fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath)
-      return { success: true }
-    }
-
-    return { success: false }
+    if (!fs.existsSync(filePath)) throw notFound("Backup")
+    fs.unlinkSync(filePath)
   })
 
 export interface RestoreResult {
-  success: boolean
   itemsRestored: number
   locationsRestored: number
   categoriesRestored: number
@@ -395,7 +390,6 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
   const imagesRestored = await extractBackupImages(filePath, IMAGE_FOLDERS)
 
   return {
-    success: true,
     itemsRestored: items.length,
     locationsRestored: locations.length,
     categoriesRestored: categories.length,

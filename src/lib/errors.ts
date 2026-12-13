@@ -2,11 +2,12 @@
  * Errors that server functions throw on purpose. Each has a code the client
  * can react to, a message meant for the user and an HTTP status.
  *
- * Rule of thumb: an expected outcome the UI shows as part of the flow
- * (e.g. "undo blocked by a newer change") is a result like
- * `{ success: false, error }`; a request that can't be served throws an
- * AppError. Any other error is a bug, and its message stays out of the UI
- * (see `errorMessage`).
+ * Every failure throws, and a page shows it with `showError` (ARCH-013).
+ * Only an expected outcome the page shows as part of the flow is a result,
+ * named by its kind (e.g. `{ kind: "blocked" }` for an undo a newer change
+ * prevents); never `{ success: false }`, which a fitness test refuses. Any
+ * error that isn't an AppError is a bug, and its message stays out of the
+ * UI (see `errorMessage`).
  *
  * Kept free of framework imports, so server, client and tests can use it.
  * The serialization adapter in `src/start.ts` brings the class across the
@@ -23,6 +24,8 @@ const STATUS = {
   TOO_LARGE: 413,
   NOT_CONFIGURED: 503,
   PRINTER_OFFLINE: 503,
+  // The printer answered, but couldn't print (e.g. out of labels)
+  PRINT_FAILED: 502,
   RATE_LIMITED: 429,
   AI_RATE_LIMITED: 429,
   AI_UNAVAILABLE: 503,
@@ -67,6 +70,11 @@ export class AppError extends Error {
   static fromJSON(data: AppErrorData): AppError {
     return new AppError(data.code, data.message, data.errorId)
   }
+}
+
+/** "Item nicht gefunden": the thing asked for doesn't exist (any more) */
+export function notFound(what: "Item" | "Location" | "Gruppe" | "Backup") {
+  return new AppError("NOT_FOUND", `${what} nicht gefunden`)
 }
 
 export function isAppError(

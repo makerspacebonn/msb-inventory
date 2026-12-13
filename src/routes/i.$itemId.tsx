@@ -17,6 +17,7 @@ import {
 } from "@/src/actions/itemActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { itemMeta } from "@/src/lib/itemMeta"
+import { showError } from "@/src/lib/showError"
 
 export const Route = createFileRoute("/i/$itemId")({
   component: RouteComponent,
@@ -45,16 +46,23 @@ function RouteComponent() {
 
   const handleDeleteLocation = async () => {
     if (!item) return
-    await removeItemLocation({ data: item.id })
-    router.invalidate()
+    try {
+      await removeItemLocation({ data: item.id })
+      router.invalidate()
+    } catch (error) {
+      showError(error, "Der Ort konnte nicht entfernt werden.")
+    }
   }
 
   const handleDelete = async () => {
     if (!item) return
-    const result = await deleteItem({ data: item.id })
-    if (result.success) {
-      await navigate({ to: "/items" })
+    try {
+      await deleteItem({ data: item.id })
+    } catch (error) {
+      showError(error, "Das Item konnte nicht gelöscht werden.")
+      return
     }
+    await navigate({ to: "/items" })
   }
 
   if (!item) {

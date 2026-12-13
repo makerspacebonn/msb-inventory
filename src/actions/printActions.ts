@@ -32,7 +32,7 @@ type PrintResult = {
 export const printLabelFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(printLabelSchema))
-  .handler(async ({ data }): Promise<{ success: boolean; error?: string }> => {
+  .handler(async ({ data }): Promise<void> => {
     const brokerUrl = process.env.MQTT_BROKER_URL
     const username = process.env.MQTT_USERNAME
     const password = process.env.MQTT_PASSWORD
@@ -88,46 +88,43 @@ export const printLabelFn = createServerFn({ method: "POST" })
       )
     }
 
-    return new Promise((resolve) => {
+    return new Promise<void>((resolve, reject) => {
       const client = mqtt.connect(brokerUrl, {
         username,
         password,
         connectTimeout: 10000,
         rejectUnauthorized: true,
       })
-
-      const timeout = setTimeout(() => {
+      // Ends the connection and settles once: printed, or why not
+      const finish = (failure?: AppError) => {
+        clearTimeout(timeout)
         client.end()
-        resolve({
-          success: false,
-          error: "Zeitüberschreitung beim Warten auf Druckergebnis",
-        })
-      }, 30000)
+        if (failure) reject(failure)
+        else resolve()
+      }
+      const unreachable = (message: string) =>
+        finish(new AppError("PRINTER_OFFLINE", message))
+
+      const timeout = setTimeout(
+        () => unreachable("Der Drucker hat nicht rechtzeitig geantwortet."),
+        30000,
+      )
 
       client.on("connect", () => {
         // Subscribe to result topic first
         client.subscribe(resultsTopic, { qos: 1 }, (err) => {
           if (err) {
-            clearTimeout(timeout)
-            client.end()
-            resolve({
-              success: false,
-              error: "Fehler beim Abonnieren des Ergebnis-Topics",
-            })
+            log.error("Subscribing to the print results failed", { error: err })
+            unreachable("Der Drucker ist gerade nicht erreichbar.")
             return
           }
 
           client.publish(topic, job.payload, { qos: 1 }, (err) => {
             if (err) {
-              clearTimeout(timeout)
-              client.end()
               log.error("Sending the label to the printer failed", {
                 error: err,
               })
-              resolve({
-                success: false,
-                error: "Fehler beim Senden an den Drucker",
-              })
+              unreachable("Das Label konnte nicht an den Drucker gehen.")
             } else {
               log.info("Label sent to the printer", { printId, topic })
             }
@@ -136,35 +133,24 @@ export const printLabelFn = createServerFn({ method: "POST" })
       })
 
       client.on("message", (receivedTopic, payload) => {
-        if (receivedTopic === resultsTopic) {
-          try {
-            const result: PrintResult = JSON.parse(payload.toString())
-
-            // Only handle result for our printId
-            if (result.printId === printId) {
-              clearTimeout(timeout)
-              client.end()
-
-              if (result.success) {
-                resolve({ success: true })
-              } else {
-                resolve({
-                  success: false,
-                  error: printerErrorMessage(result.error),
-                })
-              }
-            }
-          } catch (e) {
-            log.error("The printer's answer is unreadable", { error: e })
-          }
+        if (receivedTopic !== resultsTopic) return
+        try {
+          const result: PrintResult = JSON.parse(payload.toString())
+          // Only handle result for our printId
+          if (result.printId !== printId) return
+          finish(
+            result.success
+              ? undefined
+              : new AppError("PRINT_FAILED", printerErrorMessage(result.error)),
+          )
+        } catch (e) {
+          log.error("The printer's answer is unreadable", { error: e })
         }
       })
 
       client.on("error", (err) => {
-        clearTimeout(timeout)
         log.error("Connecting to the MQTT broker failed", { error: err })
-        client.end()
-        resolve({ success: false, error: "Verbindungsfehler zum MQTT-Broker" })
+        unreachable("Der Drucker ist gerade nicht erreichbar.")
       })
     })
   })

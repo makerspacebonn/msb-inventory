@@ -33,6 +33,7 @@ import type {
   ChangelogEntryWithUser,
   ChangeType,
   EntityType,
+  UndoResult,
 } from "@/src/app/types"
 import { useAuth } from "@/src/context/AuthContext"
 import { requireLogin } from "@/src/lib/access"
@@ -40,6 +41,7 @@ import { changeAuthor } from "@/src/lib/changeAuthor"
 import { type EntryGroup, groupEntries } from "@/src/lib/changelogGroups"
 import { formatMoment } from "@/src/lib/formatMoment"
 import { GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
+import { showError } from "@/src/lib/showError"
 
 export const Route = createFileRoute("/changelog")({
   component: ChangelogPage,
@@ -173,6 +175,17 @@ function ChangelogGroup({
   )
 }
 
+type UndoState =
+  | { kind: "idle" | "checking" | "undoing" }
+  | { kind: "blocked"; conflictId: number }
+
+function undoneText({ action, undoneCount = 1 }: UndoResult): string {
+  if (undoneCount > 1) return `${undoneCount} Änderungen rückgängig gemacht`
+  return action === "deleted"
+    ? "Eintrag gelöscht"
+    : "Änderung rückgängig gemacht"
+}
+
 function ChangelogEntryCard({
   entry,
   isHighlighted,
@@ -180,10 +193,8 @@ function ChangelogEntryCard({
   entry: ChangelogEntryWithUser
   isHighlighted: boolean
 }) {
-  const [undoState, setUndoState] = useState<
-    "idle" | "checking" | "undoing" | "blocked"
-  >("idle")
-  const [conflictId, setConflictId] = useState<number | null>(null)
+  const [undoState, setUndoState] = useState<UndoState>({ kind: "idle" })
+  const busy = undoState.kind === "checking" || undoState.kind === "undoing"
   const [showConfirmDialog, setShowConfirmDialog] = useState(false)
   const [showDiff, setShowDiff] = useState(false)
   const router = useRouter()
@@ -195,37 +206,23 @@ function ChangelogEntryCard({
 
   const handleConfirmUndo = async () => {
     setShowConfirmDialog(false)
-    setUndoState("checking")
-
-    const check = await checkUndoConflict({ data: entry.id })
-
-    if (!check.canUndo) {
-      setUndoState("blocked")
-      setConflictId(check.conflictId || null)
-      toast.error(check.conflictMessage || "Rückgängig nicht möglich")
-      return
-    }
-
-    setUndoState("undoing")
-    const result = await undoChange({ data: entry.id })
-
-    if (result.success) {
-      toast.success(
-        (result.undoneCount ?? 1) > 1
-          ? `${result.undoneCount} Änderungen rückgängig gemacht`
-          : result.action === "deleted"
-            ? "Eintrag gelöscht"
-            : "Änderung rückgängig gemacht",
-      )
-      router.invalidate()
-    } else {
-      toast.error(result.error || "Fehler beim Rückgängig machen")
-      if (result.conflictId) {
-        setConflictId(result.conflictId)
-        setUndoState("blocked")
-      } else {
-        setUndoState("idle")
+    setUndoState({ kind: "checking" })
+    try {
+      const check = await checkUndoConflict({ data: entry.id })
+      if (check.kind === "possible") setUndoState({ kind: "undoing" })
+      const outcome =
+        check.kind === "blocked" ? check : await undoChange({ data: entry.id })
+      if (outcome.kind === "blocked") {
+        setUndoState(outcome)
+        toast.error(outcome.message)
+        return
       }
+      setUndoState({ kind: "idle" })
+      toast.success(undoneText(outcome))
+      router.invalidate()
+    } catch (error) {
+      setUndoState({ kind: "idle" })
+      showError(error, "Das konnte nicht rückgängig gemacht werden.")
     }
   }
 
@@ -303,10 +300,10 @@ function ChangelogEntryCard({
               changedFields={entry.changedFields}
             />
             <div className="flex items-center gap-2 mt-2 pt-2 border-t border-border/50">
-              {undoState === "blocked" && conflictId && (
+              {undoState.kind === "blocked" && (
                 <Link
                   to="/changelog"
-                  search={{ page: 1, highlight: conflictId }}
+                  search={{ page: 1, highlight: undoState.conflictId }}
                   className="touch-area text-sm text-brand-text hover:underline"
                 >
                   Konflikt anzeigen
@@ -318,9 +315,9 @@ function ChangelogEntryCard({
                   size="sm"
                   className="ml-auto"
                   onClick={handleUndoClick}
-                  disabled={undoState === "checking" || undoState === "undoing"}
+                  disabled={busy}
                 >
-                  {undoState === "checking" || undoState === "undoing" ? (
+                  {busy ? (
                     <Loader2Icon className="w-3 h-3 mr-1 animate-spin" />
                   ) : (
                     <Undo2Icon className="w-3 h-3 mr-1" />

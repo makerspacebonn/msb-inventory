@@ -9,6 +9,7 @@ import { toast } from "sonner"
 import { fetchItem, setItemLocation } from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
 import { requireLogin } from "@/src/lib/access"
+import { showError } from "@/src/lib/showError"
 
 type LocationPickerSearch = {
   at?: number // location currently shown in the picker
@@ -72,15 +73,20 @@ function RouteComponent() {
         })
       }
       onChoose={async (location, marker) => {
-        await setItemLocation({
-          data: {
-            itemId: parseInt(itemId, 10),
-            locationId: location.id,
-            parentLocationMarker: marker
-              ? { id: 1, x: marker.x, y: marker.y }
-              : null,
-          },
-        })
+        try {
+          await setItemLocation({
+            data: {
+              itemId: parseInt(itemId, 10),
+              locationId: location.id,
+              parentLocationMarker: marker
+                ? { id: 1, x: marker.x, y: marker.y }
+                : null,
+            },
+          })
+        } catch (error) {
+          showError(error, "Der Ort konnte nicht gespeichert werden.")
+          return
+        }
         if (list) {
           // Load the list anew: the item may no longer belong in it
           router.clearCache()

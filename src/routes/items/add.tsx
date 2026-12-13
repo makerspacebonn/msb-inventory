@@ -310,9 +310,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       }
       const parsedInput = itemSchema.parse({ ...value, ...meta.location })
 
-      let result: Awaited<ReturnType<typeof saveItem>>
+      let saved: Awaited<ReturnType<typeof saveItem>>
       try {
-        result = await saveItem({ data: parsedInput })
+        saved = await saveItem({ data: parsedInput })
       } catch (error) {
         // E.g. the session ran out while editing; the form keeps its values
         showError(error, "Das Item konnte nicht gespeichert werden.")
@@ -320,24 +320,11 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
         if (isAppError(error, "TOO_LARGE")) setStep("form")
         return
       }
-      if (result?.success) {
-        if (result.item) {
-          await navigate({
-            to: "/i/$itemId",
-            params: {
-              itemId: result.item?.id.toString(),
-            },
-          })
-          toast.success(isEditing ? "Item aktualisiert" : "Item erstellt")
-        } else {
-          form.reset()
-          toast.success(isEditing ? "Item aktualisiert" : "Item erstellt")
-        }
-      } else if (result?.error) {
-        toast.error(
-          `Fehler beim ${isEditing ? "aktualisieren" : "erstellen"} des Items: ${result.error}`,
-        )
-      }
+      await navigate({
+        to: "/i/$itemId",
+        params: { itemId: saved.id.toString() },
+      })
+      toast.success(isEditing ? "Item aktualisiert" : "Item erstellt")
     },
   })
 

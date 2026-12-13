@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { ChangelogEntry } from "@/src/app/types"
+import { AppError } from "./errors"
 import {
   type RecordedChange,
   type UndoStore,
@@ -79,7 +80,7 @@ describe("undoEntityChange", () => {
       { userId: "admin", record },
     )
 
-    expect(result).toEqual({ success: true, action: "deleted" })
+    expect(result).toEqual({ action: "deleted" })
     expect(rows.has(7)).toBe(false)
     expect(recorded).toEqual([
       {
@@ -110,7 +111,7 @@ describe("undoEntityChange", () => {
       { userId: "admin", record },
     )
 
-    expect(result).toEqual({ success: true, action: "restored" })
+    expect(result).toEqual({ action: "restored" })
     expect(rows.get(7)).toEqual({
       id: 7,
       name: "Bohrer",
@@ -134,7 +135,7 @@ describe("undoEntityChange", () => {
       { userId: "admin", record },
     )
 
-    expect(result).toEqual({ success: true, action: "restored", newId: 7 })
+    expect(result).toEqual({ action: "restored", newId: 7 })
     expect(rows.get(7)).toEqual(drill)
     expect(recorded[0]).toMatchObject({
       changeType: "create",
@@ -163,14 +164,12 @@ describe("undoEntityChange", () => {
     const { recorded, record } = recorder()
 
     for (const changeType of ["create", "update"] as const) {
-      const result = await undoEntityChange(entry({ changeType }), store, {
-        userId: "admin",
-        record,
-      })
-      expect(result).toEqual({
-        success: false,
-        error: "Item existiert nicht mehr",
-      })
+      await expect(
+        undoEntityChange(entry({ changeType }), store, {
+          userId: "admin",
+          record,
+        }),
+      ).rejects.toEqual(new AppError("CONFLICT", "Item existiert nicht mehr"))
     }
     expect(recorded).toEqual([])
   })
@@ -179,16 +178,15 @@ describe("undoEntityChange", () => {
     const { store } = fakeStore([])
     const { record } = recorder()
 
-    const result = await undoEntityChange(
-      entry({ changeType: "delete", beforeValues: null }),
-      store,
-      { userId: "admin", record },
+    await expect(
+      undoEntityChange(
+        entry({ changeType: "delete", beforeValues: null }),
+        store,
+        { userId: "admin", record },
+      ),
+    ).rejects.toEqual(
+      new AppError("CONFLICT", "Keine Daten zum Wiederherstellen vorhanden"),
     )
-
-    expect(result).toEqual({
-      success: false,
-      error: "Keine Daten zum Wiederherstellen vorhanden",
-    })
   })
 })
 
@@ -216,7 +214,6 @@ describe("undoEntries", () => {
     )
 
     expect(result).toEqual({
-      success: true,
       action: "restored",
       undoneCount: 2,
     })
@@ -236,7 +233,6 @@ describe("undoEntries", () => {
     )
 
     expect(result).toEqual({
-      success: true,
       action: "restored",
       newId: 7,
       undoneCount: 1,
@@ -247,16 +243,12 @@ describe("undoEntries", () => {
     const { store, rows } = fakeStore([{ id: 8, name: "neu B", note: null }])
     const { recorded, record } = recorder()
 
-    const result = await undoEntries(
-      [update(3, 99, "weg"), update(2, 8, "alt B")],
-      () => store,
-      { userId: "admin", record },
-    )
-
-    expect(result).toEqual({
-      success: false,
-      error: "Item existiert nicht mehr",
-    })
+    await expect(
+      undoEntries([update(3, 99, "weg"), update(2, 8, "alt B")], () => store, {
+        userId: "admin",
+        record,
+      }),
+    ).rejects.toEqual(new AppError("CONFLICT", "Item existiert nicht mehr"))
     expect(rows.get(8)?.name).toBe("neu B")
     expect(recorded).toEqual([])
   })
@@ -264,11 +256,11 @@ describe("undoEntries", () => {
   it("fails for a kind of entity it doesn't know", async () => {
     const { record } = recorder()
 
-    expect(
-      await undoEntries([update(1, 7, "x")], () => undefined, {
+    await expect(
+      undoEntries([update(1, 7, "x")], () => undefined, {
         userId: "admin",
         record,
       }),
-    ).toEqual({ success: false, error: "Unbekannter Entity-Typ" })
+    ).rejects.toThrow("No undo store for item")
   })
 })

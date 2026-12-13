@@ -77,17 +77,25 @@ Formatting and lint problems are only noticed when someone runs the checks by ha
 
 ---
 
-### ARCH-013: One way to report failures
+### ARCH-013: One way to report failures ✅ COMPLETED 2026-12-13
 **Priority:** High
 
 **Description:**
 Older server steps answer a failure with a "did not work" result, some with English texts such as "Item not found"; newer ones raise the project's error. Each page handles both its own way, and some ignore a failed delete or move without a word. Members should always learn in German when something failed, and code should not have to guess which style a step uses. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] Every server step reports a failure the same way, with a German message meant for people
-- [ ] No page ignores a failed save, move or delete; each shows what went wrong
-- [ ] Pages handle failures through one shared way instead of their own copies
-- [ ] A check stops new code from going back to the old style
+- [x] Every server step reports a failure the same way, with a German message meant for people
+- [x] No page ignores a failed save, move or delete; each shows what went wrong
+- [x] Pages handle failures through one shared way instead of their own copies
+- [x] A check stops new code from going back to the old style
+
+**Implementation notes:**
+- Item and location save, move and delete, backup delete and label printing throw `AppError`; `notFound(what)` in `src/lib/errors.ts` gives the German "… nicht gefunden"
+- Undo returns `{ kind: "undone" }` or `{ kind: "blocked", conflictId }`; any other failure throws inside the transaction and rolls the whole undo back
+- Pages catch failures with `showError` or the shared `useSaveAndReload`; the counting calls stay quiet on purpose
+- The rule is in the doc comment of `errors.ts`; `serverFnMethods.test.ts` refuses `success: true|false` in actions
+- New error code `PRINT_FAILED` for a printer that answered but couldn't print
+- `e2e/tests/failures.spec.ts`: deleting what someone else already deleted
 
 ---
 

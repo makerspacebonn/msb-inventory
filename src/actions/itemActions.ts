@@ -7,7 +7,7 @@ import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { db } from "@/src/db"
 import { diffFields } from "@/src/lib/changelogUtils"
-import { AppError, errorMessage } from "@/src/lib/errors"
+import { AppError, notFound } from "@/src/lib/errors"
 import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
@@ -143,108 +143,92 @@ export const countItemView = createServerFn({ method: "POST" })
 export const saveItem = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
   .validator(input(itemSchema))
-  .handler(
-    async ({
-      data,
-      context,
-    }): Promise<{ success: boolean; item?: Item; error?: string }> => {
-      const itemRepo = new ItemRepository()
-      let beforeItem: Item | undefined
+  .handler(async ({ data, context }): Promise<Item> => {
+    const itemRepo = new ItemRepository()
+    let beforeItem: Item | undefined
 
-      if (data.id) {
-        beforeItem = await itemRepo.findById(data.id)
-        if (!beforeItem) {
-          return { success: false, error: "Item nicht gefunden" }
-        }
+    if (data.id) {
+      beforeItem = await itemRepo.findById(data.id)
+      if (!beforeItem) throw notFound("Item")
+    }
+
+    const { pictures, ...fields } = data
+    const item: Partial<Item> = fields
+
+    if (
+      item.locationId &&
+      !(await new LocationRepository().findById(item.locationId))
+    ) {
+      throw new AppError("NOT_FOUND", "Location nicht gefunden")
+    }
+
+    // A failed image upload must not silently save the item without it
+    if (pictures) {
+      try {
+        Object.assign(
+          item,
+          await resolvePictures(
+            pictures,
+            beforeItem ? picturePaths(beforeItem) : [],
+            (dataUrl) => storeImage(dataUrl, "items", context.userId),
+          ),
+        )
+      } catch (e) {
+        if (e instanceof AppError) throw e
+        log.error("Saving the item's pictures failed", { error: e })
+        throw toPublicError(e, currentRequest()?.id)
       }
+    }
 
-      const { pictures, ...fields } = data
-      const item: Partial<Item> = fields
+    // Categories come from the curated list; a new one typed by an editor
+    // is added to it (and an existing one reused, ignoring case)
+    if (item.category?.trim()) {
+      item.category = await new CategoryRepository().ensure(item.category)
+    }
 
-      if (
-        item.locationId &&
-        !(await new LocationRepository().findById(item.locationId))
-      ) {
-        throw new AppError("NOT_FOUND", "Location nicht gefunden")
+    // A new location answers where a missing item is
+    if (
+      beforeItem?.missingSince &&
+      item.locationId &&
+      item.locationId !== beforeItem.locationId
+    ) {
+      item.missingSince = null
+    }
+
+    // Only consumables can be used up
+    if (item.consumable === false && beforeItem?.usedUpSince) {
+      item.usedUpSince = null
+    }
+
+    // The item and its changelog entry are saved together or not at all
+    const savedItem = await db.transaction(async (tx) => {
+      const [saved] = (await new ItemRepository(tx).upsert(item)) || []
+      if (!saved) throw notFound("Item")
+
+      // The pictures are tracked as the columns they were saved to
+      const submittedFields = Object.keys(item)
+      const changedFields = beforeItem
+        ? diffFields(beforeItem, saved, submittedFields)
+        : submittedFields
+      if (changedFields.length > 0) {
+        await recordChange(
+          {
+            entityType: "item",
+            entityId: saved.id,
+            changeType: beforeItem ? "update" : "create",
+            userId: context.userId,
+            before: beforeItem ?? null,
+            after: saved,
+            changedFields,
+          },
+          tx,
+        )
       }
+      return saved
+    })
 
-      // A failed image upload must not silently save the item without it
-      if (pictures) {
-        try {
-          Object.assign(
-            item,
-            await resolvePictures(
-              pictures,
-              beforeItem ? picturePaths(beforeItem) : [],
-              (dataUrl) => storeImage(dataUrl, "items", context.userId),
-            ),
-          )
-        } catch (e) {
-          if (e instanceof AppError) throw e
-          log.error("Saving the item's pictures failed", { error: e })
-          return {
-            success: false,
-            error: errorMessage(
-              toPublicError(e, currentRequest()?.id),
-              "Bild konnte nicht gespeichert werden",
-            ),
-          }
-        }
-      }
-
-      // Categories come from the curated list; a new one typed by an editor
-      // is added to it (and an existing one reused, ignoring case)
-      if (item.category?.trim()) {
-        item.category = await new CategoryRepository().ensure(item.category)
-      }
-
-      // A new location answers where a missing item is
-      if (
-        beforeItem?.missingSince &&
-        item.locationId &&
-        item.locationId !== beforeItem.locationId
-      ) {
-        item.missingSince = null
-      }
-
-      // Only consumables can be used up
-      if (item.consumable === false && beforeItem?.usedUpSince) {
-        item.usedUpSince = null
-      }
-
-      // The item and its changelog entry are saved together or not at all
-      const savedItem = await db.transaction(async (tx) => {
-        const [saved] = (await new ItemRepository(tx).upsert(item)) || []
-        if (!saved) return undefined
-
-        // The pictures are tracked as the columns they were saved to
-        const submittedFields = Object.keys(item)
-        const changedFields = beforeItem
-          ? diffFields(beforeItem, saved, submittedFields)
-          : submittedFields
-        if (changedFields.length > 0) {
-          await recordChange(
-            {
-              entityType: "item",
-              entityId: saved.id,
-              changeType: beforeItem ? "update" : "create",
-              userId: context.userId,
-              before: beforeItem ?? null,
-              after: saved,
-              changedFields,
-            },
-            tx,
-          )
-        }
-        return saved
-      })
-
-      if (!savedItem) {
-        return { success: true }
-      }
-      return { success: true, item: savedItem }
-    },
-  )
+    return savedItem
+  })
 
 /**
  * Sets (or clears, with locationId null) an item's location and records the
@@ -260,9 +244,7 @@ async function updateItemLocation(
   const itemRepo = new ItemRepository()
   const beforeItem = await itemRepo.findById(itemId)
 
-  if (!beforeItem) {
-    return { success: false, message: "Item not found" }
-  }
+  if (!beforeItem) throw notFound("Item")
 
   await db.transaction(async (tx) => {
     const [updatedItem] =
@@ -272,7 +254,7 @@ async function updateItemLocation(
         parentLocationMarker,
         ...(locationId === null ? {} : { missingSince: null }),
       })) || []
-    if (!updatedItem) return
+    if (!updatedItem) throw notFound("Item")
 
     const changedFields = diffFields(beforeItem, updatedItem, [
       "locationId",
@@ -294,8 +276,6 @@ async function updateItemLocation(
       )
     }
   })
-
-  return { success: true }
 }
 
 export const setItemLocation = createServerFn({ method: "POST" })
@@ -340,7 +320,7 @@ export const setItemMissing = createServerFn({ method: "POST" })
     await db.transaction(async (tx) => {
       const items = new ItemRepository(tx)
       const before = await items.findById(itemId)
-      if (!before) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      if (!before) throw notFound("Item")
       if (missing === (before.missingSince !== null)) return
       if (missing && !before.locationId) {
         throw new AppError("INVALID_INPUT", "Das Item hat keinen Ort")
@@ -351,7 +331,7 @@ export const setItemMissing = createServerFn({ method: "POST" })
           id: itemId,
           missingSince: missing ? new Date() : null,
         })) ?? []
-      if (!after) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      if (!after) throw notFound("Item")
       await recordChange(
         {
           entityType: "item",
@@ -382,7 +362,7 @@ export const setItemUsedUp = createServerFn({ method: "POST" })
     await db.transaction(async (tx) => {
       const items = new ItemRepository(tx)
       const before = await items.findById(itemId)
-      if (!before) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      if (!before) throw notFound("Item")
       if (usedUp === (before.usedUpSince !== null)) return
       if (usedUp && !before.consumable) {
         throw new AppError(
@@ -396,7 +376,7 @@ export const setItemUsedUp = createServerFn({ method: "POST" })
           id: itemId,
           usedUpSince: usedUp ? new Date() : null,
         })) ?? []
-      if (!after) throw new AppError("NOT_FOUND", "Item nicht gefunden")
+      if (!after) throw notFound("Item")
       await recordChange(
         {
           entityType: "item",
@@ -419,13 +399,11 @@ export const deleteItem = createServerFn({ method: "POST" })
     const itemRepo = new ItemRepository()
     const item = await itemRepo.findById(itemId)
 
-    if (!item) {
-      return { success: false, message: "Item not found" }
-    }
+    if (!item) throw notFound("Item")
 
     // The image file is kept, so undoing the deletion restores it too
-    const deleted = await db.transaction(async (tx) => {
-      if (!(await new ItemRepository(tx).delete(itemId))) return false
+    await db.transaction(async (tx) => {
+      if (!(await new ItemRepository(tx).delete(itemId))) throw notFound("Item")
       await recordChange(
         {
           entityType: "item",
@@ -438,8 +416,5 @@ export const deleteItem = createServerFn({ method: "POST" })
         },
         tx,
       )
-      return true
     })
-
-    return { success: deleted }
   })

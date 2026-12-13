@@ -77,3 +77,19 @@ describe("server functions outside src/actions", () => {
     expect(found).toEqual([])
   })
 })
+
+// ARCH-013: a failure throws an AppError, so every page handles it the same
+// way; a "did not work" result would be easy to ignore
+describe("server function failures", () => {
+  it("are thrown, not returned as success: false", () => {
+    const returned = fs
+      .readdirSync(__dirname)
+      .filter((file) => file.endsWith("Actions.ts"))
+      .filter((file) =>
+        /success:\s*(false|true)/.test(
+          fs.readFileSync(path.join(__dirname, file), "utf8"),
+        ),
+      )
+    expect(returned).toEqual([])
+  })
+})

@@ -129,7 +129,7 @@ export function QRCodeLabel({
     if (!printer) return
     setIsPrinting(true)
     try {
-      const result = await printLabelFn({
+      await printLabelFn({
         data: {
           link: url,
           name,
@@ -138,14 +138,10 @@ export function QRCodeLabel({
         },
       })
 
-      if (result.success) {
-        rememberPrinter(printer)
-        toast.success("Label gedruckt")
-      } else {
-        toast.error(result.error || "Fehler beim Drucken")
-      }
+      rememberPrinter(printer)
+      toast.success("Label gedruckt")
     } catch (error) {
-      showError(error, "Fehler beim Drucken")
+      showError(error, "Das Label konnte nicht gedruckt werden.")
     } finally {
       setIsPrinting(false)
     }
