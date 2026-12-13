@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **PRIV-009: Visitors and locations** - Admins decide on the new settings page whether visitors who aren't logged in see where things are
 
 ### Changed
-- **UX-058: A home page that helps** - The home page leads to searching and recent changes instead of showing counts
+- **UX-058: A home page that helps** - Instead of totals, the home page starts with what you are looking for, what concerns you right now, and small ways to keep the inventory useful
 
 ### Fixed
 - A tag chosen with the arrow keys stays chosen when suggestions arrive late
