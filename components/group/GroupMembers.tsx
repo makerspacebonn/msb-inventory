@@ -1,4 +1,14 @@
 import { Button } from "@components/ui/button"
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@components/ui/dialog"
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import type { Item } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
@@ -13,11 +23,13 @@ import { imageUrl } from "@/src/lib/imageUrls"
  */
 export function GroupMembers({
   groupId,
+  groupName,
   members,
   strayIds,
   canEdit,
 }: {
   groupId: number
+  groupName: string
   members: Item[]
   /** Parts of a set kept somewhere else than the rest */
   strayIds: Set<number>
@@ -29,6 +41,7 @@ export function GroupMembers({
         <li key={item.id}>
           <MemberRow
             groupId={groupId}
+            groupName={groupName}
             item={item}
             stray={strayIds.has(item.id)}
             canEdit={canEdit}
@@ -41,16 +54,17 @@ export function GroupMembers({
 
 function MemberRow({
   groupId,
+  groupName,
   item,
   stray,
   canEdit,
 }: {
   groupId: number
+  groupName: string
   item: Item
   stray: boolean
   canEdit: boolean
 }) {
-  const { saving, save } = useSaveAndReload()
   return (
     <div
       className={cn(
@@ -96,25 +110,65 @@ function MemberRow({
         </span>
       </Link>
       {canEdit && (
+        <RemoveMember groupId={groupId} groupName={groupName} item={item} />
+      )}
+    </div>
+  )
+}
+
+/** Takes an item out of the group after asking, since a slip would quietly
+ * break a set (UX-054) */
+function RemoveMember({
+  groupId,
+  groupName,
+  item,
+}: {
+  groupId: number
+  groupName: string
+  item: Item
+}) {
+  const { saving, save } = useSaveAndReload()
+  const remove = () =>
+    save(
+      () =>
+        setItemGroupMember({
+          data: { groupId, itemId: item.id, member: false },
+        }),
+      `"${item.name}" aus "${groupName}" entfernt`,
+    )
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
         <Button
           variant="ghost"
           size="icon"
           className="size-11 shrink-0"
           disabled={saving}
           aria-label={`${item.name} aus der Gruppe entfernen`}
-          onClick={() =>
-            save(
-              () =>
-                setItemGroupMember({
-                  data: { groupId, itemId: item.id, member: false },
-                }),
-              `"${item.name}" entfernt`,
-            )
-          }
         >
           <XIcon />
         </Button>
-      )}
-    </div>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Aus der Gruppe entfernen?</DialogTitle>
+          <DialogDescription className="wrap-anywhere">
+            „{item.name}“ gehört dann nicht mehr zu „{groupName}“. Das Item
+            selbst bleibt. Im Änderungsprotokoll lässt sich das rückgängig
+            machen.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button variant="outline">Abbrechen</Button>
+          </DialogClose>
+          <DialogClose asChild>
+            <Button variant="destructive" onClick={remove}>
+              Entfernen
+            </Button>
+          </DialogClose>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

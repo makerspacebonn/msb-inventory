@@ -2,19 +2,19 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**27 open items**
+**26 open items**
 
 ## Medium (7)
 
 - [UX-042: Usable with keyboard and screen reader](./Backlog.md#L503)
 - [UX-048: Find an item by its ID](./Backlog.md#L636)
-- [BRIEF-001: Items that require a briefing](./Backlog.md#L845)
-- [INV-001: Inventory check](./Backlog.md#L864)
-- [STOCK-001: Track stock of consumables](./Backlog.md#L883)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L898)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1356)
+- [BRIEF-001: Items that require a briefing](./Backlog.md#L848)
+- [INV-001: Inventory check](./Backlog.md#L867)
+- [STOCK-001: Track stock of consumables](./Backlog.md#L886)
+- [STOCK-002: Shopping list for the space](./Backlog.md#L901)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1359)
 
-## Low (20)
+## Low (19)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L9)
 - [ARCH-007: Single level of abstraction](./Backlog.md#L23)
@@ -30,9 +30,8 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [UX-049: One item in several places](./Backlog.md#L649)
 - [UX-050: Item details from a product barcode](./Backlog.md#L664)
 - [UX-051: Start the photo search from the search field](./Backlog.md#L678)
-- [UX-054: Ask before removing an item from a group](./Backlog.md#L730)
-- [UX-055: A set is used and lent together](./Backlog.md#L743)
-- [LEND-001: Lend out items](./Backlog.md#L805)
-- [PROMO-001: Promote items](./Backlog.md#L917)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L935)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1283)
+- [UX-055: A set is used and lent together](./Backlog.md#L746)
+- [LEND-001: Lend out items](./Backlog.md#L808)
+- [PROMO-001: Promote items](./Backlog.md#L920)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L938)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1286)

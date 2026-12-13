@@ -727,16 +727,19 @@ The group page lists its members but looks plain next to the reworked item page:
 
 ---
 
-### UX-054: Ask before removing an item from a group
+### UX-054: Ask before removing an item from a group ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 One tap removes an item from a group, without a question. A slip of the finger quietly breaks a set, and nobody notices until a part is missing.
 
 **Acceptance Criteria:**
-- [ ] Removing an item from a group asks first, naming the item and the group
-- [ ] Cancelling leaves the group as it was
-- [ ] The removal can still be undone in the changelog
+- [x] Removing an item from a group asks first, naming the item and the group
+- [x] Cancelling leaves the group as it was
+- [x] The removal can still be undone in the changelog
+
+**Implementation notes:**
+- `RemoveMember` in `components/group/GroupMembers.tsx`: the ✕ on the group page opens "Aus der Gruppe entfernen?" naming item and group; removal stays a group change in the changelog, so undo works as before
 
 ---
 

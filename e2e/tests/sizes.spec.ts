@@ -178,6 +178,14 @@ test.describe("on a phone", () => {
       page.getByRole("dialog", { name: "Gruppe bearbeiten" }),
     ).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
+    await page.keyboard.press("Escape")
+    await page
+      .getByRole("button", { name: `${item} aus der Gruppe entfernen` })
+      .click()
+    await expect(
+      page.getByRole("dialog", { name: "Aus der Gruppe entfernen?" }),
+    ).toBeVisible()
+    expect(await tooSmall(page)).toEqual([])
   })
 
   test("an item's form with photo, AI suggestions, links and tags", async ({

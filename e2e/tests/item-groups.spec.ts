@@ -65,6 +65,22 @@ const groupLine = (page: Page, name: string) =>
     .getByRole("region", { name: "Gehört zusammen mit" })
     .getByRole("link", { name: new RegExp(`„${name}“`) })
 
+/** On a group's page: takes an item out, answering the question (UX-054) */
+async function removeMember(page: Page, item: string, group: string) {
+  await page
+    .getByRole("button", { name: `${item} aus der Gruppe entfernen` })
+    .click()
+  const ask = page.getByRole("dialog", { name: "Aus der Gruppe entfernen?" })
+  await expect(ask).toContainText(
+    `„${item}“ gehört dann nicht mehr zu „${group}“`,
+  )
+  await ask.getByRole("button", { name: "Entfernen" }).click()
+  await expect(ask).toBeHidden()
+  await expect(
+    page.getByRole("main").getByRole("link", { name: new RegExp(item) }),
+  ).toHaveCount(0)
+}
+
 test.describe("Item groups", () => {
   test("items in a group show each other with their location", async ({
     authenticatedPage: page,
@@ -118,14 +134,59 @@ test.describe("Item groups", () => {
     await expect(page).toHaveURL(/\/groups\/\d+$/)
 
     // Taking an item out on the group's page, where the search led
-    await page
-      .getByRole("button", { name: `${power} aus der Gruppe entfernen` })
-      .click()
+    await removeMember(page, power, group)
     await page.goto(powerPath)
     await expect(
       page.getByRole("heading", { level: 1, name: power }),
     ).toBeVisible()
     await expect(groupLine(page, group)).toHaveCount(0)
+  })
+
+  test("removing an item from a group asks first and can be undone", async ({
+    adminPage: page,
+  }) => {
+    const group = uniqueName("Nachfrage")
+    const kept = uniqueName("Bleibt")
+    const taken = uniqueName("Raus")
+    await addItem(page, kept, null)
+    await createGroup(page, group, "Set")
+    const takenPath = await addItem(page, taken, null)
+    await joinGroup(page, group)
+    await groupLine(page, group).click()
+
+    // Cancelling leaves the group as it was
+    await page
+      .getByRole("button", { name: `${taken} aus der Gruppe entfernen` })
+      .click()
+    const ask = page.getByRole("dialog", { name: "Aus der Gruppe entfernen?" })
+    await ask.getByRole("button", { name: "Abbrechen" }).click()
+    await expect(ask).toBeHidden()
+    await page.reload()
+    await expect(
+      page.getByRole("heading", { level: 2, name: /^2 Items/ }),
+    ).toBeVisible()
+
+    await removeMember(page, taken, group)
+    await expect(
+      page.getByRole("heading", { level: 2, name: /^1 Item\b/ }),
+    ).toBeVisible()
+
+    // The changelog undoes it
+    await page.goto("/changelog")
+    const change = page
+      .getByTestId("changelog-entry")
+      .filter({ has: page.getByRole("button", { name: new RegExp(group) }) })
+      .filter({ has: page.getByRole("button", { name: /Geändert\s*Gruppe/ }) })
+      .first()
+    await change.getByRole("button", { expanded: false }).click()
+    await change.getByRole("button", { name: "Rückgängig" }).click()
+    await page
+      .getByRole("dialog", { name: "Änderung rückgängig machen?" })
+      .getByRole("button", { name: "Ja, rückgängig machen" })
+      .click()
+    await expect(page.getByText("Änderung rückgängig gemacht")).toBeVisible()
+    await page.goto(takenPath)
+    await expect(groupLine(page, group)).toBeVisible()
   })
 
   test("a set points out parts stored somewhere else", async ({
