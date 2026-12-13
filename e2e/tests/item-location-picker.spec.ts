@@ -43,6 +43,24 @@ test.describe("Item Location Picker", () => {
     await expect(page.getByRole("button", { name: "Regal A" })).toHaveCount(0)
   })
 
+  test("says when the search failed, instead of searching forever", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/items/30/location/add")
+    const search = page.getByPlaceholder("Location suchen...")
+    await expect(search).toBeVisible()
+
+    await page.route("**/_serverFn/**", (route) => route.abort())
+    await search.fill("Werkbank")
+    await expect(page.getByText("Die Suche hat nicht geklappt.")).toBeVisible()
+    await expect(page.getByText("Suche...")).toHaveCount(0)
+
+    // Typing again searches again
+    await page.unrouteAll()
+    await search.fill("Werkbank 2")
+    await expect(page.getByRole("button", { name: /Werkbank 2/ })).toBeVisible()
+  })
+
   test("should save the location directly when it has no image", async ({
     authenticatedPage: page,
   }) => {

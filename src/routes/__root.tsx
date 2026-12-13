@@ -16,12 +16,12 @@ import {
 } from "@tanstack/react-router"
 import { LogInIcon, LogOutIcon, PlusIcon } from "lucide-react"
 import type { ReactNode } from "react"
-import { toast } from "sonner"
 import { getAuthContext } from "@/src/actions/authActions"
 import { AuthProvider, useAuth } from "@/src/context/AuthContext"
 import { LabelSheetProvider } from "@/src/context/LabelSheetContext"
 import { earlyInputScript } from "@/src/hooks/useEarlyInput"
 import { returnTo } from "@/src/lib/loginReturn"
+import { showError } from "@/src/lib/showError"
 import { themeScript } from "@/src/lib/theme"
 import appCss from "../styles.css?url"
 
@@ -102,9 +102,10 @@ function AuthButtons({ onAction }: { onAction?: () => void }) {
     try {
       await logout()
     } catch (error) {
-      toast.error("Abmelden fehlgeschlagen", {
-        description: error instanceof Error ? error.message : undefined,
-      })
+      showError(
+        error,
+        "Abmelden hat nicht geklappt. Bitte versuch es noch einmal.",
+      )
       return
     }
     await router.invalidate()

@@ -8,7 +8,7 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react"
-import { type ReactNode, useState } from "react"
+import { type ReactNode, useRef, useState } from "react"
 import type { RecentLocation } from "@/lib/recent-locations"
 import { cn } from "@/lib/utils"
 import { searchLocations } from "@/src/actions/locationActions"
@@ -52,21 +52,35 @@ export function LocationBrowser({
   const [searchQuery, setSearchQuery] = useState("")
   const [searchResults, setSearchResults] = useState<LocationWithPath[]>([])
   const [isSearching, setIsSearching] = useState(false)
+  const [searchFailed, setSearchFailed] = useState(false)
+  // Only the newest search's answer counts: an older one may arrive later
+  const latestSearch = useRef(0)
 
   const handleSearch = async (query: string) => {
     setSearchQuery(query)
+    const search = ++latestSearch.current
+    setSearchFailed(false)
     if (!query.trim()) {
       setSearchResults([])
+      setIsSearching(false)
       return
     }
     setIsSearching(true)
-    const results = await searchLocations({ data: query })
-    setSearchResults(results)
-    setIsSearching(false)
+    try {
+      const results = await searchLocations({ data: query })
+      if (search === latestSearch.current) setSearchResults(results)
+    } catch {
+      if (search === latestSearch.current) setSearchFailed(true)
+    } finally {
+      if (search === latestSearch.current) setIsSearching(false)
+    }
   }
 
   const clearSearch = () => {
+    latestSearch.current++
     setSearchQuery("")
+    setSearchFailed(false)
+    setIsSearching(false)
     setSearchResults([])
   }
 
@@ -112,6 +126,10 @@ export function LocationBrowser({
         <div className="mb-6">
           {isSearching ? (
             <p className="text-muted-foreground text-sm">Suche...</p>
+          ) : searchFailed ? (
+            <p role="alert" className="text-destructive text-sm">
+              Die Suche hat nicht geklappt. Bitte versuch es noch einmal.
+            </p>
           ) : searchResults.length > 0 ? (
             <div className="space-y-2">
               {searchResults.map((location) => (

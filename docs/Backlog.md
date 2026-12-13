@@ -6,6 +6,36 @@ Open items. Completed items are moved to [BacklogArchive.md](./BacklogArchive.md
 
 Code consolidation and structural improvements identified via architectural review (2026-01-19).
 
+### ARCH-012: Fix the bugs found in the code review ✅ COMPLETED 2026-12-13
+**Priority:** High
+
+**Description:**
+A review of the whole code base against the code smells of refactoring.guru (2026-12-13) found bugs that members or admins can run into: data and its history can disagree, times are shown in the wrong time zone, dialogs and searches get stuck after an error, and a few server entry points skip the usual checks. They should be fixed before the larger clean-ups.
+
+**Acceptance Criteria:**
+- [x] Saving, moving or deleting an item or location and its changelog entry either both happen or neither does
+- [x] A location restored by undo shows its fields correctly in the changelog
+- [x] Times on the changelog, backup and home pages are Bonn time, on the server as in the browser
+- [x] The login page's server steps check their input like every other server step
+- [x] There is no unused public endpoint listing items
+- [x] The "Nicht da" dialog stays open when saving fails, so the member can try again
+- [x] The location search shows an error instead of searching forever when it fails
+- [x] The label preview shows the label again after a label that didn't fit
+- [x] Error messages shown at login and logout are German and meant for people, not technical texts
+- [x] Failed end-to-end tests keep a trace to see what happened
+
+**Implementation notes:**
+- Item and location save, move and delete write the change and its changelog entry in one `db.transaction`; `e2e/tests/changelog-atomic.spec.ts` makes the changelog refuse marked entries with a database trigger
+- `LocationRepository.restore` uses the drizzle insert with `overridingSystemValue()` instead of raw SQL, which returned database column names
+- Changelog, backup and home page use `formatMoment`; tests run the browser in Tokyo time (`e2e/fixtures/bonnTime.ts`)
+- `getAuthConfig` and `devLogin` moved to `authActions.ts` with `input(schema)`; a fitness test keeps `createServerFn` inside `src/actions`
+- `/api/items` removed; login and SSO page show `LOGIN_FAILED` (`src/lib/loginErrors.ts`), logout uses `showError`
+- `LabelPreview` keeps its canvas mounted while a problem is shown; not covered by a test, as e2e has no label printer
+- Playwright keeps a trace for failed tests (`retain-on-failure`, video off: with no retries nothing was recorded)
+- Also reported but not a bug: choosing the same photo twice in `MyCropper` works, as the file field is rebuilt after every crop
+
+---
+
 ### ARCH-006: Provider-neutral login naming
 **Priority:** Low
 

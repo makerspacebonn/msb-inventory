@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test"
 import { and, desc, eq } from "drizzle-orm"
 import { ChangelogTable } from "../../src/drizzle/schema"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
+import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
 import { chooseMore } from "../fixtures/itemPage"
@@ -105,6 +106,21 @@ test.describe("Changelog / Audit Log", () => {
     await expect(entry.getByTestId("changelog-diff")).toBeVisible()
     await expect(entry.getByRole("button", { name: "Rückgängig" })).toHaveCount(
       0,
+    )
+  })
+})
+
+test.describe("Changelog: seen from another time zone", () => {
+  test.use(FAR_AWAY)
+
+  test("shows when a change was made in Bonn time", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = uniqueName("Bonner Zeit")
+    await createItem(page, name)
+    await page.goto("/changelog")
+    await expect(changeEntry(page, "Erstellt", "Item", name)).toContainText(
+      recentBonnTime(2),
     )
   })
 })
@@ -241,6 +257,25 @@ test.describe("Changelog: undo", () => {
 
     await page.goto(locationUrl)
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+
+    // The restore is logged with the same field names as any other change
+    const locationId = Number(new URL(locationUrl).searchParams.get("id"))
+    const [restore] = await db
+      .select({ after: ChangelogTable.afterValues })
+      .from(ChangelogTable)
+      .where(
+        and(
+          eq(ChangelogTable.entityType, "location"),
+          eq(ChangelogTable.entityId, locationId),
+          eq(ChangelogTable.changeType, "create"),
+        ),
+      )
+      .orderBy(desc(ChangelogTable.id))
+      .limit(1)
+    expect(Object.keys(restore.after ?? {})).toEqual(
+      expect.arrayContaining(["name", "parentId", "imagePath"]),
+    )
+    expect(Object.keys(restore.after ?? {})).not.toContain("parent_id")
   })
 
   test.describe("of changes made together", () => {

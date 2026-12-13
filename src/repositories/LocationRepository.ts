@@ -94,26 +94,25 @@ export class LocationRepository {
 
   /**
    * Restore a deleted location with its original ID.
-   * Uses OVERRIDING SYSTEM VALUE since LocationTable uses generatedAlwaysAsIdentity.
+   * Overrides the generated id, like the other restores; returns the row with
+   * the same field names as every other query
    */
   async restore(
-    location: Partial<Location> & { id: number },
+    location: Partial<Location> & { id: number; name: string },
   ): Promise<Location | null> {
-    const result = await this.db.execute(sql`
-      INSERT INTO locations (id, name, description, parent_id, "parentLocationMarker", image_path, "additionalInfo")
-      OVERRIDING SYSTEM VALUE
-      VALUES (
-        ${location.id},
-        ${location.name},
-        ${location.description ?? null},
-        ${location.parentId ?? null},
-        ${location.parentLocationMarker ? JSON.stringify(location.parentLocationMarker) : null}::json,
-        ${location.imagePath ?? null},
-        ${location.additionalInfo ? JSON.stringify(location.additionalInfo) : null}::json
-      )
-      RETURNING *
-    `)
-    return (result.rows[0] as Location) ?? null
+    const [restored] = await this.db
+      .insert(LocationTable)
+      .overridingSystemValue()
+      .values({
+        id: location.id,
+        name: location.name,
+        description: location.description ?? null,
+        parentId: location.parentId ?? null,
+        parentLocationMarker: location.parentLocationMarker ?? null,
+        imagePath: location.imagePath ?? null,
+      })
+      .returning()
+    return restored ?? null
   }
 
   async search(query: string, limit = 20): Promise<Location[]> {

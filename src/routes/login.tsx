@@ -1,45 +1,17 @@
 import { Button } from "@components/ui/button"
 import { createFileRoute } from "@tanstack/react-router"
-import { createServerFn } from "@tanstack/react-start"
 import { useEffect, useRef, useState } from "react"
+import { devLogin, getAuthConfig } from "@/src/actions/authActions"
 import { signIn } from "@/src/lib/auth-client"
 import { errorMessage } from "@/src/lib/errors"
+import { LOGIN_ERRORS, LOGIN_FAILED } from "@/src/lib/loginErrors"
 import { safeReturnPath } from "@/src/lib/loginReturn"
-
-const getAuthConfig = createServerFn().handler(async () => {
-  // Import dynamically to avoid bundling server code in client
-  const { kanidmConfigured } = await import("@/src/lib/auth")
-  const { devLoginEnabled } = await import("@/src/lib/devLogin")
-  return { kanidmConfigured, devLoginEnabled }
-})
-
-const devLogin = createServerFn({ method: "POST" })
-  .validator((role: "admin" | "user") => {
-    if (role !== "admin" && role !== "user") throw new Error("Invalid role")
-    return role
-  })
-  .handler(async ({ data: role }) => {
-    const { getRequest } = await import("@tanstack/react-start/server")
-    const { signInAsDevUser } = await import("@/src/lib/devLogin")
-    await signInAsDevUser(role, getRequest().headers)
-    return { success: true }
-  })
 
 type LoginSearch = {
   redirect?: string // the page to return to
   auto?: true // go straight to the login service
   error?: string // why the login service sent the user back
 }
-
-// better-auth's codes, sent back after a failed Kanidm login. Shown by code
-// only: the parameter is in the address and anyone can put text there
-const LOGIN_ERRORS: Record<string, string> = {
-  // SEC-011: another Kanidm identity is linked to the account with this email
-  unable_to_link_account:
-    "Dein Kanidm-Zugang gehört nicht zu dem Konto mit deiner E-Mail-Adresse. Bitte wende dich an einen Admin.",
-}
-const LOGIN_FAILED =
-  "Die Anmeldung mit Kanidm hat nicht geklappt. Bitte versuch es noch einmal."
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -81,15 +53,13 @@ function LoginPage() {
       })
       // If we get here without redirect, there was an error
       if (result?.error) {
-        setError(result.error.message || `${label} Login fehlgeschlagen`)
+        setError(LOGIN_FAILED)
         setLoading(false)
       }
     } catch (err) {
       // biome-ignore lint/suspicious/noConsole: runs in the browser
       console.error(`${label} OAuth error:`, err)
-      setError(
-        err instanceof Error ? err.message : `${label} Login fehlgeschlagen`,
-      )
+      setError(LOGIN_FAILED)
       setLoading(false)
     }
   }

@@ -7,6 +7,7 @@ import {
   UserTable,
 } from "../../src/drizzle/schema"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
+import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
 import { uniqueName } from "../fixtures/names"
@@ -14,6 +15,7 @@ import { uniqueName } from "../fixtures/names"
 test.describe("Backup", () => {
   // One after the other: the first test counts the backups on the server
   test.describe.configure({ mode: "default" })
+  test.use(FAR_AWAY)
 
   test("creates exactly one backup, even when the button is tapped twice", async ({
     adminPage: page,
@@ -83,6 +85,8 @@ test.describe("Backup", () => {
     await expect(row).toBeVisible({ timeout: 15000 })
     const name = await row.getByText(/^backup-.*\.zip$/).textContent()
     const entry = rows.filter({ hasText: name ?? "" })
+    // Created just now, in Bonn time wherever the browser is
+    await expect(entry).toContainText(recentBonnTime(2))
 
     const remove = entry.getByRole("button", { name: "Backup löschen" })
     const dialog = page.getByRole("dialog", { name: "Backup löschen" })

@@ -212,39 +212,36 @@ export const saveItem = createServerFn({ method: "POST" })
         item.usedUpSince = null
       }
 
-      const [savedItem] = (await itemRepo.upsert(item)) || []
+      // The item and its changelog entry are saved together or not at all
+      const savedItem = await db.transaction(async (tx) => {
+        const [saved] = (await new ItemRepository(tx).upsert(item)) || []
+        if (!saved) return undefined
+
+        // The pictures are tracked as the columns they were saved to
+        const submittedFields = Object.keys(item)
+        const changedFields = beforeItem
+          ? diffFields(beforeItem, saved, submittedFields)
+          : submittedFields
+        if (changedFields.length > 0) {
+          await recordChange(
+            {
+              entityType: "item",
+              entityId: saved.id,
+              changeType: beforeItem ? "update" : "create",
+              userId: context.userId,
+              before: beforeItem ?? null,
+              after: saved,
+              changedFields,
+            },
+            tx,
+          )
+        }
+        return saved
+      })
+
       if (!savedItem) {
         return { success: true }
       }
-
-      // The pictures are tracked as the columns they were saved to
-      const submittedFields = Object.keys(item)
-
-      if (beforeItem) {
-        const changedFields = diffFields(beforeItem, savedItem, submittedFields)
-        if (changedFields.length > 0) {
-          await recordChange({
-            entityType: "item",
-            entityId: savedItem.id,
-            changeType: "update",
-            userId: context.userId,
-            before: beforeItem,
-            after: savedItem,
-            changedFields,
-          })
-        }
-      } else {
-        await recordChange({
-          entityType: "item",
-          entityId: savedItem.id,
-          changeType: "create",
-          userId: context.userId,
-          before: null,
-          after: savedItem,
-          changedFields: submittedFields,
-        })
-      }
-
       return { success: true, item: savedItem }
     },
   )
@@ -267,32 +264,36 @@ async function updateItemLocation(
     return { success: false, message: "Item not found" }
   }
 
-  const [updatedItem] =
-    (await itemRepo.upsert({
-      id: itemId,
-      locationId,
-      parentLocationMarker,
-      ...(locationId === null ? {} : { missingSince: null }),
-    })) || []
+  await db.transaction(async (tx) => {
+    const [updatedItem] =
+      (await new ItemRepository(tx).upsert({
+        id: itemId,
+        locationId,
+        parentLocationMarker,
+        ...(locationId === null ? {} : { missingSince: null }),
+      })) || []
+    if (!updatedItem) return
 
-  if (updatedItem) {
     const changedFields = diffFields(beforeItem, updatedItem, [
       "locationId",
       "parentLocationMarker",
       "missingSince",
     ])
     if (changedFields.length > 0) {
-      await recordChange({
-        entityType: "item",
-        entityId: itemId,
-        changeType: "update",
-        userId,
-        before: beforeItem,
-        after: updatedItem,
-        changedFields,
-      })
+      await recordChange(
+        {
+          entityType: "item",
+          entityId: itemId,
+          changeType: "update",
+          userId,
+          before: beforeItem,
+          after: updatedItem,
+          changedFields,
+        },
+        tx,
+      )
     }
-  }
+  })
 
   return { success: true }
 }
@@ -422,22 +423,23 @@ export const deleteItem = createServerFn({ method: "POST" })
       return { success: false, message: "Item not found" }
     }
 
-    // Delete the item first
-    const deleted = await itemRepo.delete(itemId)
-
-    if (deleted) {
-      // Log to changelog
-      await recordChange({
-        entityType: "item",
-        entityId: itemId,
-        changeType: "delete",
-        userId: context.userId,
-        before: item,
-        after: null,
-        changedFields: Object.keys(item),
-      })
-      // The image file is kept, so undoing the deletion restores it too
-    }
+    // The image file is kept, so undoing the deletion restores it too
+    const deleted = await db.transaction(async (tx) => {
+      if (!(await new ItemRepository(tx).delete(itemId))) return false
+      await recordChange(
+        {
+          entityType: "item",
+          entityId: itemId,
+          changeType: "delete",
+          userId: context.userId,
+          before: item,
+          after: null,
+          changedFields: Object.keys(item),
+        },
+        tx,
+      )
+      return true
+    })
 
     return { success: deleted }
   })

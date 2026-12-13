@@ -70,6 +70,29 @@ test.describe("Items reported missing", () => {
     await expect(notice(page)).toHaveCount(0)
   })
 
+  test("a failed report keeps the question open, to try again", async ({
+    authenticatedPage: page,
+  }) => {
+    await addItem(page, uniqueName("Klappt nicht"))
+    // The server can't be reached while reporting
+    await page.route("**/_serverFn/**", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.fallback(),
+    )
+    await reportButton(page).click()
+    const dialog = page.getByRole("dialog", { name: "Nicht in Werkbank 2?" })
+    await dialog.getByRole("button", { name: /Ich finde es nicht/ }).click()
+    await expect(
+      page.getByRole("region", { name: /Notifications/ }),
+    ).toContainText("nicht gespeichert")
+    // Still open, not only still fading out
+    await expect(dialog).toHaveAttribute("data-state", "open")
+
+    await page.unrouteAll()
+    await dialog.getByRole("button", { name: /Ich finde es nicht/ }).click()
+    await expect(notice(page)).toBeVisible()
+    await expect(dialog).toBeHidden()
+  })
+
   test("asks first: put somewhere else leads to choosing the location", async ({
     authenticatedPage: page,
   }) => {

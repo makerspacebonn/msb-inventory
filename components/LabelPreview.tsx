@@ -55,14 +55,16 @@ export function LabelPreview({
     }
   }, [link, id, name, widthPx, heightPx])
 
-  if (problem) return <p className="text-sm text-destructive">{problem}</p>
-
   // Shown at 2× with hard pixel edges, as tall labels at most 320 px high
   const scale = Math.min(2, 320 / heightPx)
+  // The canvas stays mounted while a problem is shown: the next label that
+  // fits is drawn into it as soon as it's rendered
   return (
     <div className="flex justify-center">
+      {problem && <p className="text-sm text-destructive">{problem}</p>}
       <canvas
         ref={canvasRef}
+        hidden={problem !== null}
         width={widthPx}
         height={heightPx}
         role="img"

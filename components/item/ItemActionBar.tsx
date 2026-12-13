@@ -139,11 +139,12 @@ export function ItemActionBar({
       <NotHereDialog
         item={item}
         disabled={saving}
+        // A failed report keeps the question open, to try again
         onMissing={() =>
           save(
             () => setItemMissing({ data: { itemId, missing: true } }),
             "Danke, als vermisst gemeldet",
-          ).then(() => setAskNotHere(false))
+          ).then((saved) => saved && setAskNotHere(false))
         }
         open={askNotHere}
         onOpenChange={setAskNotHere}

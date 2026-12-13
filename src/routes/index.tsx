@@ -14,6 +14,7 @@ import {
   type InventoryStats,
   type MostViewedItem,
 } from "@/src/actions/statsActions"
+import { formatMoment } from "@/src/lib/formatMoment"
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -62,15 +63,6 @@ function StatCard({ title, value, description, icon }: StatCardProps) {
 }
 
 function StatsGrid({ stats }: { stats: InventoryStats }) {
-  const lastUpdated = new Date(stats.lastUpdated)
-  const formattedDate = lastUpdated.toLocaleDateString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-
   return (
     <div className="w-full max-w-4xl mx-auto">
       <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
@@ -100,7 +92,7 @@ function StatsGrid({ stats }: { stats: InventoryStats }) {
         />
       </div>
       <p className="text-sm text-muted-foreground text-center mt-4">
-        Stand: {formattedDate}
+        Stand: {formatMoment(new Date(stats.lastUpdated))}
       </p>
     </div>
   )

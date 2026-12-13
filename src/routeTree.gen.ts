@@ -21,7 +21,6 @@ import { Route as MostViewedRouteImport } from './routes/most-viewed'
 import { Route as PrintersRouteImport } from './routes/printers'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as UsersRouteImport } from './routes/users'
-import { Route as ApiItemsRouteImport } from './routes/api/items'
 import { Route as GroupsGroupIdRouteImport } from './routes/groups.$groupId'
 import { Route as IItemIdRouteImport } from './routes/i.$itemId'
 import { Route as ImgSplatRouteImport } from './routes/img.$'
@@ -99,11 +98,6 @@ const StatsRoute = StatsRouteImport.update({
 const UsersRoute = UsersRouteImport.update({
   id: '/users',
   path: '/users',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiItemsRoute = ApiItemsRouteImport.update({
-  id: '/api/items',
-  path: '/api/items',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GroupsGroupIdRoute = GroupsGroupIdRouteImport.update({
@@ -211,7 +205,6 @@ export interface FileRoutesByFullPath {
   '/printers': typeof PrintersRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
-  '/api/items': typeof ApiItemsRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -244,7 +237,6 @@ export interface FileRoutesByTo {
   '/printers': typeof PrintersRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
-  '/api/items': typeof ApiItemsRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -278,7 +270,6 @@ export interface FileRoutesById {
   '/printers': typeof PrintersRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
-  '/api/items': typeof ApiItemsRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
@@ -313,7 +304,6 @@ export interface FileRouteTypes {
     | '/printers'
     | '/stats'
     | '/users'
-    | '/api/items'
     | '/groups/$groupId'
     | '/i/$itemId'
     | '/img/$'
@@ -346,7 +336,6 @@ export interface FileRouteTypes {
     | '/printers'
     | '/stats'
     | '/users'
-    | '/api/items'
     | '/groups/$groupId'
     | '/i/$itemId'
     | '/img/$'
@@ -379,7 +368,6 @@ export interface FileRouteTypes {
     | '/printers'
     | '/stats'
     | '/users'
-    | '/api/items'
     | '/groups/$groupId'
     | '/i/$itemId'
     | '/img/$'
@@ -413,7 +401,6 @@ export interface RootRouteChildren {
   PrintersRoute: typeof PrintersRoute
   StatsRoute: typeof StatsRoute
   UsersRoute: typeof UsersRoute
-  ApiItemsRoute: typeof ApiItemsRoute
   GroupsGroupIdRoute: typeof GroupsGroupIdRoute
   IItemIdRoute: typeof IItemIdRoute
   ImgSplatRoute: typeof ImgSplatRoute
@@ -517,13 +504,6 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof UsersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/items': {
-      id: '/api/items'
-      path: '/api/items'
-      fullPath: '/api/items'
-      preLoaderRoute: typeof ApiItemsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/groups/$groupId': {
@@ -679,7 +659,6 @@ const rootRouteChildren: RootRouteChildren = {
   PrintersRoute: PrintersRoute,
   StatsRoute: StatsRoute,
   UsersRoute: UsersRoute,
-  ApiItemsRoute: ApiItemsRoute,
   GroupsGroupIdRoute: GroupsGroupIdRoute,
   IItemIdRoute: IItemIdRoute,
   ImgSplatRoute: ImgSplatRoute,

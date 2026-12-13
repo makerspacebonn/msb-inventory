@@ -53,3 +53,27 @@ describe("server function input", () => {
     expect(unchecked).toEqual([])
   })
 })
+
+// Both checks above read src/actions only, so a server function elsewhere
+// would escape them (found in the ARCH-012 review: two in the login page)
+describe("server functions outside src/actions", () => {
+  it("don't exist", () => {
+    const root = path.join(__dirname, "../..")
+    const found = ["src", "components"].flatMap((dir) =>
+      fs
+        .readdirSync(path.join(root, dir), {
+          recursive: true,
+          encoding: "utf8",
+        })
+        .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"))
+        .filter((file) => !(dir === "src" && file.startsWith("actions")))
+        .filter((file) =>
+          fs
+            .readFileSync(path.join(root, dir, file), "utf8")
+            .includes("createServerFn("),
+        )
+        .map((file) => `${dir}/${file}`),
+    )
+    expect(found).toEqual([])
+  })
+})

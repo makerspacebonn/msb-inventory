@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 
 test.describe("Homepage", () => {
   test.beforeEach(async ({ page }) => {
@@ -21,6 +22,17 @@ test.describe("Homepage", () => {
     ]) {
       await expect(page.getByRole("group", { name: title })).toContainText(/\d/)
     }
+  })
+
+  test.describe("seen from another time zone", () => {
+    test.use(FAR_AWAY)
+
+    // The counts are cached for an hour on the server
+    test("says when the statistics were counted, in Bonn time", async ({
+      page,
+    }) => {
+      await expect(page.getByText(/^Stand:/)).toContainText(recentBonnTime(60))
+    })
   })
 
   test("navigates to the items page", async ({ page }) => {

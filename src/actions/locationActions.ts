@@ -122,29 +122,33 @@ export const createLocation = createServerFn({ method: "POST" })
     const imagePath = data.image
       ? await storeImage(data.image, "locations", context.userId)
       : undefined
-    const location = await new LocationRepository().create({
-      name: data.name.trim(),
-      // An empty description is stored as "no description"
-      description: data.description?.trim() || null,
-      parentId: data.parentId,
-      parentLocationMarker: data.parentLocationMarker,
-      imagePath,
-    })
-
-    // Log to changelog
-    await recordChange({
-      entityType: "location",
-      entityId: location.id,
-      changeType: "create",
-      userId: context.userId,
-      before: null,
-      after: location,
-      changedFields: [
-        "name",
-        "parentId",
-        "parentLocationMarker",
-        "imagePath",
-      ].filter((field) => data[field as keyof typeof data] !== undefined),
+    const location = await db.transaction(async (tx) => {
+      const created = await new LocationRepository(tx).create({
+        name: data.name.trim(),
+        // An empty description is stored as "no description"
+        description: data.description?.trim() || null,
+        parentId: data.parentId,
+        parentLocationMarker: data.parentLocationMarker,
+        imagePath,
+      })
+      await recordChange(
+        {
+          entityType: "location",
+          entityId: created.id,
+          changeType: "create",
+          userId: context.userId,
+          before: null,
+          after: created,
+          changedFields: [
+            "name",
+            "parentId",
+            "parentLocationMarker",
+            "imagePath",
+          ].filter((field) => data[field as keyof typeof data] !== undefined),
+        },
+        tx,
+      )
+      return created
     })
 
     return { success: true, location }
@@ -246,17 +250,24 @@ export const updateLocation = createServerFn({ method: "POST" })
       return { success: true, location: beforeLocation, message: "No changes" }
     }
 
-    const updatedLocation = await locationRepo.update(data.id, updateData)
-
-    // Log to changelog
-    await recordChange({
-      entityType: "location",
-      entityId: data.id,
-      changeType: "update",
-      userId: context.userId,
-      before: beforeLocation,
-      after: updatedLocation ?? null,
-      changedFields,
+    const updatedLocation = await db.transaction(async (tx) => {
+      const updated = await new LocationRepository(tx).update(
+        data.id,
+        updateData,
+      )
+      await recordChange(
+        {
+          entityType: "location",
+          entityId: data.id,
+          changeType: "update",
+          userId: context.userId,
+          before: beforeLocation,
+          after: updated ?? null,
+          changedFields,
+        },
+        tx,
+      )
+      return updated
     })
 
     return { success: true, location: updatedLocation }
@@ -381,22 +392,23 @@ export const deleteLocation = createServerFn({ method: "POST" })
       return { success: false, message: "Location not found" }
     }
 
-    // Delete the location
-    const deleted = await locationRepo.delete(locationId)
-
-    if (deleted) {
-      // Log to changelog
-      await recordChange({
-        entityType: "location",
-        entityId: locationId,
-        changeType: "delete",
-        userId: context.userId,
-        before: location,
-        after: null,
-        changedFields: Object.keys(location),
-      })
-      // The image file is kept, so undoing the deletion restores it too
-    }
+    // The image file is kept, so undoing the deletion restores it too
+    const deleted = await db.transaction(async (tx) => {
+      if (!(await new LocationRepository(tx).delete(locationId))) return false
+      await recordChange(
+        {
+          entityType: "location",
+          entityId: locationId,
+          changeType: "delete",
+          userId: context.userId,
+          before: location,
+          after: null,
+          changedFields: Object.keys(location),
+        },
+        tx,
+      )
+      return true
+    })
 
     return { success: deleted }
   })

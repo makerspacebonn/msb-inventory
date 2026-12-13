@@ -3,6 +3,7 @@ import { Loader2 } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
 import { signIn } from "@/src/lib/auth-client"
+import { LOGIN_FAILED } from "@/src/lib/loginErrors"
 
 // SSO landing route for Kanidm's app portal ("IdP-initiated" launch).
 //
@@ -49,14 +50,12 @@ function SsoKanidm() {
       .then((result) => {
         if (result?.error) {
           started.current = false
-          setError(result.error.message || "Kanidm Login fehlgeschlagen")
+          setError(LOGIN_FAILED)
         }
       })
-      .catch((err) => {
+      .catch(() => {
         started.current = false
-        setError(
-          err instanceof Error ? err.message : "Kanidm Login fehlgeschlagen",
-        )
+        setError(LOGIN_FAILED)
       })
   }, [isLoading, isLoggedIn, navigate])
 

@@ -22,9 +22,11 @@ export default defineConfig({
 
   use: {
     baseURL: process.env.E2E_BASE_URL || "http://localhost:3001",
-    trace: "on-first-retry",
+    // There are no retries, so "on-first-retry" never recorded anything; the
+    // trace (with its screenshots) shows what a failed test saw
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    video: "on-first-retry",
+    video: "off",
   },
 
   projects: [

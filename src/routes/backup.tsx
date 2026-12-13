@@ -27,6 +27,7 @@ import {
   KEEP_NEWEST_BACKUPS,
 } from "@/src/lib/backupRetention"
 import { errorMessage } from "@/src/lib/errors"
+import { formatMoment } from "@/src/lib/formatMoment"
 import { showError } from "@/src/lib/showError"
 import { waitForTask } from "@/src/lib/waitForTask"
 
@@ -93,16 +94,6 @@ function BackupPage() {
     }
   }
 
-  const formatDate = (date: Date) => {
-    return new Date(date).toLocaleString("de-DE", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-    })
-  }
-
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold">Backup</h1>
@@ -150,7 +141,8 @@ function BackupPage() {
                     pushing the page wider than a phone */}
                 <p className="break-all font-medium">{backup.filename}</p>
                 <p className="text-sm text-muted-foreground">
-                  {formatDate(backup.createdAt)} &middot; {backup.sizeFormatted}
+                  {formatMoment(new Date(backup.createdAt))} &middot;{" "}
+                  {backup.sizeFormatted}
                 </p>
               </div>
               {/* On phones a row of large buttons, with the delete button

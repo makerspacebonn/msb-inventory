@@ -229,17 +229,6 @@ function ChangelogEntryCard({
     }
   }
 
-  const formattedDate = new Date(entry.changedAt).toLocaleDateString("de-DE", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  })
-
-  const formattedTime = new Date(entry.changedAt).toLocaleTimeString("de-DE", {
-    hour: "2-digit",
-    minute: "2-digit",
-  })
-
   const getUndoDescription = () => {
     if (entry.groupSize > 1) {
       return `Diese Änderung gehört zu einer gemeinsamen Aktion: Alle ${entry.groupSize} Einträge werden zusammen rückgängig gemacht.`
@@ -287,7 +276,7 @@ function ChangelogEntryCard({
               </span>
 
               <span className="text-sm text-muted-foreground sm:ml-auto sm:shrink-0">
-                {formattedDate}, {formattedTime}
+                {formatMoment(new Date(entry.changedAt))}
                 {author && <> · {author}</>}
               </span>
             </span>
