@@ -6,6 +6,9 @@
 export const IMAGE_FOLDERS = ["items", "locations"] as const
 export type ImageFolder = (typeof IMAGE_FOLDERS)[number]
 
+export const isImageFolder = (name: string): name is ImageFolder =>
+  (IMAGE_FOLDERS as readonly string[]).includes(name)
+
 /**
  * Sizes the image route serves, by their longest side in pixels. `s` is for
  * thumbnails up to 64 CSS px (sharp on 3x screens), `m` for list tiles,

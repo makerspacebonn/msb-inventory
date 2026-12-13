@@ -59,10 +59,6 @@ export async function readImageUpload(
   return { extension, buffer }
 }
 
-function folderPath(folder: ImageFolder): string {
-  return savedFolder(folder)
-}
-
 /** Writes a person's uploaded base64 image to disk and returns its file name */
 export async function storeImage(
   dataUrl: string,
@@ -73,7 +69,7 @@ export async function storeImage(
   takeUpload(userId)
   const { extension } = upload
   const buffer = (await shrinkImage(upload.buffer)) ?? upload.buffer
-  const dir = folderPath(folder)
+  const dir = savedFolder(folder)
   await fs.promises.mkdir(dir, { recursive: true })
   const fileName = `${uuidv7()}.${extension}`
   await fs.promises.writeFile(path.join(dir, fileName), buffer)

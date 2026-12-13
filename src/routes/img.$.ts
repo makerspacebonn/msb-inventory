@@ -3,10 +3,10 @@ import path from "node:path"
 import { createFileRoute } from "@tanstack/react-router"
 import sharp from "sharp"
 import {
-  IMAGE_FOLDERS,
   IMAGE_SIDES,
   type ImageSize,
   imageSizeFrom,
+  isImageFolder,
 } from "@/src/lib/imageUrls"
 import { resolveInside } from "@/src/lib/safePath"
 import { savedFolder, serverConfig } from "@/src/lib/serverConfig"
@@ -18,9 +18,6 @@ const SIZE_CONFIG: Record<ImageSize, { quality: number; cacheSubDir: string }> =
     s: { quality: 60, cacheSubDir: "small" },
     m: { quality: 75, cacheSubDir: "medium" },
   }
-
-const isImageFolder = (folder: string) =>
-  (IMAGE_FOLDERS as readonly string[]).includes(folder)
 
 const IMAGE_TYPES: Record<string, string> = {
   jpg: "image/jpeg",

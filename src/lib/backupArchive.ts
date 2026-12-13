@@ -13,7 +13,7 @@ import yazl from "yazl"
 export const DATABASE_ENTRY = "database.json"
 
 /** A folder of images and its name inside the zip */
-export type ImageFolder = { name: string; dir: string }
+export type FolderOnDisk = { name: string; dir: string }
 
 /**
  * Writes a backup zip with the database export and all images. The zip is
@@ -23,7 +23,7 @@ export type ImageFolder = { name: string; dir: string }
 export async function writeBackupArchive(
   zipPath: string,
   databaseJson: string,
-  imageFolders: ImageFolder[],
+  imageFolders: FolderOnDisk[],
 ): Promise<void> {
   const partialPath = `${zipPath}.partial`
   const zip = new yazl.ZipFile()
@@ -113,7 +113,7 @@ export async function readBackupDatabase(
  */
 export async function extractBackupImages(
   zipPath: string,
-  imageFolders: ImageFolder[],
+  imageFolders: FolderOnDisk[],
 ): Promise<number> {
   for (const { dir } of imageFolders) {
     await fs.promises.mkdir(dir, { recursive: true })
