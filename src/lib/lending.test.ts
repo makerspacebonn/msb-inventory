@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest"
 import {
   checkDue,
   defaultDueInput,
+  dueLine,
   fromBonnInput,
   isOverdue,
+  lentNotice,
   toBonnInput,
 } from "./lending"
 
@@ -98,5 +100,31 @@ describe("checkDue", () => {
     ["empty", "", { ok: false, error: "Bitte Datum und Uhrzeit angeben." }],
   ])("%s", (_, value, expected) => {
     expect(checkDue(value, now)).toEqual(expected)
+  })
+})
+
+describe("lentNotice and dueLine", () => {
+  const now = new Date("2026-12-13T12:00:00Z")
+  const later = new Date("2026-12-14T17:00:00Z") // 18:00 in Bonn
+  const earlier = new Date("2026-12-12T17:00:00Z")
+
+  it.each([
+    [true, later, "Du hast es ausgeliehen, bis 14.12.2026, 18:00 Uhr."],
+    [
+      true,
+      earlier,
+      "Du hast es ausgeliehen. Es sollte seit 12.12.2026, 18:00 Uhr zurück sein.",
+    ],
+    [false, later, "Bis 14.12.2026, 18:00 Uhr."],
+    [false, earlier, "Es sollte seit 12.12.2026, 18:00 Uhr zurück sein."],
+  ])("notice, mine %s, due %s", (mine, dueAt, expected) => {
+    expect(lentNotice({ mine, dueAt }, now)).toBe(expected)
+  })
+
+  it.each([
+    [later, "Zurück bis 14.12.2026, 18:00 Uhr"],
+    [earlier, "Sollte seit 12.12.2026, 18:00 Uhr zurück sein"],
+  ])("overview, due %s", (dueAt, expected) => {
+    expect(dueLine(dueAt, now)).toBe(expected)
   })
 })

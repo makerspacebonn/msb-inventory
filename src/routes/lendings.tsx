@@ -1,12 +1,9 @@
-import { Button } from "@components/ui/button"
-import { useSaveAndReload } from "@components/useSaveAndReload"
+import { ItemThumb } from "@components/item/ItemThumb"
+import { ReturnItemButton } from "@components/item/ReturnItemButton"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { ImageIcon, Undo2Icon } from "lucide-react"
-import { fetchMyLendings, returnItem } from "@/src/actions/lendingActions"
+import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { requireLogin } from "@/src/lib/access"
-import { formatMoment } from "@/src/lib/formatMoment"
-import { imageUrl } from "@/src/lib/imageUrls"
-import { isOverdue } from "@/src/lib/lending"
+import { dueLine, isOverdue } from "@/src/lib/lending"
 import type { MyLending } from "@/src/repositories/LendingRepository"
 
 // What the user has borrowed and not brought back yet (LEND-001)
@@ -41,8 +38,8 @@ function MyLendingsPage() {
 }
 
 function LendingRow({ lending: { item, dueAt } }: { lending: MyLending }) {
-  const { saving, save } = useSaveAndReload()
-  const overdue = isOverdue({ dueAt }, new Date())
+  const now = new Date()
+  const overdue = isOverdue({ dueAt }, now)
   return (
     <div className="flex items-center gap-1 rounded-xl border bg-card pr-2">
       <Link
@@ -50,46 +47,23 @@ function LendingRow({ lending: { item, dueAt } }: { lending: MyLending }) {
         params={{ itemId: item.id.toString() }}
         className="flex min-w-0 flex-1 items-center gap-3 p-2 hover:underline"
       >
-        {item.imagePath ? (
-          <img
-            src={imageUrl("items", item.imagePath, "s")}
-            alt=""
-            loading="lazy"
-            className="size-16 shrink-0 rounded-lg object-cover"
-          />
-        ) : (
-          <span
-            className="grid size-16 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
-            aria-hidden="true"
-          >
-            <ImageIcon className="size-6" />
-          </span>
-        )}
+        <ItemThumb item={item} />
         <span className="grid min-w-0">
           <span className="font-semibold wrap-anywhere">{item.name}</span>
           <span
             className={`text-sm ${overdue ? "font-medium text-warning" : "text-muted-foreground"}`}
           >
-            {overdue ? "Sollte seit " : "Zurück bis "}
-            {formatMoment(dueAt)} Uhr{overdue ? " zurück sein" : ""}
+            {dueLine(dueAt, now)}
           </span>
         </span>
       </Link>
-      <Button
-        variant="outline"
+      <ReturnItemButton
+        itemId={item.id}
         className="h-11 min-w-11 shrink-0"
-        disabled={saving}
-        aria-label={`${item.name} zurückgeben`}
-        onClick={() =>
-          save(
-            () => returnItem({ data: { itemId: item.id } }),
-            "Danke, zurückgegeben",
-          )
-        }
+        label={`${item.name} zurückgeben`}
       >
-        <Undo2Icon />
         <span className="max-sm:sr-only">Zurückgeben</span>
-      </Button>
+      </ReturnItemButton>
     </div>
   )
 }

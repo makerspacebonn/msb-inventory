@@ -1,3 +1,5 @@
+import { formatMoment } from "./formatMoment"
+
 /** Lendings are agreed in Bonn time (LEND-001) */
 export const LENDING_TIME_ZONE = "Europe/Berlin"
 
@@ -18,12 +20,12 @@ export function toBonnInput(moment: Date): string {
 
 /** Bonn's offset to UTC at a moment, in milliseconds */
 function bonnOffset(moment: number): number {
-  const [date, time] = toBonnInput(new Date(moment)).split("T")
-  const [y, m, d] = date.split("-").map(Number)
-  const [h, min] = time.split(":").map(Number)
-  const seconds = new Date(moment).getUTCSeconds() * 1000
-  const millis = new Date(moment).getUTCMilliseconds()
-  return Date.UTC(y, m - 1, d, h, min) + seconds + millis - moment
+  // Wall clock minutes only: start from the moment's whole minute
+  const minute = moment - (((moment % 60_000) + 60_000) % 60_000)
+  const [y, m, d, h, min] = toBonnInput(new Date(minute))
+    .split(/[-T:]/)
+    .map(Number)
+  return Date.UTC(y, m - 1, d, h, min) - minute
 }
 
 /**
@@ -70,4 +72,24 @@ export function checkDue(value: string, now: Date): DueCheck {
     return { ok: false, error: "Die Rückgabe muss in der Zukunft liegen." }
   }
   return { ok: true, dueAt }
+}
+
+/** What the item page says about a lending (LEND-001) */
+export function lentNotice(lending: ItemLending, now: Date): string {
+  const until = `${formatMoment(lending.dueAt)} Uhr`
+  const late = isOverdue(lending, now)
+  if (lending.mine) {
+    return late
+      ? `Du hast es ausgeliehen. Es sollte seit ${until} zurück sein.`
+      : `Du hast es ausgeliehen, bis ${until}.`
+  }
+  return late ? `Es sollte seit ${until} zurück sein.` : `Bis ${until}.`
+}
+
+/** Until when a borrowed item is due, in the borrower's overview */
+export function dueLine(dueAt: Date, now: Date): string {
+  const until = `${formatMoment(dueAt)} Uhr`
+  return isOverdue({ dueAt }, now)
+    ? `Sollte seit ${until} zurück sein`
+    : `Zurück bis ${until}`
 }

@@ -12,9 +12,9 @@ import {
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import type { Item, ItemGroup } from "@server/app/types"
 import { Link } from "@tanstack/react-router"
-import { ImageIcon, MapPinIcon, XIcon } from "lucide-react"
+import { MapPinIcon, XIcon } from "lucide-react"
 import { setItemGroupMember } from "@/src/actions/itemGroupActions"
-import { imageUrl } from "@/src/lib/imageUrls"
+import { ItemThumb } from "../item/ItemThumb"
 
 /** The group the items are listed for */
 type GroupRef = Pick<ItemGroup, "id" | "name">
@@ -59,21 +59,7 @@ function MemberRow({
         params={{ itemId: item.id.toString() }}
         className="flex min-w-0 flex-1 items-center gap-3 p-2 hover:underline"
       >
-        {item.imagePath ? (
-          <img
-            src={imageUrl("items", item.imagePath, "s")}
-            alt=""
-            loading="lazy"
-            className="size-16 shrink-0 rounded-lg object-cover"
-          />
-        ) : (
-          <span
-            className="grid size-16 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground"
-            aria-hidden="true"
-          >
-            <ImageIcon className="size-6" />
-          </span>
-        )}
+        <ItemThumb item={item} />
         <span className="grid min-w-0">
           <span className="font-semibold wrap-anywhere">{item.name}</span>
           <span className="flex items-center gap-1 text-sm text-muted-foreground">

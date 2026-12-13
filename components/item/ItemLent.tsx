@@ -1,10 +1,7 @@
-import { Button } from "@components/ui/button"
-import { useSaveAndReload } from "@components/useSaveAndReload"
-import { HandHelpingIcon, Undo2Icon } from "lucide-react"
-import { returnItem } from "@/src/actions/lendingActions"
-import { formatMoment } from "@/src/lib/formatMoment"
-import { type ItemLending, isOverdue } from "@/src/lib/lending"
+import { HandHelpingIcon } from "lucide-react"
+import { type ItemLending, lentNotice } from "@/src/lib/lending"
 import { ReportNotice } from "./ReportNotice"
+import { ReturnItemButton } from "./ReturnItemButton"
 
 /**
  * That the item is lent out and until when (LEND-001), right below its
@@ -17,41 +14,20 @@ export function ItemLent({
   itemId: number
   lending: ItemLending | null
 }) {
-  const { saving, save } = useSaveAndReload()
   if (!lending) return null
-  const until = `${formatMoment(lending.dueAt)} Uhr`
-  const overdue = isOverdue(lending, new Date())
-  const text = lending.mine
-    ? overdue
-      ? `Du hast es ausgeliehen. Es sollte seit ${until} zurück sein.`
-      : `Du hast es ausgeliehen, bis ${until}.`
-    : overdue
-      ? `Es sollte seit ${until} zurück sein.`
-      : `Bis ${until}.`
   return (
     <ReportNotice
       label="Ausgeliehen"
       icon={<HandHelpingIcon />}
       action={
         lending.mine && (
-          <Button
-            variant="outline"
-            className="h-11 w-full"
-            disabled={saving}
-            onClick={() =>
-              save(
-                () => returnItem({ data: { itemId } }),
-                "Danke, zurückgegeben",
-              )
-            }
-          >
-            <Undo2Icon />
+          <ReturnItemButton itemId={itemId} className="h-11 w-full">
             Zurückgeben
-          </Button>
+          </ReturnItemButton>
         )
       }
     >
-      {text}
+      {lentNotice(lending, new Date())}
     </ReportNotice>
   )
 }
