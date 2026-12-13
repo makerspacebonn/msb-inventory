@@ -9,8 +9,7 @@ Moved here from the CLAUDE.md "Session Learnings" log on 2026-11-12. Where the o
 
 | When you… | Check… | Why / source | Version · date |
 |---|---|---|---|
-| run `drizzle-kit push` from a script or agent | use `bun db:push --force` (dev only) | interactive prompts don't accept piped input | drizzle-kit ≤0.31.11 · 2026-01-17 |
-| change the formula of a generated column (e.g. `search_vector`) | `bun db:push --force` says "Changes applied" but keeps the old formula; apply the migration's SQL to the dev db with `psql` instead. A generated column only takes IMMUTABLE functions (`array_to_string` is STABLE: wrap it), and dropping the column drops its indexes, so the migration recreates them | UX-061 | drizzle-kit ≤0.31.11, Postgres 17 · 2026-12-13 |
+| change the formula of a generated column (e.g. `search_vector`) | a generated column only takes IMMUTABLE functions (`array_to_string` is STABLE: wrap it), and dropping the column drops its indexes, so the migration recreates them. `drizzle-kit push` would have kept the old formula silently; dev now uses migrations too (`bun db:migrate`) | UX-061 | drizzle-kit ≤0.31.11, Postgres 17 · 2026-12-13 |
 | change `src/drizzle/schema.ts` | run `bun db:generate` and commit the migration; production applies migrations only (`scripts/migrate.ts`) | production ran `push --force` until 0.3.0, and the old migration chain could no longer build a fresh db (`searchable_text` typed `tsvector`, a file missing from the journal), so it was replaced by `0000_baseline.sql` | drizzle-kit 0.31.11 · 2026-11-12 |
 | generate a migration non-interactively | `drizzle-kit generate` stops with "Interactive prompts require a TTY" when it must ask about a rename; run it in a real terminal | migration switch | drizzle-kit 0.31.11 · 2026-11-12 |
 | change the auth schema | better-auth needs 4 tables: `users`, `sessions`, `accounts`, `verifications`, with its column names | better-auth migration | better-auth ≤1.7.18 · 2026-01-17 |

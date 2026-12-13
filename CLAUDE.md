@@ -35,7 +35,7 @@ bun run test:e2e      # E2E tests (Playwright in Docker)
 bun run typecheck     # tsc --noEmit
 bun run build         # Production build
 bun db:generate       # After a schema change: write the migration (commit it with the change)
-bun db:push --force   # Dev only: sync the local db to the schema without a migration
+bun db:migrate        # Apply new migrations to the dev db (bun dev does it at start); never push
 ```
 
 Requires Docker. Create `.env` from `.env_example` before running. More setup notes: [docs/Development.md](docs/Development.md).
