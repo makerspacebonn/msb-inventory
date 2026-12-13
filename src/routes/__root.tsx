@@ -1,5 +1,5 @@
-import { HeaderSearch } from "@components/header/HeaderSearch"
 import { SiteMenu } from "@components/header/SiteMenu"
+import { ItemSearch } from "@components/ItemSearch"
 import { LoginEndedDialog } from "@components/LoginEndedDialog"
 import { LabelSheetIndicator } from "@components/labels/LabelSheetButtons"
 import { Button } from "@components/ui/button"
@@ -261,7 +261,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               {onHomePage ? (
                 <div className="flex-1" />
               ) : (
-                <HeaderSearch photoSearch={canPhotoSearch} />
+                <ItemSearch photoSearch={canPhotoSearch} />
               )}
               <div className="flex flex-shrink-0 items-center justify-end gap-1 md:gap-4">
                 <LabelSheetIndicator />

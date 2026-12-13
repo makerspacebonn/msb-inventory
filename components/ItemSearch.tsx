@@ -12,11 +12,11 @@ import { useSearch } from "@/src/hooks/useSearch"
 
 const MAX_RESULTS = 6
 
-// Search bar in the header. Shows the best matches while typing;
+// The item search, in the header. Shows the best matches while typing;
 // Enter or "Alle Ergebnisse anzeigen" opens the full search on /items.
 // With `photoSearch`, a camera at its end starts the photo search (UX-051).
 // `page`: the large field at the top of the home page (UX-058)
-export function HeaderSearch({
+export function ItemSearch({
   photoSearch,
   page = false,
 }: {

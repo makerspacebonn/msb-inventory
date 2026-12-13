@@ -1,5 +1,5 @@
 import { HomeSection } from "@components/home/HomeSection"
-import { ItemLine } from "@components/home/ItemLine"
+import { ItemRowLink } from "@components/item/ItemRowLink"
 import { Button } from "@components/ui/button"
 import { XIcon } from "lucide-react"
 import { useSyncExternalStore } from "react"
@@ -64,11 +64,11 @@ export function HelpWanted({
       <ul className="divide-y">
         {items.map((item) => (
           <li key={item.id}>
-            <ItemLine item={item}>
+            <ItemRowLink item={item} className="py-2">
               <span className="text-sm text-muted-foreground">
                 {NEEDS[item.reason]}
               </span>
-            </ItemLine>
+            </ItemRowLink>
           </li>
         ))}
       </ul>

@@ -1,7 +1,7 @@
-import { HeaderSearch } from "@components/header/HeaderSearch"
 import { HelpWanted } from "@components/home/HelpWanted"
 import { HomeSection, MoreLink } from "@components/home/HomeSection"
-import { ItemLine } from "@components/home/ItemLine"
+import { ItemSearch } from "@components/ItemSearch"
+import { ItemRowLink } from "@components/item/ItemRowLink"
 import { CollectedToLend } from "@components/lending/CollectedToLend"
 import { MyLendingRow } from "@components/lending/MyLendingRow"
 import { Thumb } from "@components/Thumb"
@@ -18,6 +18,7 @@ import { fetchMyLendings } from "@/src/actions/lendingActions"
 import { byUrgency } from "@/src/lib/lending"
 import { titleHead } from "@/src/lib/pageTitle"
 import type { Attention, HomeItem } from "@/src/repositories/HomeRepository"
+import type { MyLending } from "@/src/repositories/LendingRepository"
 
 // A starting point instead of totals: search, what concerns the user now,
 // and small ways to keep the inventory useful (UX-058)
@@ -105,7 +106,7 @@ function SearchFirst({
         </p>
       )}
       <div className="relative z-30">
-        <HeaderSearch photoSearch={photoSearch} page />
+        <ItemSearch photoSearch={photoSearch} page />
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" className="h-11" asChild>
@@ -120,11 +121,7 @@ function SearchFirst({
 }
 
 /** The user's lendings, the most urgent first (LEND-001) */
-function WithYou({
-  lendings,
-}: {
-  lendings: Parameters<typeof MyLendingRow>[0]["lending"][]
-}) {
+function WithYou({ lendings }: { lendings: MyLending[] }) {
   return (
     <HomeSection
       id="home-with-you"
@@ -234,12 +231,12 @@ function MissingOrUsedUp({ attention }: { attention: Attention }) {
           const { label, Icon } = REPORT[item.kind]
           return (
             <li key={item.id}>
-              <ItemLine item={item}>
+              <ItemRowLink item={item} className="py-2">
                 <span className="flex items-center gap-1 text-sm font-medium text-warning">
                   <Icon className="size-3.5 shrink-0" aria-hidden="true" />
                   {label}
                 </span>
-              </ItemLine>
+              </ItemRowLink>
             </li>
           )
         })}
