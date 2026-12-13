@@ -68,7 +68,9 @@ function LentTogether<T extends Listed>({
   const [open, setOpen] = useState(false)
   const id = useId()
   const { title } = group[0]
-  const label = `Zusammen ausgeliehen: ${group.length} Items${title ? `, ${title}` : ""}`
+  const label = [`Zusammen ausgeliehen: ${group.length} Items`, title]
+    .filter(Boolean)
+    .join(", ")
   return (
     <section
       aria-label={label}

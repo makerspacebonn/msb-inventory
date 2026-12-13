@@ -63,7 +63,13 @@ const lendingFields = {
     .nullable()
     .default(null),
   // What several are for, e.g. "Sommerfest" (LEND-010); empty: none
-  title: z.string().trim().max(100).nullable().default(null),
+  title: z
+    .string()
+    .trim()
+    .max(100)
+    .nullable()
+    .default(null)
+    .transform((title) => title || null),
 }
 
 type LendingRequest = {
@@ -107,7 +113,7 @@ async function lendTogether(
       borrower,
       startAt: check.startAt,
       dueAt: check.dueAt,
-      title: title || null,
+      title,
     },
     now,
   )

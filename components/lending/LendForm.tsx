@@ -80,7 +80,6 @@ export function LendForm({
   const { canManageLendings } = useRouteContext({ from: "__root__" })
   const [external, setExternal] = useState<External | null>(null)
   const [title, setTitle] = useState("")
-  const titleId = useId()
   const { saving, save } = useSaveAndReload()
 
   const fail = (error: string) =>
@@ -120,25 +119,7 @@ export function LendForm({
       {canManageLendings && (
         <ExternalChoice value={external} onChange={setExternal} />
       )}
-      {several && (
-        <div className="grid gap-1">
-          <label htmlFor={titleId} className="font-medium">
-            Wofür? (freiwillig)
-          </label>
-          <Input
-            id={titleId}
-            aria-describedby={`${titleId}-hint`}
-            value={title}
-            maxLength={100}
-            placeholder="z. B. Sommerfest"
-            className="h-11"
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <p id={`${titleId}-hint`} className="text-sm text-muted-foreground">
-            So erkennt man die Sachen auf den Ausleih-Seiten wieder.
-          </p>
-        </div>
-      )}
+      {several && <PurposeField value={title} onChange={setTitle} />}
       <div className="grid gap-1">
         <ChoicePair
           legend="Ab wann"
@@ -193,5 +174,35 @@ export function LendForm({
         </Button>
       </div>
     </form>
+  )
+}
+
+/** What several items are for, to find them again (LEND-010) */
+function PurposeField({
+  value,
+  onChange,
+}: {
+  value: string
+  onChange: (value: string) => void
+}) {
+  const id = useId()
+  return (
+    <div className="grid gap-1">
+      <label htmlFor={id} className="font-medium">
+        Wofür? (freiwillig)
+      </label>
+      <Input
+        id={id}
+        aria-describedby={`${id}-hint`}
+        value={value}
+        maxLength={100}
+        placeholder="z. B. Sommerfest"
+        className="h-11"
+        onChange={(e) => onChange(e.target.value)}
+      />
+      <p id={`${id}-hint`} className="text-sm text-muted-foreground">
+        So erkennt man die Sachen auf den Ausleih-Seiten wieder.
+      </p>
+    </div>
   )
 }
