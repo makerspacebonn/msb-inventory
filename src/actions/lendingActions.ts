@@ -30,10 +30,28 @@ const whoseLendings = (context: {
   canManageLendings: boolean
 }): string | null => (context.canManageLendings ? null : context.userId)
 
+// A datetime-local value, meant in Bonn
+const momentSchema = z.string().max(20)
+
+/** The lendings recorded together (LEND-006) */
+const togetherSchema = z.object({ together: z.uuid() })
+
+const ENDED = "Diese Ausleihe ist schon beendet."
+const ALL_ENDED = "Diese Ausleihen sind schon beendet."
+const CALLED_OFF = "Diese Ankündigung gibt es nicht mehr."
+
+/**
+ * Taken in the wanted time: for one item that's clear, for several it
+ * names which (LEND-006)
+ */
+function takenError(names: string[], several: boolean): AppError {
+  return new AppError("CONFLICT", several ? blockedText(names) : TAKEN)
+}
+
 const lendingFields = {
-  // datetime-local values, meant in Bonn; no start: now
-  start: z.string().max(20).nullable(),
-  due: z.string().max(20),
+  // No start: now
+  start: momentSchema.nullable(),
+  due: momentSchema,
   // The borrower confirms the end
   promised: z.literal(true),
   // For an external party, recorded by a lending admin (LEND-005)
@@ -85,11 +103,10 @@ async function lendTogether(
     now,
   )
   if (!result.ok) {
-    if (itemIds.length === 1) throw new AppError("CONFLICT", TAKEN)
     const names = items
       .filter(({ id }) => result.taken.includes(id))
       .map(({ name }) => name)
-    throw new AppError("CONFLICT", blockedText(names))
+    throw takenError(names, itemIds.length > 1)
   }
 }
 
@@ -152,7 +169,7 @@ export const cancelLending = createServerFn({ method: "POST" })
       new Date(),
     )
     if (!gone) {
-      throw new AppError("NOT_FOUND", "Diese Ankündigung gibt es nicht mehr.")
+      throw new AppError("NOT_FOUND", CALLED_OFF)
     }
   })
 
@@ -189,7 +206,7 @@ export const fetchAllLendings = createServerFn()
  */
 export const changeLendingDue = createServerFn({ method: "POST" })
   .middleware([lendingAdminGuardMiddleware])
-  .validator(input(z.object({ lendingId: idSchema, due: z.string().max(20) })))
+  .validator(input(z.object({ lendingId: idSchema, due: momentSchema })))
   .handler(async ({ data: { lendingId, due } }) => {
     const now = new Date()
     const dueAt = checkedDue(due, now)
@@ -198,13 +215,13 @@ export const changeLendingDue = createServerFn({ method: "POST" })
       dueAt,
       now,
     )
-    await failUnlessChanged(change, "Diese Ausleihe ist schon beendet.")
+    await failUnlessChanged(change, { gone: ENDED, several: false })
   })
 
 /** Moves the end of everything lent together, all or none (LEND-009) */
 export const changeTogetherDue = createServerFn({ method: "POST" })
   .middleware([lendingAdminGuardMiddleware])
-  .validator(input(z.object({ together: z.uuid(), due: z.string().max(20) })))
+  .validator(input(togetherSchema.extend({ due: momentSchema })))
   .handler(async ({ data: { together, due } }) => {
     const now = new Date()
     const dueAt = checkedDue(due, now)
@@ -213,7 +230,7 @@ export const changeTogetherDue = createServerFn({ method: "POST" })
       dueAt,
       now,
     )
-    await failUnlessChanged(change, "Diese Ausleihen sind schon beendet.", true)
+    await failUnlessChanged(change, { gone: ALL_ENDED, several: true })
   })
 
 /** The new end a lending admin chose, with no upper limit */
@@ -223,14 +240,10 @@ function checkedDue(due: string, now: Date): Date {
   return check.dueAt
 }
 
-/**
- * Says why an end didn't move: ended meanwhile, or taken; for a group
- * which of its items is taken
- */
+/** Says why an end didn't move: ended meanwhile, or taken */
 async function failUnlessChanged(
   change: DueChange,
-  gone: string,
-  group = false,
+  { gone, several }: { gone: string; several: boolean },
 ): Promise<void> {
   switch (change.kind) {
     case "changed":
@@ -238,11 +251,11 @@ async function failUnlessChanged(
     case "gone":
       throw new AppError("NOT_FOUND", gone)
     case "taken": {
-      if (!group) {
-        throw new AppError("CONFLICT", TAKEN)
-      }
       const items = await new ItemRepository().findByIds(change.itemIds)
-      throw new AppError("CONFLICT", blockedText(items.map(({ name }) => name)))
+      throw takenError(
+        items.map(({ name }) => name),
+        several,
+      )
     }
     default:
       change satisfies never
@@ -258,12 +271,9 @@ export const endLending = createServerFn({ method: "POST" })
   .validator(input(z.object({ lendingId: idSchema })))
   .handler(async ({ data: { lendingId } }) => {
     if (!(await new LendingRepository().end(lendingId, new Date()))) {
-      throw new AppError("NOT_FOUND", "Diese Ausleihe ist schon beendet.")
+      throw new AppError("NOT_FOUND", ENDED)
     }
   })
-
-/** The lendings recorded together (LEND-006) */
-const togetherSchema = z.object({ together: z.uuid() })
 
 /**
  * Gives back everything lent together in one step (LEND-008): one's own, or
@@ -279,7 +289,7 @@ export const returnTogether = createServerFn({ method: "POST" })
       new Date(),
     )
     if (ended === 0) {
-      throw new AppError("NOT_FOUND", "Diese Ausleihen sind schon beendet.")
+      throw new AppError("NOT_FOUND", ALL_ENDED)
     }
   })
 
@@ -294,6 +304,6 @@ export const cancelTogether = createServerFn({ method: "POST" })
       new Date(),
     )
     if (gone === 0) {
-      throw new AppError("NOT_FOUND", "Diese Ankündigung gibt es nicht mehr.")
+      throw new AppError("NOT_FOUND", CALLED_OFF)
     }
   })
