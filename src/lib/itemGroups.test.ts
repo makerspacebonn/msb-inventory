@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { groupSummary, setPlacement } from "./itemGroups"
+import { groupSummary, setPlacement, whereSetIs } from "./itemGroups"
 
 const at = (id: number, locationId: number | null) => ({ id, locationId })
 
@@ -109,5 +109,15 @@ describe("groupSummary", () => {
     expect(groupSummary({ kind, members: [...members] }, members[0])).toBe(
       expected,
     )
+  })
+})
+
+describe("whereSetIs", () => {
+  it.each([
+    [[], false, "alle am selben Ort"],
+    [[3], false, "1 davon woanders"],
+    [[], true, "an verschiedenen Orten"],
+  ])("strays %j, scattered %s", (stray, scattered, expected) => {
+    expect(whereSetIs({ strayIds: new Set(stray), scattered })).toBe(expected)
   })
 })

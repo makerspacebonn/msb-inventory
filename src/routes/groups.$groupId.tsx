@@ -10,6 +10,7 @@ import {
   GROUP_KIND_HINT,
   GROUP_KIND_LABEL,
   setPlacement,
+  whereSetIs,
 } from "@/src/lib/itemGroups"
 
 // A group of items that belong together (UX-039), laid out like an item's
@@ -71,7 +72,7 @@ function RouteComponent() {
           {placement && count > 1 && (
             <span className="font-normal text-muted-foreground">
               {" "}
-              · {placeSummary(placement.strayIds.size, placement.scattered)}
+              · {whereSetIs(placement)}
             </span>
           )}
         </h2>
@@ -113,11 +114,4 @@ function RouteComponent() {
       )}
     </div>
   )
-}
-
-/** Where a set's parts are, in a few words */
-function placeSummary(elsewhere: number, scattered: boolean): string {
-  if (scattered) return "an verschiedenen Orten"
-  if (elsewhere === 0) return "alle am selben Ort"
-  return `${elsewhere} davon woanders`
 }

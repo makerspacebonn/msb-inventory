@@ -78,9 +78,16 @@ export function groupSummary(
   if (placement.strayIds.has(item.id)) {
     return `${count}; dieses liegt woanders als der Rest.`
   }
-  const elsewhere = others.filter(({ id }) => placement.strayIds.has(id))
-  if (placement.scattered) return `${count}, an verschiedenen Orten.`
-  if (elsewhere.length > 0)
-    return `${count}, ${elsewhere.length} davon woanders.`
-  return `${count}, alle am selben Ort.`
+  // This item isn't one of the strays, so they are all among the others
+  return `${count}, ${whereSetIs(placement)}.`
+}
+
+/** Where a set's parts are, in a few words (UX-052, UX-053) */
+export function whereSetIs({
+  strayIds,
+  scattered,
+}: Pick<SetPlacement, "strayIds" | "scattered">): string {
+  if (scattered) return "an verschiedenen Orten"
+  if (strayIds.size === 0) return "alle am selben Ort"
+  return `${strayIds.size} davon woanders`
 }
