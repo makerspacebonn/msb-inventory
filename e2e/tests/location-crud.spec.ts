@@ -35,6 +35,14 @@ test.describe("Location Management (Authenticated)", () => {
     await expect(page.getByText("Kiste unter dem Tisch")).toBeVisible()
   })
 
+  test("refuses a name of only spaces", async ({ authenticatedPage: page }) => {
+    await page.goto("/locations")
+    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByLabel("Name").fill("   ")
+
+    await expect(page.getByRole("button", { name: "Erstellen" })).toBeDisabled()
+  })
+
   test("offers deleting an empty location", async ({
     authenticatedPage: page,
   }) => {

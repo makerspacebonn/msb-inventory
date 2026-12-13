@@ -38,6 +38,19 @@ test.describe("Item CRUD Operations", () => {
       await expect(page).toHaveURL("/items/add")
     })
 
+    test("refuses a name of only spaces", async ({
+      authenticatedPage: page,
+    }) => {
+      await page.goto("/items/add")
+      await page.getByLabel("Name", { exact: true }).fill("   ")
+      await page.getByRole("button", { name: "Ohne Ort erstellen" }).click()
+
+      await expect(
+        page.getByText("Muss mindestens einen Buchstaben haben!"),
+      ).toBeVisible()
+      await expect(page).toHaveURL("/items/add")
+    })
+
     test("creates a new item", async ({ authenticatedPage: page }) => {
       const name = uniqueName("E2E Test Item")
       await createItemInApp(page, name)

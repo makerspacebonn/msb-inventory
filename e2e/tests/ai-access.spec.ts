@@ -253,6 +253,23 @@ test.describe("The MCP server", () => {
     expect(result.content[0].text).toMatch(/nicht in sich selbst/)
   })
 
+  test("refuses names of only spaces", async ({ request }) => {
+    const member = await aMember()
+    const token = await anAccessToken(member.id)
+    for (const [name, message] of [
+      ["create_item", "Muss mindestens einen Buchstaben haben!"],
+      ["create_location", "Der Name darf nicht leer sein"],
+    ]) {
+      const response = await mcp(request, token, "tools/call", {
+        name,
+        arguments: { name: "   " },
+      })
+      const { result } = await response.json()
+      expect(result.isError).toBe(true)
+      expect(result.content[0].text).toContain(message)
+    }
+  })
+
   test("says what is wrong with a change it can't make", async ({
     request,
   }) => {

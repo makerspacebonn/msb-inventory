@@ -39,8 +39,14 @@ describe("newItemData", () => {
     })
   })
 
-  it("refuses what the form refuses", () => {
-    expect(() => newItemData({ name: "" })).toThrow()
+  it.each(["", "   "])("refuses the name %j, as the form does", (name) => {
+    expect(() => newItemData({ name })).toThrow(
+      "name: Muss mindestens einen Buchstaben haben!",
+    )
+  })
+
+  it("takes the spaces around a name away", () => {
+    expect(newItemData({ name: "  Lötkolben " }).name).toBe("Lötkolben")
   })
 })
 

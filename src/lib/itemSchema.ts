@@ -25,7 +25,12 @@ export const MAX_LENDING_DAYS = 365
 
 export const itemSchema = z.object({
   id: z.number().optional(),
-  name: line.min(1, "Muss mindestens einen Buchstaben haben!"),
+  // Spaces around it don't count, so a name of only spaces is empty
+  name: z
+    .string()
+    .trim()
+    .min(1, "Muss mindestens einen Buchstaben haben!")
+    .max(MAX_LINE_LENGTH, tooLongMessage(MAX_LINE_LENGTH)),
   description: text.optional(),
   // All pictures in order, the main one first; left out, they stay as they are
   pictures: z

@@ -26,17 +26,27 @@ export const locationChangeSchema = z.object({
   parentLocationMarker: markerSchema.nullable().optional(),
 })
 
+/** The name without spaces around it; a name of only spaces is refused */
+function nameOrRefuse(name: string): string {
+  const trimmed = name.trim()
+  if (!trimmed) {
+    throw new AppError("INVALID_INPUT", "Der Name darf nicht leer sein")
+  }
+  return trimmed
+}
+
 /** Creates a location as `userId`, with an entry in the changelog */
 export async function createLocationAs(
   data: z.infer<typeof newLocationSchema>,
   userId: string,
 ) {
   checkLocationTexts(data)
+  const name = nameOrRefuse(data.name)
   const imagePath = data.image
     ? await storeImage(data.image, "locations", userId)
     : undefined
   return tracked("location", userId).create({
-    name: data.name.trim(),
+    name,
     // An empty description is stored as "no description"
     description: data.description?.trim() || null,
     parentId: data.parentId,
@@ -59,10 +69,7 @@ export async function updateLocationAs(
 
   if (!beforeLocation) throw notFound("Location")
 
-  const name = data.name?.trim()
-  if (data.name !== undefined && !name) {
-    throw new AppError("INVALID_INPUT", "Der Name darf nicht leer sein")
-  }
+  const name = data.name === undefined ? undefined : nameOrRefuse(data.name)
   // An empty description is stored as "no description"
   const description =
     data.description === undefined ? undefined : data.description.trim() || null
