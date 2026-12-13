@@ -3,9 +3,13 @@ import z from "zod/v4"
 import { db } from "@/src/db"
 import { ITEM_GROUP_KINDS } from "@/src/drizzle/schema"
 import { notFound } from "@/src/lib/errors"
+import { groupFor } from "@/src/lib/hiddenLocations"
 import { idSchema, input } from "@/src/lib/input"
 import { MAX_LINE_LENGTH, tooLongMessage } from "@/src/lib/textLimits"
-import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
+import {
+  authGuardMiddleware,
+  locationAccessMiddleware,
+} from "@/src/middleware/authMiddleware"
 import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { tracked, trackedIn } from "@/src/repositories/tracked"
@@ -21,11 +25,12 @@ const kindSchema = z.enum(ITEM_GROUP_KINDS)
 
 /** A group with its items, or null */
 export const fetchItemGroup = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(input(z.object({ groupId: idSchema })))
-  .handler(
-    async ({ data: { groupId } }) =>
-      (await new ItemGroupRepository().findWithMembers(groupId)) ?? null,
-  )
+  .handler(async ({ data: { groupId }, context }) => {
+    const group = await new ItemGroupRepository().findWithMembers(groupId)
+    return group ? groupFor(context.seesLocations, group) : null
+  })
 
 /** All groups by name, to add an item to one */
 export const fetchItemGroups = createServerFn()

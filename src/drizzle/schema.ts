@@ -252,6 +252,23 @@ export const MaintenanceTaskTable = pgTable("maintenance_tasks", {
   doneAt: timestamp("done_at").defaultNow().notNull(),
 })
 
+// What admins set for the whole app (PRIV-009): one row, id 1, so changes
+// go through the changelog like any other entity and can be undone
+export const SettingsTable = pgTable(
+  "settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    /** Whether visitors who are not logged in see where things are */
+    visitorsSeeLocations: boolean("visitors_see_locations")
+      .notNull()
+      .default(true),
+    updatedAt: timestamp("updated_at"),
+  },
+  (table) => [check("settings_single_row", sql`${table.id} = 1`)],
+)
+
+export type SettingsSelect = InferSelectModel<typeof SettingsTable>
+
 export type SearchCountSelect = InferSelectModel<typeof SearchCountTable>
 export type SearchCountInsert = InferInsertModel<typeof SearchCountTable>
 

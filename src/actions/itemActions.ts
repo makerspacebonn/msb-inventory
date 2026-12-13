@@ -6,6 +6,7 @@ import type {
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { AppError, notFound } from "@/src/lib/errors"
+import { groupFor, itemsFor, withoutLocation } from "@/src/lib/hiddenLocations"
 import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { picturePaths, resolvePictures } from "@/src/lib/itemPictures"
@@ -25,6 +26,7 @@ import { currentVisitor } from "@/src/lib/visitor"
 import {
   authGuardMiddleware,
   authMiddleware,
+  locationAccessMiddleware,
 } from "@/src/middleware/authMiddleware"
 import { CategoryRepository } from "@/src/repositories/CategoryRepository"
 import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
@@ -39,14 +41,18 @@ import { tracked } from "@/src/repositories/tracked"
  * typing. Not counted here: see countSearch
  */
 export const searchItems = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(input(searchTextSchema))
-  .handler(async ({ data: query }): Promise<Item[]> => {
+  .handler(async ({ data: query, context }): Promise<Item[]> => {
     const items = await new ItemRepository().search(query)
     // Results show which groups an item is in (UX-039)
     const groups = await new ItemGroupRepository().refsForItems(
       items.map(({ id }) => id),
     )
-    return items.map((item) => ({ ...item, groups: groups.get(item.id) }))
+    return itemsFor(
+      context.seesLocations,
+      items.map((item) => ({ ...item, groups: groups.get(item.id) })),
+    )
   })
 
 /**
@@ -65,35 +71,51 @@ export const fetchSimilarItems = createServerFn()
   })
 
 export const fetchPaginatedItems = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(input(pageSchema(24)))
-  .handler(async ({ data }): Promise<PaginatedResult<Item>> => {
-    return new ItemRepository().findPaginated(data.page, data.pageSize)
+  .handler(async ({ data, context }): Promise<PaginatedResult<Item>> => {
+    const page = await new ItemRepository().findPaginated(
+      data.page,
+      data.pageSize,
+    )
+    return { ...page, items: itemsFor(context.seesLocations, page.items) }
   })
 
 export const fetchItem = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(input(idSchema))
-  .handler(async ({ data: itemId }) => {
-    return new ItemRepository().findById(itemId)
+  .handler(async ({ data: itemId, context }) => {
+    const item = await new ItemRepository().findById(itemId)
+    return item && !context.seesLocations ? withoutLocation(item) : item
   })
 
 /** Item with its full location chain, plus the base URL for QR codes */
 export const fetchItemWithLocation = createServerFn()
-  .middleware([authMiddleware])
+  .middleware([locationAccessMiddleware])
   .validator(input(z.object({ itemId: idSchema })))
   .handler(async ({ data: { itemId }, context }) => {
-    const item = await new ItemRepository().findById(itemId)
+    const { seesLocations } = context
+    const found = await new ItemRepository().findById(itemId)
+    const item = found && !seesLocations ? withoutLocation(found) : found
     if (item?.locationId) {
       item.locationChain = await new LocationRepository().findChainForId(
         item.locationId,
       )
     }
     const groups = item
-      ? await new ItemGroupRepository().findForItem(item.id)
+      ? (await new ItemGroupRepository().findForItem(item.id)).map((group) =>
+          groupFor(seesLocations, group),
+        )
       : []
     const lendings = item
       ? await itemLendings(item.id, context, new Date())
       : { current: null, announced: [] }
-    return { item, baseUrl: serverConfig().baseUrl, groups, lendings }
+    return {
+      item,
+      baseUrl: serverConfig().baseUrl,
+      groups,
+      lendings,
+    }
   })
 
 /**

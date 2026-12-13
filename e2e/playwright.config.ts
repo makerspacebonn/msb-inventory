@@ -33,7 +33,7 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
-      testIgnore: /(backup|search-counting)\.spec\.ts/,
+      testIgnore: /(backup|search-counting|visitor-locations)\.spec\.ts/,
     },
     // Compares exact numbers, so no other test may search at the same time
     {
@@ -42,13 +42,21 @@ export default defineConfig({
       testMatch: /search-counting\.spec\.ts/,
       dependencies: ["chromium"],
     },
+    // Switches what every visitor sees (PRIV-009), so no other test may
+    // look at locations meanwhile
+    {
+      name: "settings",
+      use: { ...devices["Desktop Chrome"] },
+      testMatch: /visitor-locations\.spec\.ts/,
+      dependencies: ["counting"],
+    },
     // Restoring replaces the whole database, so it must not run alongside
     // other tests
     {
       name: "backup",
       use: { ...devices["Desktop Chrome"] },
       testMatch: /backup\.spec\.ts/,
-      dependencies: ["counting"],
+      dependencies: ["settings"],
     },
   ],
 

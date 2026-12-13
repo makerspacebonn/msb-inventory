@@ -1,4 +1,10 @@
-import type { EntityType, Item, ItemGroup, Location } from "@/src/app/types"
+import type {
+  EntityType,
+  Item,
+  ItemGroup,
+  Location,
+  Settings,
+} from "@/src/app/types"
 import type { Database } from "@/src/db"
 import { reviveItemDates } from "@/src/lib/itemDates"
 import type { TrackedStore } from "@/src/lib/trackedChanges"
@@ -6,8 +12,14 @@ import type { UndoStore } from "@/src/lib/undoEntityChange"
 import { ItemGroupRepository } from "./ItemGroupRepository"
 import { ItemRepository } from "./ItemRepository"
 import { LocationRepository } from "./LocationRepository"
+import { SettingsRepository } from "./SettingsRepository"
 
-export type EntityOf = { item: Item; location: Location; itemGroup: ItemGroup }
+export type EntityOf = {
+  item: Item
+  location: Location
+  itemGroup: ItemGroup
+  settings: Settings
+}
 
 /** One kind of entity's storage, for changes that are recorded and undone */
 export type EntityStore<T extends { id: number }> = TrackedStore<T> &
@@ -85,6 +97,22 @@ export const entityStores: {
         createdAt: new Date(String(createdAt)),
         updatedAt: updatedAt ? new Date(String(updatedAt)) : null,
       }),
+    }
+  },
+  // One row that always exists: only ever changed, never made or removed
+  settings: (database) => {
+    const settings = new SettingsRepository(database)
+    const fixed = () => {
+      throw new Error("The settings are only ever changed")
+    }
+    return {
+      entityType: "settings",
+      label: "Einstellungen",
+      findById: (id) => settings.findById(id),
+      create: fixed,
+      update: (id, fields) => settings.update(id, fields),
+      delete: fixed,
+      restore: fixed,
     }
   },
 }

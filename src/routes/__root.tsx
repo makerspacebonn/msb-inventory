@@ -32,6 +32,8 @@ type RouterContext = {
   isAdmin: boolean
   /** May manage all lendings (LEND-003) */
   canManageLendings: boolean
+  /** May see where things are: members, and visitors if allowed (PRIV-009) */
+  seesLocations: boolean
   userId: string | null
   /** Whether an AI model is configured; without one, its features are hidden */
   aiAvailable: boolean
@@ -169,14 +171,17 @@ const mainLinkClass =
   "flex min-h-11 items-center rounded-md px-3 transition-colors [&:not([data-status=active])]:hover:bg-sidebar-accent data-[status=active]:bg-sidebar-primary data-[status=active]:text-sidebar-primary-foreground data-[status=active]:font-bold"
 
 function MainLinks() {
+  const { seesLocations } = Route.useRouteContext()
   return (
     <>
       <Link to="/items" className={mainLinkClass}>
         Items
       </Link>
-      <Link to="/locations" className={mainLinkClass}>
-        Locations
-      </Link>
+      {seesLocations && (
+        <Link to="/locations" className={mainLinkClass}>
+          Locations
+        </Link>
+      )}
     </>
   )
 }

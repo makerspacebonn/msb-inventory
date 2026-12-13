@@ -41,6 +41,7 @@ for (const url of [
   "/changelog",
   "/stats",
   "/backup",
+  "/settings",
   "/i/999999",
 ]) {
   test(`${url} is easy to read and to tap`, async ({ adminPage: page }) => {

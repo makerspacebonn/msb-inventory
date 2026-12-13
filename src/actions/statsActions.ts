@@ -9,9 +9,13 @@ import {
   summarizeActivity,
   viewPeriodStart,
 } from "@/src/lib/activityStats"
+import { withoutLocation } from "@/src/lib/hiddenLocations"
 import { input } from "@/src/lib/input"
 import { currentVisitor } from "@/src/lib/visitor"
-import { authMiddleware } from "@/src/middleware/authMiddleware"
+import {
+  authMiddleware,
+  locationAccessMiddleware,
+} from "@/src/middleware/authMiddleware"
 import {
   recordSearch,
   StatsRepository,
@@ -45,6 +49,7 @@ const MOST_VIEWED_LIST = 50
 
 /** The items viewed most in a period, either a preview or the full list */
 export const fetchMostViewedItems = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(
     input(
       z
@@ -58,11 +63,17 @@ export const fetchMostViewedItems = createServerFn()
         })),
     ),
   )
-  .handler(async ({ data }): Promise<MostViewedItem[]> => {
-    return new StatsRepository().mostViewedSince(
+  .handler(async ({ data, context }): Promise<MostViewedItem[]> => {
+    const viewed = await new StatsRepository().mostViewedSince(
       viewPeriodStart(data.period),
       data.preview ? MOST_VIEWED_PREVIEW : MOST_VIEWED_LIST,
     )
+    return context.seesLocations
+      ? viewed
+      : viewed.map(({ item, views }) => ({
+          item: withoutLocation(item),
+          views,
+        }))
   })
 
 /**

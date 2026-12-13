@@ -38,6 +38,22 @@ export const authMiddleware = createMiddleware({ type: "function" }).server(
 )
 
 /**
+ * Adds whether the request may see where things are (PRIV-009): members
+ * always, visitors who are not logged in when an admin allows it
+ */
+export const locationAccessMiddleware = createMiddleware({ type: "function" })
+  .middleware([authMiddleware])
+  .server(async ({ next, context }) => {
+    const { SettingsRepository } = await import(
+      "@/src/repositories/SettingsRepository"
+    )
+    const seesLocations =
+      context.isLoggedIn ||
+      (await new SettingsRepository().current()).visitorsSeeLocations
+    return next({ context: { seesLocations } })
+  })
+
+/**
  * Auth guard middleware that throws an error if the user is not authenticated.
  * Use this middleware for server functions that require authentication.
  */

@@ -19,6 +19,7 @@ import { Route as LocationsRouteImport } from './routes/locations'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as MostViewedRouteImport } from './routes/most-viewed'
 import { Route as PrintersRouteImport } from './routes/printers'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as GroupsGroupIdRouteImport } from './routes/groups.$groupId'
@@ -88,6 +89,11 @@ const MostViewedRoute = MostViewedRouteImport.update({
 const PrintersRoute = PrintersRouteImport.update({
   id: '/printers',
   path: '/printers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -203,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
+  '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
@@ -235,6 +242,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
+  '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
@@ -268,6 +276,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
+  '/settings': typeof SettingsRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/most-viewed'
     | '/printers'
+    | '/settings'
     | '/stats'
     | '/users'
     | '/groups/$groupId'
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/most-viewed'
     | '/printers'
+    | '/settings'
     | '/stats'
     | '/users'
     | '/groups/$groupId'
@@ -366,6 +377,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/most-viewed'
     | '/printers'
+    | '/settings'
     | '/stats'
     | '/users'
     | '/groups/$groupId'
@@ -399,6 +411,7 @@ export interface RootRouteChildren {
   LoginRoute: typeof LoginRoute
   MostViewedRoute: typeof MostViewedRoute
   PrintersRoute: typeof PrintersRoute
+  SettingsRoute: typeof SettingsRoute
   StatsRoute: typeof StatsRoute
   UsersRoute: typeof UsersRoute
   GroupsGroupIdRoute: typeof GroupsGroupIdRoute
@@ -490,6 +503,13 @@ declare module '@tanstack/react-router' {
       path: '/printers'
       fullPath: '/printers'
       preLoaderRoute: typeof PrintersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -657,6 +677,7 @@ const rootRouteChildren: RootRouteChildren = {
   LoginRoute: LoginRoute,
   MostViewedRoute: MostViewedRoute,
   PrintersRoute: PrintersRoute,
+  SettingsRoute: SettingsRoute,
   StatsRoute: StatsRoute,
   UsersRoute: UsersRoute,
   GroupsGroupIdRoute: GroupsGroupIdRoute,

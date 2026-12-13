@@ -1756,18 +1756,26 @@ Lendings to external parties keep their name and contact without a time limit. O
 
 ---
 
-### PRIV-009: Admins decide whether visitors see where things are
+### PRIV-009: Admins decide whether visitors see where things are ✅ COMPLETED 2026-12-13
 **Priority:** High
 
 **Description:**
 Anyone without a login can see where every item is kept. In future that should be for members only. Today not every member has a login yet, and they still need to find things, so for now an admin decides whether visitors who are not logged in see locations.
 
 **Acceptance Criteria:**
-- [ ] An admin can switch on or off whether visitors who are not logged in see locations
-- [ ] When it is off, visitors see no locations: not on item pages, in search results, on the location pages or through a label's link
-- [ ] When it is off, a visitor who opens a location is asked to log in instead
-- [ ] Members who are logged in always see locations
-- [ ] The setting is kept when the app restarts, and changing it is recorded in the changelog
+- [x] An admin can switch on or off whether visitors who are not logged in see locations
+- [x] When it is off, visitors see no locations: not on item pages, in search results, on the location pages or through a label's link
+- [x] When it is off, a visitor who opens a location is asked to log in instead
+- [x] Members who are logged in always see locations
+- [x] The setting is kept when the app restarts, and changing it is recorded in the changelog
+
+**Implementation notes:**
+- `settings` table with one row (migration `0015_settings`), `SettingsRepository`; changes go through `tracked("settings", …)`, so they are in the changelog and can be undone
+- `/settings` (admins) with `VisitorLocationsSwitch`; on by default
+- `locationAccessMiddleware` adds `seesLocations`; location functions refuse with `locationsNeedLogin`, item, group and most-viewed functions leave locations out (`src/lib/hiddenLocations.ts`); the router context carries `seesLocations` for links and the item page
+- `/img/locations/*` is refused to visitors when off and is never cached publicly
+- Not in backups (`EXCLUDED_TABLES`): a restore mustn't change who sees locations
+- `e2e/tests/visitor-locations.spec.ts` runs in its own Playwright project, since the setting is global
 
 ---
 

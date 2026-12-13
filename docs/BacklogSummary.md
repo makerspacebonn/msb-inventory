@@ -2,11 +2,7 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**28 open items**
-
-## High (1)
-
-- [PRIV-009: Admins decide whether visitors see where things are](./Backlog.md#L1759)
+**27 open items**
 
 ## Medium (7)
 
@@ -16,7 +12,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [INV-001: Inventory check](./Backlog.md#L1313)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L1332)
 - [STOCK-002: Shopping list for the space](./Backlog.md#L1347)
-- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1833)
+- [OPS-008: Don't publish an image whose tests fail](./Backlog.md#L1841)
 
 ## Low (20)
 

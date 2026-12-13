@@ -54,6 +54,8 @@ export const EXCLUDED_TABLES = {
     "Which one-off data tasks ran on this installation; a restored server runs them itself",
   sent_reminders:
     "Which reminder emails went out (LEND-007): a restore may send today's once more",
+  settings:
+    "What admins set for this installation (PRIV-009): a restore of inventory data mustn't change who sees locations",
 } as const
 
 export interface BackupTables {

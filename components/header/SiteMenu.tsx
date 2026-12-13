@@ -27,7 +27,9 @@ export function SiteMenu({
 }) {
   const [open, setOpen] = useState(false)
   const { isLoggedIn, isAdmin } = useAuth()
-  const { canManageLendings } = useRouteContext({ from: "__root__" })
+  const { canManageLendings, seesLocations } = useRouteContext({
+    from: "__root__",
+  })
   const lendingList = useLendingList()
   const close = () => setOpen(false)
 
@@ -48,9 +50,11 @@ export function SiteMenu({
             <Link to="/items" className={linkClass} onClick={close}>
               Items
             </Link>
-            <Link to="/locations" className={linkClass} onClick={close}>
-              Locations
-            </Link>
+            {seesLocations && (
+              <Link to="/locations" className={linkClass} onClick={close}>
+                Locations
+              </Link>
+            )}
           </div>
           {isLoggedIn && (
             <Link to="/lendings" className={linkClass} onClick={close}>
@@ -101,6 +105,11 @@ export function SiteMenu({
           {isAdmin && (
             <Link to="/users" className={linkClass} onClick={close}>
               Konten
+            </Link>
+          )}
+          {isAdmin && (
+            <Link to="/settings" className={linkClass} onClick={close}>
+              Einstellungen
             </Link>
           )}
           {isAdmin && (

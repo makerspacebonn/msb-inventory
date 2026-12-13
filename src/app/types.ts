@@ -68,7 +68,14 @@ export type PaginatedResult<T> = {
   totalPages: number
 }
 
-export type EntityType = "item" | "location" | "itemGroup"
+export type EntityType = "item" | "location" | "itemGroup" | "settings"
+
+/** What admins set for the whole app (PRIV-009); there is one, with id 1 */
+export type Settings = {
+  id: number
+  visitorsSeeLocations: boolean
+  updatedAt: Date | null
+}
 
 /** What holds a group of items together (UX-039) */
 export type ItemGroupKind = "set" | "system"

@@ -1,7 +1,8 @@
 import { LocationEmpty } from "@components/location/LocationEmpty"
+import { LocationNeedsLogin } from "@components/location/LocationNeedsLogin"
 import { WayThere } from "@components/way/WayThere"
 import type { Item, Location } from "@server/app/types"
-import { Link } from "@tanstack/react-router"
+import { Link, useRouteContext } from "@tanstack/react-router"
 import { ChevronRightIcon, MapPinIcon, PencilIcon } from "lucide-react"
 import { LocationPhoto } from "./LocationPhoto"
 
@@ -10,7 +11,9 @@ import { LocationPhoto } from "./LocationPhoto"
  * marker, and the outer locations as a small strip from the building inwards
  */
 export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
+  const { seesLocations } = useRouteContext({ from: "__root__" })
   const chain = item.locationChain ?? []
+  if (!seesLocations) return <LocationNeedsLogin />
   if (chain.length === 0) {
     return <LocationEmpty itemId={item.id} canAdd={canEdit} />
   }

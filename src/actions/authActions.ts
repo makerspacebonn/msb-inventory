@@ -8,11 +8,18 @@ export const getAuthContext = createServerFn().handler(async () => {
   const { getRequest } = await import("@tanstack/react-start/server")
   const { sessionAccess } = await import("@/src/lib/sessionAccess")
   const { getAiConfig } = await import("@/src/lib/aiConfig")
+  const { SettingsRepository } = await import(
+    "@/src/repositories/SettingsRepository"
+  )
   const { user, isLoggedIn, isAdmin, canManageLendings } = await sessionAccess(
     getRequest().headers,
   )
   return {
     isLoggedIn,
+    // Visitors may be kept from seeing locations (PRIV-009)
+    seesLocations:
+      isLoggedIn ||
+      (await new SettingsRepository().current()).visitorsSeeLocations,
     isAdmin,
     canManageLendings,
     userId: user?.id ?? null,

@@ -4,6 +4,7 @@ import { v7 as uuidv7 } from "uuid"
 import { z } from "zod"
 import { db } from "@/src/db"
 import { AppError, LOCATION_CYCLE_MESSAGE, notFound } from "@/src/lib/errors"
+import { locationsNeedLogin } from "@/src/lib/hiddenLocations"
 import { storeImage } from "@/src/lib/imageUtils"
 import {
   idSchema,
@@ -16,14 +17,24 @@ import { searchTextSchema } from "@/src/lib/listLimits"
 import { type CurrentMarker, planMarkerUpdates } from "@/src/lib/markerUpdates"
 import { serverConfig } from "@/src/lib/serverConfig"
 import { checkLocationTexts } from "@/src/lib/textLimits"
-import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
+import {
+  authGuardMiddleware,
+  locationAccessMiddleware,
+} from "@/src/middleware/authMiddleware"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 import { tracked, trackedIn } from "@/src/repositories/tracked"
 
+/** Visitors may be kept from seeing locations (PRIV-009) */
+function requireLocationAccess({ seesLocations }: { seesLocations: boolean }) {
+  if (!seesLocations) throw locationsNeedLogin()
+}
+
 export const fetchLocationById = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(input(idSchema))
-  .handler(async ({ data: locationId }) => {
+  .handler(async ({ data: locationId, context }) => {
+    requireLocationAccess(context)
     return new LocationRepository().findById(locationId)
   })
 
@@ -31,8 +42,10 @@ export const fetchLocationById = createServerFn()
 // its full path (root → current), its sublocations and its items.
 // Without a locationId (or for an unknown one) the root level is returned.
 export const fetchLocationView = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(input(idSchema.optional()))
-  .handler(async ({ data: locationId }) => {
+  .handler(async ({ data: locationId, context }) => {
+    requireLocationAccess(context)
     const locationRepo = new LocationRepository()
     // For QR code labels, which link to the app's public address
     const { baseUrl } = serverConfig()
@@ -65,8 +78,10 @@ export const fetchLocationView = createServerFn()
   })
 
 export const searchLocations = createServerFn()
+  .middleware([locationAccessMiddleware])
   .validator(input(searchTextSchema))
-  .handler(async ({ data: query }) => {
+  .handler(async ({ data: query, context }) => {
+    requireLocationAccess(context)
     if (!query.trim()) return []
     const repo = new LocationRepository()
     const locations = await repo.search(query)

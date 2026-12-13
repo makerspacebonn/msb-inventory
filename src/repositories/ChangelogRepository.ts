@@ -16,6 +16,7 @@ import {
   UserTable,
 } from "../drizzle/schema"
 import type { RecordedChange } from "../lib/undoEntityChange"
+import { SETTINGS_ID } from "./SettingsRepository"
 
 /** A change to record; changes made together share a groupId */
 type ChangeToRecord = RecordedChange & { groupId?: string | null }
@@ -209,6 +210,7 @@ export class ChangelogRepository {
       item: itemMap,
       location: locationMap,
       itemGroup: new Map(itemGroups.map((g) => [g.id, g.name])),
+      settings: new Map([[SETTINGS_ID, "Einstellungen"]]),
     }
 
     const groupIds = [

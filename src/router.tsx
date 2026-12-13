@@ -24,6 +24,7 @@ export function getRouter() {
       isLoggedIn: false,
       isAdmin: false,
       canManageLendings: false,
+      seesLocations: false,
       userId: null,
       aiAvailable: false,
     },

@@ -81,7 +81,8 @@ export function notFound(
     | "Backup"
     | "Konto"
     | "Verknüpfung"
-    | "Changelog-Eintrag",
+    | "Changelog-Eintrag"
+    | "Einstellungen",
 ) {
   return new AppError("NOT_FOUND", `${what} nicht gefunden`)
 }
