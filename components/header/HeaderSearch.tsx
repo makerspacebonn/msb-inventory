@@ -6,6 +6,7 @@ import { searchItems } from "@/src/actions/itemActions"
 import { countSearch } from "@/src/actions/statsActions"
 import type { Item } from "@/src/app/types"
 import { useDebounce } from "@/src/hooks/useDebounce"
+import { imageUrl } from "@/src/lib/imageUrls"
 
 const MAX_RESULTS = 6
 
@@ -98,16 +99,7 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
           }}
           onFocus={() => setOpen(true)}
         />
-        {photoSearch && (
-          <Link
-            to="/items/photo"
-            aria-label="Mit Foto suchen"
-            title="Mit Foto suchen"
-            className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-          >
-            <CameraIcon className="size-5" aria-hidden="true" />
-          </Link>
-        )}
+        {photoSearch && <PhotoSearchLink />}
 
         {showPanel && (
           <div
@@ -124,37 +116,7 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
               <ul aria-label="Suchergebnisse">
                 {results.slice(0, MAX_RESULTS).map((item) => (
                   <li key={item.id}>
-                    <Link
-                      to="/i/$itemId"
-                      params={{ itemId: item.id.toString() }}
-                      onClick={reset}
-                      className="flex items-center gap-3 p-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
-                    >
-                      {item.imagePath ? (
-                        <img
-                          src={`/img/items/${item.imagePath}`}
-                          alt=""
-                          className="w-10 h-10 rounded object-cover flex-shrink-0"
-                        />
-                      ) : (
-                        <div className="w-10 h-10 rounded bg-muted flex items-center justify-center flex-shrink-0">
-                          <PackageIcon
-                            className="w-5 h-5 text-muted-foreground"
-                            aria-hidden="true"
-                          />
-                        </div>
-                      )}
-                      <span className="min-w-0">
-                        <span className="block truncate font-medium">
-                          {item.name}
-                        </span>
-                        {item.locationName && (
-                          <span className="block truncate text-sm text-muted-foreground">
-                            {item.locationName}
-                          </span>
-                        )}
-                      </span>
-                    </Link>
+                    <SearchResult item={item} onOpen={reset} />
                   </li>
                 ))}
               </ul>
@@ -171,5 +133,54 @@ export function HeaderSearch({ photoSearch }: { photoSearch: boolean }) {
         )}
       </form>
     </search>
+  )
+}
+
+/** Starts the photo search from the end of the field (UX-051) */
+function PhotoSearchLink() {
+  return (
+    <Link
+      to="/items/photo"
+      aria-label="Mit Foto suchen"
+      title="Mit Foto suchen"
+      className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+    >
+      <CameraIcon className="size-5" aria-hidden="true" />
+    </Link>
+  )
+}
+
+/** One match below the field: photo, name and place */
+function SearchResult({ item, onOpen }: { item: Item; onOpen: () => void }) {
+  return (
+    <Link
+      to="/i/$itemId"
+      params={{ itemId: item.id.toString() }}
+      onClick={onOpen}
+      className="flex items-center gap-3 p-2 hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+    >
+      {item.imagePath ? (
+        <img
+          src={imageUrl("items", item.imagePath, "s")}
+          alt=""
+          className="size-10 shrink-0 rounded object-cover"
+        />
+      ) : (
+        <div className="flex size-10 shrink-0 items-center justify-center rounded bg-muted">
+          <PackageIcon
+            className="size-5 text-muted-foreground"
+            aria-hidden="true"
+          />
+        </div>
+      )}
+      <span className="min-w-0">
+        <span className="block truncate font-medium">{item.name}</span>
+        {item.locationName && (
+          <span className="block truncate text-sm text-muted-foreground">
+            {item.locationName}
+          </span>
+        )}
+      </span>
+    </Link>
   )
 }
