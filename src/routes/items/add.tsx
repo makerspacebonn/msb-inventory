@@ -535,6 +535,17 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
             )}
           </form.Field>
 
+          <ItemPropertyFields
+            form={form}
+            suggested={
+              dismissedSuggestions.has("properties")
+                ? undefined
+                : aiData?.eigenschaften
+            }
+            knownNames={aiData?.knownPropertyNames ?? []}
+            onSuggestionDone={() => dismissSuggestion("properties")}
+          />
+
           <form.Field name="category">
             {(field) => (
               <FieldContent>
@@ -624,17 +635,6 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
               </FieldContent>
             )}
           </form.Field>
-
-          <ItemPropertyFields
-            form={form}
-            suggested={
-              dismissedSuggestions.has("properties")
-                ? undefined
-                : aiData?.eigenschaften
-            }
-            knownNames={aiData?.knownPropertyNames ?? []}
-            onSuggestionDone={() => dismissSuggestion("properties")}
-          />
 
           <ItemLinkFields
             form={form}
