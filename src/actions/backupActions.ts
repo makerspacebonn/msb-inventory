@@ -236,7 +236,7 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
   }
 
   if (!fs.existsSync(filePath)) {
-    throw new AppError("NOT_FOUND", "Backup nicht gefunden")
+    throw notFound("Backup")
   }
 
   const databaseJson = await readBackupDatabase(filePath)

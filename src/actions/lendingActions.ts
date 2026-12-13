@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { requireLendingAdmin } from "@/src/lib/access"
-import { AppError } from "@/src/lib/errors"
+import { AppError, notFound } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
 import {
   blockedText,
@@ -91,7 +91,7 @@ async function lendTogether(
   if (external) requireLendingAdmin(context)
   const items = await new ItemRepository().findByIds(itemIds)
   if (items.length !== new Set(itemIds).size) {
-    throw new AppError("NOT_FOUND", "Item nicht gefunden")
+    throw notFound("Item")
   }
   const staying = items.filter(({ lendable }) => !lendable)
   if (staying.length > 0) {

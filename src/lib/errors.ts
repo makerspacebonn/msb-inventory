@@ -73,7 +73,16 @@ export class AppError extends Error {
 }
 
 /** "Item nicht gefunden": the thing asked for doesn't exist (any more) */
-export function notFound(what: "Item" | "Location" | "Gruppe" | "Backup") {
+export function notFound(
+  what:
+    | "Item"
+    | "Location"
+    | "Gruppe"
+    | "Backup"
+    | "Konto"
+    | "Verknüpfung"
+    | "Changelog-Eintrag",
+) {
   return new AppError("NOT_FOUND", `${what} nicht gefunden`)
 }
 

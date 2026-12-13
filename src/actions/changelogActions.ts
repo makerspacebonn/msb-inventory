@@ -9,7 +9,7 @@ import type {
   UndoResult,
 } from "@/src/app/types"
 import { type Database, db } from "@/src/db"
-import { AppError } from "@/src/lib/errors"
+import { notFound } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
 import { reviveItemDates } from "@/src/lib/itemDates"
 import { pageSchema } from "@/src/lib/listLimits"
@@ -50,7 +50,7 @@ async function loadUndoTarget(changelogId: number) {
   const changelog = new ChangelogRepository()
   const entry = await changelog.findById(changelogId)
   if (!entry) {
-    throw new AppError("NOT_FOUND", "Changelog-Eintrag nicht gefunden")
+    throw notFound("Changelog-Eintrag")
   }
 
   const entries = await changelog.findWithGroup(entry)

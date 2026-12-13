@@ -23,11 +23,12 @@ const printLabelSchema = z.object({
   target: printTargetSchema,
 })
 
-type PrintResult = {
-  printId: string
-  success: boolean
-  error?: string
-}
+// The printer's answer comes over MQTT, so it's checked before it's used
+const printResultSchema = z.object({
+  printId: z.string(),
+  success: z.boolean(),
+  error: z.string().optional(),
+})
 
 export const printLabelFn = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
@@ -135,7 +136,7 @@ export const printLabelFn = createServerFn({ method: "POST" })
       client.on("message", (receivedTopic, payload) => {
         if (receivedTopic !== resultsTopic) return
         try {
-          const result: PrintResult = JSON.parse(payload.toString())
+          const result = printResultSchema.parse(JSON.parse(payload.toString()))
           // Only handle result for our printId
           if (result.printId !== printId) return
           finish(

@@ -159,7 +159,7 @@ export const saveItem = createServerFn({ method: "POST" })
       item.locationId &&
       !(await new LocationRepository().findById(item.locationId))
     ) {
-      throw new AppError("NOT_FOUND", "Location nicht gefunden")
+      throw notFound("Location")
     }
 
     // A failed image upload must not silently save the item without it
