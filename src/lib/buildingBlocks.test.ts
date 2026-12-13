@@ -88,6 +88,23 @@ describe("shared building blocks", () => {
     ).toEqual([])
   })
 
+  // ARCH-015: so a new reader can't pick its own default or forget the
+  // trailing slash again
+  it("read settings only through the typed settings modules", () => {
+    expect(
+      filesMatching(/process\.env/, {
+        dirs: APP,
+        allowed: [
+          "src/server.ts", // hands it to the check at start
+          "src/db.ts", // also loaded by scripts and tests
+          "src/lib/serverConfig.ts",
+          "src/lib/aiConfig.ts",
+          "src/lib/log.ts",
+        ],
+      }),
+    ).toEqual([])
+  })
+
   it("save and reload with useSaveAndReload", () => {
     expect(
       filesMatching(/router\.invalidate\(\)/, {

@@ -1,5 +1,3 @@
-import fs from "node:fs"
-import path from "node:path"
 import { describe, expect, it } from "vitest"
 import { parseServerConfig } from "./serverConfig"
 
@@ -76,36 +74,5 @@ describe("parseServerConfig", () => {
     expect(() => parseServerConfig(anEnv({ SAVE_PATH: " " }))).toThrow(
       "SAVE_PATH is missing",
     )
-  })
-})
-
-// Settings are read through the typed modules only, so a new reader can't
-// pick its own default or forget the trailing slash again
-describe("process.env", () => {
-  const READERS = [
-    "src/server.ts", // hands it to the check at start
-    "src/db.ts", // also loaded by scripts and tests
-    "src/lib/serverConfig.ts",
-    "src/lib/aiConfig.ts",
-    "src/lib/log.ts",
-  ]
-
-  it("is read only by the settings modules", () => {
-    const root = path.join(__dirname, "../..")
-    const readers = ["src", "components"].flatMap((dir) =>
-      fs
-        .readdirSync(path.join(root, dir), {
-          recursive: true,
-          encoding: "utf8",
-        })
-        .filter((file) => /\.tsx?$/.test(file) && !file.endsWith(".test.ts"))
-        .map((file) => `${dir}/${file}`)
-        .filter((file) =>
-          fs
-            .readFileSync(path.join(root, file), "utf8")
-            .includes("process.env"),
-        ),
-    )
-    expect(readers.sort()).toEqual([...READERS].sort())
   })
 })
