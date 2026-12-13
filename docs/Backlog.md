@@ -353,16 +353,21 @@ Items are sometimes added twice because nobody knows one already exists. When ad
 
 ---
 
-### PRINT-004: Keep the label printer status
+### PRINT-004: Keep the label printer status ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 The server only knows a label printer's status from the messages it receives while running. After a restart of the app, the status is unknown until the printer reports again. The last known status of the printers and of the connection should be kept, so it is shown right away after a restart.
 
 **Acceptance Criteria:**
-- [ ] The last known status of each label printer is kept across restarts
-- [ ] The state of the connection to the message broker is kept as well
-- [ ] A kept status shows how old it is, so an outdated one isn't taken as current
+- [x] The last known status of each label printer is kept across restarts
+- [x] The state of the connection to the message broker is kept as well
+- [x] A kept status shows how old it is, so an outdated one isn't taken as current
+
+**Implementation notes:**
+- New table `label_printer_memory` (migration 0022): one row per device (last status, connection events, print results) and one for the broker (last connected, last error and when); written on every message, read back through schemas at start (`src/lib/labelPrinterMemory.ts`, `LabelPrinterMemoryRepository`); a status received since the restart wins
+- `/printers` shows a kept device as before with "Offline" and "Letzte Statusmeldung vor …"; the broker shows "zuletzt verbunden vor …" while not connected and the age of a kept error; ages of two days or more read "vor N Tagen"
+- Left out of backups (`EXCLUDED_TABLES`): a cache the printers refill. Checked by restarting the dev server with a kept test device
 
 ---
 

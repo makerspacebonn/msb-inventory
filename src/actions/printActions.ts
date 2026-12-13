@@ -48,7 +48,7 @@ export const printLabelFn = createServerFn({ method: "POST" })
     const { getLabelPrinterSnapshot } = await import(
       "@/src/lib/labelPrinterMonitor"
     )
-    const snapshot = getLabelPrinterSnapshot()
+    const snapshot = await getLabelPrinterSnapshot()
     const { target, ...content } = data
     const printer = listPrinterOptions(
       snapshot.devices,

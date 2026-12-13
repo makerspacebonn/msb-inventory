@@ -155,6 +155,13 @@
       "when": 1797197987342,
       "tag": "0021_search_properties",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797201021559,
+      "tag": "0022_label_printer_memory",
+      "breakpoints": true
     }
   ]
 }

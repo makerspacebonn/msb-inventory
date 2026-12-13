@@ -303,6 +303,15 @@ export const SearchSynonymTable = pgTable("search_synonyms", {
   updatedAt: timestamp("updated_at"),
 })
 
+// What the server last knew of the label printers and the MQTT broker, so
+// it shows right away after a restart (PRINT-004). One row per device and
+// one for the broker; the value is checked when it's read back
+export const LabelPrinterMemoryTable = pgTable("label_printer_memory", {
+  key: text("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+})
+
 export type SearchSynonymSelect = InferSelectModel<typeof SearchSynonymTable>
 export type SearchSynonymInsert = InferInsertModel<typeof SearchSynonymTable>
 

@@ -49,6 +49,8 @@ export const BACKED_UP_TABLES = [
 
 export const EXCLUDED_TABLES = {
   sessions: "Login sessions are short-lived and tied to the running instance",
+  label_printer_memory:
+    "The label printers' last known status (PRINT-004): a cache of this installation, refilled by the printers",
   accounts: "OAuth credentials are recreated on the next login",
   verifications: "Short-lived email verification tokens",
   label_sheets:

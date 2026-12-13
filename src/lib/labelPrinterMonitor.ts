@@ -9,6 +9,9 @@ import {
   parsePrinterId,
   printerStatusSchema,
 } from "@/src/lib/labelPrinterTargets"
+import { LabelPrinterMemoryRepository } from "@/src/repositories/LabelPrinterMemoryRepository"
+import { withKept } from "./labelPrinterMemory"
+import { log } from "./log"
 import { serverConfig } from "./serverConfig"
 
 export type { PrinterStatus }
@@ -42,6 +45,10 @@ export type LabelPrinterSnapshot = {
   configured: boolean
   brokerConnected: boolean
   brokerError: string | null
+  /** When the broker was last connected, also before a restart (PRINT-004) */
+  brokerLastConnectedAt: number | null
+  /** When the error was reported; it may be from before a restart */
+  brokerErrorAt: number | null
   monitorStartedAt: number | null
   serverTime: number
   devices: LabelPrinterState[]
@@ -53,8 +60,12 @@ type MonitorState = {
   client: MqttClient | null
   brokerConnected: boolean
   brokerError: string | null
+  brokerErrorAt: number | null
+  brokerLastConnectedAt: number | null
   startedAt: number | null
   devices: Map<string, LabelPrinterState>
+  /** Reading back what was kept before the restart (PRINT-004) */
+  loadingKept: Promise<void> | null
 }
 
 // Stored on globalThis so dev hot reloads don't open a second connection
@@ -67,8 +78,11 @@ function getState(): MonitorState {
     client: null,
     brokerConnected: false,
     brokerError: null,
+    brokerErrorAt: null,
+    brokerLastConnectedAt: null,
     startedAt: null,
     devices: new Map(),
+    loadingKept: null,
   }
   return globalForMonitor.__labelPrinterMonitor
 }
@@ -117,6 +131,7 @@ function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
       const entry = getDevice(state, device)
       entry.status = status.data
       entry.statusReceivedAt = now
+      keep(entry)
     } else if (isConnectionEvent(msg)) {
       const entry = getDevice(state, device)
       const printerId = parsePrinterId(msg.printer)
@@ -128,6 +143,7 @@ function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
         },
         ...entry.lastEvents.filter((e) => e.printerId !== printerId),
       ]
+      keep(entry)
     }
   } else if (kind === "result" && typeof msg.success === "boolean") {
     // Only track results of devices already identified via status
@@ -143,6 +159,48 @@ function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
       },
       ...entry.recentResults,
     ].slice(0, MAX_RESULTS)
+    keep(entry)
+  }
+}
+
+const memory = () => new LabelPrinterMemoryRepository()
+
+/** Stores a device's state; a failed write only costs the state after a restart */
+function keep(entry: LabelPrinterState) {
+  memory()
+    .saveDevice(entry)
+    .catch((error) =>
+      log.warn("Label printer state not kept", { device: entry.device, error }),
+    )
+}
+
+function keepBroker(state: MonitorState) {
+  memory()
+    .saveBroker({
+      lastConnectedAt: state.brokerLastConnectedAt,
+      lastError: state.brokerError,
+      lastErrorAt: state.brokerErrorAt,
+    })
+    .catch((error) => log.warn("Broker state not kept", { error }))
+}
+
+/** Reads back what was kept; what arrived since then wins (PRINT-004) */
+async function loadKept(state: MonitorState) {
+  try {
+    const kept = await memory().load()
+    for (const device of kept.devices) {
+      state.devices.set(
+        device.device,
+        withKept(getDevice(state, device.device), device, MAX_RESULTS),
+      )
+    }
+    state.brokerLastConnectedAt ??= kept.broker.lastConnectedAt
+    if (state.brokerError === null) {
+      state.brokerError = kept.broker.lastError
+      state.brokerErrorAt = kept.broker.lastErrorAt
+    }
+  } catch (error) {
+    log.warn("Kept label printer state not read", { error })
   }
 }
 
@@ -151,6 +209,7 @@ function ensureStarted(state: MonitorState) {
   if (state.client || !broker) return
 
   state.startedAt = Date.now()
+  state.loadingKept = loadKept(state)
   const client = mqtt.connect(broker.url, {
     username: broker.username,
     password: broker.password,
@@ -163,27 +222,40 @@ function ensureStarted(state: MonitorState) {
   client.on("connect", () => {
     state.brokerConnected = true
     state.brokerError = null
+    state.brokerErrorAt = null
+    state.brokerLastConnectedAt = Date.now()
+    keepBroker(state)
     client.subscribe(["+/status", "+/result"], { qos: 0 }, (err) => {
-      if (err) state.brokerError = `Subscribe fehlgeschlagen: ${err.message}`
+      if (err) {
+        state.brokerError = `Subscribe fehlgeschlagen: ${err.message}`
+        state.brokerErrorAt = Date.now()
+      }
     })
   })
   client.on("message", (topic, payload) => handleMessage(state, topic, payload))
   client.on("close", () => {
+    if (state.brokerConnected) state.brokerLastConnectedAt = Date.now()
     state.brokerConnected = false
+    keepBroker(state)
   })
   client.on("error", (err) => {
     state.brokerError = err.message
+    state.brokerErrorAt = Date.now()
+    keepBroker(state)
   })
 }
 
-export function getLabelPrinterSnapshot(): LabelPrinterSnapshot {
+export async function getLabelPrinterSnapshot(): Promise<LabelPrinterSnapshot> {
   const state = getState()
   ensureStarted(state)
+  await state.loadingKept
 
   return {
     configured: serverConfig().mqtt !== null,
     brokerConnected: state.brokerConnected,
     brokerError: state.brokerError,
+    brokerErrorAt: state.brokerErrorAt,
+    brokerLastConnectedAt: state.brokerLastConnectedAt,
     monitorStartedAt: state.startedAt,
     serverTime: Date.now(),
     devices: [...state.devices.values()]

@@ -58,6 +58,8 @@ function formatAge(ms: number): string {
   const m = Math.floor(s / 60)
   if (m < 60) return `vor ${m} min`
   const h = Math.floor(m / 60)
+  // A kept status can be days old after a long downtime (PRINT-004)
+  if (h >= 48) return `vor ${Math.floor(h / 24)} Tagen`
   return `vor ${h} h ${m % 60} min`
 }
 
@@ -343,8 +345,22 @@ function PrintersPage() {
             >
               {snapshot.brokerConnected ? "verbunden" : "nicht verbunden"}
             </Badge>
+            {/* Kept across restarts, so its age tells if it's still current (PRINT-004) */}
+            {!snapshot.brokerConnected &&
+              snapshot.brokerLastConnectedAt !== null && (
+                <span className="text-muted-foreground">
+                  zuletzt verbunden{" "}
+                  {formatAge(
+                    snapshot.serverTime - snapshot.brokerLastConnectedAt,
+                  )}
+                </span>
+              )}
             {snapshot.brokerError && (
-              <span className="text-destructive">{snapshot.brokerError}</span>
+              <span className="text-destructive">
+                {snapshot.brokerError}
+                {snapshot.brokerErrorAt !== null &&
+                  ` (${formatAge(snapshot.serverTime - snapshot.brokerErrorAt)})`}
+              </span>
             )}
             {fetchError && (
               <span className="text-destructive">{fetchError}</span>
