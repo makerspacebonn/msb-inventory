@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 import {
+  borrowerOf,
   busyDays,
   byUrgency,
   checkDue,
   checkLending,
   clampDueTime,
+  contactHref,
   daysText,
   dueInWindow,
   dueLine,
@@ -434,5 +436,42 @@ describe("overviews with announced lendings (LEND-004)", () => {
     ],
   ])("lendingLine, %s", (_, start, due, text) => {
     expect(lendingLine(lending("", start, due), now)).toBe(text)
+  })
+})
+
+describe("borrowers (LEND-005)", () => {
+  it.each([
+    [
+      "a member",
+      {
+        userName: "Kim",
+        userEmail: "kim@example.org",
+        externalName: null,
+        externalContact: null,
+      },
+      { kind: "member", name: "Kim", email: "kim@example.org" },
+    ],
+    [
+      "an external party",
+      {
+        userName: null,
+        userEmail: null,
+        externalName: "Repair Café",
+        externalContact: "0228 123456",
+      },
+      { kind: "external", name: "Repair Café", contact: "0228 123456" },
+    ],
+  ])("borrowerOf: %s", (_, row, borrower) => {
+    expect(borrowerOf(row)).toEqual(borrower)
+  })
+
+  it.each([
+    ["an address", "info@repair.example", "mailto:info@repair.example"],
+    ["a number", "+49 (228) 123-456", "tel:+49228123456"],
+    ["a local number", "0228 / 123456", "tel:0228123456"],
+    ["anything else", "über Kim", null],
+    ["too short for a number", "12", null],
+  ])("contactHref: %s", (_, contact, href) => {
+    expect(contactHref(contact)).toBe(href)
   })
 })

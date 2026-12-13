@@ -342,13 +342,21 @@ async function restoreBackup(filename: string): Promise<RestoreResult> {
       }
 
       // Lendings went with the items. Those of accounts that were deleted
-      // can't come back: their borrower is gone
+      // can't come back: their borrower is gone. External ones (LEND-005)
+      // stay, without who recorded them if that account is gone
       const userIds = new Set(
         (await tx.select({ id: UserTable.id }).from(UserTable)).map(
           ({ id }) => id,
         ),
       )
-      const borrowed = lendings.filter(({ userId }) => userIds.has(userId))
+      const known = (id: string | null | undefined) =>
+        id != null && userIds.has(id)
+      const borrowed = lendings
+        .filter(({ userId }) => userId == null || known(userId))
+        .map((lending) => ({
+          ...lending,
+          recordedBy: known(lending.recordedBy) ? lending.recordedBy : null,
+        }))
       for (const rows of chunk(borrowed)) {
         await tx.insert(LendingTable).overridingSystemValue().values(rows)
       }

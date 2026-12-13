@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
+import { requireLendingAdmin } from "@/src/lib/access"
 import { AppError } from "@/src/lib/errors"
 import { idSchema, input } from "@/src/lib/input"
 import { checkDue, checkLending, TAKEN } from "@/src/lib/lending"
@@ -8,7 +9,10 @@ import {
   lendingAdminGuardMiddleware,
 } from "@/src/middleware/authMiddleware"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
-import { LendingRepository } from "@/src/repositories/LendingRepository"
+import {
+  LendingRepository,
+  type LendTo,
+} from "@/src/repositories/LendingRepository"
 
 // Borrowing and returning items (LEND-001)
 
@@ -27,10 +31,19 @@ export const lendItem = createServerFn({ method: "POST" })
         due: z.string().max(20),
         // The borrower confirms the end
         promised: z.literal(true),
+        // For an external party, recorded by a lending admin (LEND-005)
+        external: z
+          .object({
+            name: z.string().trim().min(1).max(200),
+            contact: z.string().trim().min(1).max(200),
+          })
+          .nullable()
+          .default(null),
       }),
     ),
   )
-  .handler(async ({ data: { itemId, start, due }, context }) => {
+  .handler(async ({ data: { itemId, start, due, external }, context }) => {
+    if (external) requireLendingAdmin(context)
     const item = await new ItemRepository().findById(itemId)
     if (!item) throw new AppError("NOT_FOUND", "Item nicht gefunden")
     // Lending rules of the item (LEND-002)
@@ -40,8 +53,11 @@ export const lendItem = createServerFn({ method: "POST" })
     const now = new Date()
     const check = checkLending({ start, due }, now, item.maxLendingDays)
     if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
+    const borrower: LendTo = external
+      ? { kind: "external", ...external, recordedBy: context.userId }
+      : { kind: "member", userId: context.userId }
     const lending = await new LendingRepository().lend(
-      { itemId, userId: context.userId, ...check },
+      { itemId, borrower, startAt: check.startAt, dueAt: check.dueAt },
       now,
     )
     if (!lending) throw new AppError("CONFLICT", TAKEN)
@@ -112,4 +128,17 @@ export const changeLendingDue = createServerFn({ method: "POST" })
       throw new AppError("NOT_FOUND", "Diese Ausleihe ist schon beendet.")
     }
     if (result === "taken") throw new AppError("CONFLICT", TAKEN)
+  })
+
+/**
+ * A lending admin takes an item back, whoever had it: an external party
+ * can't do that themselves (LEND-005)
+ */
+export const endLending = createServerFn({ method: "POST" })
+  .middleware([lendingAdminGuardMiddleware])
+  .validator(input(z.object({ lendingId: idSchema })))
+  .handler(async ({ data: { lendingId } }) => {
+    if (!(await new LendingRepository().end(lendingId, new Date()))) {
+      throw new AppError("NOT_FOUND", "Diese Ausleihe ist schon beendet.")
+    }
   })

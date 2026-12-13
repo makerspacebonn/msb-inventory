@@ -340,9 +340,16 @@ export const LendingTable = pgTable(
     itemId: integer("item_id")
       .notNull()
       .references(() => ItemTable.id, { onDelete: "cascade" }),
-    userId: varchar("user_id")
-      .notNull()
-      .references(() => UserTable.id, { onDelete: "cascade" }),
+    // A member's lending, or one to an external party without an account
+    // (LEND-005): then their name and how to reach them, and who recorded it
+    userId: varchar("user_id").references(() => UserTable.id, {
+      onDelete: "cascade",
+    }),
+    externalName: varchar("external_name", { length: 200 }),
+    externalContact: varchar("external_contact", { length: 200 }),
+    recordedBy: varchar("recorded_by").references(() => UserTable.id, {
+      onDelete: "set null",
+    }),
     startedAt: timestamp("started_at").defaultNow().notNull(),
     /** When the borrower said they'd bring it back */
     dueAt: timestamp("due_at").notNull(),
@@ -352,6 +359,11 @@ export const LendingTable = pgTable(
     // Lendings of an item mustn't overlap; LendingRepository.lend checks
     // that with the item locked (LEND-004)
     index("idx_lendings_item").on(t.itemId),
+    // Either a member or an external party with a way to reach them
+    check(
+      "lendings_member_or_external",
+      sql`(${t.userId} IS NULL) = (${t.externalName} IS NOT NULL AND ${t.externalContact} IS NOT NULL)`,
+    ),
     index("idx_lendings_user").on(t.userId),
   ],
 )

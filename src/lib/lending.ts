@@ -68,8 +68,25 @@ export const PICKUP_TIME = "10:00"
 /** The time a chosen return day starts with: its end */
 export const RETURN_TIME = "23:59"
 
-/** Who has a lent item, for lending admins only (LEND-003) */
-export type Borrower = { name: string | null; email: string | null }
+/**
+ * Who has a lent item, for lending admins only (LEND-003): a member, or an
+ * external party without an account (LEND-005)
+ */
+export type Borrower =
+  | { kind: "member"; name: string | null; email: string | null }
+  | { kind: "external"; name: string; contact: string }
+
+/** A lending's borrower from its stored fields */
+export function borrowerOf(row: {
+  userName: string | null
+  userEmail: string | null
+  externalName: string | null
+  externalContact: string | null
+}): Borrower {
+  return row.externalName !== null && row.externalContact !== null
+    ? { kind: "external", name: row.externalName, contact: row.externalContact }
+    : { kind: "member", name: row.userName, email: row.userEmail }
+}
 
 /** A lending as everyone may see it: when, and whether it's yours */
 export type ItemLending = {
@@ -375,4 +392,17 @@ export function dueInWindow(
 /** "20.12.2026, 10:00 bis 22.12.2026, 18:00 Uhr" */
 export function periodText(startedAt: Date, dueAt: Date): string {
   return `${formatMoment(startedAt)} bis ${formatMoment(dueAt)} Uhr`
+}
+
+/**
+ * A link for how to reach an external party (LEND-005): mail to an
+ * address, call a number; null for anything else, shown as text
+ */
+export function contactHref(contact: string): string | null {
+  const text = contact.trim()
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text)) return `mailto:${text}`
+  if (/^\+?[\d\s/()-]{6,}$/.test(text)) {
+    return `tel:${text.replace(/[^\d+]/g, "")}`
+  }
+  return null
 }

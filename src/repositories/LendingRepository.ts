@@ -8,7 +8,12 @@ import {
   LocationTable,
   UserTable,
 } from "../drizzle/schema"
-import { type Booking, type Borrower, overlaps } from "../lib/lending"
+import {
+  type Booking,
+  type Borrower,
+  borrowerOf,
+  overlaps,
+} from "../lib/lending"
 
 /** A lending as the item page shows it, with who has it */
 export type ItemLendingRow = LendingSelect & { borrower: Borrower }
@@ -20,13 +25,41 @@ export type MyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
 
 const open = isNull(LendingTable.returnedAt)
 
-/** Who has it, as lending admins see it (LEND-003) */
-const borrowerColumns = { name: UserTable.name, email: UserTable.email }
+/** Who has it, as lending admins see it (LEND-003, LEND-005) */
+const borrowerColumns = {
+  userName: UserTable.name,
+  userEmail: UserTable.email,
+  externalName: LendingTable.externalName,
+  externalContact: LendingTable.externalContact,
+}
 
 /** An open lending as lending admins see it */
 export type AnyLending = Pick<LendingSelect, "id" | "startedAt" | "dueAt"> & {
   item: Pick<Item, "id" | "name" | "imagePath">
   borrower: Borrower
+}
+
+/**
+ * Who a new lending is for: the member borrowing, or an external party a
+ * lending admin records it for (LEND-005)
+ */
+export type LendTo =
+  | { kind: "member"; userId: string }
+  | { kind: "external"; name: string; contact: string; recordedBy: string }
+
+function lendToColumns(to: LendTo) {
+  switch (to.kind) {
+    case "member":
+      return { userId: to.userId }
+    case "external":
+      return {
+        externalName: to.name,
+        externalContact: to.contact,
+        recordedBy: to.recordedBy,
+      }
+    default:
+      return to satisfies never
+  }
 }
 
 /** Who has borrowed which item (LEND-001) */
@@ -39,20 +72,24 @@ export class LendingRepository {
    * them: the one under way (an overdue one first), then those announced
    */
   async openForItem(itemId: number): Promise<ItemLendingRow[]> {
-    return this.db
+    const rows = await this.db
       .select({
-        ...getTableColumns(LendingTable),
+        lending: getTableColumns(LendingTable),
         borrower: borrowerColumns,
       })
       .from(LendingTable)
-      .innerJoin(UserTable, eq(LendingTable.userId, UserTable.id))
+      .leftJoin(UserTable, eq(LendingTable.userId, UserTable.id))
       .where(and(eq(LendingTable.itemId, itemId), open))
       .orderBy(asc(LendingTable.startedAt))
+    return rows.map(({ lending, borrower }) => ({
+      ...lending,
+      borrower: borrowerOf(borrower),
+    }))
   }
 
   /** Every lending that hasn't ended, also those announced (LEND-004) */
   async allOpen(): Promise<AnyLending[]> {
-    return this.db
+    const rows = await this.db
       .select({
         id: LendingTable.id,
         startedAt: LendingTable.startedAt,
@@ -66,8 +103,9 @@ export class LendingRepository {
       })
       .from(LendingTable)
       .innerJoin(ItemTable, eq(LendingTable.itemId, ItemTable.id))
-      .innerJoin(UserTable, eq(LendingTable.userId, UserTable.id))
+      .leftJoin(UserTable, eq(LendingTable.userId, UserTable.id))
       .where(open)
+    return rows.map((row) => ({ ...row, borrower: borrowerOf(row.borrower) }))
   }
 
   /**
@@ -102,7 +140,12 @@ export class LendingRepository {
    * `dueAt`; null when that meets another lending of the item (LEND-004)
    */
   async lend(
-    fields: { itemId: number; userId: string; startAt: Date; dueAt: Date },
+    fields: {
+      itemId: number
+      borrower: LendTo
+      startAt: Date
+      dueAt: Date
+    },
     now: Date,
   ): Promise<LendingSelect | null> {
     return this.db.transaction(async (tx) => {
@@ -112,13 +155,32 @@ export class LendingRepository {
         .insert(LendingTable)
         .values({
           itemId: fields.itemId,
-          userId: fields.userId,
+          ...lendToColumns(fields.borrower),
           startedAt: fields.startAt,
           dueAt: fields.dueAt,
         })
         .returning()
       return lending
     })
+  }
+
+  /**
+   * Ends a lending under way, whoever has it: a lending admin takes an item
+   * back, e.g. from an external party (LEND-005); false when there's none
+   */
+  async end(lendingId: number, now: Date): Promise<boolean> {
+    const ended = await this.db
+      .update(LendingTable)
+      .set({ returnedAt: now })
+      .where(
+        and(
+          eq(LendingTable.id, lendingId),
+          lte(LendingTable.startedAt, now),
+          open,
+        ),
+      )
+      .returning({ id: LendingTable.id })
+    return ended.length > 0
   }
 
   /** Ends the user's lending of an item; false when they don't have it */

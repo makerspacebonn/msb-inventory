@@ -911,17 +911,23 @@ Lendings can be planned ahead, for example when printers and computers go to an 
 
 ---
 
-### LEND-005: Lending to external parties
+### LEND-005: Lending to external parties ✅ COMPLETED 2026-12-13
 **Priority:** Low
 
 **Description:**
 Other associations, events and partners borrow things too, without an account in the inventory.
 
 **Acceptance Criteria:**
-- [ ] A lending to an external party can be recorded, with a name and a way to contact them; they don't need an account
+- [x] A lending to an external party can be recorded, with a name and a way to contact them; they don't need an account
+- [x] Only lending admins see who an external party is and how to reach them; members see that the item is away
+- [x] A lending admin can take an item back from anyone, external parties included
 
-**Open Questions:**
-- Who may record lendings to external parties?
+**Decided 2026-12-13:** only lending admins record lendings to external parties; the item's lending rules apply to them too. How long their name and contact are kept: PRIV-008.
+
+**Implementation notes:**
+- `lendings.user_id` is now optional; `external_name`, `external_contact` and `recorded_by` (migration `0010_external_lendings`), a check keeps member or external
+- `Borrower` is a union (`member` | `external`, `borrowerOf`); `LendTo` in the repository; `endLending` for lending admins; `contactHref` makes mail or phone links
+- Backups restore external lendings; the privacy overview (`docs/Datenschutz.md`) lists lending data
 
 ---
 
@@ -1402,6 +1408,19 @@ The changelog stores who changed what and shows it to all logged-in members, wit
 - [ ] The legal basis for storing and showing names in the changelog is decided
 - [ ] It is decided whether and when old entries or the names in them are removed
 - [ ] The app follows that decision
+- [ ] The privacy notice describes it
+
+---
+
+### PRIV-008: Forget external borrowers
+**Priority:** Low
+
+**Description:**
+Lendings to external parties keep their name and contact without a time limit. Once an item is back and some time has passed, the makerspace no longer needs to know who had it or how to reach them.
+
+**Acceptance Criteria:**
+- [ ] The makerspace decides how long the name and contact of an external borrower are kept after the item came back
+- [ ] After that time they are removed; the lending itself stays in the history
 - [ ] The privacy notice describes it
 
 ---
