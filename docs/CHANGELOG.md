@@ -4,6 +4,14 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-13 (release 0.12.1)
+
+### Fixed
+- **SEC-010: Admin rights that ended without a word** - When Kanidm's login of an admin has ended (after one day), the app can't confirm the admin rights any more. Instead of silently treating the admin as a member, it now says "Deine Anmeldung bei Kanidm ist abgelaufen" with a button to log in anew, on every page, on admin pages and to AI assistants
+
+### Upgrade
+- One database migration runs at start (a column on users)
+
 ## 2026-12-13 (release 0.12.0)
 
 ### Added
