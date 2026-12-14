@@ -2079,3 +2079,17 @@ After a push, the Docker image is built and published independently of the end-t
 - Pushes to main run checks and e2e as before, without an image. Failed e2e tests: marked on the commit by Playwright's github reporter, and listed on the run page (`scripts/ci/failed-tests.py` reads the JUnit report)
 - The workflow fitness test allows the repository's own workflows (`./.github/workflows/…`). Verified with the first release after it
 
+
+---
+
+### UX-065: Location search also finds the description
+**Priority:** Medium
+
+**Description:**
+Searching for a location only looks at its name. Many locations say in their description what they hold or where exactly they are ("Schrank hinter der Tür", "Lötzubehör"), and a search for those words finds nothing. The location search should also find a location by words in its description, while locations whose name matches still come first.
+
+**Acceptance Criteria:**
+- [ ] A location is found by a word that appears only in its description
+- [ ] Locations whose name matches are listed before those that match only by description
+- [ ] This works everywhere locations are searched: the location picker, the location search and the assistant
+- [ ] A search still answers about as fast as before
