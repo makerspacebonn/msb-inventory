@@ -22,12 +22,27 @@ export const Route = createFileRoute("/stats")({
 })
 
 // Same meaning as the changelog badges: green added, blue changed, red
-// deleted. Colours per light/dark mode in styles.css, checked there for
-// contrast and red-green colour blindness
-const CHANGE_LINES: { kind: ChangeKind; label: string; color: string }[] = [
+// deleted (styleguide colours, styles.css). Green and red are about equally
+// light, so each line also has its own pattern: solid, dashed, dotted
+const CHANGE_LINES: {
+  kind: ChangeKind
+  label: string
+  color: string
+  dash?: string
+}[] = [
   { kind: "create", label: "Hinzugefügt", color: "var(--chart-create)" },
-  { kind: "update", label: "Geändert", color: "var(--chart-update)" },
-  { kind: "delete", label: "Gelöscht", color: "var(--chart-delete)" },
+  {
+    kind: "update",
+    label: "Geändert",
+    color: "var(--chart-update)",
+    dash: "8 4",
+  },
+  {
+    kind: "delete",
+    label: "Gelöscht",
+    color: "var(--chart-delete)",
+    dash: "0 5",
+  },
 ]
 // Charts with a single line use one color
 const SINGLE_LINE_COLOR = "var(--chart-update)"
@@ -42,6 +57,7 @@ function StatsPage() {
     key: line.kind,
     label: line.label,
     color: line.color,
+    dash: line.dash,
     values: stats.changes[line.kind],
   }))
 

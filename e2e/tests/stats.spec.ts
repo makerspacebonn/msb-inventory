@@ -98,6 +98,34 @@ test.describe("Activity statistics", () => {
     await expect(slider).toHaveAttribute("aria-valuenow", "0")
   })
 
+  test("hides and shows lines from the legend, one always stays", async ({
+    authenticatedPage: page,
+  }) => {
+    await page.goto("/stats?days=7")
+    const chart = page.getByRole("figure", { name: "Änderungen pro Tag" })
+    const slider = chart.getByRole("slider")
+    const line = (name: string) => chart.getByRole("button", { name })
+
+    await line("Geändert").click()
+    await expect(line("Geändert")).toHaveAttribute("aria-pressed", "false")
+    await expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      /\d+ Hinzugefügt, \d+ Gelöscht$/,
+    )
+
+    await line("Gelöscht").click()
+    // The last visible line can't be hidden
+    await expect(line("Hinzugefügt")).toBeDisabled()
+
+    await line("Geändert").click()
+    await expect(line("Geändert")).toHaveAttribute("aria-pressed", "true")
+    await expect(line("Hinzugefügt")).toBeEnabled()
+    await expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      /\d+ Hinzugefügt, \d+ Geändert$/,
+    )
+  })
+
   test("shows visitors the activity, but not who did what", async ({
     page,
   }) => {

@@ -107,8 +107,8 @@ function Field({ field, children }: { field: string; children: ReactNode }) {
   )
 }
 
-const REMOVED = "bg-red-500/30 text-red-700 dark:text-red-300 line-through"
-const ADDED = "bg-green-500/30 text-green-700 dark:text-green-300"
+const REMOVED = "bg-destructive-surface text-destructive line-through"
+const ADDED = "bg-success-surface text-success"
 const CHIP = "inline-flex items-center px-2 py-0.5 rounded text-sm"
 
 function ListDiff({ field, change }: { field: string; change: ListChange }) {
@@ -168,17 +168,17 @@ function OldAndNew({
     <Field field={field}>
       <div className="divide-y">
         {type !== "added" && (
-          <div className="flex items-start gap-2 px-3 py-2 bg-red-500/10">
-            <MinusIcon className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-            <span className="text-red-700 dark:text-red-300 break-all whitespace-pre-wrap text-sm">
+          <div className="flex items-start gap-2 px-3 py-2 bg-destructive-surface">
+            <MinusIcon className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+            <span className="text-destructive break-all whitespace-pre-wrap text-sm">
               {before}
             </span>
           </div>
         )}
         {type !== "removed" && (
-          <div className="flex items-start gap-2 px-3 py-2 bg-green-500/10">
-            <PlusIcon className="w-4 h-4 text-green-600 dark:text-green-400 shrink-0 mt-0.5" />
-            <span className="text-green-700 dark:text-green-300 break-all whitespace-pre-wrap text-sm">
+          <div className="flex items-start gap-2 px-3 py-2 bg-success-surface">
+            <PlusIcon className="w-4 h-4 text-success shrink-0 mt-0.5" />
+            <span className="text-success break-all whitespace-pre-wrap text-sm">
               {after}
             </span>
           </div>

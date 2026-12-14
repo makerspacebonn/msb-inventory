@@ -242,7 +242,7 @@ function ChangelogEntryCard({
   return (
     <>
       <div
-        className={`border-b transition-all ${isHighlighted ? "bg-blue-500/10" : ""}`}
+        className={`border-b transition-all ${isHighlighted ? "bg-brand-surface" : ""}`}
         id={`changelog-${entry.id}`}
         data-testid="changelog-entry"
       >
@@ -378,20 +378,18 @@ function ChangeTypeBadge({ type }: { type: ChangeType }) {
     create: {
       label: "+",
       text: "Erstellt",
-      className:
-        "bg-green-500/20 text-green-600 dark:text-green-400 border-green-500/30",
+      className: "bg-success-surface text-success border-success/40",
     },
     update: {
       label: "~",
       text: "Geändert",
-      className:
-        "bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/30",
+      className: "bg-info-surface text-info border-info/40",
     },
     delete: {
       label: "−",
       text: "Gelöscht",
       className:
-        "bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/30",
+        "bg-destructive-surface text-destructive border-destructive/40",
     },
   }
 

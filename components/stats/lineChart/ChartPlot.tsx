@@ -24,6 +24,8 @@ type ChartPlotProps = {
   scales: ChartScales
   /** The chosen day, null when none is */
   shown: number | null
+  /** Fill the area under the line: for a chart with a single series */
+  filled: boolean
 }
 
 /** The drawing: axes, one line per series, and the chosen day's marker */
@@ -34,6 +36,7 @@ export function ChartPlot({
   ticks,
   scales,
   shown,
+  filled,
 }: ChartPlotProps) {
   const last = days.length - 1
   // SVG paints in order, so the first series ends up in front
@@ -49,6 +52,7 @@ export function ChartPlot({
       <DayAxis days={days} scales={scales} />
       <Lines
         series={series}
+        filled={filled}
         backToFront={backToFront}
         last={last}
         scales={scales}
@@ -120,16 +124,18 @@ function DayAxis({ days, scales }: { days: string[]; scales: ChartScales }) {
 /** One line per series; a single series also gets its area filled */
 function Lines({
   series,
+  filled,
   backToFront,
   last,
   scales,
 }: {
   series: ChartSeries[]
+  filled: boolean
   backToFront: ChartSeries[]
   last: number
   scales: ChartScales
 }) {
-  const onlySeries = series.length === 1 ? series[0] : undefined
+  const onlySeries = filled && series.length === 1 ? series[0] : undefined
   return (
     <>
       {onlySeries && (
@@ -146,6 +152,7 @@ function Lines({
           fill="none"
           stroke={s.color}
           strokeWidth={2}
+          strokeDasharray={s.dash}
           strokeLinejoin="round"
           strokeLinecap="round"
         />

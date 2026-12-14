@@ -631,17 +631,22 @@ Buttons and input fields are smaller than the touch size the MakerSpace stylegui
 
 ---
 
-### UX-037: Styleguide colours for changelog and statistics
+### UX-037: Styleguide colours for changelog and statistics ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 The changelog and statistics pages still use their own green, blue and red, not the colours of the MakerSpace styleguide. That scheme was chosen so that people with colour blindness can tell added, changed and deleted apart. These pages should use the styleguide's colours, while staying just as easy to tell apart.
 
 **Acceptance Criteria:**
-- [ ] Changelog and statistics use colours from the styleguide
-- [ ] Added, changed and deleted can still be told apart with the common kinds of colour blindness
-- [ ] The meaning is not shown by colour alone
-- [ ] All text meets the styleguide's contrast requirements
+- [x] Changelog and statistics use colours from the styleguide
+- [x] Added, changed and deleted can still be told apart with the common kinds of colour blindness
+- [x] The meaning is not shown by colour alone
+- [x] All text meets the styleguide's contrast requirements
+
+**Implementation notes:**
+- Added, changed, deleted use the styleguide's status roles: green (`--text-gruen`/`--fond-gruen`), MINT-Blau (`--text-blau`/`--fond-mint`, new `info` colour) and red (`--text-rot`/`--fond-rot`); a highlighted changelog entry uses the selection green
+- Chart lines: same text colours, plus solid, dashed and dotted lines (legend shows the pattern); grid and baseline use `--linie` and `--feld-rand`
+- Checked 2026-12-14: text on its background ≥ 4.8:1, lines ≥ 5:1 against the page, both modes. Machado simulation: green and red are nearly the same for deuteranopia (ΔE ≈ 8), so the patterns and the +/−/~ signs and words carry the meaning
 
 ---
 
@@ -2151,3 +2156,19 @@ On the stats page, when the highest value in a chart is 1 or 2, the value axis r
 **Acceptance Criteria:**
 - [ ] With a highest value of 1 or 2, every number on the value axis appears once
 - [ ] The axis for larger values looks as before
+
+### UX-069: Hide and show chart lines from the legend ✅ COMPLETED 2026-12-14
+**Priority:** Low
+
+**Description:**
+In the changes-per-day chart, a large line (such as changes) flattens the others. Clicking an entry in the legend should hide or show its line, so the remaining lines can be read on their own scale.
+
+**Acceptance Criteria:**
+- [x] Clicking a legend entry hides its line, clicking again shows it
+- [x] The scale and the values of the chosen day follow the visible lines
+- [x] The last visible line can't be hidden
+- [x] Hidden entries are recognisable without colour, and screen readers announce the state
+
+**Implementation notes:**
+- Legend entries are toggle buttons (`aria-pressed`), hidden ones struck through with a faded line sample; the rule lives in `components/stats/lineChart/hiddenSeries.ts`
+- The data table keeps all values; the selection isn't kept across reloads

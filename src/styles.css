@@ -51,6 +51,8 @@
   --text-gelb: #8a5a00; /* Ocker */
   --fond-rot: #fcebe9;
   --text-rot: #c62828;
+  --fond-mint: #e6f5fc;
+  --text-blau: #0070a8; /* Textblau */
   --feld: #ffffff;
   --feld-rand: #948d81; /* Kiesel: 3:1 against surfaces */
   --leiste: #13201a; /* Tannenschwarz: app bar, same in both modes */
@@ -66,14 +68,14 @@
   --diagramm-3: #6d3e91; /* MINT-Violett */
   --diagramm-4: #8a5a00; /* Ocker */
   --diagramm-5: #c62828; /* Sicherheitsrot */
-  /* Activity chart: added, changed, deleted. Each line at least 3:1 against
-     the page; green and red also differ in lightness, for red-green colour
-     blindness (checked 2026-12-04, Machado deuteranopia simulation) */
-  --diagramm-neu: #1e6b0f;
-  --diagramm-geaendert: #2f6fd0;
-  --diagramm-geloescht: #e05a5a;
-  --diagramm-raster: #e4dccb;
-  --diagramm-grundlinie: #d0c7b5;
+  /* Activity chart: added, changed, deleted in the styleguide's text colours
+     (UX-037). Green and red are about equally light, so the lines also differ
+     in their dash pattern (LineChart), for red-green colour blindness */
+  --diagramm-neu: var(--text-gruen);
+  --diagramm-geaendert: var(--text-blau);
+  --diagramm-geloescht: var(--text-rot);
+  --diagramm-raster: var(--linie);
+  --diagramm-grundlinie: var(--feld-rand);
 }
 
 /* Dark (Dunkel) roles: html.dark, set by src/lib/theme.ts (UX-032) */
@@ -94,6 +96,8 @@
   --text-gelb: #fcbd30;
   --fond-rot: #3b1a17;
   --text-rot: #ff7b7b;
+  --fond-mint: #152d37;
+  --text-blau: #009fe3; /* MINT-Blau */
   --feld: #13201a;
   --feld-rand: #606e67; /* Flechte */
   --diagramm-1: #9cd27d; /* Grün 300 */
@@ -101,11 +105,6 @@
   --diagramm-3: #bc94db; /* Violett hell */
   --diagramm-4: #fcbd30; /* Mitglieder-Gelb */
   --diagramm-5: #ff7b7b; /* Rot hell */
-  --diagramm-neu: #008300;
-  --diagramm-geaendert: #3987e5;
-  --diagramm-geloescht: #e66767;
-  --diagramm-raster: #2c2c2a;
-  --diagramm-grundlinie: #383835;
 }
 
 /* shadcn/ui variables -> styleguide roles (valid in both modes) */
@@ -136,6 +135,8 @@
   --success-surface: var(--fond-gruen);
   --warning: var(--text-gelb);
   --warning-surface: var(--fond-gelb);
+  --info: var(--text-blau);
+  --info-surface: var(--fond-mint);
   --border: var(--linie);
   --input: var(--feld-rand);
   --field: var(--feld);
@@ -208,6 +209,8 @@
   --color-success-surface: var(--success-surface);
   --color-warning: var(--warning);
   --color-warning-surface: var(--warning-surface);
+  --color-info: var(--info);
+  --color-info-surface: var(--info-surface);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-border-input: var(--input);

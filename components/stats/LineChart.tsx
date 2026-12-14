@@ -1,4 +1,4 @@
-import { useId, useRef } from "react"
+import { useId, useRef, useState } from "react"
 import { ChartLegend } from "./lineChart/ChartLegend"
 import { ChartPlot } from "./lineChart/ChartPlot"
 import { ChartTable } from "./lineChart/ChartTable"
@@ -12,6 +12,7 @@ import {
   niceTicks,
   tooltipLeft,
 } from "./lineChart/chartGeometry"
+import { canHide, toggleHidden } from "./lineChart/hiddenSeries"
 import { useActiveDay } from "./lineChart/useActiveDay"
 import { useElementWidth } from "./lineChart/useElementWidth"
 
@@ -28,13 +29,14 @@ type LineChartProps = {
 /**
  * Values per day as lines, for the activity statistics. Hover or the arrow
  * keys show all values of a day; the table below has every value without
- * hovering
+ * hovering. The legend hides and shows lines; the scale follows the visible
  */
 export function LineChart({ title, days, series }: LineChartProps) {
   const wrapper = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const width = useElementWidth(wrapper)
-  const ticks = niceTicks(maxValue(series))
+  const { visible, legend } = useHiddenSeries(series)
+  const ticks = niceTicks(maxValue(visible))
   const scales = chartScales(width, days.length, ticks)
   const { active, handlers } = useActiveDay(
     wrapper,
@@ -49,7 +51,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
       <figcaption id={titleId} className="font-medium">
         {title}
       </figcaption>
-      <ChartLegend series={series} />
+      <ChartLegend series={series} {...legend} />
 
       {/* A slider over the days: the arrow keys pick a day, and screen
           readers announce its values */}
@@ -60,7 +62,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
         aria-valuemin={0}
         aria-valuemax={last}
         aria-valuenow={active ?? last}
-        aria-valuetext={dayText(days, series, active ?? last)}
+        aria-valuetext={dayText(days, visible, active ?? last)}
         tabIndex={0}
         className="relative touch-pan-y rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
         style={{ height: HEIGHT }}
@@ -70,17 +72,18 @@ export function LineChart({ title, days, series }: LineChartProps) {
           <ChartPlot
             width={width}
             days={days}
-            series={series}
+            series={visible}
             ticks={ticks}
             scales={scales}
             shown={active}
+            filled={series.length === 1}
           />
         )}
         {active !== null && activeDay !== undefined && (
           <ChartTooltip
             day={activeDay}
             dayIndex={active}
-            series={series}
+            series={visible}
             left={tooltipLeft(scales.x(active), width)}
           />
         )}
@@ -89,4 +92,19 @@ export function LineChart({ title, days, series }: LineChartProps) {
       <ChartTable title={title} days={days} series={series} />
     </figure>
   )
+}
+
+/** The lines the legend hasn't hidden, and what the legend needs to toggle them */
+function useHiddenSeries(series: ChartSeries[]) {
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
+  const keys = series.map((s) => s.key)
+  return {
+    visible: series.filter((s) => !hidden.has(s.key)),
+    legend: {
+      hidden,
+      canHide: (key: string) => canHide(hidden, key, keys),
+      onToggle: (key: string) =>
+        setHidden((now) => toggleHidden(now, key, keys)),
+    },
+  }
 }

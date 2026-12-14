@@ -5,6 +5,8 @@ export type ChartSeries = {
   label: string
   /** A CSS colour, e.g. var(--chart-create) (see the activity page) */
   color: string
+  /** SVG stroke-dasharray, so lines differ by more than colour; solid without */
+  dash?: string
   values: number[]
 }
 
