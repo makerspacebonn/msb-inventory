@@ -82,6 +82,10 @@ async function removeMember(page: Page, item: string, group: string) {
 }
 
 test.describe("Item groups", () => {
+  // Most tests here create several items and a group through the app: 6–11 s
+  // in CI, so the default 10 s fails now and then (UX-055)
+  test.describe.configure({ timeout: 20_000 })
+
   test("items in a group show each other with their location", async ({
     authenticatedPage: page,
     browser,
@@ -192,8 +196,6 @@ test.describe("Item groups", () => {
   test("a set's parts may be kept in different places (UX-055)", async ({
     authenticatedPage: page,
   }) => {
-    // Three items go through the form: 9–11 s in CI, over the default 10 s
-    test.setTimeout(20_000)
     const group = uniqueName("Kamera-Set")
     const camera = uniqueName("Kamera")
     const lens = uniqueName("Objektiv")
