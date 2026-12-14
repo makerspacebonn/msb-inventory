@@ -1,0 +1,2 @@
+ALTER TABLE "changelog" ADD CONSTRAINT "changelog_entity_type" CHECK ("changelog"."entity_type" IN ('item', 'location', 'itemGroup', 'settings', 'searchSynonym'));--> statement-breakpoint
+ALTER TABLE "changelog" ADD CONSTRAINT "changelog_change_type" CHECK ("changelog"."change_type" IN ('create', 'update', 'delete'));

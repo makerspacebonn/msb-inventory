@@ -26,7 +26,7 @@ import { LocationRepository } from "@/src/repositories/LocationRepository"
 import { SearchSynonymRepository } from "@/src/repositories/SearchSynonymRepository"
 import { TagsRepository } from "@/src/repositories/TagsRepository"
 import { changedItemData, newItemData } from "./itemChanges"
-import { itemView, locationView } from "./views"
+import { itemView, locationView, locationViews } from "./views"
 
 // The inventory for AI assistants such as Claude Code (AI-006): a member's
 // token lets the assistant search, read, create and change items and
@@ -213,8 +213,7 @@ export function inventoryServer(userId: string, version: string): McpServer {
         "Finds locations (rooms, shelves, boxes) by name, with their path.",
       inputSchema: { query: searchTextSchema },
     },
-    async ({ query }) =>
-      Promise.all((await locations.search(query)).map(locationView)),
+    async ({ query }) => locationViews(await locations.search(query)),
   )
 
   tool(
@@ -227,7 +226,7 @@ export function inventoryServer(userId: string, version: string): McpServer {
     async ({ id }) => {
       if (id === undefined) {
         const roots = await locations.findRootLocations()
-        return { sublocations: await Promise.all(roots.map(locationView)) }
+        return { sublocations: await locationViews(roots) }
       }
       const location = await locations.findById(id)
       if (!location) throw notFound("Location")

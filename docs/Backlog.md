@@ -199,17 +199,22 @@ A few parts are much larger than the rest and mix many jobs: the add-item form (
 
 ---
 
-### ARCH-019: Data access in one place, with exact types
+### ARCH-019: Data access in one place, with exact types ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 Some server steps query tables directly instead of through the data access layer, and some data access code holds rules that belong elsewhere. The changelog stores what kind of thing and change an entry is as free text, so the code needs about eleven unchecked casts. Searching locations runs one query per parent of every result, which gets slower with deep location trees. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] All database access goes through the data access layer
-- [ ] The database only accepts known kinds of changelog entries, and the code needs no casts for them
-- [ ] Location search runs a fixed number of queries, however deep the locations are
-- [ ] The app works as before
+- [x] All database access goes through the data access layer
+- [x] The database only accepts known kinds of changelog entries, and the code needs no casts for them
+- [x] Location search runs a fixed number of queries, however deep the locations are
+- [x] The app works as before
+
+**Implementation notes:**
+- Queries moved into repositories: label names (`ItemRepository.findNames`), the admin check and session cleanup (`UserRepository`), backup and restore (new `BackupRepository`), maintenance tasks (`src/repositories/maintenance.ts`); `scripts/dataAccess.test.ts` fails on a query outside `src/repositories` (better-auth's adapter in `auth.ts` excepted)
+- Changelog kinds: `ENTITY_TYPES`/`CHANGE_TYPES` in the schema with a check constraint (migration 0023) and a compile-time completeness check against the types; the kind casts are gone. The schema imports only types from the app: the image migrates with `src/drizzle` alone (the gate's e2e start caught it)
+- Location search and the MCP location views: two queries via the location tree (`searchWithPaths`, `findPaths`); `findChainForId` is one recursive query plus one fetch. Same paths as before for all 136 dev locations
 
 ---
 

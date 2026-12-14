@@ -2,7 +2,6 @@ import { and, count, desc, eq, gt, inArray, ne } from "drizzle-orm"
 import type {
   ChangelogEntry,
   ChangelogEntryWithUser,
-  ChangeType,
   EntityType,
   JsonObject,
   PaginatedResult,
@@ -40,14 +39,14 @@ export class ChangelogRepository {
         groupId: change.groupId ?? null,
       })
       .returning()
-    return result as ChangelogEntry
+    return result
   }
 
   async findById(id: number): Promise<ChangelogEntry | undefined> {
     const result = await this.db.query.ChangelogTable.findFirst({
       where: eq(ChangelogTable.id, id),
     })
-    return result as ChangelogEntry | undefined
+    return result
   }
 
   /** The entry and all entries undone with it, last change first */
@@ -58,7 +57,7 @@ export class ChangelogRepository {
       .from(ChangelogTable)
       .where(eq(ChangelogTable.groupId, entry.groupId))
       .orderBy(desc(ChangelogTable.changedAt), desc(ChangelogTable.id))
-    return entries as ChangelogEntry[]
+    return entries
   }
 
   async findPaginated(
@@ -123,7 +122,7 @@ export class ChangelogRepository {
 
   async findConflictingChanges(
     entryId: number,
-    entityType: string,
+    entityType: EntityType,
     entityId: number,
     changedFields: string[],
   ): Promise<ChangelogEntry | null> {
@@ -152,13 +151,13 @@ export class ChangelogRepository {
 
       // For delete operations, any newer change is a conflict
       if (entry.changeType === "delete" || change.changeType === "delete") {
-        return change as ChangelogEntry
+        return change
       }
 
       // Check if any fields overlap
       const hasOverlap = changedFields.some((f) => changeFields.includes(f))
       if (hasOverlap) {
-        return change as ChangelogEntry
+        return change
       }
     }
 
@@ -166,19 +165,7 @@ export class ChangelogRepository {
   }
 
   private async resolveEntityNames(
-    entries: Array<{
-      id: number
-      entityType: string
-      entityId: number
-      changeType: string
-      userId: string | null
-      changedAt: Date
-      beforeValues: JsonObject | null
-      afterValues: JsonObject | null
-      changedFields: string[] | null
-      groupId: string | null
-      userName: string | null
-    }>,
+    entries: Array<ChangelogEntry & { userName: string | null }>,
   ): Promise<ChangelogEntryWithUser[]> {
     // Collect unique entity IDs by type
     const itemIds = [
@@ -249,7 +236,7 @@ export class ChangelogRepository {
 
     return entries.map((e) => {
       // Try to get name from current entity, fall back to stored values
-      const entityMap = names[e.entityType as EntityType] ?? itemMap
+      const entityMap = names[e.entityType] ?? itemMap
       const currentName = entityMap.get(e.entityId)
       const entityName =
         currentName ||
@@ -260,9 +247,9 @@ export class ChangelogRepository {
 
       return {
         id: e.id,
-        entityType: e.entityType as EntityType,
+        entityType: e.entityType,
         entityId: e.entityId,
-        changeType: e.changeType as ChangeType,
+        changeType: e.changeType,
         userId: e.userId,
         changedAt: e.changedAt,
         beforeValues: e.beforeValues,

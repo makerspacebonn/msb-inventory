@@ -66,7 +66,7 @@ COPY src/drizzle ./src/drizzle
 
 # Schema migrations and one-off data tasks, run by run.sh at startup
 COPY src/db.ts ./src/db.ts
-COPY src/lib/maintenance.ts ./src/lib/maintenance.ts
+COPY src/repositories/maintenance.ts ./src/repositories/maintenance.ts
 COPY scripts/migrate.ts ./scripts/migrate.ts
 COPY scripts/maintenance.ts ./scripts/maintenance.ts
 

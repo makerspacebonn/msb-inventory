@@ -35,14 +35,23 @@ export async function itemView(item: Item) {
   }
 }
 
-/** A location with its path and its page in the app */
-export async function locationView(location: Location) {
-  return {
+/** Locations with their paths and pages in the app, in two queries */
+export async function locationViews(locations: Location[]) {
+  const paths = await new LocationRepository().findPaths(
+    locations.map((location) => location.id),
+  )
+  return locations.map((location) => ({
     id: location.id,
     name: location.name,
     description: location.description,
     parentId: location.parentId ?? null,
-    path: await pathOf(location.id),
+    path: [...(paths.get(location.id) ?? []), location.name].join(" → "),
     url: `${serverConfig().baseUrl}/locations?id=${location.id}`,
-  }
+  }))
+}
+
+/** A location with its path and its page in the app */
+export async function locationView(location: Location) {
+  const [view] = await locationViews([location])
+  return view
 }

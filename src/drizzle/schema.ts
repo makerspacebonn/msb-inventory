@@ -22,7 +22,11 @@ import {
   uuid,
   varchar,
 } from "drizzle-orm/pg-core"
+// Types only: the image runs the migrations with src/drizzle and src/db.ts
+// alone, without the rest of the app
 import type {
+  ChangeType,
+  EntityType,
   ItemGroupKind,
   ItemLink,
   ItemProperty,
@@ -213,13 +217,40 @@ export const ItemTable = pgTable(
 export type ItemSelect = InferSelectModel<typeof ItemTable>
 export type ItemInsert = InferInsertModel<typeof ItemTable>
 
+/** Every kind of changelog entry (ARCH-019); the type checks it's complete */
+export const ENTITY_TYPES = [
+  "item",
+  "location",
+  "itemGroup",
+  "settings",
+  "searchSynonym",
+] as const satisfies readonly EntityType[]
+
+export const CHANGE_TYPES = [
+  "create",
+  "update",
+  "delete",
+] as const satisfies readonly ChangeType[]
+
+// Fails to compile when a kind is added to the type but not to the list
+type AllListed<List extends readonly string[], Type extends string> =
+  Exclude<Type, List[number]> extends never ? true : never
+const _allEntityTypes: AllListed<typeof ENTITY_TYPES, EntityType> = true
+const _allChangeTypes: AllListed<typeof CHANGE_TYPES, ChangeType> = true
+
 export const ChangelogTable = pgTable(
   "changelog",
   {
     id: serial("id").primaryKey(),
-    entityType: varchar("entity_type", { length: 20 }).notNull(), // 'item' | 'location'
+    entityType: varchar("entity_type", {
+      length: 20,
+      enum: ENTITY_TYPES,
+    }).notNull(),
     entityId: integer("entity_id").notNull(),
-    changeType: varchar("change_type", { length: 20 }).notNull(), // 'create' | 'update' | 'delete'
+    changeType: varchar("change_type", {
+      length: 20,
+      enum: CHANGE_TYPES,
+    }).notNull(),
     userId: varchar("user_id"), // No FK constraint - allows "admin" for password login
     changedAt: timestamp("changed_at").defaultNow().notNull(),
     beforeValues: json("before_values").$type<JsonObject | null>(),
@@ -233,6 +264,16 @@ export const ChangelogTable = pgTable(
     index("idx_changelog_entity").on(t.entityType, t.entityId),
     index("idx_changelog_group").on(t.groupId),
     index("idx_changelog_changed_at").on(t.changedAt),
+    // Only known kinds (ARCH-019); the lists match ENTITY_TYPES and
+    // CHANGE_TYPES, checked by a test
+    check(
+      "changelog_entity_type",
+      sql`${t.entityType} IN ('item', 'location', 'itemGroup', 'settings', 'searchSynonym')`,
+    ),
+    check(
+      "changelog_change_type",
+      sql`${t.changeType} IN ('create', 'update', 'delete')`,
+    ),
   ],
 )
 

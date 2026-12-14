@@ -1,4 +1,4 @@
-import { eq, ilike, sql } from "drizzle-orm"
+import { eq, ilike, inArray, sql } from "drizzle-orm"
 import { type Database, db as defaultDb } from "@/src/db"
 import type { Location } from "../app/types"
 import { type LocationInsert, LocationTable } from "../drizzle/schema"
@@ -20,6 +20,9 @@ const locationTree = sql`
     SELECT l.id, l.name, tree.ids || l.id, tree.ancestors || tree.name::text
     FROM locations l JOIN tree ON l.parent_id = tree.id
   )`
+
+/** Deeper than any real location tree; stops a loop in the data */
+const MAX_DEPTH = 100
 
 export class LocationRepository {
   /** Pass a transaction to make the calls part of it */
@@ -68,20 +71,29 @@ export class LocationRepository {
     })
   }
 
-  async findChainForId(locationId: number) {
-    const locations: Location[] = []
-    const locationsResult = await this.db.query.LocationTable.findMany({
-      where: (locations, { eq }) => eq(locations.id, locationId),
-    })
-    if (locationsResult.length > 0) {
-      locations.push(locationsResult[0])
-      if (locationsResult[0].parentId) {
-        locations.push(
-          ...(await this.findChainForId(locationsResult[0].parentId)),
-        )
-      }
-    }
-    return locations
+  /**
+   * The location and its parents up to the root, the location first. Two
+   * queries however deep it is (ARCH-019)
+   */
+  async findChainForId(locationId: number): Promise<Location[]> {
+    const result = await this.db.execute(sql`
+      WITH RECURSIVE chain AS (
+        SELECT id, parent_id, 0 AS depth FROM locations WHERE id = ${locationId}
+        UNION ALL
+        SELECT l.id, l.parent_id, chain.depth + 1
+        FROM locations l JOIN chain ON l.id = chain.parent_id
+        -- A loop in the data must not run forever
+        WHERE chain.depth < ${MAX_DEPTH}
+      )
+      SELECT id FROM chain ORDER BY depth`)
+    const ids = (result.rows as { id: number }[]).map((row) => row.id)
+    if (ids.length === 0) return []
+    const rows = await this.db
+      .select()
+      .from(LocationTable)
+      .where(inArray(LocationTable.id, ids))
+    const byId = new Map(rows.map((row) => [row.id, row]))
+    return ids.flatMap((id) => byId.get(id) ?? [])
   }
 
   async delete(id: number): Promise<boolean> {
@@ -120,6 +132,28 @@ export class LocationRepository {
       where: (locations) => ilike(locations.name, `%${query}%`),
       limit,
     })
+  }
+
+  /**
+   * Like search, each with the names of its parents from the root down:
+   * two queries however many and however deep they are (ARCH-019)
+   */
+  async searchWithPaths(
+    query: string,
+    limit = 20,
+  ): Promise<(Location & { parentNames: string[] })[]> {
+    const found = await this.search(query, limit)
+    const paths = await this.findPaths(found.map((location) => location.id))
+    return found.map((location) => ({
+      ...location,
+      parentNames: paths.get(location.id) ?? [],
+    }))
+  }
+
+  /** The names of each location's parents from the root down, by id */
+  async findPaths(ids: number[]): Promise<Map<number, string[]>> {
+    const info = await this.findLabelInfo(ids)
+    return new Map(info.map(({ id, path }) => [id, path]))
   }
 
   /**

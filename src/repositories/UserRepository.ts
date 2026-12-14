@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, max, min } from "drizzle-orm"
+import { and, asc, count, desc, eq, lt, max, min } from "drizzle-orm"
 import { type Database, db as defaultDb } from "../db"
 import {
   AccountTable,
@@ -12,6 +12,70 @@ import { LabelSheetRepository } from "./LabelSheetRepository"
 export class UserRepository {
   /** Pass a transaction to make the calls part of it */
   constructor(private readonly db: Database = defaultDb) {}
+
+  /**
+   * The role and Kanidm logins of a user, for confirming admin rights
+   * (SEC-010); null if there is no such user
+   */
+  async findAdminCheck(userId: string) {
+    const [user] = await this.db
+      .select({ role: UserTable.role })
+      .from(UserTable)
+      .where(eq(UserTable.id, userId))
+    if (!user) return null
+    const kanidmAccounts = await this.db
+      .select({
+        accountId: AccountTable.id,
+        idToken: AccountTable.idToken,
+        updatedAt: AccountTable.updatedAt,
+      })
+      .from(AccountTable)
+      .where(
+        and(
+          eq(AccountTable.userId, userId),
+          eq(AccountTable.providerId, "kanidm"),
+        ),
+      )
+    return { role: user.role, kanidmAccounts }
+  }
+
+  /** Id and role of a user, if there is one */
+  async findRole(userId: string) {
+    const [user] = await this.db
+      .select({ id: UserTable.id, role: UserTable.role })
+      .from(UserTable)
+      .where(eq(UserTable.id, userId))
+    return user
+  }
+
+  /** The lending right (LEND-003) and when admin rights lapsed, if they did */
+  async findRights(userId: string) {
+    const [row] = await this.db
+      .select({
+        hasLendingRight: UserTable.canManageLendings,
+        lapsedAt: UserTable.adminLapsedAt,
+      })
+      .from(UserTable)
+      .where(eq(UserTable.id, userId))
+    return row
+  }
+
+  /** Sets the role; `lapsed` notes that admin rights ended (SEC-010) */
+  async setRole(userId: string, role: string, lapsed: boolean): Promise<void> {
+    await this.db
+      .update(UserTable)
+      .set({ role, adminLapsedAt: lapsed ? new Date() : null })
+      .where(eq(UserTable.id, userId))
+  }
+
+  /** Removes sessions that expired before the given time; returns how many */
+  async removeSessionsExpiredBefore(before: Date): Promise<number> {
+    const removed = await this.db
+      .delete(SessionTable)
+      .where(lt(SessionTable.expiresAt, before))
+      .returning({ id: SessionTable.id })
+    return removed.length
+  }
 
   async findAll() {
     return this.db

@@ -82,21 +82,11 @@ export const searchLocations = createServerFn()
   .handler(async ({ data: query, context }) => {
     requireLocationAccess(context)
     if (!query.trim()) return []
-    const repo = new LocationRepository()
-    const locations = await repo.search(query)
-    // Get the path for each location
-    const locationsWithPath = await Promise.all(
-      locations.map(async (location) => {
-        const chain = await repo.findChainForId(location.id)
-        // Chain is [current, parent, grandparent, ...root], we want path as string
-        const path = chain
-          .reverse()
-          .map((l) => l.name)
-          .join(" → ")
-        return { ...location, path }
-      }),
-    )
-    return locationsWithPath
+    const found = await new LocationRepository().searchWithPaths(query)
+    return found.map(({ parentNames, ...location }) => ({
+      ...location,
+      path: [...parentNames, location.name].join(" → "),
+    }))
   })
 
 export const createLocation = createServerFn({ method: "POST" })

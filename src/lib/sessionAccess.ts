@@ -1,6 +1,3 @@
-import { and, eq } from "drizzle-orm"
-import { db } from "@/src/db"
-import { AccountTable, UserTable } from "@/src/drizzle/schema"
 import { mayManageLendings } from "@/src/lib/access"
 import { createAdminConfirmer } from "@/src/lib/adminSession"
 import {
@@ -10,6 +7,7 @@ import {
   kanidmConfigured,
 } from "@/src/lib/auth"
 import { log } from "@/src/lib/log"
+import { UserRepository } from "@/src/repositories/UserRepository"
 
 /**
  * Server only: import it dynamically inside a handler. Every admin check goes
@@ -20,38 +18,14 @@ const isConfirmedAdmin = createAdminConfirmer({
   devLogin: devLoginEnabled,
   adminGroup: KANIDM_ADMIN_GROUP,
   now: () => new Date(),
-  async load(userId) {
-    const [user] = await db
-      .select({ role: UserTable.role })
-      .from(UserTable)
-      .where(eq(UserTable.id, userId))
-    if (!user) return null
-    const accounts = await db
-      .select({
-        accountId: AccountTable.id,
-        idToken: AccountTable.idToken,
-        updatedAt: AccountTable.updatedAt,
-      })
-      .from(AccountTable)
-      .where(
-        and(
-          eq(AccountTable.userId, userId),
-          eq(AccountTable.providerId, "kanidm"),
-        ),
-      )
-    return { role: user.role, kanidmAccounts: accounts }
-  },
+  load: (userId) => new UserRepository().findAdminCheck(userId),
   async refresh(userId, accountId) {
     // Stores the new tokens; the account hook in auth.ts sets the role too
     const tokens = await auth.api.refreshToken({ body: { accountId, userId } })
     return tokens.idToken ?? null
   },
-  async setRole(userId, role, lapsed) {
-    await db
-      .update(UserTable)
-      .set({ role, adminLapsedAt: lapsed ? new Date() : null })
-      .where(eq(UserTable.id, userId))
-  },
+  setRole: (userId, role, lapsed) =>
+    new UserRepository().setRole(userId, role, lapsed),
   warn: (message, fields) => log.warn(message, fields),
 })
 
@@ -77,10 +51,7 @@ export async function sessionAccess(headers: Headers) {
  * session: AI assistants with a member's token (UX-062)
  */
 export async function tokenAccess(userId: string) {
-  const [user] = await db
-    .select({ id: UserTable.id, role: UserTable.role })
-    .from(UserTable)
-    .where(eq(UserTable.id, userId))
+  const user = await new UserRepository().findRole(userId)
   const isAdmin = await isConfirmedAdmin(user)
   const rights = user ? await storedRights(user.id) : null
   return {
@@ -95,13 +66,7 @@ export async function tokenAccess(userId: string) {
  * rights wait for the next login
  */
 async function storedRights(userId: string) {
-  const [row] = await db
-    .select({
-      hasLendingRight: UserTable.canManageLendings,
-      lapsedAt: UserTable.adminLapsedAt,
-    })
-    .from(UserTable)
-    .where(eq(UserTable.id, userId))
+  const row = await new UserRepository().findRights(userId)
   return {
     hasLendingRight: row?.hasLendingRight ?? false,
     adminLapsed: row?.lapsedAt != null,

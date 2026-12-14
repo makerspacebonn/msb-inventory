@@ -1,12 +1,10 @@
 import { createServerFn } from "@tanstack/react-start"
-import { inArray } from "drizzle-orm"
 import z from "zod/v4"
-import { db } from "@/src/db"
-import { ItemTable } from "@/src/drizzle/schema"
 import { input } from "@/src/lib/input"
 import { labelSheetChangeSchema } from "@/src/lib/labelSheetState"
 import { serverConfig } from "@/src/lib/serverConfig"
 import { authGuardMiddleware } from "@/src/middleware/authMiddleware"
+import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LabelSheetRepository } from "@/src/repositories/LabelSheetRepository"
 import { LocationRepository } from "@/src/repositories/LocationRepository"
 
@@ -21,12 +19,7 @@ export const fetchLabelData = createServerFn({ method: "POST" })
   .validator(input(z.object({ itemIds: idList, locationIds: idList })))
   .handler(async ({ data }) => {
     const [items, locations] = await Promise.all([
-      data.itemIds.length > 0
-        ? db
-            .select({ id: ItemTable.id, name: ItemTable.name })
-            .from(ItemTable)
-            .where(inArray(ItemTable.id, data.itemIds))
-        : [],
+      new ItemRepository().findNames(data.itemIds),
       new LocationRepository().findLabelInfo(data.locationIds),
     ])
     return { baseUrl: serverConfig().baseUrl, items, locations }

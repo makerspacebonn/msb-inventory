@@ -162,6 +162,13 @@
       "when": 1797201021559,
       "tag": "0022_label_printer_memory",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797206400960,
+      "tag": "0023_changelog_kinds",
+      "breakpoints": true
     }
   ]
 }

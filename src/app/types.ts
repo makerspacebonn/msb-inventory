@@ -76,6 +76,7 @@ export type PaginatedResult<T> = {
   totalPages: number
 }
 
+/** What a changelog entry is about; the database accepts only these (ARCH-019) */
 export type EntityType =
   | "item"
   | "location"
@@ -117,6 +118,7 @@ export type ItemGroupRef = Pick<ItemGroup, "id" | "name" | "kind">
 
 /** A group with its items and their direct locations */
 export type ItemGroupWithMembers = ItemGroup & { members: Item[] }
+/** What a changelog entry did; the database accepts only these (ARCH-019) */
 export type ChangeType = "create" | "update" | "delete"
 
 /** A value as stored in a JSON column */

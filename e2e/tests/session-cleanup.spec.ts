@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test"
 import { eq } from "drizzle-orm"
 import * as schema from "../../src/drizzle/schema"
 import { removeExpiredSessions } from "../../src/lib/sessionCleanup"
+import { UserRepository } from "../../src/repositories/UserRepository"
 import { openDatabase } from "../fixtures/database"
 
 // PRIV-003. Works on the database directly: the app shows no sessions, and
@@ -40,7 +41,7 @@ test("removes sessions 30 days after they expired, and no others", async () => {
       })),
     )
 
-    expect(await removeExpiredSessions(db, now)).toBe(2)
+    expect(await removeExpiredSessions(new UserRepository(db), now)).toBe(2)
 
     const left = await db
       .select({ id: schema.SessionTable.id })
@@ -52,7 +53,7 @@ test("removes sessions 30 days after they expired, and no others", async () => {
       "expired almost 30 days ago",
       "just expired",
     ])
-    expect(await removeExpiredSessions(db, now)).toBe(0)
+    expect(await removeExpiredSessions(new UserRepository(db), now)).toBe(0)
   } finally {
     await db.delete(schema.UserTable).where(eq(schema.UserTable.id, userId))
   }

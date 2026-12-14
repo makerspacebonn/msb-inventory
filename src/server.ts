@@ -21,6 +21,7 @@ import { serverConfig } from "./lib/serverConfig"
 import { removeExpiredSessions } from "./lib/sessionCleanup"
 import { checkSettings } from "./lib/settings"
 import { ReminderRepository } from "./repositories/ReminderRepository"
+import { UserRepository } from "./repositories/UserRepository"
 
 // A missing or wrong setting stops the start with a list of all problems,
 // instead of failing later (SEC-007)
@@ -29,7 +30,7 @@ checkSettings(process.env, import.meta.env.PROD)
 // The dev server loads this file again after changes: one schedule at a time
 const cleanUps = [
   scheduleEvery(DAY, "Removed expired sessions", (now) =>
-    removeExpiredSessions(db, now),
+    removeExpiredSessions(new UserRepository(), now),
   ),
   // Not on a developer's machine: the files there are theirs to delete
   ...(import.meta.env.PROD

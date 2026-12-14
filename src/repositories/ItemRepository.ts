@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   getTableColumns,
+  inArray,
   isNotNull,
   isNull,
   or,
@@ -74,6 +75,15 @@ export class ItemRepository {
     })
     return item
   }
+  /** Id and name of the given items, e.g. for labels */
+  async findNames(ids: number[]): Promise<{ id: number; name: string }[]> {
+    if (ids.length === 0) return []
+    return this.db
+      .select({ id: ItemTable.id, name: ItemTable.name })
+      .from(ItemTable)
+      .where(inArray(ItemTable.id, ids))
+  }
+
   /** Items by id, in the order asked for; missing ones are left out */
   async findByIds(ids: number[]): Promise<Item[]> {
     if (ids.length === 0) return []
