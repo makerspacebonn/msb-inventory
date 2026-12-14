@@ -650,16 +650,21 @@ The changelog and statistics pages still use their own green, blue and red, not 
 
 ---
 
-### UX-038: Finish the styleguide look
+### UX-038: Finish the styleguide look ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 After the switch to the MakerSpace styleguide, a few parts still look like the old design: the search field in the header doesn't match the styleguide's app bar, and cards and menus cast soft shadows on the dark background, which the styleguide doesn't use. These details should match the styleguide so the app looks consistent.
 
 **Acceptance Criteria:**
-- [ ] The header search field looks like the styleguide's app bar field
-- [ ] Surfaces on the dark background are set apart the way the styleguide describes, not with soft shadows
-- [ ] Menus and dialogs are still clearly separated from the page behind them
+- [x] The header search field looks like the styleguide's app bar field
+- [x] Surfaces on the dark background are set apart the way the styleguide describes, not with soft shadows
+- [x] Menus and dialogs are still clearly separated from the page behind them
+
+**Implementation notes:**
+- Header search uses the app bar field roles (`--leiste-feld`, `--leiste-linie`, `--leiste-text`, `--leiste-leise`); focus in the app bar is Markengrün (`--leiste-fokus`), what opens from it focuses like the page
+- Dark mode: one unlayered rule in `src/styles.css` sets `--tw-shadow` to none for the whole page and the app bar, so no component brings shadows back; rings stay. Light mode keeps its soft shadows
+- Dialogs, search results and the location loading hint use `bg-floating` (`--vorn`): the page colour in light mode, card brightness (Tannenschwarz) in dark mode, with a line. Tanne hell was not used, because hover and secondary buttons already use it (Falk: card brightness is fine)
 
 ---
 

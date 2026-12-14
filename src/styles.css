@@ -62,6 +62,9 @@
   --leiste-aktiv: #5eb130;
   --leiste-aktiv-text: #1e1c19;
   --leiste-fokus: #5eb130;
+  --leiste-feld: #1f2b26; /* Tanne Feld: search field in the app bar */
+  --leiste-leise: #9ba6a0; /* Salbei: placeholder and icons in the bar */
+  --vorn: var(--hintergrund); /* layers in front: dialogs, search results */
   /* Charts: no chart palette in the styleguide; text-safe accents */
   --diagramm-1: #33791a; /* Grün 600 */
   --diagramm-2: #0070a8; /* Textblau */
@@ -100,6 +103,8 @@
   --text-blau: #009fe3; /* MINT-Blau */
   --feld: #13201a;
   --feld-rand: #606e67; /* Flechte */
+  /* In the dark, what is further in front is lighter (styleguide) */
+  --vorn: var(--flaeche);
   --diagramm-1: #9cd27d; /* Grün 300 */
   --diagramm-2: #009fe3; /* MINT-Blau */
   --diagramm-3: #bc94db; /* Violett hell */
@@ -114,6 +119,7 @@
   --background: var(--hintergrund);
   --foreground: var(--text);
   --card: var(--flaeche);
+  --floating: var(--vorn);
   --card-foreground: var(--text);
   --popover: var(--flaeche);
   --popover-foreground: var(--text);
@@ -189,6 +195,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
+  --color-floating: var(--floating);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
@@ -233,6 +240,26 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* The app bar focuses in Markengrün (styleguide); what opens from it over
+   the page focuses like the page again */
+header.dark {
+  --ring: var(--leiste-fokus);
+}
+:root header.dark .seitenfarben {
+  --ring: var(--fokus);
+}
+
+/*
+ * Dark mode: depth comes from lines and lightness, never soft shadows; on
+ * Tannennacht they are invisible and make surfaces look dirty (styleguide,
+ * UX-038). Unlayered, so it wins over the shadow utilities; rings stay.
+ * The app bar is always dark, but what opens from it follows the page
+ */
+:root.dark *,
+:root:not(.dark) .dark *:not(.seitenfarben, .seitenfarben *) {
+  --tw-shadow: 0 0 #0000;
 }
 
 /*

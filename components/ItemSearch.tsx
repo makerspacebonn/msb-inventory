@@ -85,7 +85,7 @@ export function ItemSearch({
           placeholder={page ? "Item, Ort oder ID" : "Suchen..."}
           className={cn(
             photoSearch ? "pr-11 pl-9" : "pl-9",
-            page && "h-13 text-lg",
+            page ? "h-13 text-lg" : APP_BAR_FIELD,
           )}
           value={query}
           onChange={(e) => {
@@ -100,7 +100,7 @@ export function ItemSearch({
           <div
             id={panelId}
             className={cn(
-              "seitenfarben text-foreground z-50 rounded-lg border bg-background shadow-lg overflow-hidden",
+              "seitenfarben text-foreground z-50 rounded-lg border bg-floating shadow-lg overflow-hidden",
               page
                 ? "absolute inset-x-0 top-full mt-1"
                 : "fixed inset-x-2 top-14 md:absolute md:inset-x-0 md:top-full md:mt-1",
@@ -137,6 +137,10 @@ export function ItemSearch({
 }
 
 /** Starts the photo search from the end of the field (UX-051) */
+// The styleguide's search field in the app bar: Tanne Feld with the bar's line
+const APP_BAR_FIELD =
+  "bg-(--leiste-feld) border-(--leiste-linie) text-(--leiste-text) placeholder:text-(--leiste-leise) shadow-none"
+
 function PhotoSearchLink() {
   return (
     <Link

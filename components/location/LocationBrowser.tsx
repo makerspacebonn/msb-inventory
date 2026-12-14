@@ -64,7 +64,7 @@ export function LocationBrowser({
         className="pointer-events-none fixed inset-x-0 bottom-6 z-40 flex justify-center"
       >
         {isOpening && (
-          <span className="flex items-center gap-2 rounded-full border bg-background px-4 py-2 text-sm shadow-lg animate-in fade-in delay-200 fill-mode-backwards">
+          <span className="flex items-center gap-2 rounded-full border bg-floating px-4 py-2 text-sm shadow-lg animate-in fade-in delay-200 fill-mode-backwards">
             <Loader2Icon className="w-4 h-4 animate-spin" />
             Ort wird geöffnet
           </span>
