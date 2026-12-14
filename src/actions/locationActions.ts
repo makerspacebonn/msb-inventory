@@ -1,20 +1,21 @@
-import type { Item, Location, ParentLocationMarker } from "@server/app/types"
+import type { Item, Location } from "@server/app/types"
 import { createServerFn } from "@tanstack/react-start"
 import { v7 as uuidv7 } from "uuid"
 import { z } from "zod"
-import { db } from "@/src/db"
+import { type Database, db } from "@/src/db"
 import { AppError, notFound } from "@/src/lib/errors"
 import { locationsNeedLogin } from "@/src/lib/hiddenLocations"
 import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerPosition } from "@/src/lib/input"
 import { searchTextSchema } from "@/src/lib/listLimits"
+import { planImageMarkers } from "@/src/lib/locationImageMarkers"
 import {
   createLocationAs,
   locationChangeSchema,
   newLocationSchema,
   updateLocationAs,
 } from "@/src/lib/locationWrites"
-import { type CurrentMarker, planMarkerUpdates } from "@/src/lib/markerUpdates"
+import type { MarkerPlan, MarkerUpdate } from "@/src/lib/markerUpdates"
 import { serverConfig } from "@/src/lib/serverConfig"
 import {
   authGuardMiddleware,
@@ -125,43 +126,13 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
     const groupId = uuidv7()
 
     return db.transaction(async (tx) => {
-      const locations = new LocationRepository(tx)
-      const items = new ItemRepository(tx)
-
-      const location = await locations.findById(data.locationId)
-      if (!location) {
-        throw notFound("Location")
-      }
-
-      // One after the other: a transaction has a single connection
-      const children = await locations.findByParentId(data.locationId)
-      const itemsHere = await items.findByLocationId(data.locationId)
-      const current: CurrentMarker[] = [
-        ...children.flatMap((child): CurrentMarker[] =>
-          child.parentLocationMarker
-            ? [
-                {
-                  kind: "location",
-                  id: child.id,
-                  marker: child.parentLocationMarker,
-                },
-              ]
-            : [],
-        ),
-        ...itemsHere.flatMap((item): CurrentMarker[] =>
-          item.parentLocationMarker
-            ? [{ kind: "item", id: item.id, marker: item.parentLocationMarker }]
-            : [],
-        ),
-      ]
-
-      const plan = planMarkerUpdates(current, data.markers)
-      if (!plan.ok) {
-        throw new AppError(
-          "INVALID_INPUT",
-          "Die Marker wurden inzwischen geändert. Bitte lade die Seite neu.",
-        )
-      }
+      const { sublocations, itemsHere } = await loadMarkedEntries(
+        tx,
+        data.locationId,
+      )
+      const changes = checkedMarkerChanges(
+        planImageMarkers(sublocations, itemsHere, data.markers),
+      )
 
       // Only after the checks, so a rejected request leaves no file behind
       const imagePath = await storeImage(
@@ -175,17 +146,49 @@ export const replaceLocationImage = createServerFn({ method: "POST" })
         context.userId,
         groupId,
       ).update(data.locationId, () => ({ imagePath }))
-
-      for (const { kind, id, marker } of plan.changes) {
-        const parentLocationMarker = marker as ParentLocationMarker | null
-        await trackedIn(tx, kind, context.userId, groupId).update(id, () => ({
-          parentLocationMarker,
-        }))
-      }
+      await saveMarkerChanges(tx, changes, context.userId, groupId)
 
       return updated
     })
   })
+
+/** A location's sublocations and items, which may have markers on its image */
+async function loadMarkedEntries(tx: Database, locationId: number) {
+  const locations = new LocationRepository(tx)
+  const location = await locations.findById(locationId)
+  if (!location) {
+    throw notFound("Location")
+  }
+  // One after the other: a transaction has a single connection
+  const sublocations = await locations.findByParentId(locationId)
+  const itemsHere = await new ItemRepository(tx).findByLocationId(locationId)
+  return { sublocations, itemsHere }
+}
+
+/** The changes to save; none if someone changed the markers meanwhile */
+function checkedMarkerChanges(plan: MarkerPlan): MarkerUpdate[] {
+  if (!plan.ok) {
+    throw new AppError(
+      "INVALID_INPUT",
+      "Die Marker wurden inzwischen geändert. Bitte lade die Seite neu.",
+    )
+  }
+  return plan.changes
+}
+
+/** Each moved or removed marker, in the same changelog group as the image */
+async function saveMarkerChanges(
+  tx: Database,
+  changes: MarkerUpdate[],
+  userId: string,
+  groupId: string,
+): Promise<void> {
+  for (const { kind, id, marker } of changes) {
+    await trackedIn(tx, kind, userId, groupId).update(id, () => ({
+      parentLocationMarker: marker,
+    }))
+  }
+}
 
 export const deleteLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])

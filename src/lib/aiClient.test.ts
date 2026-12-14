@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import z from "zod/v4"
 import { defined } from "@/src/test/defined"
-import { askAboutImages } from "./aiClient"
+import {
+  askAboutImages,
+  buildRequest,
+  rejectionDetails,
+  rejectionError,
+  unreachableDetails,
+} from "./aiClient"
 import type { AiModel } from "./aiConfig"
 import { log } from "./log"
 
@@ -173,3 +179,88 @@ function askSlowFirst(timeoutMs: number) {
   })
   return { result }
 }
+
+describe("buildRequest", () => {
+  const request = (model: AiModel) =>
+    buildRequest(model, {
+      prompt: "What?",
+      images: ["data:a", "data:b"],
+      answer,
+    })
+
+  it("posts the prompt, the images and the answer schema", () => {
+    const { url, headers, body } = request(aModel("one"))
+    expect(url).toBe("http://one.test/v1/chat/completions")
+    expect(headers).toEqual({
+      "Content-Type": "application/json",
+      Authorization: "Bearer key-one",
+    })
+    expect(JSON.parse(body)).toEqual({
+      model: "one",
+      stream: false,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "What?" },
+            { type: "image_url", image_url: { url: "data:a" } },
+            { type: "image_url", image_url: { url: "data:b" } },
+          ],
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "answer",
+          strict: true,
+          schema: z.toJSONSchema(answer),
+        },
+      },
+    })
+  })
+
+  it("sends no authorization without an API key", () => {
+    const { headers } = request({ ...aModel("local"), apiKey: null })
+    expect(headers).toEqual({ "Content-Type": "application/json" })
+  })
+})
+
+describe("failure details for the log", () => {
+  it("names the timeout in seconds", () => {
+    const timeout = new DOMException("slow", "TimeoutError")
+    expect(unreachableDetails(timeout, 12_400)).toBe("no answer within 12 s")
+  })
+
+  it.each<[unknown, string]>([
+    [new TypeError("fetch failed"), "not reachable (fetch failed)"],
+    ["boom", "not reachable (boom)"],
+  ])("names why %s could not reach the model", (error, details) => {
+    expect(unreachableDetails(error, 1000)).toBe(details)
+  })
+
+  it("puts the rejection on one line, cut after 300 characters", () => {
+    const details = rejectionDetails(500, `bad\n\n  gateway ${"x".repeat(400)}`)
+    expect(details.startsWith("HTTP 500 bad gateway x")).toBe(true)
+    expect(details).toHaveLength("HTTP 500 ".length + 300)
+  })
+})
+
+describe("rejectionError", () => {
+  it.each<[number, string, string, RegExp]>([
+    [429, "limit per day", "AI_RATE_LIMITED", /Tageslimit/],
+    [429, "Please retry in 7.2s", "AI_RATE_LIMITED", /in 8 Sekunden/],
+    [429, "", "AI_RATE_LIMITED", /warte einen Moment/],
+    [402, "", "AI_UNAVAILABLE", /Guthaben/],
+    [401, "", "NOT_CONFIGURED", /"m" wurde abgelehnt/],
+    [400, "invalid api key", "NOT_CONFIGURED", /abgelehnt/],
+    [404, "", "NOT_CONFIGURED", /"m" gibt es nicht/],
+    [400, "model foo not found", "NOT_CONFIGURED", /gibt es nicht/],
+    [413, "", "TOO_LARGE", /zu groß/],
+    [503, "", "AI_UNAVAILABLE", /vorübergehend/],
+    [400, "", "AI_FAILED", /anderen Bild/],
+  ])("HTTP %i %j means %s", (status, body, code, message) => {
+    const error = rejectionError(status, body, "m")
+    expect(error.code).toBe(code)
+    expect(error.message).toMatch(message)
+  })
+})

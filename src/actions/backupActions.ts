@@ -39,6 +39,28 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
+const isBackupFile = (filename: string) => filename.endsWith(".zip")
+
+/** What the list shows of a backup file in the backups directory */
+function backupInfo(filename: string): BackupInfo {
+  const stats = fs.statSync(path.join(backupsDir(), filename))
+  return {
+    filename,
+    size: stats.size,
+    sizeFormatted: formatBytes(stats.size),
+    createdAt: backupDate(filename) ?? stats.mtime,
+  }
+}
+
+/** Security: the file must be a .zip inside the backups directory */
+function backupPath(filename: string): string {
+  const filePath = resolveInside(backupsDir(), filename)
+  if (!filePath || !isBackupFile(filename)) {
+    throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
+  }
+  return filePath
+}
+
 async function createBackup(): Promise<BackupInfo> {
   // Ensure backups directory exists
   if (!fs.existsSync(backupsDir())) {
@@ -46,8 +68,8 @@ async function createBackup(): Promise<BackupInfo> {
   }
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, "-")
-  const backupName = `backup-${timestamp}`
-  const zipPath = path.join(backupsDir(), `${backupName}.zip`)
+  const filename = `backup-${timestamp}.zip`
+  const zipPath = path.join(backupsDir(), filename)
 
   const tables = await new BackupRepository().readAll()
 
@@ -65,15 +87,7 @@ async function createBackup(): Promise<BackupInfo> {
     imageFolders(),
   )
 
-  // Get file size
-  const stats = fs.statSync(zipPath)
-
-  return {
-    filename: `${backupName}.zip`,
-    size: stats.size,
-    sizeFormatted: formatBytes(stats.size),
-    createdAt: backupDate(`${backupName}.zip`) ?? stats.mtime,
-  }
+  return backupInfo(filename)
 }
 
 // Both take longer the more photos there are
@@ -99,21 +113,10 @@ export const listBackups = createServerFn()
       return []
     }
 
-    const files = fs.readdirSync(backupsDir())
-    const backups: BackupInfo[] = []
-
-    for (const file of files) {
-      if (file.endsWith(".zip")) {
-        const filePath = path.join(backupsDir(), file)
-        const stats = fs.statSync(filePath)
-        backups.push({
-          filename: file,
-          size: stats.size,
-          sizeFormatted: formatBytes(stats.size),
-          createdAt: backupDate(file) ?? stats.mtime,
-        })
-      }
-    }
+    const backups = fs
+      .readdirSync(backupsDir())
+      .filter(isBackupFile)
+      .map(backupInfo)
 
     // Sort by creation date, newest first
     backups.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
@@ -125,11 +128,7 @@ export const deleteBackup = createServerFn({ method: "POST" })
   .middleware([adminGuardMiddleware])
   .validator(input(z.string().min(1).max(255)))
   .handler(async ({ data: filename }): Promise<void> => {
-    // Security: the file must be a .zip inside the backups directory
-    const filePath = resolveInside(backupsDir(), filename)
-    if (!filePath || !filename.endsWith(".zip")) {
-      throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
-    }
+    const filePath = backupPath(filename)
 
     if (!fs.existsSync(filePath)) throw notFound("Backup")
     fs.unlinkSync(filePath)
@@ -166,11 +165,7 @@ export const checkRestore = createServerFn()
   .handler(({ data: taskId }) => restoreTasks.check(taskId))
 
 async function restoreBackup(filename: string): Promise<RestoreResult> {
-  // Security: the file must be a .zip inside the backups directory
-  const filePath = resolveInside(backupsDir(), filename)
-  if (!filePath || !filename.endsWith(".zip")) {
-    throw new AppError("INVALID_INPUT", "Ungültiger Backup-Dateiname")
-  }
+  const filePath = backupPath(filename)
 
   if (!fs.existsSync(filePath)) {
     throw notFound("Backup")

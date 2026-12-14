@@ -1,3 +1,4 @@
+import type { Item } from "@server/app/types"
 import { createServerFn } from "@tanstack/react-start"
 import z from "zod/v4"
 import { requireLendingAdmin } from "@/src/lib/access"
@@ -80,15 +81,41 @@ type LendingRequest = {
   title: string | null
 }
 
+type Lender = {
+  userId: string
+  isLoggedIn: boolean
+  canManageLendings: boolean
+}
+
 /**
  * Lends items together, all or none (LEND-006): each may be lent (LEND-002),
  * the time fits the shortest maximum period of them and is free for all
  */
 async function lendTogether(
   { itemIds, start, due, external, title }: LendingRequest,
-  context: { userId: string; isLoggedIn: boolean; canManageLendings: boolean },
+  context: Lender,
 ): Promise<void> {
   if (external) requireLendingAdmin(context)
+  const items = await loadLendableItems(itemIds)
+  const now = new Date()
+  const { startAt, dueAt } = checkedPeriod(items, { start, due }, now)
+  const result = await new LendingRepository().lend(
+    {
+      itemIds,
+      borrower: lendTo(external, context.userId),
+      startAt,
+      dueAt,
+      title,
+    },
+    now,
+  )
+  if (!result.ok) {
+    throw takenError(namesOf(items, result.taken), itemIds.length > 1)
+  }
+}
+
+/** All the wanted items, each one that may leave the space (LEND-002) */
+async function loadLendableItems(itemIds: number[]): Promise<Item[]> {
   const items = await new ItemRepository().findByIds(itemIds)
   if (items.length !== new Set(itemIds).size) {
     throw notFound("Item")
@@ -98,31 +125,33 @@ async function lendTogether(
     const names = staying.map(({ name }) => name).join(", ")
     throw new AppError("FORBIDDEN", `Bleibt im Space: ${names}.`)
   }
-  const now = new Date()
+  return items
+}
+
+/** The wanted time, within the shortest maximum period of the items */
+function checkedPeriod(
+  items: Item[],
+  wanted: { start: string | null; due: string },
+  now: Date,
+): { startAt: Date; dueAt: Date } {
   const { maxLendingDays } = together(
     items.map((item) => ({ ...item, bookings: [] })),
   )
-  const check = checkLending({ start, due }, now, maxLendingDays)
+  const check = checkLending(wanted, now, maxLendingDays)
   if (!check.ok) throw new AppError("INVALID_INPUT", check.error)
-  const borrower: LendTo = external
-    ? { kind: "external", ...external, recordedBy: context.userId }
-    : { kind: "member", userId: context.userId }
-  const result = await new LendingRepository().lend(
-    {
-      itemIds,
-      borrower,
-      startAt: check.startAt,
-      dueAt: check.dueAt,
-      title,
-    },
-    now,
-  )
-  if (!result.ok) {
-    const names = items
-      .filter(({ id }) => result.taken.includes(id))
-      .map(({ name }) => name)
-    throw takenError(names, itemIds.length > 1)
-  }
+  return check
+}
+
+/** The names of the items that are taken */
+function namesOf(items: Item[], taken: number[]): string[] {
+  return items.filter(({ id }) => taken.includes(id)).map(({ name }) => name)
+}
+
+/** Who borrows: the member, or an external party they record (LEND-005) */
+function lendTo(external: LendingRequest["external"], userId: string): LendTo {
+  return external
+    ? { kind: "external", ...external, recordedBy: userId }
+    : { kind: "member", userId }
 }
 
 /**

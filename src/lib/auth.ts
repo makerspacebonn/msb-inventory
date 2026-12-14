@@ -2,12 +2,12 @@ import { betterAuth } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { admin, genericOAuth } from "better-auth/plugins"
 import { tanstackStartCookies } from "better-auth/tanstack-start"
-import { and, eq } from "drizzle-orm"
 import { db } from "@/src/db"
 import * as schema from "@/src/drizzle/schema"
 import { roleFromIdToken } from "@/src/lib/adminConfirm"
 import { mayLinkKanidm } from "@/src/lib/kanidmBinding"
 import { log } from "@/src/lib/log"
+import { UserRepository } from "@/src/repositories/UserRepository"
 import { serverConfig } from "./serverConfig"
 
 // Standard OIDC claims we read from IdP profiles. The conditional-spread
@@ -57,11 +57,7 @@ async function syncKanidmRole(account: {
     log.debug("Role set from Kanidm's groups", { known: role !== null })
     if (!role) return
 
-    await db
-      .update(schema.UserTable)
-      // A new login with Kanidm's answer ends a pause of the admin rights
-      .set({ role, adminLapsedAt: null })
-      .where(eq(schema.UserTable.id, account.userId))
+    await new UserRepository().setRoleFromKanidm(account.userId, role)
   } catch (err) {
     log.error("Setting the role from Kanidm's groups failed", { error: err })
   }
@@ -76,19 +72,8 @@ async function allowKanidmLink(account: {
   userId: string
 }): Promise<boolean> {
   if (account.providerId !== "kanidm") return true
-  const linked = await db
-    .select({ accountId: schema.AccountTable.accountId })
-    .from(schema.AccountTable)
-    .where(
-      and(
-        eq(schema.AccountTable.userId, account.userId),
-        eq(schema.AccountTable.providerId, "kanidm"),
-      ),
-    )
-  const allowed = mayLinkKanidm(
-    account.accountId,
-    linked.map((row) => row.accountId),
-  )
+  const linked = await new UserRepository().findKanidmAccountIds(account.userId)
+  const allowed = mayLinkKanidm(account.accountId, linked)
   if (!allowed) {
     log.warn("Kanidm login refused: account has another Kanidm identity", {
       userId: account.userId,

@@ -12,8 +12,6 @@ const ROOT = path.join(__dirname, "..")
 const ALLOWED = [
   /^src\/repositories\//,
   /^src\/drizzle\//,
-  // better-auth runs its own queries through its Drizzle adapter
-  /^src\/lib\/auth\.ts$/,
   // Tests set up and check what they need
   /\.test\.tsx?$/,
 ]

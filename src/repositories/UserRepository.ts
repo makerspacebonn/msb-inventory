@@ -68,6 +68,31 @@ export class UserRepository {
       .where(eq(UserTable.id, userId))
   }
 
+  /**
+   * Sets the role Kanidm's groups give. A new login with Kanidm's answer
+   * ends a pause of the admin rights (SEC-010)
+   */
+  async setRoleFromKanidm(userId: string, role: string): Promise<void> {
+    await this.db
+      .update(UserTable)
+      .set({ role, adminLapsedAt: null })
+      .where(eq(UserTable.id, userId))
+  }
+
+  /** The Kanidm identities linked to a user (SEC-011) */
+  async findKanidmAccountIds(userId: string): Promise<string[]> {
+    const linked = await this.db
+      .select({ accountId: AccountTable.accountId })
+      .from(AccountTable)
+      .where(
+        and(
+          eq(AccountTable.userId, userId),
+          eq(AccountTable.providerId, "kanidm"),
+        ),
+      )
+    return linked.map((row) => row.accountId)
+  }
+
   /** Removes sessions that expired before the given time; returns how many */
   async removeSessionsExpiredBefore(before: Date): Promise<number> {
     const removed = await this.db

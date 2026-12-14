@@ -79,6 +79,33 @@ docker compose exec -u bun <app> bun scripts/shrink-images.ts --apply  # shrink 
 
 Backups made before keep the originals until they are deleted.
 
+## One level of abstraction per function
+A handler or component tells *what* happens as a few named steps; *how* each step works sits one level down, in a helper with a clear name (ARCH-007). Mixed levels make you read coordinates and string building to find out what a function is for.
+
+Before: the flow and its details are interleaved.
+```ts
+handler(async ({ data }) => {
+  await requireEditor()
+  const location = await repo.findById(data.id)
+  const markers = location.children.flatMap((c) =>
+    c.marker ? [{ id: c.id, x: c.marker.x * scale, y: c.marker.y * scale }] : [],
+  )
+  // … 30 more lines of marker and file details …
+})
+```
+
+After: the handler reads as steps; the pure step is unit-tested on its own.
+```ts
+handler(async ({ data }) => {
+  await requireEditor()
+  const location = await repo.findById(data.id)
+  const markers = scaledMarkers(location.children, scale)
+  return saveReplacedImage(location, markers)
+})
+```
+
+Signs a function mixes levels: a loop or arithmetic next to a call that names a business step, a comment that explains a block (make it a function with that name), or the same small expression written twice.
+
 ## used tools
 - [Bun](https://bun.sh/) - to run the app built in typescript
 - [Docker](https://www.docker.com/) - to run the app in a container

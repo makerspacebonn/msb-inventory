@@ -87,19 +87,12 @@ const MAX_PRELOAD_BYTES = Number(
   process.env.ASSET_PRELOAD_MAX_SIZE ?? 5 * 1024 * 1024, // 5MB default
 )
 
-// Parse comma-separated include patterns (no defaults)
-const INCLUDE_PATTERNS = (process.env.ASSET_PRELOAD_INCLUDE_PATTERNS ?? "")
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean)
-  .map((pattern: string) => convertGlobToRegExp(pattern))
-
-// Parse comma-separated exclude patterns (no defaults)
-const EXCLUDE_PATTERNS = (process.env.ASSET_PRELOAD_EXCLUDE_PATTERNS ?? "")
-  .split(",")
-  .map((s) => s.trim())
-  .filter(Boolean)
-  .map((pattern: string) => convertGlobToRegExp(pattern))
+// Include and exclude patterns (no defaults)
+const INCLUDE_GLOBS = parseList(process.env.ASSET_PRELOAD_INCLUDE_PATTERNS)
+const INCLUDE_PATTERNS = INCLUDE_GLOBS.map(convertGlobToRegExp)
+const EXCLUDE_PATTERNS = parseList(
+  process.env.ASSET_PRELOAD_EXCLUDE_PATTERNS,
+).map(convertGlobToRegExp)
 
 // Optional ETag feature
 const ENABLE_ETAG = (process.env.ASSET_PRELOAD_ENABLE_ETAG ?? "true") === "true"
@@ -107,13 +100,21 @@ const ENABLE_ETAG = (process.env.ASSET_PRELOAD_ENABLE_ETAG ?? "true") === "true"
 // Optional Gzip feature
 const ENABLE_GZIP = (process.env.ASSET_PRELOAD_ENABLE_GZIP ?? "true") === "true"
 const GZIP_MIN_BYTES = Number(process.env.ASSET_PRELOAD_GZIP_MIN_SIZE ?? 1024) // 1KB
-const GZIP_TYPES = (
+const GZIP_TYPES = parseList(
   process.env.ASSET_PRELOAD_GZIP_MIME_TYPES ??
-  "text/,application/javascript,application/json,application/xml,image/svg+xml"
+    "text/,application/javascript,application/json,application/xml,image/svg+xml",
 )
-  .split(",")
-  .map((v) => v.trim())
-  .filter(Boolean)
+
+type RouteHandler = (req: Request) => Response | Promise<Response>
+type AppHandler = { fetch: (request: Request) => Response | Promise<Response> }
+
+/** The trimmed, non-empty entries of a comma-separated environment value */
+function parseList(value: string | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter(Boolean)
+}
 
 /**
  * Convert a simple glob pattern to a regular expression
@@ -160,7 +161,7 @@ interface InMemoryAsset {
  * Result of static asset preloading process
  */
 interface PreloadResult {
-  routes: Record<string, (req: Request) => Response | Promise<Response>>
+  routes: Record<string, RouteHandler>
   loaded: AssetMetadata[]
   skipped: AssetMetadata[]
 }
@@ -258,14 +259,106 @@ function createResponseHandler(
  * Create composite glob pattern from include patterns
  */
 function createCompositeGlobPattern(): Bun.Glob {
-  const raw = (process.env.ASSET_PRELOAD_INCLUDE_PATTERNS ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-  const [only, ...more] = raw
+  const [only, ...more] = INCLUDE_GLOBS
   if (only === undefined) return new Bun.Glob("**/*")
   if (more.length === 0) return new Bun.Glob(only)
-  return new Bun.Glob(`{${raw.join(",")}}`)
+  return new Bun.Glob(`{${INCLUDE_GLOBS.join(",")}}`)
+}
+
+/**
+ * A preloaded asset: kept in memory with ETag and Gzip support
+ */
+function createInMemoryAsset(bytes: Uint8Array, type: string): InMemoryAsset {
+  return {
+    raw: bytes,
+    gz: compressDataIfAppropriate(bytes, type),
+    etag: ENABLE_ETAG ? computeEtag(bytes) : undefined,
+    type,
+    immutable: true,
+    size: bytes.byteLength,
+  }
+}
+
+/**
+ * Handler that reads a large or filtered file from disk on each request
+ */
+function createOnDemandHandler(filepath: string, type: string): RouteHandler {
+  return () =>
+    new Response(Bun.file(filepath), {
+      headers: {
+        "Content-Type": type,
+        "Cache-Control": "public, max-age=3600",
+      },
+    })
+}
+
+/** The URL path a file in the client directory is served at */
+function routeFor(relativePath: string): string {
+  return `/${relativePath.split(path.sep).join(path.posix.sep)}`
+}
+
+type StaticRoute = {
+  handler: RouteHandler
+  metadata: AssetMetadata
+  inMemory: boolean
+}
+
+/**
+ * The route for one static file: in memory when it matches the patterns and
+ * the size limit, otherwise read from disk. Null for missing or empty files
+ */
+async function createStaticRoute(
+  clientDirectory: string,
+  relativePath: string,
+): Promise<StaticRoute | null> {
+  const filepath = path.join(clientDirectory, relativePath)
+  const file = Bun.file(filepath)
+  if (!(await file.exists()) || file.size === 0) return null
+
+  const metadata: AssetMetadata = {
+    route: routeFor(relativePath),
+    size: file.size,
+    type: file.type || "application/octet-stream",
+  }
+  const preload =
+    isFileEligibleForPreloading(relativePath) && file.size <= MAX_PRELOAD_BYTES
+  if (!preload) {
+    return {
+      handler: createOnDemandHandler(filepath, metadata.type),
+      metadata,
+      inMemory: false,
+    }
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  return {
+    handler: createResponseHandler(createInMemoryAsset(bytes, metadata.type)),
+    metadata: { ...metadata, size: bytes.byteLength },
+    inMemory: true,
+  }
+}
+
+/** Bytes as megabytes with two decimals, for the log */
+function toMegabytes(bytes: number): string {
+  return (bytes / 1024 / 1024).toFixed(2)
+}
+
+function logStaticRoutes(loaded: AssetMetadata[], skipped: AssetMetadata[]) {
+  for (const file of loaded) {
+    log.debug("Static file in memory", { path: file.route, bytes: file.size })
+  }
+  for (const file of skipped) {
+    log.debug("Static file read from disk", {
+      path: file.route,
+      bytes: file.size,
+    })
+  }
+  const totalPreloadedBytes = loaded.reduce((sum, file) => sum + file.size, 0)
+  log.info("Static files loaded", {
+    inMemory: loaded.length,
+    megabytes: toMegabytes(totalPreloadedBytes),
+    fromDisk: skipped.length,
+  })
 }
 
 /**
@@ -275,90 +368,29 @@ function createCompositeGlobPattern(): Bun.Glob {
 async function initializeStaticRoutes(
   clientDirectory: string,
 ): Promise<PreloadResult> {
-  const routes: Record<string, (req: Request) => Response | Promise<Response>> =
-    {}
+  const routes: Record<string, RouteHandler> = {}
   const loaded: AssetMetadata[] = []
   const skipped: AssetMetadata[] = []
-
-  let totalPreloadedBytes = 0
 
   try {
     const glob = createCompositeGlobPattern()
     for await (const relativePath of glob.scan({ cwd: clientDirectory })) {
-      const filepath = path.join(clientDirectory, relativePath)
-      const route = `/${relativePath.split(path.sep).join(path.posix.sep)}`
-
       try {
-        // Get file metadata
-        const file = Bun.file(filepath)
-
-        // Skip if file doesn't exist or is empty
-        if (!(await file.exists()) || file.size === 0) {
-          continue
-        }
-
-        const metadata: AssetMetadata = {
-          route,
-          size: file.size,
-          type: file.type || "application/octet-stream",
-        }
-
-        // Determine if file should be preloaded
-        const matchesPattern = isFileEligibleForPreloading(relativePath)
-        const withinSizeLimit = file.size <= MAX_PRELOAD_BYTES
-
-        if (matchesPattern && withinSizeLimit) {
-          // Preload small files into memory with ETag and Gzip support
-          const bytes = new Uint8Array(await file.arrayBuffer())
-          const gz = compressDataIfAppropriate(bytes, metadata.type)
-          const etag = ENABLE_ETAG ? computeEtag(bytes) : undefined
-          const asset: InMemoryAsset = {
-            raw: bytes,
-            gz,
-            etag,
-            type: metadata.type,
-            immutable: true,
-            size: bytes.byteLength,
-          }
-          routes[route] = createResponseHandler(asset)
-
-          loaded.push({ ...metadata, size: bytes.byteLength })
-          totalPreloadedBytes += bytes.byteLength
-        } else {
-          // Serve large or filtered files on-demand
-          routes[route] = () => {
-            const fileOnDemand = Bun.file(filepath)
-            return new Response(fileOnDemand, {
-              headers: {
-                "Content-Type": metadata.type,
-                "Cache-Control": "public, max-age=3600",
-              },
-            })
-          }
-
-          skipped.push(metadata)
-        }
+        const staticRoute = await createStaticRoute(
+          clientDirectory,
+          relativePath,
+        )
+        if (!staticRoute) continue
+        routes[staticRoute.metadata.route] = staticRoute.handler
+        ;(staticRoute.inMemory ? loaded : skipped).push(staticRoute.metadata)
       } catch (error: unknown) {
         if (error instanceof Error && error.name !== "EISDIR") {
+          const filepath = path.join(clientDirectory, relativePath)
           log.error("Loading a static file failed", { filepath, error })
         }
       }
     }
-
-    for (const file of loaded) {
-      log.debug("Static file in memory", { path: file.route, bytes: file.size })
-    }
-    for (const file of skipped) {
-      log.debug("Static file read from disk", {
-        path: file.route,
-        bytes: file.size,
-      })
-    }
-    log.info("Static files loaded", {
-      inMemory: loaded.length,
-      megabytes: (totalPreloadedBytes / 1024 / 1024).toFixed(2),
-      fromDisk: skipped.length,
-    })
+    logStaticRoutes(loaded, skipped)
   } catch (error) {
     log.error("Loading the static files failed", { clientDirectory, error })
   }
@@ -367,28 +399,29 @@ async function initializeStaticRoutes(
 }
 
 /**
- * Initialize the server
+ * Load the TanStack Start server handler; the process ends when it fails
  */
-async function initializeServer() {
-  // Load TanStack Start server handler
-  let handler: { fetch: (request: Request) => Response | Promise<Response> }
+async function loadAppHandler(): Promise<AppHandler> {
   try {
     const serverModule = (await import(SERVER_ENTRY_POINT)) as {
-      default: { fetch: (request: Request) => Response | Promise<Response> }
+      default: AppHandler
     }
-    handler = serverModule.default
+    return serverModule.default
   } catch (error) {
     log.error("Loading the app failed", { error })
     process.exit(1)
   }
+}
 
-  // Build static routes with intelligent preloading
-  const { routes: staticRoutes } =
-    await initializeStaticRoutes(CLIENT_DIRECTORY)
-  // Static files get the same security headers as pages (src/server.ts adds
-  // them to everything that goes through the TanStack Start handler)
-  const routes = Object.fromEntries(
-    Object.entries(staticRoutes).map(([route, serve]) => [
+/**
+ * Static files get the same security headers as pages (src/server.ts adds
+ * them to everything that goes through the TanStack Start handler)
+ */
+function withSecurityHeaders(
+  routes: Record<string, RouteHandler>,
+): Record<string, RouteHandler> {
+  return Object.fromEntries(
+    Object.entries(routes).map(([route, serve]) => [
       route,
       async (req: Request) => {
         const response = await serve(req)
@@ -400,9 +433,16 @@ async function initializeServer() {
       },
     ]),
   )
+}
 
-  // Create Bun server
-  const server = Bun.serve({
+/**
+ * Start Bun with the static routes first and the app for everything else
+ */
+function startServer(
+  staticRoutes: Record<string, RouteHandler>,
+  handler: AppHandler,
+) {
+  return Bun.serve({
     port: SERVER_PORT,
 
     // Bun closes a connection after 10 seconds without data, also while the
@@ -412,7 +452,7 @@ async function initializeServer() {
 
     routes: {
       // Serve static assets (preloaded or on-demand)
-      ...routes,
+      ...staticRoutes,
 
       // Fallback to TanStack Start handler for all other routes
       // (logs its requests and errors itself, see src/lib/requestLog.ts)
@@ -425,7 +465,15 @@ async function initializeServer() {
       return new Response("Internal Server Error", { status: 500 })
     },
   })
+}
 
+/**
+ * Initialize the server
+ */
+async function initializeServer() {
+  const handler = await loadAppHandler()
+  const { routes } = await initializeStaticRoutes(CLIENT_DIRECTORY)
+  const server = startServer(withSecurityHeaders(routes), handler)
   log.info("Server started", { port: server.port })
 }
 

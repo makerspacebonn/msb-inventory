@@ -96,6 +96,7 @@ Read [docs/runtime-traps.md](docs/runtime-traps.md) before touching these areas;
 - Schema changes ship as a migration from `bun db:generate`; production runs `scripts/migrate.ts` at start (via `run.sh`) and never `push`
 - Server functions fail with `AppError` (`src/lib/errors.ts`); the client shows errors with `showError`/`errorMessage`, never a raw `error.message`
 - Server code logs with `log` (`src/lib/log.ts`), never `console`; pass ids and codes, no names or texts people wrote ([docs/Logs.md](docs/Logs.md))
+- One level of abstraction per function: a handler or component reads as named steps ("check access, load, plan, save"); geometry, parsing, paths and formatting live in named helpers, pure ones with unit tests ([example](docs/Development.md#one-level-of-abstraction-per-function), ARCH-007)
 - Releases go through the `/release` command (`.claude/commands/release.md`); CI (`.github/workflows/main.yml`) builds the image while lint, unit and e2e tests run, and pushes it to GHCR only when all pass (OPS-008)
 
 ## Commit Messages

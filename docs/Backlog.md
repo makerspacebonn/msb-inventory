@@ -50,17 +50,23 @@ Single sign-on is named after Kanidm throughout the app (settings, login route, 
 
 ---
 
-### ARCH-007: Single level of abstraction
+### ARCH-007: Single level of abstraction ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 Some functions and components mix high-level steps with low-level details, for example a route that describes a workflow and also builds queries or formats data. Code where each function works on a single level of abstraction reads like a description of what happens, and the details sit in well-named helpers. The codebase should be reviewed against this principle and the places where it helps most improved.
 
 **Acceptance Criteria:**
-- [ ] The places that mix levels of abstraction the most are identified
-- [ ] These places read as a sequence of named steps, with the details in helpers
-- [ ] The app works as before
-- [ ] The principle is documented in the development rules, so new code follows it
+- [x] The places that mix levels of abstraction the most are identified
+- [x] These places read as a sequence of named steps, with the details in helpers
+- [x] The app works as before
+- [x] The principle is documented in the development rules, so new code follows it
+
+**Implementation notes:**
+- Twelve places split into named steps: label PDF (`labelPdf.ts`, output byte-identical), AI request (`aiClient.ts`), stats chart (`components/stats/lineChart/*`), image route (`src/lib/imagePaths.ts`), `server.ts` static routes and start, location photo replace (`locationImageMarkers.ts`), location edit page (`components/location/edit/*`), locations page toolbar and add-image dialog, printers `DeviceCard` (`components/printers/*`, `printerStatusText.ts`), backup file name checks, `lendTogether`
+- Login code reads users and accounts through `UserRepository`; `src/lib/auth.ts` left the data-access fitness test's allow-list
+- The unsaved photo in the locations page's add-image dialog now resets when the dialog goes away (confirmed by Falk)
+- Rule in `CLAUDE.md`, example in `docs/Development.md`
 
 ### ARCH-010: Catch problems before they are committed ✅ COMPLETED 2026-12-14
 **Priority:** Low

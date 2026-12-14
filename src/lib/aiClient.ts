@@ -84,69 +84,105 @@ async function askModel<T>(
     timeoutMs: number
   },
 ): Promise<T> {
-  const body = JSON.stringify({
-    model: model.model,
-    stream: false,
-    messages: [
-      {
-        role: "user",
-        content: [
-          { type: "text", text: prompt },
-          ...images.map((url) => ({ type: "image_url", image_url: { url } })),
-        ],
-      },
-    ],
-    response_format: {
-      type: "json_schema",
-      json_schema: {
-        name: "answer",
-        strict: true,
-        schema: z.toJSONSchema(answer),
-      },
-    },
-  })
+  const request = buildRequest(model, { prompt, images, answer })
+  const { status, text } = await sendRequest(request, send, timeoutMs)
+  if (status < 200 || status >= 300) {
+    throw new ModelFailure(
+      rejectionError(status, text, model.label),
+      rejectionDetails(status, text),
+    )
+  }
+  return parseAnswer(text, answer)
+}
 
-  let status: number
-  let text: string
-  try {
-    const response = await send(`${model.baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(model.apiKey ? { Authorization: `Bearer ${model.apiKey}` } : {}),
+/** A chat completion request, without its timeout */
+export type ModelRequest = {
+  url: string
+  headers: Record<string, string>
+  body: string
+}
+
+/** The chat completion request asking the model for an answer in the schema */
+export function buildRequest(
+  model: AiModel,
+  {
+    prompt,
+    images,
+    answer,
+  }: { prompt: string; images: string[]; answer: z.ZodType },
+): ModelRequest {
+  return {
+    url: `${model.baseUrl}/chat/completions`,
+    headers: {
+      "Content-Type": "application/json",
+      ...(model.apiKey ? { Authorization: `Bearer ${model.apiKey}` } : {}),
+    },
+    body: JSON.stringify({
+      model: model.model,
+      stream: false,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            ...images.map((url) => ({
+              type: "image_url",
+              image_url: { url },
+            })),
+          ],
+        },
+      ],
+      response_format: {
+        type: "json_schema",
+        json_schema: {
+          name: "answer",
+          strict: true,
+          schema: z.toJSONSchema(answer),
+        },
       },
+    }),
+  }
+}
+
+/** Sends the request; a model that can't be reached or is too slow fails */
+async function sendRequest(
+  { url, headers, body }: ModelRequest,
+  send: (url: string, init: RequestInit) => Promise<Response>,
+  timeoutMs: number,
+): Promise<{ status: number; text: string }> {
+  try {
+    const response = await send(url, {
+      method: "POST",
+      headers,
       body,
       signal: AbortSignal.timeout(Math.ceil(timeoutMs)),
     })
-    status = response.status
-    text = await response.text()
+    return { status: response.status, text: await response.text() }
   } catch (error) {
     throw new ModelFailure(
       new AppError(
         "AI_UNAVAILABLE",
         "Die KI ist gerade nicht erreichbar. Bitte versuche es später erneut.",
       ),
-      error instanceof Error && error.name === "TimeoutError"
-        ? `no answer within ${Math.round(timeoutMs / 1000)} s`
-        : `not reachable (${error instanceof Error ? error.message : error})`,
+      unreachableDetails(error, timeoutMs),
     )
   }
+}
 
-  if (status < 200 || status >= 300) {
-    throw new ModelFailure(
-      rejectionError(status, text, model.label),
-      `HTTP ${status} ${text.replace(/\s+/g, " ").slice(0, 300)}`,
-    )
-  }
+/** For the log: why the request got no response */
+export function unreachableDetails(error: unknown, timeoutMs: number): string {
+  return error instanceof Error && error.name === "TimeoutError"
+    ? `no answer within ${Math.round(timeoutMs / 1000)} s`
+    : `not reachable (${error instanceof Error ? error.message : error})`
+}
 
-  const unusable = (details: string) =>
-    new ModelFailure(
-      new AppError(
-        "AI_FAILED",
-        "Die KI-Analyse ist fehlgeschlagen. Bitte versuche es erneut.",
-      ),
-      details,
-    )
+/** For the log: the status and the start of the body, on one line */
+export function rejectionDetails(status: number, body: string): string {
+  return `HTTP ${status} ${body.replace(/\s+/g, " ").slice(0, 300)}`
+}
+
+/** The model's answer from a chat completion, if it fits the schema */
+function parseAnswer<T>(text: string, answer: z.ZodType<T>): T {
   const completion = completionSchema.safeParse(parseJson(text))
   // The schema asks for at least one choice
   const [choice] = completion.success ? completion.data.choices : []
@@ -160,6 +196,16 @@ async function askModel<T>(
   return result.data
 }
 
+function unusable(details: string): ModelFailure {
+  return new ModelFailure(
+    new AppError(
+      "AI_FAILED",
+      "Die KI-Analyse ist fehlgeschlagen. Bitte versuche es erneut.",
+    ),
+    details,
+  )
+}
+
 function parseJson(text: string): unknown {
   try {
     return JSON.parse(text)
@@ -169,7 +215,11 @@ function parseJson(text: string): unknown {
 }
 
 /** What a rejected request means for the user */
-function rejectionError(status: number, body: string, label: string): AppError {
+export function rejectionError(
+  status: number,
+  body: string,
+  label: string,
+): AppError {
   if (status === 429) {
     if (/per ?day/i.test(body)) {
       return new AppError(
