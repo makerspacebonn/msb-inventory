@@ -17,7 +17,7 @@ bun dev
 ```
 Bun will run the app in watch mode, so it will restart on file changes. The app also runs a migration on startup, so the db will be updated if needed.
 
-you can load the app in a local browser at http://localhost:3000
+you can load the app in a local browser at http://localhost:3001
 
 Before the first start, create a file called ```.env``` in the root directory of the project:
 ```bash

@@ -19,7 +19,7 @@ const KANIDM = ["KANIDM_URL", "KANIDM_CLIENT_ID", "KANIDM_CLIENT_SECRET"]
 
 /**
  * `production`: a built app. On a developer's machine better-auth makes do
- * without its secret and address (localhost:3000)
+ * without its secret and address (localhost:3001)
  */
 export function settingsProblems(env: Env, production: boolean): string[] {
   const problems: string[] = []

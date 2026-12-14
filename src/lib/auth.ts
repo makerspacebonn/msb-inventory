@@ -145,7 +145,7 @@ export const auth = betterAuth({
     },
   },
   trustedOrigins: (request) => {
-    const configured = [config.authUrl ?? "http://localhost:3000"]
+    const configured = [config.authUrl ?? "http://localhost:3001"]
     // In development the app is also opened via the machine's network
     // address, e.g. from a phone. Requests from the page to its own address
     // are same-origin, so that address is trusted too.

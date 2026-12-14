@@ -24,7 +24,7 @@ Evidence: `logs/gate.md` (result and counts per check, run time, git revision), 
 **Always use bun, not npm.** Use `bun run <script>` for `test` and `build`: `bun test` and `bun build` are Bun built-ins (Bun's test runner and bundler), not this project's scripts.
 
 ```bash
-bun dev               # Start app + postgres in Docker with hot reload (http://localhost:3000)
+bun dev               # Start app + postgres in Docker with hot reload (http://localhost:3001; fails if the port is taken)
 bun dev:stop          # Stop Docker containers
 bun dev:bg            # Restart dev server in background with logging (logs/dev.log)
 bun dev:logs          # Tail the dev server log file

@@ -18,7 +18,7 @@ export type ServerConfig = {
   baseUrl: string
   /** Folder for images and backups */
   savePath: string
-  /** The address better-auth runs at; localhost:3000 in development */
+  /** The address better-auth runs at; localhost:3001 in development */
   authUrl: string | null
   /** Login with Kanidm, when it's set up */
   kanidm: {

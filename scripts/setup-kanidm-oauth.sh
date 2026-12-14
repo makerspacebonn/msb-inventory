@@ -38,7 +38,7 @@ GROUPS_CLAIM="${GROUPS_CLAIM:-groups}"                        # claim name the a
 
 # Also register the local-dev callback so the same client works from localhost.
 INCLUDE_LOCALHOST="${INCLUDE_LOCALHOST:-true}"
-LOCALHOST_ORIGIN="${LOCALHOST_ORIGIN:-http://localhost:3000}"
+LOCALHOST_ORIGIN="${LOCALHOST_ORIGIN:-http://localhost:3001}"
 
 # Derived — the redirect URI is dictated by better-auth's genericOAuth plugin:
 #   {origin}/api/auth/callback/{providerId}   (providerId is "kanidm")
