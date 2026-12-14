@@ -4,6 +4,23 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-14 (release 0.16.0)
+
+### Added
+- **UX-065: Location search finds descriptions** - Searching for a location also finds words in its description; locations whose name matches come first
+- **UX-069: Hide chart lines** - In "Änderungen pro Tag", a click on a legend entry hides or shows its line; the scale follows the visible lines, and one line always stays
+
+### Changed
+- **UX-037: Styleguide colours in changelog and statistics** - Added, changed and deleted use the styleguide's green, MINT-Blau and red; chart lines are also solid, dashed and dotted, so they can be told apart with red-green colour blindness
+- **UX-038: Styleguide look finished** - The header search field looks like the styleguide's app bar field and focuses in Markengrün; dark mode has no soft shadows, dialogs and search results are set apart by line and lightness
+- Migration 0023 adds checks that the changelog only stores known kinds of entries and changes (ARCH-019)
+- Code: data access in one place (ARCH-019), the largest parts split up (ARCH-018), one level of abstraction per function (ARCH-007), checks before each commit and a one-day wait for new package versions (ARCH-010)
+
+### Fixed
+- **UX-066** - The label page says "1 Etikett" instead of "1 Etiketten"
+- **UX-067** - The description of a new item starts empty like the other fields
+- An unsaved photo in "Bild hinzufügen" on the locations page no longer stays behind when the dialog goes away
+
 ## 2026-12-14 (release 0.15.1)
 
 ### Changed
