@@ -27,6 +27,7 @@ Last reviewed: 2026-11-12
 | server templates | `eta` | | | |
 | lint + format | Biome 2 (`biome.json`) | eslint, prettier | one fast tool | |
 | unit tests | vitest (`bun run test`) | `bun test` (Bun's runner conflicts with Playwright) | | |
+| property tests | fast-check (dev) | hand-written random loops | generates and shrinks inputs, works inside vitest; first used for the changelog word comparison (ARCH-018) | 2026-12-14 |
 | sending email | nodemailer over SMTP (`src/lib/mailer.ts`, `SMTP_URL`/`MAIL_FROM`) | a mail API service (Resend, Postmark) | works with the association's own mailbox, no extra account; reminder emails (LEND-007) | 2026-12-13 |
 | emails in tests | Mailpit (`axllent/mailpit`, digest-pinned) in `docker-compose.e2e.yml`, read over its API | mocking the mailer in e2e | real SMTP, real messages to assert on | 2026-12-13 |
 | e2e | Playwright in Docker (`bun run test:e2e`, `docker-compose.e2e.yml`) | local browsers | hermetic, same as CI | |

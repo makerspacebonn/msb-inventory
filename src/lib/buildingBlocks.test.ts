@@ -62,7 +62,7 @@ describe("shared building blocks", () => {
           allowed: [
             "src/lib/bonnTime.ts",
             "src/lib/formatMoment.ts",
-            "src/lib/lending.ts",
+            "src/lib/lending/bonnCalendar.ts",
           ],
         },
       ),

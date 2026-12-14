@@ -1,7 +1,11 @@
+import fc from "fast-check"
 import { describe, expect, it } from "vitest"
+import { bonnDay } from "./bonnTime"
 import {
+  addDays,
   blockedBy,
   blockedText,
+  bookingsOf,
   borrowerName,
   borrowerOf,
   busyDays,
@@ -18,13 +22,17 @@ import {
   emailOf,
   fromBonnInput,
   groupTogether,
+  type ItemLending,
+  isAnnounced,
   isDueDay,
   isOverdue,
+  latestDue,
   lendingLine,
   lentNotice,
   nextBooking,
   noonOf,
   overlaps,
+  periodText,
   startWindow,
   toBonnInput,
   together,
@@ -579,5 +587,567 @@ describe("emailOf (LEND-007)", () => {
     [{ kind: "external", name: "Kita", contact: "0228 123456" }, null],
   ] as const)("%o", (borrower, email) => {
     expect(emailOf(borrower)).toBe(email)
+  })
+})
+
+// ARCH-018: the rules without tests so far, and invariants as properties
+
+/** A Bonn wall time as its moment; fails the test when it isn't one */
+function bonn(value: string): Date {
+  const moment = fromBonnInput(value)
+  if (!moment) throw new Error(`not a Bonn time: ${value}`)
+  return moment
+}
+
+/** A lending under way since yesterday, due tomorrow, someone else's */
+function aLending(overrides: Partial<ItemLending> = {}): ItemLending {
+  return {
+    id: 1,
+    startedAt: bonn("2026-12-12T10:00"),
+    dueAt: bonn("2026-12-14T18:00"),
+    mine: false,
+    borrower: null,
+    ...overrides,
+  }
+}
+
+/** Moments from 2000 to 2100, whole minutes, as the input fields allow */
+const minuteMoment = fc
+  .integer({ min: 15_778_080, max: 68_374_080 })
+  .map((minutes) => new Date(minutes * 60_000))
+
+/** Days from 2000 to 2100 */
+const calendarDay = minuteMoment.map(bonnDay)
+
+describe("addDays", () => {
+  it.each([
+    ["into the next month", "2026-12-31", 1, "2027-01-01"],
+    ["back a month", "2026-03-01", -1, "2026-02-28"],
+    ["a leap day", "2028-02-28", 1, "2028-02-29"],
+    ["over the spring clock change", "2026-03-28", 2, "2026-03-30"],
+    ["over the autumn clock change", "2026-10-24", 2, "2026-10-26"],
+    ["none", "2026-12-14", 0, "2026-12-14"],
+  ])("%s", (_, day, days, expected) => {
+    expect(addDays(day, days)).toBe(expected)
+  })
+
+  it("adds in steps as at once", () => {
+    fc.assert(
+      fc.property(
+        calendarDay,
+        fc.integer({ min: -400, max: 400 }),
+        fc.integer({ min: -400, max: 400 }),
+        (day, a, b) => {
+          expect(addDays(addDays(day, a), b)).toBe(addDays(day, a + b))
+        },
+      ),
+    )
+  })
+
+  it("goes back to where it started", () => {
+    fc.assert(
+      fc.property(calendarDay, fc.integer({ min: -400, max: 400 }), (d, n) => {
+        expect(addDays(addDays(d, n), -n)).toBe(d)
+      }),
+    )
+  })
+})
+
+describe("toBonnInput", () => {
+  it.each([
+    ["winter", "2026-12-14T17:00:00Z", "2026-12-14T18:00"],
+    ["summer", "2026-07-01T07:30:00Z", "2026-07-01T09:30"],
+    [
+      "the last minute before spring",
+      "2026-03-29T00:59:00Z",
+      "2026-03-29T01:59",
+    ],
+    [
+      "the first minute of summer time",
+      "2026-03-29T01:00:00Z",
+      "2026-03-29T03:00",
+    ],
+    ["first 02:30 in autumn", "2026-10-25T00:30:00Z", "2026-10-25T02:30"],
+    ["second 02:30 in autumn", "2026-10-25T01:30:00Z", "2026-10-25T02:30"],
+    ["seconds are dropped", "2026-12-14T17:00:59Z", "2026-12-14T18:00"],
+  ])("%s", (_, utc, expected) => {
+    expect(toBonnInput(new Date(utc))).toBe(expected)
+  })
+
+  it("comes back from any minute, the repeated autumn hour to one of its two", () => {
+    fc.assert(
+      fc.property(minuteMoment, (moment) => {
+        const back = fromBonnInput(toBonnInput(moment))
+        expect(back && toBonnInput(back)).toBe(toBonnInput(moment))
+      }),
+    )
+  })
+})
+
+describe("latestDue (LEND-002)", () => {
+  it("has no limit without a maximum", () => {
+    expect(latestDue(bonn("2026-12-14T10:00"), null)).toBeNull()
+  })
+
+  it.each([
+    [
+      "over the spring clock change",
+      "2026-03-27T10:00",
+      7,
+      "2026-04-03T21:59:00.000Z",
+    ],
+    [
+      "over the autumn clock change",
+      "2026-10-23T10:00",
+      7,
+      "2026-10-30T22:59:00.000Z",
+    ],
+    [
+      "just before Bonn midnight",
+      "2026-12-14T23:59",
+      1,
+      "2026-12-15T22:59:00.000Z",
+    ],
+    [
+      "just after Bonn midnight",
+      "2026-12-15T00:01",
+      0,
+      "2026-12-15T22:59:00.000Z",
+    ],
+  ])("%s", (_, now, maxDays, utc) => {
+    expect(latestDue(bonn(now), maxDays)?.toISOString()).toBe(utc)
+  })
+
+  it("is the last minute of the Bonn day that many days later", () => {
+    fc.assert(
+      fc.property(minuteMoment, fc.integer({ min: 0, max: 365 }), (now, n) => {
+        const latest = latestDue(now, n)
+        expect(latest && toBonnInput(latest)).toBe(
+          `${addDays(bonnDay(now), n)}T23:59`,
+        )
+      }),
+    )
+  })
+})
+
+describe("checkDue, as a rule (LEND-002)", () => {
+  it("allows only ends after now and within the maximum", () => {
+    fc.assert(
+      fc.property(
+        minuteMoment,
+        minuteMoment,
+        fc.option(fc.integer({ min: 0, max: 60 })),
+        (now, due, maxDays) => {
+          const check = checkDue(toBonnInput(due), now, maxDays)
+          if (!check.ok) return
+          expect(check.dueAt.getTime()).toBeGreaterThan(now.getTime())
+          const latest = latestDue(now, maxDays)
+          if (latest) {
+            expect(check.dueAt.getTime()).toBeLessThanOrEqual(latest.getTime())
+          }
+        },
+      ),
+    )
+  })
+
+  it("refuses a time skipped when the clocks go forward", () => {
+    expect(checkDue("2027-03-28T02:30", bonn("2027-03-20T10:00"))).toEqual({
+      ok: false,
+      error: "Bitte Datum und Uhrzeit angeben.",
+    })
+  })
+
+  it("counts a week over the spring clock change in Bonn days", () => {
+    const now = bonn("2026-03-27T10:00")
+    expect(checkDue("2026-04-03T23:59", now, 7).ok).toBe(true)
+    expect(checkDue("2026-04-04T00:00", now, 7).ok).toBe(false)
+  })
+})
+
+describe("checkLending, more cases (LEND-004)", () => {
+  const now = bonn("2026-12-13T13:00")
+
+  it.each([
+    [
+      "a later start, no end",
+      "2026-12-20T10:00",
+      "",
+      "Bitte Datum und Uhrzeit angeben.",
+    ],
+    [
+      "an end as the start",
+      "2026-12-20T10:00",
+      "2026-12-20T10:00",
+      "Die Rückgabe muss nach der Abholung liegen.",
+    ],
+    [
+      "a start skipped when the clocks go forward",
+      "2027-03-28T02:30",
+      "2027-03-29T10:00",
+      "Bitte Datum und Uhrzeit der Abholung angeben.",
+    ],
+    [
+      "too long from its start",
+      "2026-12-20T10:00",
+      "2026-12-24T00:00",
+      "Dieses Item darf höchstens 3 Tage ausgeliehen werden.",
+    ],
+    [
+      "from now, in the past",
+      null,
+      "2026-12-13T12:00",
+      "Die Rückgabe muss in der Zukunft liegen.",
+    ],
+  ])("refuses %s", (_, start, due, error) => {
+    expect(checkLending({ start, due }, now, 3)).toEqual({ ok: false, error })
+  })
+
+  it("a later start gives its start and end", () => {
+    expect(
+      checkLending(
+        { start: "2026-12-20T10:00", due: "2026-12-23T23:59" },
+        now,
+        3,
+      ),
+    ).toEqual({
+      ok: true,
+      startAt: bonn("2026-12-20T10:00"),
+      dueAt: bonn("2026-12-23T23:59"),
+    })
+  })
+
+  it("always ends after it starts, and starts no earlier than now", () => {
+    fc.assert(
+      fc.property(
+        fc.option(minuteMoment),
+        minuteMoment,
+        fc.option(fc.integer({ min: 0, max: 60 })),
+        (start, due, maxDays) => {
+          const check = checkLending(
+            { start: start && toBonnInput(start), due: toBonnInput(due) },
+            now,
+            maxDays,
+          )
+          if (!check.ok) return
+          expect(check.startAt.getTime()).toBeGreaterThanOrEqual(now.getTime())
+          expect(check.dueAt.getTime()).toBeGreaterThan(check.startAt.getTime())
+        },
+      ),
+    )
+  })
+})
+
+describe("lendings on the item page (LEND-001, LEND-004)", () => {
+  const now = bonn("2026-12-13T13:00")
+
+  it("lentNotice for one's own lending", () => {
+    expect(lentNotice(aLending({ mine: true }), now)).toBe(
+      "Du hast es ausgeliehen, bis 14.12.2026, 18:00 Uhr.",
+    )
+  })
+
+  it.each([
+    ["started before now", "2026-12-12T10:00", false],
+    ["starting now", "2026-12-13T13:00", false],
+    ["starting later", "2026-12-13T13:01", true],
+  ])("isAnnounced: %s", (_, start, expected) => {
+    expect(isAnnounced(aLending({ startedAt: bonn(start) }), now)).toBe(
+      expected,
+    )
+  })
+
+  it.each([
+    ["nothing", { current: null, announced: [] }, []],
+    [
+      "the current one, then those announced",
+      {
+        current: aLending(),
+        announced: [
+          aLending({
+            id: 2,
+            startedAt: bonn("2026-12-20T10:00"),
+            dueAt: bonn("2026-12-21T18:00"),
+          }),
+        ],
+      },
+      [
+        {
+          startedAt: bonn("2026-12-12T10:00"),
+          dueAt: bonn("2026-12-14T18:00"),
+        },
+        {
+          startedAt: bonn("2026-12-20T10:00"),
+          dueAt: bonn("2026-12-21T18:00"),
+        },
+      ],
+    ],
+    [
+      "only announced",
+      {
+        current: null,
+        announced: [aLending({ startedAt: bonn("2026-12-20T10:00") })],
+      },
+      [
+        {
+          startedAt: bonn("2026-12-20T10:00"),
+          dueAt: bonn("2026-12-14T18:00"),
+        },
+      ],
+    ],
+  ])("bookingsOf: %s", (_, lendings, bookings) => {
+    expect(bookingsOf(lendings)).toEqual(bookings)
+  })
+
+  it("periodText, in summer time", () => {
+    expect(periodText(bonn("2026-07-01T10:00"), bonn("2026-07-03T18:00"))).toBe(
+      "01.07.2026, 10:00 bis 03.07.2026, 18:00 Uhr",
+    )
+  })
+
+  it("lendingLine for an overdue lending", () => {
+    expect(
+      lendingLine(aLending({ dueAt: bonn("2026-12-12T18:00") }), now),
+    ).toBe("Sollte seit 12.12.2026, 18:00 Uhr zurück sein")
+  })
+})
+
+describe("byUrgency, as a rule", () => {
+  it("keeps every lending, those under way before those announced", () => {
+    const now = bonn("2026-12-13T13:00")
+    const lendings = fc
+      .array(fc.tuple(minuteMoment, minuteMoment))
+      .map((times) =>
+        times.map(([startedAt, dueAt], id) =>
+          aLending({ id, startedAt, dueAt }),
+        ),
+      )
+    fc.assert(
+      fc.property(lendings, (list) => {
+        const sorted = byUrgency(list, now)
+        expect([...sorted].sort((a, b) => a.id - b.id)).toEqual(
+          [...list].sort((a, b) => a.id - b.id),
+        )
+        const announced = sorted.map((lending) => isAnnounced(lending, now))
+        expect(announced).toEqual([...announced].sort())
+      }),
+    )
+  })
+
+  it("leaves the list it was given as it was", () => {
+    const list = [
+      aLending({ id: 1, dueAt: bonn("2026-12-20T18:00") }),
+      aLending({ id: 2, dueAt: bonn("2026-12-14T18:00") }),
+    ]
+    byUrgency(list, bonn("2026-12-13T13:00"))
+    expect(list.map(({ id }) => id)).toEqual([1, 2])
+  })
+})
+
+describe("bookings, more cases (LEND-004)", () => {
+  const now = bonn("2026-12-13T13:00")
+  const booking = (from: string, to: string) => ({
+    startedAt: bonn(from),
+    dueAt: bonn(to),
+  })
+
+  it("overlaps nothing without bookings", () => {
+    const wanted = { startAt: now, dueAt: bonn("2026-12-20T10:00") }
+    expect(overlaps([], wanted, now)).toBe(false)
+  })
+
+  it.each([
+    ["none", [], null],
+    [
+      "one starting at that moment",
+      [["2026-12-13T13:00", "2026-12-14T10:00"]],
+      null,
+    ],
+    [
+      "one a minute later",
+      [["2026-12-13T13:01", "2026-12-14T10:00"]],
+      "2026-12-13T13:01",
+    ],
+  ] as [string, [string, string][], string | null][])(
+    "nextBooking: %s",
+    (_, taken, expected) => {
+      const next = nextBooking(
+        taken.map(([from, to]) => booking(from, to)),
+        now,
+      )
+      expect(next).toEqual(expected && bonn(expected))
+    },
+  )
+
+  it("busyDays: an overdue lending keeps the days until today", () => {
+    expect(
+      busyDays([booking("2026-12-10T10:00", "2026-12-11T18:00")], now),
+    ).toEqual(["2026-12-11", "2026-12-12"])
+  })
+
+  it("busyDays: each day once, in order, over a clock change", () => {
+    expect(
+      busyDays(
+        [
+          booking("2027-03-27T10:00", "2027-03-30T10:00"),
+          booking("2027-03-26T10:00", "2027-03-29T10:00"),
+        ],
+        now,
+      ),
+    ).toEqual(["2027-03-27", "2027-03-28", "2027-03-29"])
+  })
+
+  it("a lending that ends by a booking's start never meets it", () => {
+    fc.assert(
+      fc.property(
+        minuteMoment,
+        minuteMoment,
+        fc.nat({ max: 60 * 24 * 30 }),
+        (startAt, bookedFrom, length) => {
+          const dueAt = new Date(
+            Math.min(startAt.getTime(), bookedFrom.getTime()),
+          )
+          const taken = [
+            {
+              startedAt: bookedFrom,
+              dueAt: new Date(bookedFrom.getTime() + length * 60_000),
+            },
+          ]
+          const wanted = { startAt: new Date(dueAt.getTime() - 60_000), dueAt }
+          expect(overlaps(taken, wanted, now)).toBe(false)
+        },
+      ),
+    )
+  })
+})
+
+describe("dueWindow and startWindow, more cases (LEND-002, LEND-004)", () => {
+  it("ends at Bonn midnight over the spring clock change", () => {
+    expect(dueWindow(bonn("2026-03-27T10:00"), 3)).toEqual({
+      firstDay: "2026-03-27",
+      lastDay: "2026-03-30",
+      firstTime: "10:01",
+      lastTime: "23:59",
+    })
+  })
+
+  it("starts on the next day at a day's last minute", () => {
+    const window = dueWindow(bonn("2026-12-13T23:59"), null)
+    expect([window.firstDay, window.firstTime]).toEqual(["2026-12-14", "00:00"])
+  })
+
+  it("startWindow has no end and knows the busy days", () => {
+    const now = bonn("2026-12-13T13:00")
+    expect(
+      startWindow(now, [
+        {
+          startedAt: bonn("2026-12-14T10:00"),
+          dueAt: bonn("2026-12-16T18:00"),
+        },
+      ]),
+    ).toEqual({
+      firstDay: "2026-12-13",
+      lastDay: null,
+      firstTime: "13:01",
+      lastTime: null,
+      busyDays: ["2026-12-15"],
+    })
+  })
+
+  it("clamps a time past the last one on the last day", () => {
+    const window = dueWindow(
+      bonn("2026-12-13T13:00"),
+      null,
+      bonn("2026-12-15T09:00"),
+    )
+    expect(clampDueTime("2026-12-15", "18:00", window)).toBe("09:00")
+  })
+
+  it("dueInWindow always gives a day and time the window allows", () => {
+    fc.assert(
+      fc.property(
+        minuteMoment,
+        minuteMoment,
+        fc.option(fc.integer({ min: 0, max: 60 })),
+        (from, due, maxDays) => {
+          const window = dueWindow(from, maxDays)
+          const { day, time } = dueInWindow(due, window)
+          expect(isDueDay(day, window)).toBe(true)
+          expect(clampDueTime(day, time, window)).toBe(time)
+        },
+      ),
+    )
+  })
+})
+
+describe("borrowers, more cases (LEND-005, LEND-007)", () => {
+  it.each([
+    ["a name without contact", "Repair Café", null],
+    ["a contact without name", null, "0228 123456"],
+  ])("borrowerOf: %s is a member", (_, externalName, externalContact) => {
+    expect(
+      borrowerOf({
+        userName: "Kim",
+        userEmail: null,
+        externalName,
+        externalContact,
+      }),
+    ).toEqual({ kind: "member", name: "Kim", email: null })
+  })
+
+  it.each([
+    [
+      "spaces around an address",
+      "  info@repair.example ",
+      "mailto:info@repair.example",
+    ],
+    ["an address without a dot after @", "info@repair", null],
+    ["letters in a number", "0228 12345a", null],
+    ["six digits", "123456", "tel:123456"],
+  ])("contactHref: %s", (_, contact, href) => {
+    expect(contactHref(contact)).toBe(href)
+  })
+
+  it("a contact link is always to mail or to call", () => {
+    fc.assert(
+      fc.property(fc.string(), (contact) => {
+        const href = contactHref(contact)
+        expect(href === null || /^(mailto|tel):\S+$/.test(href)).toBe(true)
+      }),
+    )
+  })
+
+  it("an external party with an address without a dot has no email", () => {
+    expect(
+      emailOf({ kind: "external", name: "Kita", contact: "kita@local" }),
+    ).toBeNull()
+  })
+})
+
+describe("groupTogether, as a rule (LEND-006)", () => {
+  it("keeps every lending once, each group in its order", () => {
+    const lendings = fc
+      .array(fc.option(fc.constantFrom("a", "b", "c")))
+      .map((keys) => keys.map((together, id) => ({ id, together })))
+    fc.assert(
+      fc.property(lendings, (list) => {
+        const groups = groupTogether(list)
+        expect(
+          groups
+            .flat()
+            .map(({ id }) => id)
+            .sort((a, b) => a - b),
+        ).toEqual(list.map(({ id }) => id))
+        for (const group of groups) {
+          const ids = group.map(({ id }) => id)
+          expect(ids).toEqual([...ids].sort((a, b) => a - b))
+          if (group.length > 1) {
+            expect(new Set(group.map(({ together }) => together)).size).toBe(1)
+          }
+        }
+        // Groups start in the order of their first lending
+        const firsts = groups.map(([first]) => first.id)
+        expect(firsts).toEqual([...firsts].sort((a, b) => a - b))
+      }),
+    )
   })
 })

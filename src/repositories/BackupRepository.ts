@@ -15,6 +15,7 @@ import {
   UserTable,
 } from "../drizzle/schema"
 import type { BackupTables } from "../lib/backupFormat"
+import { restorableLendings } from "../lib/backupLendings"
 
 // Stays well below Postgres' limit of 65535 bind parameters per statement
 const INSERT_CHUNK_SIZE = 500
@@ -83,149 +84,154 @@ export class BackupRepository {
   async replaceAll(
     tables: BackupTables,
   ): Promise<{ usersAdded: number; deletedUsersSkipped: number }> {
-    const {
-      users,
-      deletedUsers,
-      categories,
-      locations,
-      items,
-      changelog,
-      searchCounts,
-      itemViews,
-      itemGroups,
-      itemGroupMembers,
-      lendings,
-      searchSynonyms,
-    } = tables
     return this.db.transaction(async (tx) => {
-      // Users are only added, never replaced or deleted: existing users keep
-      // their sessions, and the restoring admin can't lock themselves out
-      // Deleted accounts stay deleted, also those deleted on another server
-      // before the backup was made there
-      for (const rows of chunk(deletedUsers)) {
-        await tx.insert(DeletedUserTable).values(rows).onConflictDoNothing()
-      }
-      const deletedIds = new Set(
-        (await tx.select().from(DeletedUserTable)).map(({ userId }) => userId),
+      const users = await addUsers(tx, tables)
+      await clearInventory(tx)
+      await inChunks(tables.categories, (rows) =>
+        tx.insert(CategoryTable).overridingSystemValue().values(rows),
       )
-      const restorable = users.filter(({ id }) => !deletedIds.has(id))
-      let added = 0
-      for (const rows of chunk(restorable)) {
-        const inserted = await tx
-          .insert(UserTable)
-          .values(rows)
-          .onConflictDoNothing()
-          .returning({ id: UserTable.id })
-        added += inserted.length
-      }
-
-      // Changelog and categories have no FKs; items reference locations
-      await tx.delete(ChangelogTable)
-      // Item views belong to the items being replaced
-      await tx.delete(ItemViewTable)
-      // Members go with their groups
-      await tx.delete(ItemGroupTable)
-      await tx.delete(ItemTable)
-      await tx.delete(LocationTable)
-      await tx.delete(CategoryTable)
-
-      for (const rows of chunk(categories)) {
-        await tx.insert(CategoryTable).overridingSystemValue().values(rows)
-      }
-
-      // Locations reference their parent, which may come later in the list:
-      // insert all without parent first, then link them up
-      for (const rows of chunk(locations)) {
-        await tx
-          .insert(LocationTable)
-          .overridingSystemValue()
-          .values(rows.map((loc) => ({ ...loc, parentId: null })))
-      }
-      for (const loc of locations) {
-        if (loc.parentId && loc.id) {
-          await tx
-            .update(LocationTable)
-            .set({ parentId: loc.parentId })
-            .where(eq(LocationTable.id, loc.id))
-        }
-      }
-
-      for (const rows of chunk(items)) {
-        await tx.insert(ItemTable).overridingSystemValue().values(rows)
-      }
-      for (const rows of chunk(changelog)) {
-        await tx.insert(ChangelogTable).overridingSystemValue().values(rows)
-      }
-
-      for (const rows of chunk(itemViews ?? [])) {
-        await tx.insert(ItemViewTable).values(rows)
-      }
-
-      for (const rows of chunk(itemGroups)) {
-        await tx.insert(ItemGroupTable).overridingSystemValue().values(rows)
-      }
-      for (const rows of chunk(itemGroupMembers)) {
-        await tx.insert(ItemGroupMemberTable).values(rows)
-      }
-
-      // Lendings went with the items. Those of accounts that were deleted
-      // can't come back: their borrower is gone. External ones (LEND-005)
-      // stay, without who recorded them if that account is gone
-      const userIds = new Set(
-        (await tx.select({ id: UserTable.id }).from(UserTable)).map(
-          ({ id }) => id,
-        ),
+      await insertLocations(tx, tables.locations)
+      await inChunks(tables.items, (rows) =>
+        tx.insert(ItemTable).overridingSystemValue().values(rows),
       )
-      const known = (id: string | null | undefined) =>
-        id != null && userIds.has(id)
-      const borrowed = lendings
-        .filter(({ userId }) => userId == null || known(userId))
-        .map((lending) => ({
-          ...lending,
-          recordedBy: known(lending.recordedBy) ? lending.recordedBy : null,
-        }))
-      for (const rows of chunk(borrowed)) {
-        await tx.insert(LendingTable).overridingSystemValue().values(rows)
-      }
-
-      // Older backups have no synonyms (UX-062): the current ones stay
-      if (searchSynonyms) {
-        await tx.delete(SearchSynonymTable)
-        for (const rows of chunk(searchSynonyms)) {
-          await tx
-            .insert(SearchSynonymTable)
-            .overridingSystemValue()
-            .values(rows)
-        }
-      }
-
-      // Older backups have no search counts: the current ones stay
-      if (searchCounts) {
-        await tx.delete(SearchCountTable)
-        for (const rows of chunk(searchCounts)) {
-          await tx.insert(SearchCountTable).values(rows)
-        }
-      }
-
-      // Continue ids after the highest restored one
-      for (const table of [
-        "categories",
-        "locations",
-        "items",
-        "changelog",
-        "item_groups",
-        "lendings",
-        "search_synonyms",
-      ]) {
-        await tx.execute(
-          sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,
-        )
-      }
-
-      return {
-        usersAdded: added,
-        deletedUsersSkipped: users.length - restorable.length,
-      }
+      await inChunks(tables.changelog, (rows) =>
+        tx.insert(ChangelogTable).overridingSystemValue().values(rows),
+      )
+      await inChunks(tables.itemViews ?? [], (rows) =>
+        tx.insert(ItemViewTable).values(rows),
+      )
+      await inChunks(tables.itemGroups, (rows) =>
+        tx.insert(ItemGroupTable).overridingSystemValue().values(rows),
+      )
+      await inChunks(tables.itemGroupMembers, (rows) =>
+        tx.insert(ItemGroupMemberTable).values(rows),
+      )
+      await insertLendings(tx, tables.lendings)
+      await replaceSearchData(tx, tables)
+      await continueIds(tx)
+      return users
     })
+  }
+}
+
+/** Inserts rows in parts that stay below Postgres' parameter limit */
+async function inChunks<T>(rows: T[], insert: (part: T[]) => Promise<unknown>) {
+  for (const part of chunk(rows)) await insert(part)
+}
+
+/**
+ * Users are only added, never replaced or deleted: existing users keep
+ * their sessions, and the restoring admin can't lock themselves out.
+ * Deleted accounts stay deleted, also those deleted on another server
+ * before the backup was made there
+ */
+async function addUsers(
+  tx: Database,
+  { users, deletedUsers }: Pick<BackupTables, "users" | "deletedUsers">,
+) {
+  await inChunks(deletedUsers, (rows) =>
+    tx.insert(DeletedUserTable).values(rows).onConflictDoNothing(),
+  )
+  const deletedIds = new Set(
+    (await tx.select().from(DeletedUserTable)).map(({ userId }) => userId),
+  )
+  const restorable = users.filter(({ id }) => !deletedIds.has(id))
+  let usersAdded = 0
+  for (const rows of chunk(restorable)) {
+    const inserted = await tx
+      .insert(UserTable)
+      .values(rows)
+      .onConflictDoNothing()
+      .returning({ id: UserTable.id })
+    usersAdded += inserted.length
+  }
+  return { usersAdded, deletedUsersSkipped: users.length - restorable.length }
+}
+
+/** Removes what the backup replaces, children before what they point to */
+async function clearInventory(tx: Database) {
+  // Changelog and categories have no FKs; items reference locations
+  await tx.delete(ChangelogTable)
+  // Item views belong to the items being replaced
+  await tx.delete(ItemViewTable)
+  // Members go with their groups
+  await tx.delete(ItemGroupTable)
+  await tx.delete(ItemTable)
+  await tx.delete(LocationTable)
+  await tx.delete(CategoryTable)
+}
+
+/**
+ * Locations reference their parent, which may come later in the list:
+ * inserts all without parent first, then links them up
+ */
+async function insertLocations(
+  tx: Database,
+  locations: BackupTables["locations"],
+) {
+  await inChunks(locations, (rows) =>
+    tx
+      .insert(LocationTable)
+      .overridingSystemValue()
+      .values(rows.map((location) => ({ ...location, parentId: null }))),
+  )
+  for (const { id, parentId } of locations) {
+    if (parentId && id) {
+      await tx
+        .update(LocationTable)
+        .set({ parentId })
+        .where(eq(LocationTable.id, id))
+    }
+  }
+}
+
+/** Lendings went with the items; brings back those that still can be */
+async function insertLendings(
+  tx: Database,
+  lendings: BackupTables["lendings"],
+) {
+  const userIds = new Set(
+    (await tx.select({ id: UserTable.id }).from(UserTable)).map(({ id }) => id),
+  )
+  await inChunks(restorableLendings(lendings, userIds), (rows) =>
+    tx.insert(LendingTable).overridingSystemValue().values(rows),
+  )
+}
+
+/** Older backups have no synonyms (UX-062) or search counts: the current ones stay then */
+async function replaceSearchData(
+  tx: Database,
+  { searchSynonyms, searchCounts }: BackupTables,
+) {
+  if (searchSynonyms) {
+    await tx.delete(SearchSynonymTable)
+    await inChunks(searchSynonyms, (rows) =>
+      tx.insert(SearchSynonymTable).overridingSystemValue().values(rows),
+    )
+  }
+  if (searchCounts) {
+    await tx.delete(SearchCountTable)
+    await inChunks(searchCounts, (rows) =>
+      tx.insert(SearchCountTable).values(rows),
+    )
+  }
+}
+
+const ID_TABLES = [
+  "categories",
+  "locations",
+  "items",
+  "changelog",
+  "item_groups",
+  "lendings",
+  "search_synonyms",
+]
+
+/** New rows get ids after the highest restored one */
+async function continueIds(tx: Database) {
+  for (const table of ID_TABLES) {
+    await tx.execute(
+      sql`SELECT setval(pg_get_serial_sequence(${table}, 'id'), COALESCE((SELECT MAX(id) FROM ${sql.identifier(table)}), 0) + 1, false)`,
+    )
   }
 }

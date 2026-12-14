@@ -184,18 +184,27 @@ The same screen pieces exist in several versions that look and behave slightly d
 
 ---
 
-### ARCH-018: Split the largest parts of the code
+### ARCH-018: Split the largest parts of the code ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 A few parts are much larger than the rest and mix many jobs: the add-item form (one component of about 670 lines), the changelog page with its untested word comparison, the lending rules module, label printing, backup restore and replacing a location photo. They are hard to read and risky to change, and their logic can't be tested on its own. Related: ARCH-007. (Found in the code smell review, 2026-12-13.)
 
 **Acceptance Criteria:**
-- [ ] Each of these parts reads as a sequence of named steps
-- [ ] Logic that doesn't need the screen or the database (word comparison, submit steps, label mapping, lending rules) has its own unit tests
-- [ ] The word comparison is checked by property tests: applying it gives back both texts
-- [ ] The answer from a label printer is checked before it is used
-- [ ] The app works as before
+- [x] Each of these parts reads as a sequence of named steps
+- [x] Logic that doesn't need the screen or the database (word comparison, submit steps, label mapping, lending rules) has its own unit tests
+- [x] The word comparison is checked by property tests: applying it gives back both texts
+- [x] The answer from a label printer is checked before it is used
+- [x] The app works as before
+
+**Implementation notes:**
+- Add-item form: `add.tsx` 761 → 278 lines; field parts in `components/item/add/`, hooks (`useAiSuggestions`, `useSimilarItems`, `usePhotoAnalysis`, `useItemFormChoices`), submit steps in `src/lib/itemSubmit.ts`
+- Changelog: `changelog.tsx` 812 → 441; `components/changelog/ValueDiff.tsx` (list, word and old/new views), `src/lib/changelogDiff.ts` with property tests (fast-check, new dev dependency): the parts give back both texts; same output as the old comparison on 10,000 random pairs
+- Lending rules: `src/lib/lending.ts` re-exports eight modules in `src/lib/lending/`; 162 tests incl. daylight-saving changes and property tests, also passing against the old code
+- Label page: `labels.tsx` 610 → 56, four steps in `components/labels/`, mapping in `src/lib/labelSheetPrint.ts`; stored sheet settings are checked (damaged ones fall back to the defaults)
+- Backup restore: `BackupRepository.replaceAll` reads as named steps; which lendings come back is `src/lib/backupLendings.ts`
+- Location photo: `ReplaceImageSteps.tsx` 576 → 98, steps in `components/location/replaceImage/`, a step union and reducer in `src/lib/replaceImageFlow.ts`
+- Printer answers: `src/lib/printerMessages.ts` checks MQTT messages with schemas before the monitor uses them
 
 ---
 
@@ -2098,3 +2107,26 @@ Searching for a location only looks at its name. Many locations say in their des
 - `LocationRepository.search` matches name or description and sorts name matches first, then by name; the picker, the label page's location search and the MCP `search_locations` all use it
 - Under 1 ms on the dev data (136 locations); e2e test in `item-location-picker.spec.ts`
 
+---
+
+### UX-066: "1 Etikett", not "1 Etiketten"
+**Priority:** Low
+
+**Description:**
+The label page's summary says "1 Etiketten auf 1 Bogen." when a single label is on the list. It should use the singular for one label (and one sheet).
+
+**Acceptance Criteria:**
+- [ ] One label reads "1 Etikett"
+- [ ] Several labels and sheets read as before
+
+---
+
+### UX-067: The description of a new item behaves like the other fields
+**Priority:** Low
+
+**Description:**
+On the add-item form, the description field of a new item starts without a value while all other fields start empty. The browser warns about this, and the field may not take over what the AI analysis or a barcode suggests as reliably as the others.
+
+**Acceptance Criteria:**
+- [ ] The description of a new item starts empty like the other fields, without a warning
+- [ ] Suggestions from the AI and from a barcode fill the description as before

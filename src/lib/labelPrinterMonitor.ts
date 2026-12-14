@@ -4,14 +4,11 @@
 // and "offline" can only be derived from the age of the last status message.
 // Protocol: LabelPrinter-esp/MQTT_PROTOCOL.md
 import mqtt, { type MqttClient } from "mqtt"
-import {
-  type PrinterStatus,
-  parsePrinterId,
-  printerStatusSchema,
-} from "@/src/lib/labelPrinterTargets"
+import type { PrinterStatus } from "@/src/lib/labelPrinterTargets"
 import { LabelPrinterMemoryRepository } from "@/src/repositories/LabelPrinterMemoryRepository"
 import { withKept } from "./labelPrinterMemory"
 import { log } from "./log"
+import { readPrinterMessage } from "./printerMessages"
 import { serverConfig } from "./serverConfig"
 
 export type { PrinterStatus }
@@ -102,64 +99,44 @@ function getDevice(state: MonitorState, device: string): LabelPrinterState {
   return entry
 }
 
-function isConnectionEvent(msg: Record<string, unknown>): boolean {
-  return (
-    msg.event === "printer_connected" || msg.event === "printer_disconnected"
-  )
-}
-
 function handleMessage(state: MonitorState, topic: string, payload: Buffer) {
-  // Topics are "{deviceName}/status" and "{deviceName}/result"
-  const [device, kind] = topic.split("/")
-  if (!device || !kind) return
+  const read = readPrinterMessage(topic, payload.toString())
+  if (!read) return
+  const { device, message } = read
+  const receivedAt = Date.now()
 
-  let msg: Record<string, unknown>
-  try {
-    msg = JSON.parse(payload.toString())
-  } catch {
-    return
-  }
-  if (!msg || typeof msg !== "object" || Array.isArray(msg)) return
-
-  const now = Date.now()
-
-  // The "+/status" wildcard can match unrelated devices on the broker, so
-  // only accept payloads that have the label printer's shape
-  if (kind === "status") {
-    const status = printerStatusSchema.safeParse(msg)
-    if (status.success) {
+  switch (message.kind) {
+    case "status": {
       const entry = getDevice(state, device)
-      entry.status = status.data
-      entry.statusReceivedAt = now
+      entry.status = message.status
+      entry.statusReceivedAt = receivedAt
       keep(entry)
-    } else if (isConnectionEvent(msg)) {
+      return
+    }
+    case "connection": {
       const entry = getDevice(state, device)
-      const printerId = parsePrinterId(msg.printer)
+      const { event, printerId } = message
       entry.lastEvents = [
-        {
-          event: msg.event as PrinterEvent["event"],
-          printerId,
-          receivedAt: now,
-        },
+        { event, printerId, receivedAt },
         ...entry.lastEvents.filter((e) => e.printerId !== printerId),
       ]
       keep(entry)
+      return
     }
-  } else if (kind === "result" && typeof msg.success === "boolean") {
-    // Only track results of devices already identified via status
-    const entry = state.devices.get(device)
-    if (!entry) return
-    entry.recentResults = [
-      {
-        printId: typeof msg.printId === "string" ? msg.printId : undefined,
-        printerId: parsePrinterId(msg.printer),
-        success: msg.success,
-        error: typeof msg.error === "string" ? msg.error : undefined,
-        receivedAt: now,
-      },
-      ...entry.recentResults,
-    ].slice(0, MAX_RESULTS)
-    keep(entry)
+    case "result": {
+      // Only track results of devices already identified via status
+      const entry = state.devices.get(device)
+      if (!entry) return
+      const { kind: _, ...result } = message
+      entry.recentResults = [
+        { ...result, receivedAt },
+        ...entry.recentResults,
+      ].slice(0, MAX_RESULTS)
+      keep(entry)
+      return
+    }
+    default:
+      return message satisfies never
   }
 }
 
