@@ -31,10 +31,11 @@ export async function addItem(item: string | NewItem): Promise<number> {
 export async function addLocation(
   name: string,
   parentId: number | null = null,
+  description: string | null = null,
 ): Promise<number> {
   const [added] = await db
     .insert(LocationTable)
-    .values({ name, parentId })
+    .values({ name, parentId, description })
     .returning({ id: LocationTable.id })
   return added.id
 }

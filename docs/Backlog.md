@@ -2082,14 +2082,19 @@ After a push, the Docker image is built and published independently of the end-t
 
 ---
 
-### UX-065: Location search also finds the description
+### UX-065: Location search also finds the description ✅ COMPLETED 2026-12-14
 **Priority:** Medium
 
 **Description:**
 Searching for a location only looks at its name. Many locations say in their description what they hold or where exactly they are ("Schrank hinter der Tür", "Lötzubehör"), and a search for those words finds nothing. The location search should also find a location by words in its description, while locations whose name matches still come first.
 
 **Acceptance Criteria:**
-- [ ] A location is found by a word that appears only in its description
-- [ ] Locations whose name matches are listed before those that match only by description
-- [ ] This works everywhere locations are searched: the location picker, the location search and the assistant
-- [ ] A search still answers about as fast as before
+- [x] A location is found by a word that appears only in its description
+- [x] Locations whose name matches are listed before those that match only by description
+- [x] This works everywhere locations are searched: the location picker, the location search and the assistant
+- [x] A search still answers about as fast as before
+
+**Implementation notes:**
+- `LocationRepository.search` matches name or description and sorts name matches first, then by name; the picker, the label page's location search and the MCP `search_locations` all use it
+- Under 1 ms on the dev data (136 locations); e2e test in `item-location-picker.spec.ts`
+

@@ -1,4 +1,4 @@
-import { eq, ilike, inArray, sql } from "drizzle-orm"
+import { asc, eq, ilike, inArray, or, sql } from "drizzle-orm"
 import { type Database, db as defaultDb } from "@/src/db"
 import type { Location } from "../app/types"
 import { type LocationInsert, LocationTable } from "../drizzle/schema"
@@ -127,9 +127,19 @@ export class LocationRepository {
     return restored ?? null
   }
 
+  /**
+   * Locations whose name or description holds the query; name matches first
+   * (UX-065)
+   */
   async search(query: string, limit = 20): Promise<Location[]> {
+    const pattern = `%${query}%`
+    const nameMatches = ilike(LocationTable.name, pattern)
     return this.db.query.LocationTable.findMany({
-      where: (locations) => ilike(locations.name, `%${query}%`),
+      where: or(nameMatches, ilike(LocationTable.description, pattern)),
+      orderBy: [
+        sql`CASE WHEN ${nameMatches} THEN 0 ELSE 1 END`,
+        asc(LocationTable.name),
+      ],
       limit,
     })
   }

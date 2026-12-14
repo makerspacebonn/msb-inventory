@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
 import { PHONE } from "../fixtures/devices"
-import { seededItem, seededLocation } from "../fixtures/records"
+import { addLocation, seededItem, seededLocation } from "../fixtures/records"
 
 // Seed data: "Test Item 30" lives in "Regal A" (Lager → Regal A),
 // "Test Item 35" lives in "Fach A2" (Lager → Regal A → Fach A2)
@@ -66,6 +66,22 @@ test.describe("Item Location Picker", () => {
     // Breadcrumb is Start → Werkstatt → Werkbank 2, not appended to Regal A
     await expect(page.getByRole("button", { name: "Werkstatt" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Regal A" })).toHaveCount(0)
+  })
+
+  test("finds locations by their description, name matches first", async ({
+    authenticatedPage: page,
+  }) => {
+    const word = `Lötzubehör${Date.now()}`
+    await addLocation(`Kiste ${word}`)
+    await addLocation(`Schublade ${Date.now()}`, null, `Hier liegt ${word}`)
+    await openPicker(page, "Test Item 30")
+
+    await page.getByPlaceholder("Location suchen...").fill(word)
+
+    const results = page.getByRole("button", { name: /Kiste|Schublade/ })
+    await expect(results).toHaveCount(2)
+    await expect(results.first()).toContainText(`Kiste ${word}`)
+    await expect(results.last()).toContainText("Schublade")
   })
 
   test("says when the search failed, instead of searching forever", async ({
