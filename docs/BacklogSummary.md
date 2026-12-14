@@ -2,7 +2,7 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**18 open items**
+**19 open items**
 
 ## Medium (4)
 
@@ -11,7 +11,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [STOCK-001: Track stock of consumables](./Backlog.md#L1576)
 - [STOCK-002: Shopping list for the space](./Backlog.md#L1591)
 
-## Low (14)
+## Low (15)
 
 - [ARCH-006: Provider-neutral login naming](./Backlog.md#L39)
 - [UX-010: Filter items by photo](./Backlog.md#L286)
@@ -27,3 +27,4 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [PRIV-008: Forget external borrowers](./Backlog.md#L1990)
 - [UX-066: "1 Etikett", not "1 Etiketten"](./Backlog.md#L2123)
 - [UX-067: The description of a new item behaves like the other fields](./Backlog.md#L2135)
+- [UX-068: Stats chart axis shows each value once](./Backlog.md#L2145)

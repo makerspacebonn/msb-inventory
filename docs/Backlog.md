@@ -2141,3 +2141,13 @@ On the add-item form, the description field of a new item starts without a value
 **Acceptance Criteria:**
 - [ ] The description of a new item starts empty like the other fields, without a warning
 - [ ] Suggestions from the AI and from a barcode fill the description as before
+
+### UX-068: Stats chart axis shows each value once
+**Priority:** Low
+
+**Description:**
+On the stats page, when the highest value in a chart is 1 or 2, the value axis repeats a number (for example 0, 1, 1). It looks broken and suggests a scale that isn't there.
+
+**Acceptance Criteria:**
+- [ ] With a highest value of 1 or 2, every number on the value axis appears once
+- [ ] The axis for larger values looks as before
