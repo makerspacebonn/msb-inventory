@@ -26,8 +26,8 @@ export function groupSummary(
 ): string {
   const others = group.members.filter(({ id }) => id !== item.id)
   if (others.length === 0) return "Noch keine anderen Items."
-  if (others.length === 1) {
-    const [other] = others
+  const [other, ...more] = others
+  if (other && more.length === 0) {
     if (other.locationId === null) return `${other.name} hat keinen Ort.`
     if (other.locationId === item.locationId) {
       return `${other.name} liegt am selben Ort.`

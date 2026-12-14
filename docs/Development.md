@@ -5,6 +5,12 @@ you will need to have [Docker](https://www.docker.com/) installed on your system
 
 The runtime used is [Bun](https://bun.sh/). But it will be run in a container, so you shoukd not have to install it. (Although you do, because i wrote all the commands to be run by bun. or you copy them from the [package.jscon](../package.json))
 
+After cloning, install the packages once:
+```bash
+bun install
+```
+This also switches on the commit check (`.githooks/pre-commit`): a commit whose files have lint or format problems is stopped, and `bunx biome check --write .` fixes most of them. Package versions younger than a day are not installed (`bunfig.toml`), so a compromised release has time to be spotted first.
+
 To run the app and postgres in a container run this:
 ```bash
 bun dev

@@ -29,11 +29,12 @@ export class LocationRepository {
   constructor(private readonly db: Database = defaultDb) {}
 
   async create(location: LocationInsert): Promise<Location> {
-    const result = await this.db
+    const [row] = await this.db
       .insert(LocationTable)
       .values(location)
       .returning()
-    return result[0]
+    if (!row) throw new Error("Inserting the location returned nothing")
+    return row
   }
 
   async update(

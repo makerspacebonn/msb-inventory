@@ -33,32 +33,41 @@ export function LendingList<T extends Listed>({
 }) {
   return (
     <ul className="grid gap-2">
-      {groupTogether(lendings).map((group) => (
-        <li key={group[0].id}>
-          {group.length === 1 ? (
-            row(group[0])
-          ) : (
-            <LentTogether
-              group={group}
-              row={row}
-              line={line}
-              who={who}
-              action={groupAction?.(group)}
-            />
-          )}
-        </li>
-      ))}
+      {groupTogether(lendings).map((group) => {
+        const [first] = group
+        // Groups are never empty; there is nothing to show for one that is
+        if (first === undefined) return null
+        return (
+          <li key={first.id}>
+            {group.length === 1 ? (
+              row(first)
+            ) : (
+              <LentTogether
+                first={first}
+                group={group}
+                row={row}
+                line={line}
+                who={who}
+                action={groupAction?.(group)}
+              />
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }
 
 function LentTogether<T extends Listed>({
+  first,
   group,
   row,
   line,
   who,
   action,
 }: {
+  /** The group's first lending, which stands for the whole group */
+  first: T
   group: T[]
   row: (lending: T) => ReactNode
   line: (lending: T) => ReactNode
@@ -67,7 +76,7 @@ function LentTogether<T extends Listed>({
 }) {
   const [open, setOpen] = useState(false)
   const id = useId()
-  const { title } = group[0]
+  const { title } = first
   const label = [`Zusammen ausgeliehen: ${group.length} Items`, title]
     .filter(Boolean)
     .join(", ")
@@ -104,10 +113,10 @@ function LentTogether<T extends Listed>({
               </span>
               {who && (
                 <span className="font-semibold wrap-anywhere">
-                  {who(group[0])}
+                  {who(first)}
                 </span>
               )}
-              <span className="text-sm">{line(group[0])}</span>
+              <span className="text-sm">{line(first)}</span>
             </>
           )}
         </span>

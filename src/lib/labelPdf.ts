@@ -89,8 +89,9 @@ export async function createLabelSheetPdf({
     }
 
     labels.forEach((label, i) => {
-      if (slots[i].sheet !== sheet) return
-      const rect = labelRect(template, slots[i].index)
+      const slot = slots[i]
+      if (slot?.sheet !== sheet) return
+      const rect = labelRect(template, slot.index)
       const x = rect.x + offset.x
       const y = rect.y + offset.y
       const layout = layoutLabel(rect.width, rect.height)

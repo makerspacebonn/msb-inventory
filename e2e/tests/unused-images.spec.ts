@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm"
 import { ChangelogTable, ItemTable } from "../../src/drizzle/schema"
 import { expect, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { theOne } from "../fixtures/defined"
 import { uniqueName } from "../fixtures/names"
 
 // OPS-004: admins remove images nothing needs anymore
@@ -46,11 +47,14 @@ test("an admin removes only images nothing needs", async ({
   const shown = anImage()
   const undoable = anImage()
   const justUploaded = anImage(new Date())
-  const [item] = await db
-    .insert(ItemTable)
-    .values({ name: uniqueName("Mit Bild"), imagePath: shown })
-    .returning({ id: ItemTable.id })
-  const [entry] = await db
+  const item = theOne(
+    await db
+      .insert(ItemTable)
+      .values({ name: uniqueName("Mit Bild"), imagePath: shown })
+      .returning({ id: ItemTable.id }),
+    "the new item",
+  )
+  const entries = await db
     .insert(ChangelogTable)
     .values({
       entityType: "item",
@@ -61,6 +65,7 @@ test("an admin removes only images nothing needs", async ({
       changedFields: [],
     })
     .returning({ id: ChangelogTable.id })
+  const entry = theOne(entries, "the new changelog entry")
   try {
     await page.goto("/backup", { waitUntil: "networkidle" })
     const section = page.getByRole("region", { name: "Ungenutzte Bilder" })

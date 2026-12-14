@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import {
   buildReview,
   firstOpen,
@@ -28,20 +29,23 @@ const shift = ({ x, y }: { x: number; y: number }) => ({ x: x + 20, y })
 
 describe("buildReview", () => {
   it("calculates new positions and keeps the old ones for reference", () => {
-    const [marker] = buildReview([shelf], shift)
+    const marker = defined(buildReview([shelf], shift)[0], "marker")
     expect(marker.old).toEqual({ x: 20, y: 30 })
     expect(marker.position).toEqual({ x: 40, y: 30 })
     expect(marker.removed).toBe(false)
   })
 
   it("leaves markers outside the new image without a position", () => {
-    const [, outside] = buildReview([shelf, drill], shift)
+    const outside = defined(buildReview([shelf, drill], shift)[1], "marker")
     expect(outside.key).toBe("i7")
     expect(outside.position).toBeNull()
   })
 
   it("starts at the old positions when placing by hand", () => {
-    expect(buildReview([drill], null)[0].position).toEqual({ x: 90, y: 50 })
+    expect(defined(buildReview([drill], null)[0], "marker").position).toEqual({
+      x: 90,
+      y: 50,
+    })
   })
 })
 

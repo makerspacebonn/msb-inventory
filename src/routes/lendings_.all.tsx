@@ -72,7 +72,7 @@ function AllLendingsPage() {
  */
 function GroupActions({ group, now }: { group: AnyLending[]; now: Date }) {
   const [first] = group
-  if (!first.together) return null
+  if (!first?.together) return null
   const announced = isAnnounced(first, now)
   return (
     <div className="flex flex-wrap gap-2 *:flex-1">

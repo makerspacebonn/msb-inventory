@@ -8,7 +8,7 @@ const NOW = new Date("2026-12-09T12:00:00.000Z")
 const OLD = [
   "backup-2026-01-01T00-00-00-000Z.zip",
   "backup-2026-01-02T00-00-00-000Z.zip",
-]
+] as const
 const KEPT = [
   "backup-2026-12-01T00-00-00-000Z.zip",
   "backup-2026-12-02T00-00-00-000Z.zip",

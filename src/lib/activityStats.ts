@@ -19,6 +19,13 @@ export function lastDays(count: number, now: Date = new Date()): string[] {
   )
 }
 
+/** The oldest day of a period; a period always has at least one day */
+export function firstDay(days: string[]): string {
+  const [first] = days
+  if (first === undefined) throw new Error("A period needs at least one day")
+  return first
+}
+
 /** One count per day of the period; days without activity count 0 */
 export function dailyCounts(
   days: string[],
@@ -46,7 +53,7 @@ export function viewPeriodStart(
   period: ViewPeriod,
   now: Date = new Date(),
 ): string | null {
-  return period === "all" ? null : lastDays(Number(period), now)[0]
+  return period === "all" ? null : firstDay(lastDays(Number(period), now))
 }
 
 export type ChangeKind = "create" | "update" | "delete"

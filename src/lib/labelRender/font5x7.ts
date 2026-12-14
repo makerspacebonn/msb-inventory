@@ -114,11 +114,13 @@ const EXTRA: Readonly<Record<string, readonly number[]>> = {
   ß: [0x7f, 0x49, 0x49, 0x49, 0x36],
 }
 
-const UNKNOWN = ASCII["?".charCodeAt(0) - 32]
+const QUESTION_MARK = ASCII["?".charCodeAt(0) - 32]
+if (!QUESTION_MARK) throw new Error("The font has no glyph for ?")
+const UNKNOWN: readonly number[] = QUESTION_MARK
 
 // Characters the font has no glyph for are drawn as "?", like the firmware
 export function glyph(char: string): readonly number[] {
   const code = char.codePointAt(0) ?? 0
-  if (char.length === 1 && code >= 32 && code <= 126) return ASCII[code - 32]
-  return EXTRA[char] ?? UNKNOWN
+  const ascii = char.length === 1 ? ASCII[code - 32] : undefined
+  return ascii ?? EXTRA[char] ?? UNKNOWN
 }

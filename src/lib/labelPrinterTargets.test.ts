@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import {
   batteryNote,
   canPrint,
@@ -60,7 +61,7 @@ describe("printerStatusSchema", () => {
         p21: { model: "P21", connected: true, battery: 50, label: p21Label },
       },
     })
-    expect(parsed.printers?.p21.label?.widthMm).toBe(14)
+    expect(parsed.printers?.p21?.label?.widthMm).toBe(14)
   })
 
   it("keeps the status when the printers map is malformed", () => {
@@ -116,7 +117,7 @@ describe("listPrinterOptions", () => {
       connected: true,
       battery: 40,
     })
-    expect(option.printerId).toBeUndefined()
+    expect(defined(option, "option").printerId).toBeUndefined()
   })
 
   it("lists every printer of a device from its printers map", () => {
@@ -157,7 +158,7 @@ describe("listPrinterOptions", () => {
     [OFFLINE_AFTER_MS, false],
   ])("a status %i ms old means online: %s", (age, online) => {
     const [option] = listPrinterOptions([aDevice("horst", aStatus(), age)], NOW)
-    expect(option.online).toBe(online)
+    expect(defined(option, "option").online).toBe(online)
   })
 
   it("marks a device that never reported as offline", () => {
@@ -195,7 +196,7 @@ describe("canPrint", () => {
       ],
       NOW,
     )
-    expect(canPrint(option)).toBe(expected)
+    expect(canPrint(defined(option, "option"))).toBe(expected)
   })
 })
 
@@ -266,7 +267,8 @@ describe("pickDefaultPrinter", () => {
   })
 
   it("picks nothing when no printer is online", () => {
-    expect(pickDefaultPrinter([options[2]], null)).toBeNull()
+    const offline = defined(options[2], "offline printer")
+    expect(pickDefaultPrinter([offline], null)).toBeNull()
   })
 })
 

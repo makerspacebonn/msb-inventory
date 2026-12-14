@@ -119,8 +119,12 @@ export function usageOf(
     entry.spellings.set(text, (entry.spellings.get(text) ?? 0) + n)
     map.set(key, entry)
   }
-  const mostUsed = <K>(map: Map<K, number>) =>
-    [...map].sort((a, b) => b[1] - a[1])[0][0]
+  // Each tally has counted at least one spelling
+  const mostUsed = <K>(map: Map<K, number>): K => {
+    const [top] = [...map].sort((a, b) => b[1] - a[1])
+    if (!top) throw new Error("A tally without spellings")
+    return top[0]
+  }
   const byTotal = (a: [string, Tally], b: [string, Tally]) =>
     b[1].total - a[1].total || a[0].localeCompare(b[0])
 

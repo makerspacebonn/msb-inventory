@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { defined } from "../fixtures/defined"
 import { seededItemPage } from "../fixtures/records"
 
 // Collects what the browser blocks because of the content policy, so a
@@ -27,7 +28,10 @@ test.describe("Security headers", () => {
     const response = await request.get("/")
     const headers = response.headers()
 
-    const csp = headers["content-security-policy"]
+    const csp = defined(
+      headers["content-security-policy"],
+      "the content-security-policy header",
+    )
     const nonce = csp.match(/'nonce-([^']+)'/)?.[1]
     expect(nonce).toBeTruthy()
     expect(csp).toContain("frame-ancestors 'none'")

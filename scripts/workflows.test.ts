@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 
 // SEC-003: the automated builds only run code that was reviewed, with only
 // the permissions they need
@@ -22,7 +23,9 @@ describe("workflows", () => {
     // A version name can be moved to other code later, a commit can't. The
     // version behind it is for people and for Renovate. The repository's own
     // workflows ("./.github/workflows/…") are reviewed with it (OPS-008)
-    const used = [...source.matchAll(/uses:\s*(.+)/g)].map((match) => match[1])
+    const used = [...source.matchAll(/uses:\s*(.+)/g)].map((match) =>
+      defined(match[1], "uses"),
+    )
     expect(
       used.filter(
         (use) =>

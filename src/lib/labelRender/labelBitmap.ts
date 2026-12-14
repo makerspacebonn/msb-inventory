@@ -46,7 +46,10 @@ class Bitmap {
 
   setBlack(x: number, y: number) {
     if (x < 0 || x >= this.width || y < 0 || y >= this.height) return
-    this.data[y * this.bytesPerRow + (x >> 3)] &= ~(0x80 >> (x & 7))
+    const i = y * this.bytesPerRow + (x >> 3)
+    const byte = this.data[i]
+    if (byte === undefined) return
+    this.data[i] = byte & ~(0x80 >> (x & 7))
   }
 
   fillRect(x: number, y: number, w: number, h: number) {
@@ -113,16 +116,16 @@ function drawText(
   scale: number,
 ) {
   chars.forEach((char, i) => {
-    const columns = glyph(char)
-    for (let col = 0; col < GLYPH_WIDTH; col++)
+    glyph(char).forEach((bits, col) => {
       for (let row = 0; row < GLYPH_HEIGHT; row++)
-        if (columns[col] & (1 << row))
+        if (bits & (1 << row))
           bmp.fillRect(
             x + i * charAdvance(scale) + col * scale,
             y + row * scale,
             scale,
             scale,
           )
+    })
   })
 }
 
@@ -168,8 +171,8 @@ export function wrapText(
     }
     while (chars[pos] === " ") pos++
   }
-  if (pos < chars.length && lines.length > 0) {
-    const last = lines[lines.length - 1]
+  const last = lines.at(-1)
+  if (pos < chars.length && last) {
     const keep = Math.min(last.length, charsPerLine - ELLIPSIS.length)
     lines[lines.length - 1] = [...last.slice(0, keep), ...ELLIPSIS]
   }

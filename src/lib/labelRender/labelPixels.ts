@@ -11,7 +11,8 @@ export function labelPixels(
   const bytesPerRow = widthPx / 8
   for (let y = 0; y < heightPx; y++) {
     for (let x = 0; x < widthPx; x++) {
-      const white = (bitmap[y * bytesPerRow + (x >> 3)] >> (7 - (x & 7))) & 1
+      const white =
+        ((bitmap[y * bytesPerRow + (x >> 3)] ?? 0) >> (7 - (x & 7))) & 1
       const i = (y * widthPx + x) * 4
       const v = white ? 255 : 0
       pixels[i] = v

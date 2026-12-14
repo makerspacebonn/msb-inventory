@@ -7,6 +7,7 @@ import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
+import { theOne } from "../fixtures/defined"
 import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 import { seededLocation } from "../fixtures/records"
@@ -256,18 +257,21 @@ test.describe("Changelog: undo", () => {
 
     // The restore is logged with the same field names as any other change
     const locationId = Number(new URL(locationUrl).searchParams.get("id"))
-    const [restore] = await db
-      .select({ after: ChangelogTable.afterValues })
-      .from(ChangelogTable)
-      .where(
-        and(
-          eq(ChangelogTable.entityType, "location"),
-          eq(ChangelogTable.entityId, locationId),
-          eq(ChangelogTable.changeType, "create"),
-        ),
-      )
-      .orderBy(desc(ChangelogTable.id))
-      .limit(1)
+    const restore = theOne(
+      await db
+        .select({ after: ChangelogTable.afterValues })
+        .from(ChangelogTable)
+        .where(
+          and(
+            eq(ChangelogTable.entityType, "location"),
+            eq(ChangelogTable.entityId, locationId),
+            eq(ChangelogTable.changeType, "create"),
+          ),
+        )
+        .orderBy(desc(ChangelogTable.id))
+        .limit(1),
+      "the restored location's create entry",
+    )
     expect(Object.keys(restore.after ?? {})).toEqual(
       expect.arrayContaining(["name", "parentId", "imagePath"]),
     )
@@ -291,20 +295,26 @@ test.describe("Changelog: undo", () => {
      * they were one action. `addMissingItem` adds an older entry for an item
      * that doesn't exist, which makes undoing the group fail halfway
      */
-    async function groupChanges(itemIds: number[], addMissingItem = false) {
+    async function groupChanges(
+      itemIds: readonly number[],
+      addMissingItem = false,
+    ) {
       const groupId = randomUUID()
       for (const itemId of itemIds) {
-        const [newest] = await db
-          .select({ id: ChangelogTable.id })
-          .from(ChangelogTable)
-          .where(
-            and(
-              eq(ChangelogTable.entityType, "item"),
-              eq(ChangelogTable.entityId, itemId),
-            ),
-          )
-          .orderBy(desc(ChangelogTable.id))
-          .limit(1)
+        const newest = theOne(
+          await db
+            .select({ id: ChangelogTable.id })
+            .from(ChangelogTable)
+            .where(
+              and(
+                eq(ChangelogTable.entityType, "item"),
+                eq(ChangelogTable.entityId, itemId),
+              ),
+            )
+            .orderBy(desc(ChangelogTable.id))
+            .limit(1),
+          `the newest entry of item ${itemId}`,
+        )
         await db
           .update(ChangelogTable)
           .set({ groupId })
@@ -338,7 +348,10 @@ test.describe("Changelog: undo", () => {
       // than the usual 10 s
       test.setTimeout(20_000)
       const [a, b] = [uniqueName("Gruppe A"), uniqueName("Gruppe B")]
-      const ids = [await editedItem(page, a), await editedItem(page, b)]
+      const ids = [
+        await editedItem(page, a),
+        await editedItem(page, b),
+      ] as const
       await groupChanges(ids)
 
       await page.goto("/changelog")
@@ -397,7 +410,10 @@ test.describe("Changelog: undo", () => {
       adminPage: page,
     }) => {
       const [a, b] = [uniqueName("Konflikt A"), uniqueName("Konflikt B")]
-      const ids = [await editedItem(page, a), await editedItem(page, b)]
+      const ids = [
+        await editedItem(page, a),
+        await editedItem(page, b),
+      ] as const
       await groupChanges(ids)
 
       // Another change to B only, on the same field

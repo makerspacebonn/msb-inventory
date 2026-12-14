@@ -212,7 +212,7 @@ function RouteComponent() {
           isOpening={isOpening}
           onLocationClick={(l) => openPicker(l.id)}
           onBreadcrumbClick={(index) =>
-            openPicker(index === -1 ? undefined : view.locationPath[index].id)
+            openPicker(index === -1 ? undefined : view.locationPath[index]?.id)
           }
           renderHeader={(breadcrumb) =>
             view.currentLocation ? (

@@ -1,0 +1,4 @@
+[install]
+# ARCH-010: package versions younger than a day are not installed, so the
+# community has time to spot a compromised release (seconds)
+minimumReleaseAge = 86400

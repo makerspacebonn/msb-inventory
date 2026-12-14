@@ -1,5 +1,6 @@
 import { z } from "zod"
 import type { ChangeType } from "@/src/app/types"
+import { entryAt } from "@/src/lib/entryAt"
 import { formatMoment } from "@/src/lib/formatMoment"
 import { GROUP_KIND_LABEL } from "@/src/lib/itemGroups"
 import { propertySchema, propertyText } from "@/src/lib/itemProperties"
@@ -162,11 +163,13 @@ function commonLengths(old: string[], now: string[]): number[][] {
     Array<number>(now.length + 1).fill(0),
   )
   for (let i = 1; i <= old.length; i++) {
+    const row = entryAt(common, i)
+    const above = entryAt(common, i - 1)
     for (let j = 1; j <= now.length; j++) {
-      common[i][j] =
+      row[j] =
         old[i - 1] === now[j - 1]
-          ? common[i - 1][j - 1] + 1
-          : Math.max(common[i - 1][j], common[i][j - 1])
+          ? entryAt(above, j - 1) + 1
+          : Math.max(entryAt(above, j), entryAt(row, j - 1))
     }
   }
   return common
@@ -183,12 +186,17 @@ function backtrack(
   let j = now.length
   while (i > 0 || j > 0) {
     if (i > 0 && j > 0 && old[i - 1] === now[j - 1]) {
-      parts.push({ type: "unchanged", text: old[--i] })
+      parts.push({ type: "unchanged", text: entryAt(old, --i) })
       j--
-    } else if (j > 0 && (i === 0 || common[i][j - 1] >= common[i - 1][j])) {
-      parts.push({ type: "added", text: now[--j] })
+    } else if (
+      j > 0 &&
+      (i === 0 ||
+        entryAt(entryAt(common, i), j - 1) >=
+          entryAt(entryAt(common, i - 1), j))
+    ) {
+      parts.push({ type: "added", text: entryAt(now, --j) })
     } else {
-      parts.push({ type: "removed", text: old[--i] })
+      parts.push({ type: "removed", text: entryAt(old, --i) })
     }
   }
   return parts.reverse()

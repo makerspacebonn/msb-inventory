@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { AppError } from "./errors"
 import { LongTasks } from "./longTasks"
 import { waitForTask } from "./waitForTask"
@@ -77,7 +78,7 @@ describe("waitForTask", () => {
   const answers = (...list: ({ done: false } | string | Error)[]) => {
     let asked = 0
     const check = async () => {
-      const answer = list[Math.min(asked++, list.length - 1)]
+      const answer = defined(list[Math.min(asked++, list.length - 1)], "answer")
       if (answer instanceof Error) throw answer
       return typeof answer === "string"
         ? ({ done: true, result: answer } as const)

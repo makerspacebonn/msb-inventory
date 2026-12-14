@@ -60,8 +60,9 @@ export function useZoomGestures(
     fingers.current.set(event.pointerId, now)
     gesture.current.moved += Math.hypot(now.x - before.x, now.y - before.y)
 
-    if (others.length === 1) {
-      const other = others[0][1]
+    const [onlyOther] = others
+    if (others.length === 1 && onlyOther) {
+      const [, other] = onlyOther
       const factor =
         Math.hypot(now.x - other.x, now.y - other.y) /
         Math.max(1, Math.hypot(before.x - other.x, before.y - other.y))

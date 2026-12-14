@@ -262,8 +262,9 @@ function createCompositeGlobPattern(): Bun.Glob {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean)
-  if (raw.length === 0) return new Bun.Glob("**/*")
-  if (raw.length === 1) return new Bun.Glob(raw[0])
+  const [only, ...more] = raw
+  if (only === undefined) return new Bun.Glob("**/*")
+  if (more.length === 0) return new Bun.Glob(only)
   return new Bun.Glob(`{${raw.join(",")}}`)
 }
 

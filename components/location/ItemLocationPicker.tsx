@@ -201,7 +201,7 @@ export function ItemLocationPicker({
         isOpening={opening}
         onLocationClick={(location: Location) => goTo(location.id)}
         onBreadcrumbClick={(index) =>
-          goTo(index === -1 ? undefined : locationPath[index].id)
+          goTo(index === -1 ? undefined : locationPath[index]?.id)
         }
         onStartCreate={create.start}
         recentLocations={recentLocationsLoaded ? recentLocations : []}

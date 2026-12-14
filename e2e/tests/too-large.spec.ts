@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { defined } from "../fixtures/defined"
 import { SMALL_PHONE } from "../fixtures/devices"
 import { uniqueName } from "../fixtures/names"
 import { seededLocation, seededLocationPage } from "../fixtures/records"
@@ -24,7 +25,7 @@ async function rejectSaves(page: Page) {
 /** A photo made in the browser: left half red, right half blue */
 async function twoColouredPhoto(page: Page, width: number, height: number) {
   const dataUrl = await page.evaluate(
-    ([w, h]) => {
+    ({ w, h }) => {
       const canvas = document.createElement("canvas")
       canvas.width = w
       canvas.height = h
@@ -36,9 +37,12 @@ async function twoColouredPhoto(page: Page, width: number, height: number) {
       ctx.fillRect(w / 2, 0, w / 2, h)
       return canvas.toDataURL("image/jpeg", 0.9)
     },
-    [width, height],
+    { w: width, h: height },
   )
-  return Buffer.from(dataUrl.split(",")[1], "base64")
+  return Buffer.from(
+    defined(dataUrl.split(",")[1], "the photo's data"),
+    "base64",
+  )
 }
 
 async function choosePhoto(page: Page, buffer: Buffer) {

@@ -29,7 +29,10 @@ export function bumpForAll(messages: readonly string[]): Bump | null {
 export function parseVersion(text: string): Version | null {
   const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(text.trim())
   if (!match) return null
-  return { major: +match[1], minor: +match[2], patch: +match[3] }
+  const [, major, minor, patch] = match
+  if (major === undefined || minor === undefined || patch === undefined)
+    return null
+  return { major: +major, minor: +minor, patch: +patch }
 }
 
 export function nextVersion(current: Version, bump: Bump): string {

@@ -23,7 +23,7 @@ export type LabelTemplate = {
  * manufacturer's data sheet and check the result with a test print
  * ("Rahmen drucken" on the label page).
  */
-export const LABEL_TEMPLATES: LabelTemplate[] = [
+export const LABEL_TEMPLATES: [LabelTemplate, ...LabelTemplate[]] = [
   {
     // 18 labels per A4 sheet. The labels are centred on the sheet with
     // 2.5 mm between the columns, as on comparable 63.5 × 46.6 mm sheets
@@ -266,6 +266,19 @@ function wrap(
 }
 
 /** Shortens the last line with "…" until it fits */
+/** Shortens the last of the lines shown, as more lines follow it */
+function ellipsizeLast(
+  lines: string[],
+  width: number,
+  fontSize: number,
+  bold: boolean,
+  measure: MeasureText,
+) {
+  const last = lines.at(-1)
+  if (last === undefined) return
+  lines[lines.length - 1] = ellipsize(last, width, fontSize, bold, measure)
+}
+
 function ellipsize(
   line: string,
   width: number,
@@ -325,13 +338,7 @@ export function fitLabelText(
       if (room > 0 && !pathCut) {
         const shown = pathLines.slice(0, room)
         if (pathLines.length > room) {
-          shown[room - 1] = ellipsize(
-            shown[room - 1],
-            area.width,
-            pathSize,
-            false,
-            measure,
-          )
+          ellipsizeLast(shown, area.width, pathSize, false, measure)
         }
         lines.push(
           ...shown.map((text) => ({ text, fontSize: pathSize, bold: false })),
@@ -352,13 +359,7 @@ export function fitLabelText(
   )
   const shown = nameLines.slice(0, room)
   if (nameLines.length > room) {
-    shown[room - 1] = ellipsize(
-      shown[room - 1],
-      area.width,
-      minFontSize,
-      true,
-      measure,
-    )
+    ellipsizeLast(shown, area.width, minFontSize, true, measure)
   }
   return shown.map((text) => ({ text, fontSize: minFontSize, bold: true }))
 }

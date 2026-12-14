@@ -29,6 +29,7 @@ export const pictureSrc = (picture: ItemPicture, size?: ImageSize) =>
 function move(pictures: ItemPicture[], from: number, to: number) {
   const next = [...pictures]
   const [picture] = next.splice(from, 1)
+  if (picture === undefined) return pictures
   next.splice(to, 0, picture)
   return next
 }
@@ -49,6 +50,7 @@ export function ItemPicturesField({
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const current = Math.min(selected, value.length - 1)
+  const currentPicture = value[current]
   const canAdd = value.length < MAX_ITEM_PICTURES
 
   const onFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -90,7 +92,7 @@ export function ItemPicturesField({
     />
   )
 
-  if (value.length === 0) {
+  if (currentPicture === undefined) {
     return (
       <>
         <Empty
@@ -117,7 +119,7 @@ export function ItemPicturesField({
       {fileInput}
       <div className="relative">
         <img
-          src={pictureSrc(value[current])}
+          src={pictureSrc(currentPicture)}
           alt={`Bild ${number} von ${value.length}`}
           className="rounded-2xl w-64 aspect-square object-cover"
         />

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import {
   createMarkerTransform,
   type PointPair,
@@ -103,10 +104,13 @@ describe("createMarkerTransform with four or more points", () => {
       [50, 15],
     ]
     const errors = [0.4, -0.3, 0.2, -0.4, 0.3, -0.2, 0.4, -0.3]
-    const pairs = pairsFor(froms, (x, y) => [x + 10, y + 5]).map((pair, i) => ({
-      from: pair.from,
-      to: { x: pair.to.x + errors[i], y: pair.to.y - errors[i] },
-    }))
+    const pairs = pairsFor(froms, (x, y) => [x + 10, y + 5]).map((pair, i) => {
+      const error = defined(errors[i], "error")
+      return {
+        from: pair.from,
+        to: { x: pair.to.x + error, y: pair.to.y - error },
+      }
+    })
     const { x, y } = transformFor(pairs)({ x: 45, y: 55 })
 
     expect(Math.abs(x - 55)).toBeLessThan(0.5)
@@ -243,7 +247,8 @@ describe("transferMarkers", () => {
 
   it("never returns a negative zero", () => {
     const tiny: Transform = () => ({ x: -0.02, y: -0.04 })
-    const [marker] = transferMarkers([{ key: "a", x: 1, y: 1 }], tiny).placed
+    const [placed] = transferMarkers([{ key: "a", x: 1, y: 1 }], tiny).placed
+    const marker = defined(placed, "marker")
     expect(Object.is(marker.x, 0)).toBe(true)
     expect(Object.is(marker.y, 0)).toBe(true)
   })

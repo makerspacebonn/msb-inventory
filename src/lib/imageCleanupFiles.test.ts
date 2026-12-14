@@ -2,6 +2,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { listStoredImages, removeStoredImages } from "./imageCleanupFiles"
 
 // OPS-004
@@ -44,7 +45,7 @@ describe("stored images", () => {
 
   it("removes the images with their resized copies, and nothing else", async () => {
     const [a] = await listStoredImages(root)
-    await removeStoredImages(root, [a])
+    await removeStoredImages(root, [defined(a, "stored image")])
     expect(
       [
         "items/a.jpg",

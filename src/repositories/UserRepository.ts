@@ -149,7 +149,8 @@ export class UserRepository {
       sessions,
       logins,
       collectedLabels: labelSheet.entries.map((entry) => entry.name),
-      changes,
+      // An aggregate without GROUP BY always gives one row
+      changes: changes ?? { count: 0, first: null, last: null },
     }
   }
 

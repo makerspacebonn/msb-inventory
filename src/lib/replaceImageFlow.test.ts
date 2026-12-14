@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import type { ReviewMarker, ReviewSource } from "./markerReview"
 import type { PointPair } from "./markerTransform"
 import {
@@ -255,18 +256,24 @@ describe("startingReview", () => {
   }
 
   it("calculates the new positions from the points", () => {
-    expect(startingReview([drill], shifted, false)[0].position).toEqual({
+    expect(
+      defined(startingReview([drill], shifted, false)[0], "marker").position,
+    ).toEqual({
       x: 60,
       y: 50,
     })
   })
 
   it("starts at the old positions by hand, or when the points don't work", () => {
-    expect(startingReview([drill], shifted, true)[0].position).toEqual({
+    expect(
+      defined(startingReview([drill], shifted, true)[0], "marker").position,
+    ).toEqual({
       x: 50,
       y: 50,
     })
-    expect(startingReview([drill], [], false)[0].position).toEqual({
+    expect(
+      defined(startingReview([drill], [], false)[0], "marker").position,
+    ).toEqual({
       x: 50,
       y: 50,
     })

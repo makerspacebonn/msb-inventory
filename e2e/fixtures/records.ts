@@ -9,6 +9,7 @@ import {
 } from "../../src/drizzle/schema"
 import { hashAccessToken, newAccessToken } from "../../src/lib/accessTokens"
 import { openDatabase } from "./database"
+import { theOne } from "./defined"
 import { uniqueName } from "./names"
 
 // Records a test sets up in the database, and the seed's records by name
@@ -20,11 +21,11 @@ type NewItem = typeof ItemTable.$inferInsert
 
 /** A new item of the test's own; a name, or more of its values */
 export async function addItem(item: string | NewItem): Promise<number> {
-  const [added] = await db
+  const added = await db
     .insert(ItemTable)
     .values(typeof item === "string" ? { name: item } : item)
     .returning({ id: ItemTable.id })
-  return added.id
+  return theOne(added, "the new item").id
 }
 
 /** A new location of the test's own, at the top or inside another */
@@ -33,11 +34,11 @@ export async function addLocation(
   parentId: number | null = null,
   description: string | null = null,
 ): Promise<number> {
-  const [added] = await db
+  const added = await db
     .insert(LocationTable)
     .values({ name, parentId, description })
     .returning({ id: LocationTable.id })
-  return added.id
+  return theOne(added, `the new location "${name}"`).id
 }
 
 export type Member = Awaited<ReturnType<typeof aMember>>
@@ -84,21 +85,13 @@ export async function anAccessToken(userId: string): Promise<string> {
   return token
 }
 
-/** Exactly one record by that name, or the test stops right there */
-function theOne<T>(rows: T[], what: string): T {
-  if (rows.length !== 1) {
-    throw new Error(`${rows.length} seeded records for ${what}, expected 1`)
-  }
-  return rows[0]
-}
-
 /** The id of a seeded item, e.g. "Bohrmaschine Makita" */
 export async function seededItem(name: string): Promise<number> {
   const rows = await db
     .select({ id: ItemTable.id })
     .from(ItemTable)
     .where(eq(ItemTable.name, name))
-  return theOne(rows, `item "${name}"`).id
+  return theOne(rows, `seeded item "${name}"`).id
 }
 
 /** The page of a seeded item, e.g. "/i/1" for "Bohrmaschine Makita" */
@@ -120,7 +113,7 @@ export async function seededLocation(
     .select({ id: LocationTable.id })
     .from(LocationTable)
     .where(and(eq(LocationTable.name, name), inParent))
-  return theOne(rows, `location "${name}"`).id
+  return theOne(rows, `seeded location "${name}"`).id
 }
 
 /** The page of a seeded location, e.g. "/locations?id=1" for "Werkstatt" */

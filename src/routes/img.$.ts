@@ -33,7 +33,8 @@ const IMAGE_TYPES: Record<string, string> = {
  */
 function imageContentType(relativePath: string): string | null {
   const [folder, fileName, ...rest] = relativePath.split(path.sep)
-  if (rest.length > 0 || !fileName || !isImageFolder(folder)) return null
+  if (rest.length > 0 || !folder || !fileName || !isImageFolder(folder))
+    return null
   const extension = path.extname(fileName).slice(1).toLowerCase()
   return IMAGE_TYPES[extension] ?? null
 }

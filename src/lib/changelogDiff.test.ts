@@ -59,8 +59,10 @@ describe("wordDiff", () => {
     fc.assert(
       fc.property(sentence, sentence, (before, after) => {
         const parts = wordDiff(before, after)
-        for (let i = 1; i < parts.length; i++) {
-          expect(parts[i].type).not.toBe(parts[i - 1].type)
+        let previous: (typeof parts)[number] | undefined
+        for (const part of parts) {
+          if (previous) expect(part.type).not.toBe(previous.type)
+          previous = part
         }
       }),
     )

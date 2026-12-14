@@ -1,6 +1,7 @@
 import { getTableName, is } from "drizzle-orm"
 import { PgTable } from "drizzle-orm/pg-core"
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import * as schema from "../drizzle/schema"
 import {
   BACKED_UP_TABLES,
@@ -61,11 +62,14 @@ describe("parseBackupData", () => {
     expect(data.tables.itemViews).toEqual([
       { itemId: 7, day: "2026-02-01", count: 3 },
     ])
-    expect(data.tables.users[0].createdAt).toEqual(
+    const [user] = data.tables.users
+    const [item] = data.tables.items
+    const [change] = data.tables.changelog
+    expect(defined(user, "user").createdAt).toEqual(
       new Date("2026-01-01T00:00:00.000Z"),
     )
-    expect(data.tables.items[0].createdAt).toBeInstanceOf(Date)
-    expect(data.tables.changelog[0].changedAt).toBeInstanceOf(Date)
+    expect(defined(item, "item").createdAt).toBeInstanceOf(Date)
+    expect(defined(change, "change").changedAt).toBeInstanceOf(Date)
     expect(data.tables.categories).toEqual([{ id: 3, name: "Werkzeug" }])
     expect(data.tables.deletedUsers).toEqual([
       { userId: "u2", deletedAt: new Date("2026-02-01T00:00:00.000Z") },

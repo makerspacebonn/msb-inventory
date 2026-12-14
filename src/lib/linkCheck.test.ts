@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import {
   checkLink,
   isPublicAddress,
@@ -71,7 +72,7 @@ function network(
       const entry = answers[url]
       if (!entry) throw new TypeError("fetch failed")
       const answer = Array.isArray(entry)
-        ? (entry[init.method === "HEAD" ? 0 : 1] ?? entry[0])
+        ? defined(entry[init.method === "HEAD" ? 0 : 1] ?? entry[0], "answer")
         : entry
       return new Response(null, {
         status: answer.status,

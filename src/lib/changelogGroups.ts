@@ -22,9 +22,12 @@ export function groupEntries<
       groups.push({ main: entry, others: [] })
     } else if (!seen.has(entry.groupId)) {
       seen.add(entry.groupId)
-      const all = members.get(entry.groupId) ?? []
+      // The entry itself is in its group, so there is always a first one
+      const all = members.get(entry.groupId) ?? [entry]
       const main =
-        all.find((e) => e.changedFields?.includes("imagePath")) ?? all[0]
+        all.find((e) => e.changedFields?.includes("imagePath")) ??
+        all[0] ??
+        entry
       groups.push({ main, others: all.filter((e) => e !== main) })
     }
   }

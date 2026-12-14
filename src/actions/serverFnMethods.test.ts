@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 
 // Server functions use GET unless told otherwise, and browsers and proxies
 // may repeat a GET on their own (OPS-005: several backups from one tap).
@@ -15,9 +16,10 @@ function serverFunctions() {
     for (const match of source.matchAll(
       /export const (\w+) = createServerFn\(([^)]*)\)/g,
     )) {
+      const [, name, options] = match
       found.push({
-        name: match[1],
-        method: match[2].includes('"POST"') ? "POST" : "GET",
+        name: defined(name, "name"),
+        method: defined(options, "options").includes('"POST"') ? "POST" : "GET",
       })
     }
   }
@@ -45,8 +47,9 @@ describe("server function input", () => {
       if (!file.endsWith("Actions.ts")) continue
       const source = fs.readFileSync(path.join(__dirname, file), "utf8")
       for (const match of source.matchAll(/\.validator\(\s*([^\n]{0,40})/g)) {
-        if (!match[1].startsWith("input(")) {
-          unchecked.push(`${file}: .validator(${match[1]}`)
+        const validator = defined(match[1], "validator")
+        if (!validator.startsWith("input(")) {
+          unchecked.push(`${file}: .validator(${validator}`)
         }
       }
     }

@@ -16,7 +16,7 @@ export function byUrgency<T extends { startedAt: Date; dueAt: Date }>(
   lendings: T[],
   now: Date,
 ): T[] {
-  const key = (lending: T) =>
+  const key = (lending: T): [number, number] =>
     isAnnounced(lending, now)
       ? [1, lending.startedAt.getTime()]
       : [0, lending.dueAt.getTime()]

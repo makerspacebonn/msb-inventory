@@ -39,7 +39,7 @@ function MyLendingsPage() {
           row={(lending) => <MyLendingRow lending={lending} />}
           line={(lending) => <DueText lending={lending} />}
           groupAction={([first]) =>
-            first.together && (
+            first?.together && (
               <EndTogetherButton
                 together={first.together}
                 announced={isAnnounced(first, new Date())}

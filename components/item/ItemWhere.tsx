@@ -14,11 +14,11 @@ export function ItemWhere({ item, canEdit }: { item: Item; canEdit: boolean }) {
   const { seesLocations } = useRouteContext({ from: "__root__" })
   const chain = item.locationChain ?? []
   if (!seesLocations) return <LocationNeedsLogin />
-  if (chain.length === 0) {
-    return <LocationEmpty itemId={item.id} canAdd={canEdit} />
-  }
   // The chain starts with the innermost location
   const [inner, ...outer] = chain
+  if (inner === undefined) {
+    return <LocationEmpty itemId={item.id} canAdd={canEdit} />
+  }
   const way = [...chain].reverse()
   // A missing item isn't where the photo shows; it was there last (UX-047)
   const missing = item.missingSince !== null

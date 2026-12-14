@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
+import { defined } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
 import { uniqueName, uniqueWord } from "../fixtures/names"
 import { addItem } from "../fixtures/records"
@@ -177,14 +178,16 @@ test.describe("Item properties", () => {
       [name, value],
       [same, value],
       [other, `${uniqueWord()} mm`],
-    ]) {
+    ] as const) {
       await addItem({
         name: item,
         properties: [{ name: "Durchmesser", value: diameter }],
       })
     }
 
-    await page.goto(`/items?q=${encodeURIComponent(value.split(" ")[0])}`)
+    await page.goto(
+      `/items?q=${encodeURIComponent(defined(value.split(" ")[0], "the word"))}`,
+    )
     const results = page.getByRole("main").getByRole("link")
     await expect(results.filter({ hasText: name })).toHaveCount(1)
     await expect(results.filter({ hasText: same })).toHaveCount(1)

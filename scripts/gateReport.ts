@@ -73,10 +73,10 @@ export function vitestCounts(json: string | null): string | null {
 /** Playwright's junit.xml: the attributes of the root <testsuites> element. */
 export function junitCounts(xml: string | null): string | null {
   if (xml === null) return null
-  const root = xml.match(/<testsuites\b([^>]*)>/)
-  if (!root) return null
+  const attributes = xml.match(/<testsuites\b([^>]*)>/)?.[1]
+  if (attributes === undefined) return null
   const attr = (name: string) =>
-    firstNumber(root[1], new RegExp(`\\b${name}="(\\d+)"`))
+    firstNumber(attributes, new RegExp(`\\b${name}="(\\d+)"`))
   const tests = attr("tests")
   const failures = attr("failures")
   const errors = attr("errors")

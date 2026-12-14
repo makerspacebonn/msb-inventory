@@ -82,6 +82,7 @@ export function ScanReturn<T extends Scanned>({
   const { saving, save } = useSaveAndReload()
   const navigate = useNavigate()
   const count = collected.length
+  const only = count === 1 ? collected[0] : undefined
 
   const onScan = async (text: string) => {
     const outcome = scanOutcome(
@@ -148,8 +149,8 @@ export function ScanReturn<T extends Scanned>({
             onClick={submit}
           >
             <Undo2Icon />
-            {count === 1
-              ? `${collected[0].item.name} ${texts.verb}`
+            {only
+              ? `${only.item.name} ${texts.verb}`
               : `Alle ${count} ${texts.verb}`}
           </Button>
         </section>

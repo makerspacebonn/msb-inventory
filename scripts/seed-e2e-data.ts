@@ -219,6 +219,13 @@ const TEST_ITEMS = [
   },
 ]
 
+/** The entry for `i`, going round the list again after its end */
+function cycle<T>(list: readonly T[], i: number): T {
+  const entry = list[i % list.length]
+  if (entry === undefined) throw new Error("cycle: the list is empty")
+  return entry
+}
+
 // Generate additional items for pagination testing
 for (let i = 11; i <= 35; i++) {
   const categories = [
@@ -234,11 +241,11 @@ for (let i = 11; i <= 35; i++) {
     id: i,
     name: `Test Item ${i}`,
     description: `Beschreibung für Test Item ${i}`,
-    locationId: locations[i % locations.length],
-    tags: [`Tag${i}`, categories[i % categories.length]],
+    locationId: cycle(locations, i),
+    tags: [`Tag${i}`, cycle(categories, i)],
     manufacturer: `Hersteller ${i % 5}`,
     model: `Model-${i}`,
-    category: categories[i % categories.length],
+    category: cycle(categories, i),
   })
 }
 

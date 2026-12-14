@@ -33,8 +33,12 @@ export function fromBonnInput(value: string): Date | null {
 function wallTimeAsUtc(value: string): number | null {
   const match = DATETIME_LOCAL.exec(value)
   if (!match) return null
-  const [y, m, d, h, min] = match.slice(1).map(Number)
-  return Date.UTC(y, m - 1, d, h, min)
+  return utcOf(match.slice(1))
+}
+
+/** Year, month, day, hour and minute given as text, read as UTC */
+function utcOf([y, m, d, h, min]: (string | undefined)[]): number {
+  return Date.UTC(Number(y), Number(m) - 1, Number(d), Number(h), Number(min))
 }
 
 /**
@@ -55,14 +59,13 @@ function isWallTime(moment: Date, value: string): boolean {
 function bonnOffset(moment: number): number {
   // Wall clock minutes only: start from the moment's whole minute
   const minute = moment - (((moment % 60_000) + 60_000) % 60_000)
-  const [y, m, d, h, min] = toBonnInput(new Date(minute))
-    .split(/[-T:]/)
-    .map(Number)
-  return Date.UTC(y, m - 1, d, h, min) - minute
+  return utcOf(toBonnInput(new Date(minute)).split(/[-T:]/)) - minute
 }
 
 /** "2026-12-17" three days after "2026-12-14" */
 export function addDays(day: string, days: number): string {
-  const [y, m, d] = day.split("-").map(Number)
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
+  const [y, m, d] = day.split("-")
+  return new Date(Date.UTC(Number(y), Number(m) - 1, Number(d) + days))
+    .toISOString()
+    .slice(0, 10)
 }

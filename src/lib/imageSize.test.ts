@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import {
   ENCODE_STEPS,
   type EncodeStep,
@@ -73,27 +74,29 @@ describe("encodeWithinBudget", () => {
     const result = encodeWithinBudget(encodeBusy)
     expect(result.length).toBeLessThanOrEqual(MAX_IMAGE_DATA_URL_LENGTH)
     // A 1600 px detailed photo doesn't fit at the first step
-    expect(encodeBusy(ENCODE_STEPS[0]).length).toBeGreaterThan(
-      MAX_IMAGE_DATA_URL_LENGTH,
-    )
+    const first = defined(ENCODE_STEPS[0], "first step")
+    expect(encodeBusy(first).length).toBeGreaterThan(MAX_IMAGE_DATA_URL_LENGTH)
   })
 
   it("returns the smallest step when nothing fits", () => {
     const last = ENCODE_STEPS.at(-1)
     const result = encodeWithinBudget(() => "x".repeat(10 ** 7))
     expect(result).toHaveLength(10 ** 7)
-    expect(last?.maxSide).toBeLessThan(ENCODE_STEPS[0].maxSide)
+    expect(last?.maxSide).toBeLessThan(
+      defined(ENCODE_STEPS[0], "first step").maxSide,
+    )
   })
 
   it("only ever gets smaller from step to step", () => {
-    for (const [a, b] of ENCODE_STEPS.slice(1).map((s, i) => [
-      ENCODE_STEPS[i],
-      s,
-    ])) {
-      expect(b.maxSide).toBeLessThanOrEqual(a.maxSide)
-      expect(b.maxSide * b.maxSide * b.quality).toBeLessThan(
-        a.maxSide * a.maxSide * a.quality,
-      )
+    let a: (typeof ENCODE_STEPS)[number] | undefined
+    for (const b of ENCODE_STEPS) {
+      if (a) {
+        expect(b.maxSide).toBeLessThanOrEqual(a.maxSide)
+        expect(b.maxSide * b.maxSide * b.quality).toBeLessThan(
+          a.maxSide * a.maxSide * a.quality,
+        )
+      }
+      a = b
     }
   })
 

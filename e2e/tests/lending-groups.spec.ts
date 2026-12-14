@@ -5,6 +5,7 @@ import { LendingTable } from "../../src/drizzle/schema"
 import { LendingRepository } from "../../src/repositories/LendingRepository"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { defined } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
 import {
   announceFor,
@@ -27,7 +28,7 @@ type Borrower = { userId: string } | { externalName: string }
 /** Items lent together, started some days ago or announced (negative) */
 async function lentTogether(
   borrower: Borrower,
-  names: string[],
+  names: readonly string[],
   startedDaysAgo = 1,
 ): Promise<{ together: string; itemIds: number[] }> {
   const together = randomUUID()
@@ -75,7 +76,7 @@ test.describe("Lent together: in one step", () => {
       uniqueName("Beamer"),
       uniqueName("Leinwand"),
       uniqueName("HDMI-Kabel"),
-    ]
+    ] as const
     const { itemIds } = await lentTogether({ userId: member.id }, names)
 
     await page.goto("/lendings")
@@ -98,7 +99,7 @@ test.describe("Lent together: in one step", () => {
 
   test("an announced group is called off at once", async ({ browser }) => {
     const { member, page } = await asMember(browser)
-    const names = [uniqueName("Pavillon"), uniqueName("Bierbank")]
+    const names = [uniqueName("Pavillon"), uniqueName("Bierbank")] as const
     const { itemIds } = await lentTogether({ userId: member.id }, names, -2)
 
     await page.goto("/lendings")
@@ -117,7 +118,7 @@ test.describe("Lent together: in one step", () => {
   test("a lending admin takes back an external party's group", async ({
     adminPage: admin,
   }) => {
-    const names = [uniqueName("Mikro"), uniqueName("Ständer")]
+    const names = [uniqueName("Mikro"), uniqueName("Ständer")] as const
     const { itemIds } = await lentTogether(
       { externalName: uniqueName("Kita") },
       names,
@@ -136,13 +137,18 @@ test.describe("Lent together: in one step", () => {
   test("a lending admin moves the return of a group, all or none (LEND-009)", async ({
     adminPage: admin,
   }) => {
-    const names = [uniqueName("Zelt"), uniqueName("Heringe")]
+    const names = [uniqueName("Zelt"), uniqueName("Heringe")] as const
     const { together, itemIds } = await lentTogether(
       { externalName: uniqueName("Pfadfinder") },
       names,
     )
     // Someone else has announced the tent for later
-    await announceFor((await aMember()).id, itemIds[0], 5, 2)
+    await announceFor(
+      (await aMember()).id,
+      defined(itemIds[0], "the tent's id"),
+      5,
+      2,
+    )
     const dues = async () =>
       (
         await db
@@ -198,7 +204,7 @@ test.describe("Lent together: in one step", () => {
     adminPage: admin,
   }) => {
     const { page } = await asMember(browser)
-    const names = [uniqueName("Hüpfburg"), uniqueName("Gebläse")]
+    const names = [uniqueName("Hüpfburg"), uniqueName("Gebläse")] as const
     const ids = [await addItem(names[0]), await addItem(names[1])]
     const title = uniqueName("Sommerfest")
 

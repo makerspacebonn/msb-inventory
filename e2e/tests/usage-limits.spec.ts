@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
+import { defined } from "../fixtures/defined"
 import { uniqueName } from "../fixtures/names"
 import { repeatRequest } from "../fixtures/repeatRequest"
 
@@ -85,8 +86,11 @@ test("a list can't be requested in arbitrary length", async ({ page }) => {
   const ask = (pageSize: number) =>
     page.request.get(encodeURI(url.replace(/\b24\b/, `${pageSize}`)), {
       headers: {
-        accept: headers.accept,
-        "x-tsr-serverfn": headers["x-tsr-serverfn"],
+        accept: defined(headers.accept, "the accept header"),
+        "x-tsr-serverfn": defined(
+          headers["x-tsr-serverfn"],
+          "the x-tsr-serverfn header",
+        ),
       },
     })
   // A refusal has the status 200, too, so the content has to show it

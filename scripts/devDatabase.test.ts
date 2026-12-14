@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 
 // SEC-004: the development database is only for the developer's own computer,
 // and its password isn't in the (public) repository
@@ -23,7 +24,7 @@ describe("development database", () => {
         ...read(file).matchAll(
           /^\s*(?:- )?POSTGRES_PASSWORD[=:][ \t]*(\S.*)/gm,
         ),
-      ].map((match) => match[1])
+      ].map((match) => defined(match[1], "password"))
       // Only references to the variable. Not even a comment in .env_example:
       // Docker would take it as the password
       expect(

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import z from "zod/v4"
+import { defined } from "@/src/test/defined"
 import { askAboutImages } from "./aiClient"
 import type { AiModel } from "./aiConfig"
 import { log } from "./log"
@@ -28,7 +29,8 @@ function ask(replies: Record<string, Reply>, timeoutMs = 55_000) {
     answer,
     fetch: async (url, init) => {
       requests.push({ url, init })
-      return replies[new URL(url).hostname.split(".")[0]]()
+      const model = defined(new URL(url).hostname.split(".")[0], "host")
+      return defined(replies[model], `reply of ${model}`)()
     },
   })
   return { result, requests }
@@ -46,7 +48,7 @@ describe("askAboutImages", () => {
     const { result, requests } = ask({ first: good })
     expect(await result).toEqual({ name: "Drill" })
 
-    const [{ url, init }] = requests
+    const { url, init } = defined(requests[0], "request")
     expect(url).toBe("http://first.test/v1/chat/completions")
     expect(new Headers(init.headers).get("authorization")).toBe(
       "Bearer key-first",

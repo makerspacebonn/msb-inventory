@@ -39,6 +39,7 @@ export class ChangelogRepository {
         groupId: change.groupId ?? null,
       })
       .returning()
+    if (!result) throw new Error("Inserting the change returned nothing")
     return result
   }
 

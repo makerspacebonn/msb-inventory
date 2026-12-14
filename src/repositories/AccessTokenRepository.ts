@@ -30,6 +30,7 @@ export class AccessTokenRepository {
       .insert(AccessTokenTable)
       .values({ userId, name, tokenHash })
       .returning(info)
+    if (!row) throw new Error("Inserting the token returned nothing")
     return row
   }
 

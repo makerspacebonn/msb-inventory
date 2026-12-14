@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { type LabelBitmap, renderLabel, wrapText } from "./labelBitmap"
 
 // Roll sizes the printers report (2026-12-03): P21 14 × 40 mm, and the
@@ -32,7 +33,7 @@ function render(
 }
 
 function isBlack(bmp: LabelBitmap, x: number, y: number): boolean {
-  const byte = bmp.data[y * (bmp.widthPx / 8) + (x >> 3)]
+  const byte = defined(bmp.data[y * (bmp.widthPx / 8) + (x >> 3)], "byte")
   return ((byte >> (7 - (x & 7))) & 1) === 0
 }
 

@@ -15,13 +15,12 @@ let heading: { title: string; line: number } | null = null
 readFileSync(BACKLOG, "utf8")
   .split("\n")
   .forEach((text, index) => {
-    const match = text.match(/^### (.+)$/)
-    if (match) heading = { title: match[1].trim(), line: index + 1 }
-    const priority = text.match(/^\*\*Priority:\*\*\s*(\w+)/)
-    if (priority && heading) {
+    const title = text.match(/^### (.+)$/)?.[1]
+    if (title !== undefined) heading = { title: title.trim(), line: index + 1 }
+    const priority = text.match(/^\*\*Priority:\*\*\s*(\w+)/)?.[1]
+    if (priority !== undefined && heading) {
       // Finished items keep their entry, marked "✅ COMPLETED <date>"
-      if (!heading.title.includes("✅"))
-        items.push({ ...heading, priority: priority[1] })
+      if (!heading.title.includes("✅")) items.push({ ...heading, priority })
       heading = null
     }
   })

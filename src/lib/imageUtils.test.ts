@@ -3,6 +3,7 @@ import os from "node:os"
 import path from "node:path"
 import sharp from "sharp"
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { shrinkImage } from "./imageShrink"
 import { MAX_IMAGE_SIDE } from "./imageSize"
 import { MAX_UPLOAD_BYTES, readImageUpload, storeImage } from "./imageUtils"
@@ -148,7 +149,7 @@ describe("storeImage", () => {
 
   it("stops a person who uploads without end", async () => {
     const upload = dataUrl(await blank().png().toBuffer())
-    const perHour = UPLOAD_LIMITS[0].count
+    const perHour = defined(UPLOAD_LIMITS[0], "upload limit").count
     for (let i = 0; i < perHour; i++)
       await storeImage(upload, "items", "script")
     await expect(storeImage(upload, "items", "script")).rejects.toMatchObject({

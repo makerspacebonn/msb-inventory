@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { defined } from "@/src/test/defined"
 import { fromBonnInput } from "./lending"
 import { log } from "./log"
 import { type Mailer, type ReminderStore, sendReminders } from "./reminderJob"
@@ -88,8 +89,9 @@ describe("sendReminders (LEND-007)", () => {
       aLending({ email: null, borrower: "Kita Nord (extern)" }),
     ])
     expect(await run("2026-12-16T08:00")).toBe(1)
-    expect(mails[0].to).toBe("admin@example.org")
-    expect(mails[0].text).toContain("Kita Nord (extern)")
+    const overview = defined(mails[0], "overview mail")
+    expect(overview.to).toBe("admin@example.org")
+    expect(overview.text).toContain("Kita Nord (extern)")
   })
 
   it("nothing overdue: no overview", async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { itemsFor, withoutLocation } from "./hiddenLocations"
 
 const placed = {
@@ -45,6 +46,7 @@ describe("itemsFor", () => {
   })
 
   it("leaves them out for everyone else", () => {
-    expect(itemsFor(false, [placed])[0].locationName).toBeNull()
+    const [shown] = itemsFor(false, [placed])
+    expect(defined(shown, "item").locationName).toBeNull()
   })
 })

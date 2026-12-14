@@ -17,6 +17,8 @@ export function input<S extends z.ZodType>(
     const result = schema.safeParse(value)
     if (result.success) return result.data
     const [issue] = result.error.issues
+    // A failed parse always has an issue; the fallback only keeps it an AppError
+    if (!issue) throw new AppError("INVALID_INPUT", "Ungültige Eingabe")
     const field = issue.path.map(String).join(".")
     // Zod's message says what is wrong, e.g. "Ungültige Eingabe: erwartet Zahl"
     throw new AppError(

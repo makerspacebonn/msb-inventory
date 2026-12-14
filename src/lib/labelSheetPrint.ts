@@ -57,7 +57,7 @@ export function readSheetSettings(stored: unknown): SheetSettings | null {
 
 /** The chosen sheet type; an unknown one falls back to the first */
 export const templateFor = (settings: SheetSettings): LabelTemplate =>
-  findTemplate(settings.templateId) ?? (LABEL_TEMPLATES[0] as LabelTemplate)
+  findTemplate(settings.templateId) ?? LABEL_TEMPLATES[0]
 
 export const offsetFor = (
   settings: SheetSettings,

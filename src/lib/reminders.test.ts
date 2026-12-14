@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { fromBonnInput } from "./lending"
 import {
   digestKey,
@@ -99,23 +100,26 @@ describe("reminderMails", () => {
       "anna@example.org",
       "ben@example.org",
     ])
-    expect(mails[0].subject).toBe(
+    const toAnna = defined(mails[0], "mail to Anna")
+    const toBen = defined(mails[1], "mail to Ben")
+    expect(toAnna.subject).toBe(
       "Überfällig: 2 ausgeliehene Sachen bitte zurückbringen",
     )
     for (const { item } of anna) {
-      expect(mails[0].text).toContain(`${BASE}/i/${item.id}`)
+      expect(toAnna.text).toContain(`${BASE}/i/${item.id}`)
     }
-    expect(mails[1].subject).toBe(
+    expect(toBen.subject).toBe(
       `Überfällig: „${ben.item.name}“ bitte zurückbringen`,
     )
   })
 
   it("the reminder before the end", () => {
     const lending = aLending({ item: { id: 7, name: "Beamer" } })
-    const [{ mail, keys }] = reminderMails(
+    const [reminder] = reminderMails(
       remindersDue([lending], at("2026-12-14T08:00")),
       BASE,
     )
+    const { mail, keys } = defined(reminder, "reminder")
     expect(keys).toEqual([`before:${lending.id}`])
     expect(mail).toEqual({
       to: "anna@example.org",

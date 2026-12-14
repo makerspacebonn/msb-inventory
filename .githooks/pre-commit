@@ -1,0 +1,9 @@
+#!/bin/sh
+# ARCH-010: stops a commit whose staged files have lint or format problems.
+# Installed by `bun install` (the "prepare" script sets core.hooksPath)
+if ! bunx biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true; then
+  echo "" >&2
+  echo "Commit stopped: lint or format problems above." >&2
+  echo "Most are fixed by: bunx biome check --write ." >&2
+  exit 1
+fi

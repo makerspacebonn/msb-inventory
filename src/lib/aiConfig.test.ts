@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { parseAiConfig } from "./aiConfig"
 
 const labels = (env: Record<string, string>) =>
@@ -45,7 +46,7 @@ describe("parseAiConfig", () => {
       AI_MODELS: "ollama/gemma4",
       OLLAMA_BASE_URL: "http://localhost:11434/v1",
     })
-    expect(models[0].apiKey).toBeNull()
+    expect(defined(models[0], "model").apiKey).toBeNull()
   })
 
   it("lists every problem at once, without any key", () => {

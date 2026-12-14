@@ -9,6 +9,7 @@ import {
 import { openMenu } from "../fixtures/app"
 import { expect, TEST_ADMIN, TEST_USER, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { theOne } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
 import { chooseMore } from "../fixtures/itemPage"
 import { bonnDay, dayCell, lendTo, openLendDialog } from "../fixtures/lending"
@@ -46,7 +47,7 @@ test.describe("Lending together", () => {
     authenticatedPage: page,
     adminPage: admin,
   }) => {
-    const names = [uniqueName("Mikrofon"), uniqueName("Mischpult")]
+    const names = [uniqueName("Mikrofon"), uniqueName("Mischpult")] as const
     const ids = [await addItem(names[0]), await addItem(names[1])]
     for (const id of ids) await collect(page, id)
 
@@ -161,13 +162,16 @@ test.describe("Lending together", () => {
     const parts = [
       uniqueName("Lautsprecher links"),
       uniqueName("Lautsprecher rechts"),
-    ]
+    ] as const
     const ids = [await addItem(parts[0]), await addItem(parts[1])]
     const setName = uniqueName("Boxenset")
-    const [group] = await db
-      .insert(ItemGroupTable)
-      .values({ name: setName, kind: "set" })
-      .returning({ id: ItemGroupTable.id })
+    const group = theOne(
+      await db
+        .insert(ItemGroupTable)
+        .values({ name: setName, kind: "set" })
+        .returning({ id: ItemGroupTable.id }),
+      "the new set",
+    )
     await db
       .insert(ItemGroupMemberTable)
       .values(ids.map((itemId) => ({ groupId: group.id, itemId })))

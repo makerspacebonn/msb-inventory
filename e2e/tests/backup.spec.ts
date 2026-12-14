@@ -11,6 +11,7 @@ import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { FAR_AWAY, recentBonnTime } from "../fixtures/bonnTime"
 import { gotoSeededEntry } from "../fixtures/changelog"
 import { openDatabase } from "../fixtures/database"
+import { theOne } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
 import { uniqueName, uniqueWord } from "../fixtures/names"
 import { seededItemPage } from "../fixtures/records"
@@ -126,19 +127,28 @@ test.describe("Backup", () => {
 
     // And a lending (LEND-001)
     const db = openDatabase()
-    const [admin] = await db
-      .select({ id: UserTable.id })
-      .from(UserTable)
-      .where(eq(UserTable.email, TEST_ADMIN.email))
-    const [lentItem] = await db
-      .insert(ItemTable)
-      .values({ name: uniqueName("Im Backup ausgeliehen") })
-      .returning({ id: ItemTable.id })
+    const admin = theOne(
+      await db
+        .select({ id: UserTable.id })
+        .from(UserTable)
+        .where(eq(UserTable.email, TEST_ADMIN.email)),
+      "the seeded admin",
+    )
+    const lentItem = theOne(
+      await db
+        .insert(ItemTable)
+        .values({ name: uniqueName("Im Backup ausgeliehen") })
+        .returning({ id: ItemTable.id }),
+      "the new item",
+    )
     const dueAt = new Date("2027-01-15T17:00:00Z")
-    const [lending] = await db
-      .insert(LendingTable)
-      .values({ itemId: lentItem.id, userId: admin.id, dueAt })
-      .returning({ id: LendingTable.id })
+    const lending = theOne(
+      await db
+        .insert(LendingTable)
+        .values({ itemId: lentItem.id, userId: admin.id, dueAt })
+        .returning({ id: LendingTable.id }),
+      "the new lending",
+    )
 
     // And synonyms (UX-062)
     const synonyms = [uniqueWord("Gesichert"), uniqueWord("Gerettet")]
@@ -208,10 +218,11 @@ test.describe("Backup", () => {
   }) => {
     test.setTimeout(60000)
     const db = openDatabase()
-    const [deleted, lost] = ["Gelöscht", "Verloren"].map((name) => {
+    const anAccount = (name: string) => {
       const id = randomUUID()
       return { id, name: uniqueName(name), email: `${id}@example.com` }
-    })
+    }
+    const [deleted, lost] = [anAccount("Gelöscht"), anAccount("Verloren")]
     const ids = [deleted.id, lost.id]
     try {
       await db.insert(UserTable).values([deleted, lost])

@@ -148,10 +148,10 @@ async function askModel<T>(
       details,
     )
   const completion = completionSchema.safeParse(parseJson(text))
-  if (!completion.success) throw unusable("not a chat completion")
-  const result = answer.safeParse(
-    parseJson(completion.data.choices[0].message.content),
-  )
+  // The schema asks for at least one choice
+  const [choice] = completion.success ? completion.data.choices : []
+  if (!choice) throw unusable("not a chat completion")
+  const result = answer.safeParse(parseJson(choice.message.content))
   if (!result.success) {
     // Where it's wrong, not the answer itself
     const fields = result.error.issues.map((i) => i.path.join(".") || "answer")

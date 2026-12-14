@@ -134,7 +134,7 @@ function RouteComponent() {
   }
 
   const handleBreadcrumbClick = (index: number) =>
-    goToLocation(index === -1 ? undefined : locationPath[index].id)
+    goToLocation(index === -1 ? undefined : locationPath[index]?.id)
 
   // View: Marker placement on parent location
   if (

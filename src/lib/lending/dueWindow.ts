@@ -100,7 +100,10 @@ export function dueInWindow(
   due: Date,
   allowed: DueWindow,
 ): { day: string; time: string } {
-  const [dueDay, dueTime] = toBonnInput(due).split("T")
+  // "YYYY-MM-DDTHH:MM": the day before the T, the time after it
+  const dueInput = toBonnInput(due)
+  const dueDay = dueInput.slice(0, 10)
+  const dueTime = dueInput.slice(11)
   const day = isDueDay(dueDay, allowed) ? dueDay : allowed.firstDay
   return { day, time: clampDueTime(day, dueTime, allowed) }
 }

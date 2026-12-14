@@ -3,6 +3,7 @@ import { z } from "zod"
 import type { Item } from "@/src/app/types"
 import {
   type ActivityStats,
+  firstDay,
   lastDays,
   parsePeriod,
   parseViewPeriod,
@@ -31,12 +32,13 @@ export const fetchActivityStats = createServerFn()
   .validator(input(z.number().transform(parsePeriod)))
   .handler(async ({ data: period, context }): Promise<ActivityStats> => {
     const days = lastDays(period)
+    const since = firstDay(days)
     const stats = new StatsRepository()
     const [searches, views, changes, perUser] = await Promise.all([
-      stats.searchesSince(days[0]),
-      stats.viewsSince(days[0]),
-      stats.changesSince(days[0]),
-      context.isLoggedIn ? stats.changesPerUserSince(days[0]) : null,
+      stats.searchesSince(since),
+      stats.viewsSince(since),
+      stats.changesSince(since),
+      context.isLoggedIn ? stats.changesPerUserSince(since) : null,
     ])
     return summarizeActivity(days, { searches, views, changes, perUser })
   })

@@ -62,18 +62,23 @@ Some functions and components mix high-level steps with low-level details, for e
 - [ ] The app works as before
 - [ ] The principle is documented in the development rules, so new code follows it
 
-### ARCH-010: Catch problems before they are committed
+### ARCH-010: Catch problems before they are committed ✅ COMPLETED 2026-12-14
 **Priority:** Low
 
 **Description:**
 Formatting and lint problems are only noticed when someone runs the checks by hand, and some classes of bugs (such as reading past the end of a list) are not reported by the type checker at all. Newly published package versions are installed right away, before the community has had a chance to spot a compromised release. These problems should be caught before code is committed or a dependency is installed.
 
 **Acceptance Criteria:**
-- [ ] A commit with lint or formatting problems is stopped, with a message saying what to fix
-- [ ] Setting this up on a new clone takes one documented command
-- [ ] The type checker reports possibly missing values when reading from lists and maps
-- [ ] Package versions younger than one day are not installed
-- [ ] The app works as before
+- [x] A commit with lint or formatting problems is stopped, with a message saying what to fix
+- [x] Setting this up on a new clone takes one documented command
+- [x] The type checker reports possibly missing values when reading from lists and maps
+- [x] Package versions younger than one day are not installed
+- [x] The app works as before
+
+**Implementation notes:**
+- `.githooks/pre-commit` runs `biome check --staged` and says how to fix; `bun install` turns it on (`prepare` sets `core.hooksPath`, skipped without git, e.g. in the Docker build). Documented in `docs/Development.md`
+- `noUncheckedIndexedAccess` in `tsconfig.json`: 334 places fixed without non-null assertions; guards and destructuring in app code, `entryAt` (`src/lib/entryAt.ts`) for tables the code builds itself, `defined` for tests (`src/test/defined.ts`, `e2e/fixtures/defined.ts`). Former crashes on missing values (stats chart without days, breadcrumb out of range, a label without a slot) now skip or throw a named error
+- `bunfig.toml` `minimumReleaseAge = 86400`: a version published the day before was refused (checked 2026-12-14); Renovate waits a day as well (`minimumReleaseAge` in `renovate.json`)
 
 ---
 

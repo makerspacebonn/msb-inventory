@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { newNonce, securityHeaders } from "./securityHeaders"
 
 function directives(csp: string): Map<string, string[]> {
   return new Map(
     csp.split(";").map((part) => {
       const [name, ...values] = part.trim().split(/\s+/)
-      return [name, values]
+      return [defined(name, "directive"), values]
     }),
   )
 }
 
 describe("securityHeaders in production", () => {
   const headers = securityHeaders({ nonce: "abc123", production: true })
-  const csp = directives(headers["Content-Security-Policy"])
+  const csp = directives(defined(headers["Content-Security-Policy"], "CSP"))
 
   it("allows only the app's own scripts and those carrying the nonce", () => {
     expect(csp.get("script-src")).toEqual([

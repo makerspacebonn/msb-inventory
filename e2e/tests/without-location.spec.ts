@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 import { itemLink } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
+import { defined } from "../fixtures/defined"
 import { uniqueName } from "../fixtures/names"
 import { addItem } from "../fixtures/records"
 
@@ -34,7 +35,7 @@ test.describe("Items without a location", () => {
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Einsortieren")
-    const token = name.split(" ")[1]
+    const token = defined(name.split(" ")[1], "the name's unique word")
     await addItem(name)
 
     const search = page.getByRole("searchbox", { name: "Items suchen" })

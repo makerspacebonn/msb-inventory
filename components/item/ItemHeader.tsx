@@ -37,7 +37,8 @@ export function ItemHeader({ item }: { item: Item }) {
 
 function ItemPhotos({ item }: { item: Item }) {
   const paths = picturePaths(item)
-  if (paths.length === 0) return null
+  const [first] = paths
+  if (first === undefined) return null
   return (
     <PhotoViewer
       title={item.name}
@@ -55,7 +56,7 @@ function ItemPhotos({ item }: { item: Item }) {
         className="relative size-22 shrink-0 overflow-hidden rounded-xl border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         <img
-          src={imageUrl("items", paths[0], "s")}
+          src={imageUrl("items", first, "s")}
           alt={item.name}
           width={88}
           height={88}

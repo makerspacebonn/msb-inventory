@@ -72,16 +72,18 @@ export function LineChart({ title, days, series }: LineChartProps) {
   useEffect(() => {
     const element = wrapper.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(Math.floor(entry.contentRect.width)),
-    )
+    const observer = new ResizeObserver(([entry]) => {
+      // Only one element is observed, so there is at most one entry
+      if (entry) setWidth(Math.floor(entry.contentRect.width))
+    })
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
 
   const max = Math.max(0, ...series.flatMap((s) => s.values))
   const ticks = niceTicks(max)
-  const top = ticks[ticks.length - 1]
+  // niceTicks always returns at least [0, 1]
+  const top = ticks.at(-1) ?? 1
   const plotWidth = Math.max(0, width - PAD.left - PAD.right)
   const plotHeight = HEIGHT - PAD.top - PAD.bottom
   const x = (i: number) =>
@@ -103,6 +105,9 @@ export function LineChart({ title, days, series }: LineChartProps) {
   // SVG paints in order, so the first series ends up in front
   const backToFront = [...series].reverse()
   const shown = active ?? null
+  const shownDay = shown === null ? undefined : days[shown]
+  // One series gets its area filled
+  const onlySeries = series.length === 1 ? series[0] : undefined
   const tooltipLeft =
     shown === null ? 0 : Math.min(Math.max(x(shown) - 80, 0), width - 160)
 
@@ -189,22 +194,27 @@ export function LineChart({ title, days, series }: LineChartProps) {
                 </text>
               </g>
             ))}
-            {xLabelIndexes(days.length, plotWidth).map((i) => (
-              <text
-                key={days[i]}
-                x={x(i)}
-                y={HEIGHT - 6}
-                textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
-                className="fill-muted-foreground text-sm tabular-nums"
-              >
-                {formatShortDay(days[i])}
-              </text>
-            ))}
+            {xLabelIndexes(days.length, plotWidth).map((i) => {
+              const day = days[i]
+              // Without days there is no label to write
+              if (day === undefined) return null
+              return (
+                <text
+                  key={day}
+                  x={x(i)}
+                  y={HEIGHT - 6}
+                  textAnchor={i === 0 ? "start" : i === last ? "end" : "middle"}
+                  className="fill-muted-foreground text-sm tabular-nums"
+                >
+                  {formatShortDay(day)}
+                </text>
+              )
+            })}
 
-            {series.length === 1 && (
+            {onlySeries && (
               <path
-                d={`${path(series[0].values)}L${x(last)},${y(0)}L${x(0)},${y(0)}Z`}
-                fill={series[0].color}
+                d={`${path(onlySeries.values)}L${x(last)},${y(0)}L${x(0)},${y(0)}Z`}
+                fill={onlySeries.color}
                 fillOpacity={0.1}
               />
             )}
@@ -246,14 +256,14 @@ export function LineChart({ title, days, series }: LineChartProps) {
           </svg>
         )}
 
-        {shown !== null && (
+        {shown !== null && shownDay !== undefined && (
           <div
             aria-hidden="true"
             className="pointer-events-none absolute top-0 z-10 w-40 rounded-md border bg-popover px-3 py-2 text-sm shadow-md"
             style={{ left: tooltipLeft }}
           >
             <div className="mb-1 text-sm text-muted-foreground">
-              {formatLongDay(days[shown])}
+              {formatLongDay(shownDay)}
             </div>
             {series.map((s) => (
               <div key={s.key} className="flex items-center gap-2">
@@ -263,7 +273,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
                   style={{ backgroundColor: s.color }}
                 />
                 <span className="font-semibold tabular-nums">
-                  {s.values[shown].toLocaleString("de-DE")}
+                  {(s.values[shown] ?? 0).toLocaleString("de-DE")}
                 </span>
                 <span className="text-muted-foreground">{s.label}</span>
               </div>
@@ -305,7 +315,7 @@ export function LineChart({ title, days, series }: LineChartProps) {
                     </th>
                     {series.map((s) => (
                       <td key={s.key} className="py-1 pr-4 text-right">
-                        {s.values[i].toLocaleString("de-DE")}
+                        {(s.values[i] ?? 0).toLocaleString("de-DE")}
                       </td>
                     ))}
                   </tr>

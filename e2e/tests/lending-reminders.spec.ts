@@ -6,6 +6,7 @@ import { smtpMailer } from "../../src/lib/mailer"
 import { sendReminders } from "../../src/lib/reminderJob"
 import { ReminderRepository } from "../../src/repositories/ReminderRepository"
 import { openDatabase } from "../fixtures/database"
+import { theOne } from "../fixtures/defined"
 import { bonnDay } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
 import { addItem } from "../fixtures/records"
@@ -85,14 +86,14 @@ test.describe("Reminder emails", () => {
     await expect
       .poll(async () => (await mailsTo(dueTomorrow.email)).length)
       .toBe(1)
-    const [before] = await mailsTo(dueTomorrow.email)
+    const before = theOne(await mailsTo(dueTomorrow.email), "reminder mail")
     expect(before.Subject).toBe(`Erinnerung: „${soon}“ morgen zurückbringen`)
     expect(await textOf(before)).toContain(
       `http://app-e2e:3000/i/${dueTomorrow.itemId}`,
     )
 
     await expect.poll(async () => (await mailsTo(overdue.email)).length).toBe(1)
-    const [late1] = await mailsTo(overdue.email)
+    const late1 = theOne(await mailsTo(overdue.email), "overdue mail")
     expect(late1.Subject).toBe(`Überfällig: „${late}“ bitte zurückbringen`)
 
     // The overview for lending admins names who has it

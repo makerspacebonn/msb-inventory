@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import type { BackupTables } from "./backupFormat"
 import { restorableLendings } from "./backupLendings"
 
@@ -30,7 +31,7 @@ describe("restorableLendings", () => {
       [aLending({ recordedBy: "admin" })],
       users,
     )
-    expect(kept.recordedBy).toBe("admin")
+    expect(defined(kept, "kept lending").recordedBy).toBe("admin")
   })
 
   it("forgets who recorded it when that account is gone", () => {

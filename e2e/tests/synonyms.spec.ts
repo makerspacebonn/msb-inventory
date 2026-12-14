@@ -8,6 +8,7 @@ import {
 import { itemLink, searchFor } from "../fixtures/app"
 import { expect, TEST_ADMIN, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { theOne } from "../fixtures/defined"
 import { uniqueName, uniqueWord } from "../fixtures/names"
 import { addItem, aMember, anAccessToken } from "../fixtures/records"
 
@@ -52,11 +53,13 @@ async function changesOf(groupId: number) {
 
 /** The seeded e2e admin, who the admin page acts as */
 async function seededAdmin() {
-  const [admin] = await db
-    .select({ id: UserTable.id })
-    .from(UserTable)
-    .where(eq(UserTable.email, TEST_ADMIN.email))
-  return admin
+  return theOne(
+    await db
+      .select({ id: UserTable.id })
+      .from(UserTable)
+      .where(eq(UserTable.email, TEST_ADMIN.email)),
+    "the seeded admin",
+  )
 }
 
 async function groupWith(word: string) {

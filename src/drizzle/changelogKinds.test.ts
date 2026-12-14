@@ -1,6 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { CHANGE_TYPES, ENTITY_TYPES } from "./schema"
 
 // ARCH-019: the database's checks on the changelog list the same kinds as
@@ -11,8 +12,9 @@ function checkedValues(name: string): string[] {
   const check = schema.match(
     new RegExp(`"${name}",\\s*sql\`[^\`]*IN \\(([^)]*)\\)`),
   )
-  if (!check) throw new Error(`check ${name} not found`)
-  return [...check[1].matchAll(/'([^']+)'/g)].map((m) => m[1])
+  const values = check?.[1]
+  if (values === undefined) throw new Error(`check ${name} not found`)
+  return [...values.matchAll(/'([^']+)'/g)].map((m) => defined(m[1], "value"))
 }
 
 describe("changelog kinds", () => {

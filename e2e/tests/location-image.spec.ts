@@ -2,6 +2,7 @@ import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { BrowserContext, Locator, Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { defined, theOne } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
 
 const photo = path.join(
@@ -83,7 +84,7 @@ async function setPoints(page: Page, shift: [number, number], count = 4) {
     [65, 15],
     [65, 85],
     [15, 85],
-  ]
+  ] as const
   for (const [x, y] of corners.slice(0, count)) {
     await clickAt(oldImage(page), x, y)
     await clickAt(newImage(page), x + shift[0], y + shift[1])
@@ -124,7 +125,7 @@ async function savedMarkers(page: Page, labels: string[]) {
 
 /** Where the faint dot of one marker is on the location's page */
 const savedMarker = async (page: Page, label: string) =>
-  (await savedMarkers(page, [label]))[0]
+  theOne(await savedMarkers(page, [label]), `marker "${label}"`)
 
 const locationImageSrc = async (page: Page, name: string) =>
   page.getByRole("img", { name, exact: true }).first().getAttribute("src")
@@ -174,7 +175,7 @@ test.describe("Replacing a location image", () => {
 
     expect(await locationImageSrc(page, name)).not.toBe(originalSrc)
     const [movedLeft, movedRight] = await savedMarkers(page, [left, right])
-    expect(movedLeft.x).toBeCloseTo(35, -0.5)
+    expect(defined(movedLeft, "the left marker").x).toBeCloseTo(35, -0.5)
     expect(movedRight).toEqual({ x: 50, y: 50 })
 
     // One line in the changelog, leading with the image
@@ -307,7 +308,7 @@ test.describe("Replacing a location image", () => {
       [10, 10],
       [50, 50],
       [90, 90],
-    ]) {
+    ] as const) {
       await clickAt(oldImage(page), x, y)
       await clickAt(newImage(page), x, y)
     }

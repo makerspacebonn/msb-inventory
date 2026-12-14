@@ -105,20 +105,28 @@ export function reminderMails(
   reminders: Reminder[],
   baseUrl: string,
 ): ReminderMail[] {
-  const groups = new Map<string, { to: string; reminders: Reminder[] }>()
+  const groups = new Map<
+    string,
+    { to: string; kind: ReminderKind; reminders: Reminder[] }
+  >()
   for (const reminder of reminders) {
     const to = reminder.lending.email
     if (!to) continue
     const key = `${reminder.kind} ${to}`
-    const group = groups.get(key) ?? { to, reminders: [] }
+    const group = groups.get(key) ?? {
+      to,
+      kind: reminder.kind,
+      reminders: [],
+    }
     group.reminders.push(reminder)
     groups.set(key, group)
   }
-  return [...groups.values()].map(({ to, reminders: group }) => {
+  return [...groups.values()].map(({ to, kind, reminders: group }) => {
     const lendings = group.map((reminder) => reminder.lending)
+    const [only] = lendings
     const what =
-      lendings.length === 1
-        ? `„${lendings[0].item.name}“`
+      only && lendings.length === 1
+        ? `„${only.item.name}“`
         : `${lendings.length} ausgeliehene Sachen`
     const list = lendings
       .map(
@@ -126,7 +134,7 @@ export function reminderMails(
           `- ${lending.item.name}, bis ${formatMoment(lending.dueAt)} Uhr\n  ${itemUrl(lending, baseUrl)}`,
       )
       .join("\n")
-    const [subject, intro, ask] = BORROWER_TEXTS[group[0].kind](what)
+    const [subject, intro, ask] = BORROWER_TEXTS[kind](what)
     return {
       mail: { to, subject, text: letter(intro, list, ask) },
       keys: group.map(({ key }) => key),

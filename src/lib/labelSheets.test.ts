@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import {
   findTemplate,
   fitLabelText,
@@ -19,7 +20,7 @@ import {
   textLineHeight,
 } from "./labelSheets"
 
-const herma = LABEL_TEMPLATES[0]
+const herma = defined(LABEL_TEMPLATES[0], "HERMA template")
 
 // Every character is 0.5 mm wide per pt of font size divided by 6, i.e.
 // 1 mm per character at 12 pt
@@ -145,7 +146,7 @@ describe("layoutLabel", () => {
       [70, 25],
       [18, 18],
       [210, 297],
-    ]) {
+    ] as const) {
       const { qr } = layoutLabel(width, height)
       expect(qr.x + qr.size).toBeLessThanOrEqual(width)
       expect(qr.y + qr.size).toBeLessThanOrEqual(height)
@@ -172,7 +173,9 @@ describe("fitLabelText", () => {
       { width: 20, height: 12 },
       measure,
     )
-    const height = lines.length * textLineHeight(lines[0].fontSize)
+    const [first] = lines
+    const height =
+      lines.length * textLineHeight(defined(first, "first line").fontSize)
     expect(height).toBeLessThanOrEqual(12)
     expect(lines.every((l) => measure(l.text, l.fontSize, true) <= 20)).toBe(
       true,
@@ -191,7 +194,9 @@ describe("fitLabelText", () => {
     )
     expect(lines[0]).toMatchObject({ text: "Regal A", bold: true })
     expect(lines.at(-1)).toMatchObject({ text: "Lager / Regal A", bold: false })
-    expect(lines[lines.length - 1].fontSize).toBeLessThan(lines[0].fontSize)
+    expect(defined(lines.at(-1), "path line").fontSize).toBeLessThan(
+      defined(lines[0], "name line").fontSize,
+    )
   })
 
   it("drops the path rather than the name when space is short", () => {
@@ -212,7 +217,7 @@ describe("fitLabelText", () => {
       measure,
     )
     expect(lines).toHaveLength(1)
-    expect(lines[0].text.endsWith("…")).toBe(true)
+    expect(defined(lines[0], "line").text.endsWith("…")).toBe(true)
   })
 })
 
@@ -253,8 +258,9 @@ describe("fitLabelTextWithPath", () => {
     )
     const pathLine = lines.filter((line) => !line.bold)
     expect(pathLine).toHaveLength(1)
-    expect(pathLine[0].text.startsWith("… › ")).toBe(true)
-    expect(pathLine[0].text.endsWith("Teileregal 3")).toBe(true)
+    const { text } = defined(pathLine[0], "path line")
+    expect(text.startsWith("… › ")).toBe(true)
+    expect(text.endsWith("Teileregal 3")).toBe(true)
   })
 })
 
@@ -276,8 +282,9 @@ describe("fitPathText", () => {
       measure,
     )
     expect(lines).toHaveLength(1)
-    expect(lines[0].text.startsWith("… › ")).toBe(true)
-    expect(lines[0].text.endsWith("Teileregal 3")).toBe(true)
+    const { text } = defined(lines[0], "line")
+    expect(text.startsWith("… › ")).toBe(true)
+    expect(text.endsWith("Teileregal 3")).toBe(true)
   })
 
   it("returns nothing for an empty path", () => {

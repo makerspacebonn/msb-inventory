@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import type { LabelPrinterState } from "./labelPrinterMonitor"
 import type { PrinterStatus } from "./labelPrinterTargets"
 import { printerOverview, resultPrinterTitle } from "./printerOverview"
@@ -125,7 +126,7 @@ describe("printerOverview", () => {
       aDevice({ ...device, status: aStatus({ printers: { p21: printer } }) }),
       NOW,
     )
-    expect(overview.ready).toBe(ready)
+    expect(defined(overview, "printer").ready).toBe(ready)
   })
 
   it("takes each printer's own last connection event", () => {
@@ -139,8 +140,14 @@ describe("printerOverview", () => {
       }),
       NOW,
     )
-    expect(p21.lastChange).toEqual({ connected: true, receivedAt: 1 })
-    expect(pm270.lastChange).toEqual({ connected: false, receivedAt: 2 })
+    expect(defined(p21, "p21").lastChange).toEqual({
+      connected: true,
+      receivedAt: 1,
+    })
+    expect(defined(pm270, "pm270").lastChange).toEqual({
+      connected: false,
+      receivedAt: 2,
+    })
   })
 
   it("shows the device as its only printer with older firmware", () => {

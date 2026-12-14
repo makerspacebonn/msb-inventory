@@ -5,6 +5,8 @@
 // This corrects for the camera only: an object that was really moved has to
 // be corrected by hand afterwards.
 
+import { entryAt } from "./entryAt"
+
 export type Point = { x: number; y: number }
 export type PointPair = { from: Point; to: Point }
 export type Transform = (point: Point) => Point
@@ -39,13 +41,12 @@ function triangleArea(a: Point, b: Point, c: Point): number {
 
 function triples<T>(items: T[]): [T, T, T][] {
   const result: [T, T, T][] = []
-  for (let i = 0; i < items.length; i++) {
-    for (let j = i + 1; j < items.length; j++) {
-      for (let k = j + 1; k < items.length; k++) {
-        result.push([items[i], items[j], items[k]])
-      }
-    }
-  }
+  items.forEach((a, i) => {
+    const afterA = items.slice(i + 1)
+    afterA.forEach((b, j) => {
+      for (const c of afterA.slice(j + 1)) result.push([a, b, c])
+    })
+  })
   return result
 }
 
@@ -64,53 +65,76 @@ function spansArea(points: Point[]): boolean {
 
 /** Solves A·x = b by Gaussian elimination; null when there's no clear answer */
 function solve(matrix: number[][], values: number[]): number[] | null {
-  const rows = matrix.map((row, i) => [...row, values[i]])
+  // All rows and indexes below stay within the square matrix built here
+  const rows = matrix.map((row, i) => [...row, entryAt(values, i)])
   const size = rows.length
+  const cell = (row: number, column: number) =>
+    entryAt(entryAt(rows, row), column)
 
   for (let column = 0; column < size; column++) {
     let pivot = column
     for (let row = column + 1; row < size; row++) {
-      if (Math.abs(rows[row][column]) > Math.abs(rows[pivot][column])) {
+      if (Math.abs(cell(row, column)) > Math.abs(cell(pivot, column))) {
         pivot = row
       }
     }
-    if (Math.abs(rows[pivot][column]) < SINGULAR) return null
-    ;[rows[column], rows[pivot]] = [rows[pivot], rows[column]]
+    if (Math.abs(cell(pivot, column)) < SINGULAR) return null
+    const lead = entryAt(rows, pivot)
+    rows[pivot] = entryAt(rows, column)
+    rows[column] = lead
 
-    for (let row = column + 1; row < size; row++) {
-      const factor = rows[row][column] / rows[column][column]
+    for (const current of rows.slice(column + 1)) {
+      const factor = entryAt(current, column) / entryAt(lead, column)
       for (let k = column; k <= size; k++) {
-        rows[row][k] -= factor * rows[column][k]
+        current[k] = entryAt(current, k) - factor * entryAt(lead, k)
       }
     }
   }
 
   const solution = new Array<number>(size).fill(0)
   for (let row = size - 1; row >= 0; row--) {
-    let sum = rows[row][size]
-    for (let k = row + 1; k < size; k++) sum -= rows[row][k] * solution[k]
-    solution[row] = sum / rows[row][row]
+    let sum = cell(row, size)
+    for (let k = row + 1; k < size; k++) {
+      sum -= cell(row, k) * entryAt(solution, k)
+    }
+    solution[row] = sum / cell(row, row)
   }
   return solution
 }
 
-/** The best fit for more equations than unknowns (normal equations) */
-function leastSquares(equations: number[][], values: number[]) {
-  const size = equations[0].length
+/**
+ * The best fit for more equations than unknowns (normal equations): one
+ * value per column of the equations
+ */
+function leastSquares<Row extends number[]>(
+  equations: Row[],
+  values: number[],
+): Row | null {
+  const size = entryAt(equations, 0).length
   const matrix = Array.from({ length: size }, (_, i) =>
     Array.from({ length: size }, (_, j) =>
-      equations.reduce((sum, row) => sum + row[i] * row[j], 0),
+      equations.reduce(
+        (sum, row) => sum + entryAt(row, i) * entryAt(row, j),
+        0,
+      ),
     ),
   )
   const right = Array.from({ length: size }, (_, i) =>
-    equations.reduce((sum, row, r) => sum + row[i] * values[r], 0),
+    equations.reduce(
+      (sum, row, r) => sum + entryAt(row, i) * entryAt(values, r),
+      0,
+    ),
   )
-  return solve(matrix, right)
+  // solve gives one value per column, so the solution has the rows' shape
+  return solve(matrix, right) as Row | null
 }
+
+type Three = [number, number, number]
+type Eight = [number, number, number, number, number, number, number, number]
 
 /** Shift, scale, rotation and skew: needs three points */
 function fitAffine(pairs: PointPair[]) {
-  const equations = pairs.map(({ from }) => [from.x, from.y, 1])
+  const equations = pairs.map(({ from }): Three => [from.x, from.y, 1])
   const forX = leastSquares(
     equations,
     pairs.map(({ to }) => to.x),
@@ -172,7 +196,7 @@ function normalizer(points: Point[]) {
 function fitPerspective(pairs: PointPair[]): Transform | null {
   const source = normalizer(pairs.map((pair) => pair.from))
   const target = normalizer(pairs.map((pair) => pair.to))
-  const equations: number[][] = []
+  const equations: Eight[] = []
   const values: number[] = []
   for (const pair of pairs) {
     const { x, y } = source.apply(pair.from)

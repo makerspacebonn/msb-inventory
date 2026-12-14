@@ -1,5 +1,6 @@
 import fc from "fast-check"
 import { describe, expect, it } from "vitest"
+import { defined } from "@/src/test/defined"
 import { bonnDay } from "./bonnTime"
 import {
   addDays,
@@ -1145,7 +1146,7 @@ describe("groupTogether, as a rule (LEND-006)", () => {
           }
         }
         // Groups start in the order of their first lending
-        const firsts = groups.map(([first]) => first.id)
+        const firsts = groups.map(([first]) => defined(first, "first").id)
         expect(firsts).toEqual([...firsts].sort((a, b) => a - b))
       }),
     )

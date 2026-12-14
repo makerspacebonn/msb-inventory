@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm"
 import { ItemTable, LocationTable } from "../../src/drizzle/schema"
 import { expect, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
+import { theOne } from "../fixtures/defined"
 import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 import { addItem } from "../fixtures/records"
@@ -37,10 +38,13 @@ test.describe("A failed change", () => {
   test("deleting a location someone else deleted says so", async ({
     authenticatedPage: page,
   }) => {
-    const [location] = await db
-      .insert(LocationTable)
-      .values({ name: uniqueName("Ort schon weg") })
-      .returning({ id: LocationTable.id })
+    const location = theOne(
+      await db
+        .insert(LocationTable)
+        .values({ name: uniqueName("Ort schon weg") })
+        .returning({ id: LocationTable.id }),
+      "the new location",
+    )
     await page.goto(`/locations?id=${location.id}`)
     await page.getByRole("button", { name: "Location löschen" }).click()
     await db.delete(LocationTable).where(eq(LocationTable.id, location.id))

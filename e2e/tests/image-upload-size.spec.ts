@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { defined } from "../fixtures/defined"
 import { uniqueName } from "../fixtures/names"
 
 // The production proxy rejects requests over 1 MB (413). Here nothing sits
@@ -24,7 +25,10 @@ async function detailedPhoto(page: Page): Promise<Buffer> {
     ctx.putImageData(pixels, 0, 0)
     return canvas.toDataURL("image/jpeg", 0.95)
   })
-  return Buffer.from(dataUrl.split(",")[1], "base64")
+  return Buffer.from(
+    defined(dataUrl.split(",")[1], "the photo's data"),
+    "base64",
+  )
 }
 
 test("a detailed photo as location image stays under the upload limit", async ({
