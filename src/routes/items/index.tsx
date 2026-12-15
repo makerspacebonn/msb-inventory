@@ -6,7 +6,7 @@ import { NothingFound } from "@components/search/NothingFound"
 import { Pending } from "@components/search/Pending"
 import { Button } from "@components/ui/button"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { MapPinPlusIcon } from "lucide-react"
+import { ImagePlusIcon, MapPinPlusIcon } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import {
   fetchItemFacets,
@@ -128,8 +128,17 @@ function SearchResults({
           <ItemRows
             items={results}
             renderAction={
-              parsed.withoutLocation && isLoggedIn
-                ? (item) => <AssignLocationButton item={item} listQuery={q} />
+              isLoggedIn && (parsed.withoutLocation || parsed.withoutPhoto)
+                ? (item) => (
+                    <>
+                      {parsed.withoutLocation && (
+                        <AssignLocationButton item={item} listQuery={q} />
+                      )}
+                      {parsed.withoutPhoto && (
+                        <AddPhotoButton item={item} listQuery={q} />
+                      )}
+                    </>
+                  )
                 : undefined
             }
           />
@@ -164,6 +173,29 @@ function AssignLocationButton({
       >
         <MapPinPlusIcon />
         Ort zuweisen
+      </Link>
+    </Button>
+  )
+}
+
+// Opens the item's form with the photo at its top; saving returns to this
+// list, so it can be worked through item by item (UX-010)
+function AddPhotoButton({
+  item,
+  listQuery,
+}: {
+  item: Item
+  listQuery: string
+}) {
+  return (
+    <Button variant="secondary" className="h-11" asChild>
+      <Link
+        to="/items/add"
+        search={{ itemId: item.id, list: listQuery }}
+        aria-label={`Foto hinzufügen für ${item.name}`}
+      >
+        <ImagePlusIcon />
+        Foto hinzufügen
       </Link>
     </Button>
   )

@@ -283,16 +283,21 @@ Items without a location are hard to find in the inventory. The item list should
 
 ---
 
-### UX-010: Filter items by photo
+### UX-010: Filter items by photo ✅ COMPLETED 2026-12-16
 **Priority:** Low
 
 **Description:**
 Items without a photo are hard to recognize and should be completed over time. The item list should offer a filter for items with or without a photo.
 
 **Acceptance Criteria:**
-- [ ] The item list can be filtered to items with a photo and to items without a photo
-- [ ] The filter can be combined with the search and other filters
-- [ ] From the filtered list, a photo can be added to an item easily
+- [x] The item list can be filtered to items without a photo (Falk, 2026-12-16: "with a photo" isn't needed)
+- [x] The filter can be combined with the search and other filters
+- [x] From the filtered list, a photo can be added to an item easily
+
+**Implementation notes:**
+- Search term `ohne:bild` (`withoutPhoto` flag in `searchQuery.ts`); SQL `coalesce(image_path, '') = ''`; counted in `searchFacets` and `overallFacets`, offered under Zustand in "Mehr…"
+- Logged-in members get "Foto hinzufügen" per row; it opens `/items/add?itemId=…&list=…`, and saving returns to that list
+- e2e: `without-photo.spec.ts`
 
 ---
 

@@ -4,7 +4,8 @@
 //   eig:"Durchmesser: 6 mm" (UX-057), or eig:Durchmesser for any value
 // A `*` matches any characters; matching ignores case.
 // `ohne:ort` finds only items without a location, `ist:vermisst` only items
-// reported missing, `ist:leer` only items reported used up.
+// reported missing, `ist:leer` only items reported used up, `ohne:bild` only
+// items without a photo (UX-010).
 
 export type ParsedSearch = {
   /** The free search text, with all filters removed */
@@ -21,10 +22,16 @@ export type ParsedSearch = {
   missing: boolean
   /** Only items reported as used up */
   usedUp: boolean
+  /** Only items without a photo (UX-010) */
+  withoutPhoto: boolean
 }
 
 /** The filters that are either on or off */
-export type SearchFlag = "withoutLocation" | "missing" | "usedUp"
+export type SearchFlag =
+  | "withoutLocation"
+  | "missing"
+  | "usedUp"
+  | "withoutPhoto"
 
 // A filter must start a word, so e.g. "bobcat:x" stays plain text
 const FILTER_TERM = /(?<!\S)(cat|tag|eig):(?:"([^"]*)"|(\S+))/gi
@@ -37,6 +44,7 @@ const FLAG_TERMS: Record<SearchFlag, string> = {
   withoutLocation: "ohne:ort",
   missing: "ist:vermisst",
   usedUp: "ist:leer",
+  withoutPhoto: "ohne:bild",
 }
 const FLAGS = Object.keys(FLAG_TERMS) as SearchFlag[]
 // The terms hold no regex characters but ":", so they can go in as they are

@@ -46,6 +46,8 @@ import { showError } from "@/src/lib/showError"
 
 const searchSchema = z.object({
   itemId: z.coerce.number().optional(),
+  // Search of the item list to return to after saving, else the item's page
+  list: z.string().optional(),
 })
 
 export const Route = createFileRoute("/items/add")({
@@ -88,6 +90,7 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const navigate = useNavigate()
   const isEditing = !!existingItem
   const { aiAvailable } = Route.useRouteContext()
+  const { list } = Route.useSearch()
 
   const { categories, propertyUsage } = useItemFormChoices()
   const suggestions = useAiSuggestions()
@@ -138,10 +141,9 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       if (next) setStep(next)
       return
     }
-    await navigate({
-      to: "/i/$itemId",
-      params: { itemId: saved.id.toString() },
-    })
+    await (list
+      ? navigate({ to: "/items", search: { q: list } })
+      : navigate({ to: "/i/$itemId", params: { itemId: saved.id.toString() } }))
     toast.success(savedMessage(isEditing))
   }
 

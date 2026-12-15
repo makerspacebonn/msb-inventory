@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { itemLink, openMoreFilters } from "../fixtures/app"
+import { activeFilters, itemLink, openMoreFilters } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { defined } from "../fixtures/defined"
 import { uniqueName } from "../fixtures/names"
@@ -44,7 +44,7 @@ test.describe("Items without a location", () => {
     await search.press("Enter")
     await expect(page.getByText(`1 Ergebnis für „${token}“`)).toBeVisible()
     await (await filterLink(page)).click()
-    await expect(page.getByText("Ohne Ort", { exact: true })).toBeVisible()
+    await expect(activeFilters(page).getByText("Ohne Ort")).toBeVisible()
 
     const assign = page.getByRole("link", { name: `Ort zuweisen für ${name}` })
     await assign.click()
@@ -81,7 +81,7 @@ test.describe("Items without a location", () => {
 
   test("doesn't offer assigning to visitors", async ({ page }) => {
     await page.goto("/items?q=ohne:ort")
-    await expect(page.getByText("Ohne Ort", { exact: true })).toBeVisible()
+    await expect(activeFilters(page).getByText("Ohne Ort")).toBeVisible()
     await expect(page.getByRole("link", { name: /^Ort zuweisen/ })).toHaveCount(
       0,
     )

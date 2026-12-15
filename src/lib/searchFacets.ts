@@ -16,6 +16,7 @@ type FacetItem = {
   tags: string[] | null
   category: string | null
   locationId: number | null
+  imagePath: string | null
   missingSince: Date | null
   usedUpSince: Date | null
 }
@@ -52,6 +53,7 @@ export function searchFacets(
       withoutLocation: results.filter((r) => r.locationId === null).length,
       missing: results.filter((r) => r.missingSince).length,
       usedUp: results.filter((r) => r.usedUpSince).length,
+      withoutPhoto: results.filter((r) => !r.imagePath).length,
     },
   }
 }

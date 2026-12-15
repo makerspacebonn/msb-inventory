@@ -27,6 +27,7 @@ const FLAG_LABELS: Record<SearchFlag, string> = {
   withoutLocation: "Ohne Ort",
   missing: "Vermisst",
   usedUp: "Leer",
+  withoutPhoto: "Ohne Bild",
 }
 
 const LIST_LABELS = {

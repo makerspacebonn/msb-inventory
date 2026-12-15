@@ -76,13 +76,19 @@ export class ItemRepository {
         SELECT
           count(*) FILTER (WHERE ${ItemTable.locationId} IS NULL)::int AS "withoutLocation",
           count(*) FILTER (WHERE ${ItemTable.missingSince} IS NOT NULL)::int AS "missing",
-          count(*) FILTER (WHERE ${ItemTable.usedUpSince} IS NOT NULL)::int AS "usedUp"
+          count(*) FILTER (WHERE ${ItemTable.usedUpSince} IS NOT NULL)::int AS "usedUp",
+          count(*) FILTER (WHERE ${WITHOUT_PHOTO})::int AS "withoutPhoto"
         FROM ${ItemTable}`),
     ])
     return {
       tags: tags.rows,
       categories: categories.rows,
-      flags: flags.rows[0] ?? { withoutLocation: 0, missing: 0, usedUp: 0 },
+      flags: flags.rows[0] ?? {
+        withoutLocation: 0,
+        missing: 0,
+        usedUp: 0,
+        withoutPhoto: 0,
+      },
     }
   }
 
@@ -342,6 +348,9 @@ function photoSignals(description: PhotoDescription) {
 }
 
 /** Whether a search asks for more than the latest items */
+/** Items whose main photo is missing; further photos come only after one */
+const WITHOUT_PHOTO = sql`coalesce(${ItemTable.imagePath}, '') = ''`
+
 function searchesForAnything({
   text,
   categories,
@@ -350,6 +359,7 @@ function searchesForAnything({
   withoutLocation,
   missing,
   usedUp,
+  withoutPhoto,
 }: ParsedSearch): boolean {
   return Boolean(
     text ||
@@ -358,7 +368,8 @@ function searchesForAnything({
       properties.length > 0 ||
       withoutLocation ||
       missing ||
-      usedUp,
+      usedUp ||
+      withoutPhoto,
   )
 }
 
@@ -370,6 +381,7 @@ function searchFilters({
   withoutLocation,
   missing,
   usedUp,
+  withoutPhoto,
 }: ParsedSearch): SQL | undefined {
   // An item has one category, so several filters mean "any of them"
   const categoryFilter =
@@ -404,6 +416,7 @@ function searchFilters({
     withoutLocation ? isNull(ItemTable.locationId) : undefined,
     missing ? isNotNull(ItemTable.missingSince) : undefined,
     usedUp ? isNotNull(ItemTable.usedUpSince) : undefined,
+    withoutPhoto ? WITHOUT_PHOTO : undefined,
   )
 }
 

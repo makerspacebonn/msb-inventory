@@ -127,6 +127,7 @@ const FLAGS: { flag: SearchFlag; label: string; offer: string }[] = [
   { flag: "withoutLocation", label: "Ohne Ort", offer: "Nur Items ohne Ort" },
   { flag: "missing", label: "Vermisst", offer: "Nur vermisste Items" },
   { flag: "usedUp", label: "Leer", offer: "Nur leere Items" },
+  { flag: "withoutPhoto", label: "Ohne Bild", offer: "Nur Items ohne Bild" },
 ]
 
 /** All tags, the categories and the states, full screen on a phone */

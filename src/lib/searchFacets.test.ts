@@ -6,6 +6,7 @@ const anItem = (overrides: Partial<Parameters<typeof searchFacets>[0][0]>) => ({
   tags: null,
   category: null,
   locationId: 1,
+  imagePath: "a.jpg",
   missingSince: null,
   usedUpSince: null,
   ...overrides,
@@ -16,7 +17,11 @@ const noSearch = { text: "", tags: [], categories: [] }
 describe("searchFacets", () => {
   const results = [
     anItem({ tags: ["Akku", "18V"], category: "Werkzeug" }),
-    anItem({ tags: ["akku", "Akku", "12V"], category: "Werkzeug" }),
+    anItem({
+      tags: ["akku", "Akku", "12V"],
+      category: "Werkzeug",
+      imagePath: null,
+    }),
     anItem({ tags: ["Akku", "18V"], category: "Elektronik", locationId: null }),
     anItem({ tags: ["Akku"], missingSince: new Date() }),
   ]
@@ -43,7 +48,12 @@ describe("searchFacets", () => {
       { value: "Werkzeug", count: 2 },
       { value: "Elektronik", count: 1 },
     ])
-    expect(facets.flags).toEqual({ withoutLocation: 1, missing: 1, usedUp: 0 })
+    expect(facets.flags).toEqual({
+      withoutLocation: 1,
+      missing: 1,
+      usedUp: 0,
+      withoutPhoto: 1,
+    })
   })
 
   it("never offers a tag that keeps all results or none", () => {
@@ -68,7 +78,7 @@ describe("suggestedTags", () => {
       { value: "C", count: 1 },
     ],
     categories: [],
-    flags: { withoutLocation: 0, missing: 0, usedUp: 0 },
+    flags: { withoutLocation: 0, missing: 0, usedUp: 0, withoutPhoto: 0 },
   }
 
   it("offers tags that keep at least two results", () => {
