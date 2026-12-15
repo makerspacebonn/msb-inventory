@@ -13,8 +13,7 @@ export const RETURN_TIME = "23:59"
 export type DueCheck = { ok: true; dueAt: Date } | { ok: false; error: string }
 
 export type LendingCheck =
-  | { ok: true; startAt: Date; dueAt: Date }
-  | { ok: false; error: string }
+  { ok: true; startAt: Date; dueAt: Date } | { ok: false; error: string }
 
 const fail = (error: string) => ({ ok: false, error }) as const
 

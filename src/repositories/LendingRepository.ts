@@ -41,9 +41,7 @@ const open = isNull(LendingTable.returnedAt)
 
 /** How moving the end of lendings went */
 export type DueChange =
-  | { kind: "changed" }
-  | { kind: "gone" }
-  | { kind: "taken"; itemIds: number[] }
+  { kind: "changed" } | { kind: "gone" } | { kind: "taken"; itemIds: number[] }
 
 /** One borrower's lendings, or anyone's (null) for a lending admin */
 const ofBorrower = (userId: string | null) =>

@@ -12,14 +12,10 @@ export type PointPair = { from: Point; to: Point }
 export type Transform = (point: Point) => Point
 
 export type TransformProblem =
-  | "too-few"
-  | "too-close"
-  | "in-a-line"
-  | "mirrored"
+  "too-few" | "too-close" | "in-a-line" | "mirrored"
 
 export type TransformResult =
-  | { ok: true; transform: Transform }
-  | { ok: false; problem: TransformProblem }
+  { ok: true; transform: Transform } | { ok: false; problem: TransformProblem }
 
 /** Reference points closer than this (in percent) are the same spot */
 const MIN_DISTANCE = 3

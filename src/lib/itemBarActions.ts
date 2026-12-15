@@ -1,11 +1,6 @@
 /** What can be done from an item's action bar (UX-044, UX-047) */
 export type BarAction =
-  | "found"
-  | "elsewhere"
-  | "refilled"
-  | "reorder"
-  | "notHere"
-  | "edit"
+  "found" | "elsewhere" | "refilled" | "reorder" | "notHere" | "edit"
 
 /** How a button looks: the main one, a plain one, or an icon only */
 export type BarLook = "primary" | "outline" | "icon"
