@@ -2263,7 +2263,7 @@ The "narrow down" suggestions show no counts, flood small result sets (3 results
 - [x] "All items" without a search also offers narrowing by the most used tags and categories
 - [x] Every filter state is in the link: reloading or sharing gives the same list, back removes the last filter
 - [x] Counts are right also for searches with many results
-- [x] Logged-in members find items without a place from the home page
+- [x] Logged-in members find items without a place from the home page (superseded 2026-12-16: Falk removed the buttons below the home search; the way is "Alle Items" → "Mehr…")
 
 **Implementation notes:**
 - `src/lib/searchFacets.ts` counts tags, categories and states of the results (pure, unit tested); `suggestedTags` gives the chips: more than 6 results, at least 2 and fewer than all, no searched words or their synonyms

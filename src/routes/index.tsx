@@ -50,14 +50,13 @@ const LENDINGS_SHOWN = 3
 function HomePage() {
   const { attention, newest, lendings, help, lendingCounts } =
     Route.useLoaderData()
-  const { isLoggedIn, aiAvailable, seesLocations } = Route.useRouteContext()
+  const { isLoggedIn, aiAvailable } = Route.useRouteContext()
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-8 py-2 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:gap-x-10">
       <div className="grid content-start gap-8">
         <SearchFirst
           isLoggedIn={isLoggedIn}
           photoSearch={isLoggedIn && aiAvailable}
-          seesLocations={seesLocations}
         />
         {lendingCounts && <LendingsToManage {...lendingCounts} />}
         {lendings && lendings.length > 0 && <WithYou lendings={lendings} />}
@@ -92,11 +91,9 @@ function HomePage() {
 function SearchFirst({
   isLoggedIn,
   photoSearch,
-  seesLocations,
 }: {
   isLoggedIn: boolean
   photoSearch: boolean
-  seesLocations: boolean
 }) {
   return (
     <section aria-labelledby="home-search" className="grid gap-3">
@@ -109,24 +106,6 @@ function SearchFirst({
         </p>
       )}
       <ItemSearch photoSearch={photoSearch} page />
-      <div className="flex flex-wrap gap-2">
-        {seesLocations && (
-          <Button variant="secondary" className="h-11" asChild>
-            <Link to="/locations">Orte durchstöbern</Link>
-          </Button>
-        )}
-        <Button variant="secondary" className="h-11" asChild>
-          <Link to="/items">Alle Items</Link>
-        </Button>
-        {/* Rarely needed, so here rather than above the results (UX-073) */}
-        {isLoggedIn && (
-          <Button variant="secondary" className="h-11" asChild>
-            <Link to="/items" search={{ q: "ohne:ort" }}>
-              Items ohne Ort
-            </Link>
-          </Button>
-        )}
-      </div>
     </section>
   )
 }

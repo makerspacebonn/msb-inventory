@@ -60,9 +60,6 @@ test("visitors see no locations once an admin switches them off", async ({
     visitor.getByRole("heading", { name: "Was gibt es im MakerSpace Bonn?" }),
   ).toBeVisible()
   await expect(visitor.getByRole("link", { name: "Locations" })).toHaveCount(0)
-  await expect(
-    visitor.getByRole("link", { name: "Orte durchstöbern" }),
-  ).toHaveCount(0)
 
   // The item page asks to log in instead of showing where it is
   await visitor.goto(`/i/${item.id}`)
