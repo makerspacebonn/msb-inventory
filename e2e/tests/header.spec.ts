@@ -157,6 +157,25 @@ test.describe("Header: search", () => {
     await expect(page).toHaveURL("/items?q=Makita")
   })
 
+  test("empties the field with its clear button while the results are open", async ({
+    page,
+  }) => {
+    await page.goto(`/items?q=${encodeURIComponent("ohne:ort Makita")}`)
+    const search = page.getByRole("combobox", { name: "Items suchen" })
+    await expect(search).toHaveValue("Makita")
+    const clear = page.getByRole("button", { name: "Suche leeren" })
+    await expect(clear).toHaveCount(0)
+
+    await search.fill("Bosch")
+    await clear.click()
+
+    await expect(search).toHaveValue("")
+    await expect(search).toBeFocused()
+    await expect(
+      page.getByRole("button", { name: "Suche leeren" }),
+    ).toHaveCount(0)
+  })
+
   test("says when nothing was found", async ({ page }) => {
     await page.goto("/")
 

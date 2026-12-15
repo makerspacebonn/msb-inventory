@@ -4,7 +4,7 @@ import { SearchStart } from "@components/search/SearchStart"
 import { Button } from "@components/ui/button"
 import { Input } from "@components/ui/input"
 import { Link, useMatch, useNavigate } from "@tanstack/react-router"
-import { CameraIcon, SearchIcon } from "lucide-react"
+import { CameraIcon, SearchIcon, XIcon } from "lucide-react"
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 import { searchItems } from "@/src/actions/itemActions"
@@ -72,6 +72,9 @@ export function ItemSearch({
   )
   const [activeIndex, setActiveIndex] = useState(-1)
   const showPanel = changed && (inSheet || open)
+  const showCamera = photoSearch && !inSheet
+  // Only with the results open, where clearing starts a new search
+  const showClear = query !== "" && (inSheet || showPanel)
 
   useFollowResultsPage(activeText, setQuery, setOpen)
   useCloseOnOutsidePointer(rootRef, open && !inSheet, () => setOpen(false))
@@ -216,7 +219,9 @@ export function ItemSearch({
             spellCheck={false}
             placeholder={page ? "Item, Ort oder ID" : "Suchen..."}
             className={cn(
-              photoSearch && !inSheet ? "pr-11 pl-9" : "pl-9",
+              // Room for the clear button and the camera at the end
+              FIELD_END[Number(showClear) + Number(showCamera)],
+              "pl-9 [&::-webkit-search-cancel-button]:appearance-none",
               inSheet ? "h-11" : page ? "h-13 text-lg" : APP_BAR_FIELD,
             )}
             value={query}
@@ -230,7 +235,17 @@ export function ItemSearch({
             }}
             onKeyDown={onKeyDown}
           />
-          {photoSearch && !inSheet && <PhotoSearchLink />}
+          <span className="absolute inset-y-0 right-0 flex">
+            {showClear && (
+              <ClearButton
+                onClear={() => {
+                  setQuery("")
+                  inputRef.current?.focus()
+                }}
+              />
+            )}
+            {showCamera && <PhotoSearchLink />}
+          </span>
         </div>
         {inSheet && (
           <Button
@@ -382,6 +397,27 @@ function useCloseOnOutsidePointer(
 const APP_BAR_FIELD =
   "bg-(--leiste-feld) border-(--leiste-linie) text-(--leiste-text) placeholder:text-(--leiste-leise) shadow-none"
 
+/** Padding at the field's end for none, one or two buttons there */
+const FIELD_END = ["pr-3", "pr-11", "pr-22"]
+
+const END_BUTTON =
+  "grid w-11 place-items-center text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+
+/** Empties the field; the browser's own clear button isn't everywhere */
+function ClearButton({ onClear }: { onClear: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Suche leeren"
+      title="Suche leeren"
+      onClick={onClear}
+      className={`${END_BUTTON} rounded-md`}
+    >
+      <XIcon className="size-5" aria-hidden="true" />
+    </button>
+  )
+}
+
 /** Starts the photo search from the end of the field (UX-051) */
 function PhotoSearchLink() {
   return (
@@ -389,7 +425,7 @@ function PhotoSearchLink() {
       to="/items/photo"
       aria-label="Mit Foto suchen"
       title="Mit Foto suchen"
-      className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+      className="grid w-11 place-items-center rounded-r-md text-muted-foreground hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
     >
       <CameraIcon className="size-5" aria-hidden="true" />
     </Link>
