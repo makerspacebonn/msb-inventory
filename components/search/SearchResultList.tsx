@@ -1,8 +1,10 @@
+import { PlacePath } from "@components/item/PlacePath"
+import { StatusPills } from "@components/item/StatusPill"
 import { Thumb } from "@components/Thumb"
 import { Link } from "@tanstack/react-router"
-import { MapPinIcon, PackageXIcon, SearchXIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import type { Item } from "@/src/app/types"
+import { itemStatuses } from "@/src/lib/itemStatus"
 import { placeText } from "@/src/lib/searchResultsText"
 
 /** The id of a result row, for the field's `aria-activedescendant` */
@@ -55,36 +57,15 @@ export function SearchResultList({
 /** Name, where it is, and whether it's missing or used up */
 function ResultText({ item }: { item: Item }) {
   const place = placeText(item.locationName, item.locationPath)
+  // "Kein Ort" would crowd the short rows; the results page shows it
+  const statuses = itemStatuses(item, false)
   return (
-    <span className="grid min-w-0 flex-1">
+    <span className="grid min-w-0 flex-1 gap-0.5">
       <span className="truncate font-medium">{item.name}</span>
       {place && (
-        <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
-          <MapPinIcon className="size-3 shrink-0" aria-hidden="true" />
-          {/* Cut from the left: the innermost place matters most */}
-          <span className="min-w-0 truncate text-left [direction:rtl]">
-            <span dir="ltr" className="[unicode-bidi:isolate]">
-              {place}
-            </span>
-          </span>
-        </span>
+        <PlacePath place={place} className="text-sm text-muted-foreground" />
       )}
-      {(item.missingSince || item.usedUpSince) && (
-        <span className="flex gap-3 text-sm font-medium text-warning">
-          {item.missingSince && (
-            <span className="flex items-center gap-1">
-              <SearchXIcon className="size-3" aria-hidden="true" />
-              Vermisst
-            </span>
-          )}
-          {item.usedUpSince && (
-            <span className="flex items-center gap-1">
-              <PackageXIcon className="size-3" aria-hidden="true" />
-              Leer
-            </span>
-          )}
-        </span>
-      )}
+      <StatusPills statuses={statuses} />
     </span>
   )
 }

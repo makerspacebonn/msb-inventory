@@ -12,6 +12,7 @@ import { itemSchema } from "@/src/lib/itemSchema"
 import { saveItemAs } from "@/src/lib/itemWrites"
 import type { ItemLending, ItemLendings } from "@/src/lib/lending"
 import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
+import { wayOuts } from "@/src/lib/searchWayOuts"
 import { serverConfig } from "@/src/lib/serverConfig"
 import {
   hasSimilarityInput,
@@ -65,6 +66,23 @@ export const searchItems = createServerFn()
         ...item,
         groups: groups.get(item.id),
         locationPath: item.locationId ? paths.get(item.locationId) : null,
+      })),
+    )
+  })
+
+/**
+ * A search that found nothing: its ways out with how many results each
+ * gives (UX-072)
+ */
+export const fetchWayOuts = createServerFn()
+  .middleware([locationAccessMiddleware])
+  .validator(input(searchTextSchema))
+  .handler(async ({ data: query }) => {
+    const repository = new ItemRepository()
+    return Promise.all(
+      wayOuts(query).map(async (wayOut) => ({
+        ...wayOut,
+        count: (await repository.search(wayOut.query)).length,
       })),
     )
   })

@@ -1,8 +1,10 @@
+import { StatusPills } from "@components/item/StatusPill"
 import { Thumb } from "@components/Thumb"
 import type { Item } from "@server/app/types"
-import { Link } from "@tanstack/react-router"
-import { LayersIcon, MapPinIcon, PackageXIcon, SearchXIcon } from "lucide-react"
+import { Link, useRouteContext } from "@tanstack/react-router"
+import { LayersIcon, MapPinIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { itemStatuses } from "@/src/lib/itemStatus"
 
 // Matches the grid columns in ItemList, so the browser picks the smallest
 // image that is still sharp at the tile's size
@@ -17,6 +19,7 @@ export function ItemCard({
   /** Shown below the name, e.g. a button to complete the item */
   action?: ReactNode
 }) {
+  const { seesLocations } = useRouteContext({ from: "__root__" })
   return (
     <div className="group">
       <Link
@@ -44,18 +47,10 @@ export function ItemCard({
           <span className="truncate">{item.locationName}</span>
         </p>
       )}
-      {item.missingSince && (
-        <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-warning">
-          <SearchXIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-          Vermisst
-        </p>
-      )}
-      {item.usedUpSince && (
-        <p className="mt-0.5 flex items-center gap-1 text-sm font-medium text-warning">
-          <PackageXIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-          Leer
-        </p>
-      )}
+      <StatusPills
+        statuses={itemStatuses(item, seesLocations && !action)}
+        className="mt-1"
+      />
       {item.groups && item.groups.length > 0 && (
         <ul aria-label="Gruppen" className="mt-1 grid min-w-0">
           {item.groups.map((group) => (

@@ -1,5 +1,8 @@
 import { ItemList } from "@components/ItemList"
+import { ItemRows } from "@components/ItemRows"
 import { SearchRanking } from "@components/SearchRanking"
+import { NothingFound } from "@components/search/NothingFound"
+import { Pending } from "@components/search/Pending"
 import { Badge, badgeVariants } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { createFileRoute, Link } from "@tanstack/react-router"
@@ -13,7 +16,11 @@ import {
 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
-import { fetchPaginatedItems, searchItems } from "@/src/actions/itemActions"
+import {
+  fetchPaginatedItems,
+  fetchWayOuts,
+  searchItems,
+} from "@/src/actions/itemActions"
 import { fetchAlsoSearched } from "@/src/actions/synonymActions"
 import type { Item, PaginatedResult } from "@/src/app/types"
 import { useAuth } from "@/src/context/AuthContext"
@@ -25,6 +32,7 @@ import {
   parseSearchQuery,
   type SearchFlag,
 } from "@/src/lib/searchQuery"
+import type { CountedWayOut } from "@/src/lib/searchWayOuts"
 
 export const Route = createFileRoute("/items/")({
   component: RouteComponent,
@@ -43,7 +51,9 @@ export const Route = createFileRoute("/items/")({
         searchItems({ data: q }),
         fetchAlsoSearched({ data: q }),
       ])
-      return { q, results, alsoSearched }
+      // Nothing found: how many each way out would find (UX-072)
+      const ways = results.length === 0 ? await fetchWayOuts({ data: q }) : []
+      return { q, results, alsoSearched, ways }
     }
     return {
       q: undefined,
@@ -108,6 +118,7 @@ function RouteComponent() {
         q={data.q}
         results={data.results}
         alsoSearched={data.alsoSearched}
+        ways={data.ways}
       />
     )
   }
@@ -118,11 +129,14 @@ function SearchResults({
   q,
   results,
   alsoSearched,
+  ways,
 }: {
   q: string
   results: Item[]
   /** Synonyms of the searched words (UX-062) */
   alsoSearched: string[]
+  /** Changed searches that may find something, when nothing was found */
+  ways: CountedWayOut[]
 }) {
   const { isLoggedIn } = useAuth()
   const parsed = parseSearchQuery(q)
@@ -204,14 +218,20 @@ function SearchResults({
           ))}
         </nav>
       )}
-      <ItemList
-        items={results}
-        renderAction={
-          withoutLocation && isLoggedIn
-            ? (item) => <AssignLocationButton item={item} listQuery={q} />
-            : undefined
-        }
-      />
+      <Pending>
+        {results.length === 0 ? (
+          <NothingFound q={q} ways={ways} />
+        ) : (
+          <ItemRows
+            items={results}
+            renderAction={
+              withoutLocation && isLoggedIn
+                ? (item) => <AssignLocationButton item={item} listQuery={q} />
+                : undefined
+            }
+          />
+        )}
+      </Pending>
       {import.meta.env.DEV && <SearchRanking q={q} />}
     </>
   )
@@ -245,7 +265,7 @@ function AssignLocationButton({
   listQuery: string
 }) {
   return (
-    <Button variant="outline" size="sm" className="mt-2 w-full" asChild>
+    <Button variant="secondary" className="h-11" asChild>
       <Link
         to="/items/$itemId/location/add"
         params={{ itemId: item.id.toString() }}

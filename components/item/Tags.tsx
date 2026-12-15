@@ -17,9 +17,10 @@ export function Tags(props: { tags: string[] | null }) {
                 title="Alle Items mit diesem Schlagwort anzeigen"
                 // A search a person starts; the results page itself doesn't count
                 onClick={() => void countSearch()}
+                // The styleguide's tag: Grüner Fond, no border (UX-072)
                 className={cn(
                   badgeVariants({ variant: "outline" }),
-                  "touch-area py-1 text-muted-foreground hover:border-brand hover:bg-brand hover:text-brand-foreground",
+                  "touch-area border-transparent bg-brand-surface py-1 text-brand-text hover:bg-brand hover:text-brand-foreground",
                 )}
               >
                 {tag}

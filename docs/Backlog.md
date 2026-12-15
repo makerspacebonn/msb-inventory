@@ -2221,19 +2221,26 @@ On a phone the instant results under the search field are half covered by the ke
 
 ---
 
-### UX-072: Search results as a list that shows where things are
+### UX-072: Search results as a list that shows where things are ✅ COMPLETED 2026-12-16
 **Priority:** Medium
 
 **Description:**
 The results page shows large photo tiles: two per phone screen, with the place in small grey text, no item number, and nothing at all for items without a place. "Missing" and "used up" are plain text, there is no loading state, and a search without results ends in one grey sentence. Search results should be a compact list that answers "where is it?" in the MakerSpace styleguide's look, with clear loading and empty states. (From the search review, 2026-12-15.)
 
 **Acceptance Criteria:**
-- [ ] Search results are rows with photo, name, place, status and item number; about four or five fit on a phone screen
-- [ ] "Missing", "used up" and "no place" look like the styleguide's status labels and can be told apart without colour
-- [ ] "All items" without a search keeps the photo tiles, with the same status labels
-- [ ] While searching, the earlier results stay or placeholder rows show
-- [ ] Without results, the page names the filters that cause it and offers a way out, with the number of results each way out would give
-- [ ] Tags look the same everywhere in the app, including on the item page
+- [x] Search results are rows with photo, name, place, status and item number; about four or five fit on a phone screen
+- [x] "Missing", "used up" and "no place" look like the styleguide's status labels and can be told apart without colour
+- [x] "All items" without a search keeps the photo tiles, with the same status labels
+- [x] While searching, the earlier results stay or placeholder rows show
+- [x] Without results, the page names the filters that cause it and offers a way out, with the number of results each way out would give
+- [x] Tags look the same everywhere in the app, including on the item page
+
+**Implementation notes:**
+- `components/ItemRows.tsx`: rows with a large photo, name and the place path in quiet text; columns with a head row on a computer. The item number and the category were tried and left out (Falk, 2026-12-16)
+- Status labels in `components/item/StatusPill.tsx` (Vermisst: yellow with two bars; Leer and Kein Ort: dashed with a circle), rules in `src/lib/itemStatus.ts`; "Kein Ort" only for viewers who see places. Also on the tiles and in the instant results
+- While a changed search loads, the earlier results stay faded and `aria-busy` (`components/search/Pending.tsx`)
+- No results: `components/search/NothingFound.tsx` names the filters and offers each way out that finds something, counted by `fetchWayOuts` (`src/lib/searchWayOuts.ts`)
+- Tags on the item page on Grüner Fond without a border; the narrowing chips follow in UX-073. The photo search keeps its tiles for comparing photos
 
 ---
 
