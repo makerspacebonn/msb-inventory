@@ -116,8 +116,7 @@ export const describeImageFn = createServerFn({ method: "POST" })
 
 /** What a barcode lookup tells the form (UX-050) */
 export type BarcodeResult =
-  | { found: true; suggestion: ItemSuggestion }
-  | { found: false }
+  { found: true; suggestion: ItemSuggestion } | { found: false }
 
 /**
  * Looks up a product barcode and lets the AI describe the item from the

@@ -78,11 +78,7 @@ export type PaginatedResult<T> = {
 
 /** What a changelog entry is about; the database accepts only these (ARCH-019) */
 export type EntityType =
-  | "item"
-  | "location"
-  | "itemGroup"
-  | "settings"
-  | "searchSynonym"
+  "item" | "location" | "itemGroup" | "settings" | "searchSynonym"
 
 /** Words that mean the same in a search (UX-062) */
 export type SearchSynonym = {
@@ -123,12 +119,7 @@ export type ChangeType = "create" | "update" | "delete"
 
 /** A value as stored in a JSON column */
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | JsonValue[]
-  | { [key: string]: JsonValue }
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue }
 
 export type JsonObject = { [key: string]: JsonValue }
 
