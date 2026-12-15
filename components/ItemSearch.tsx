@@ -1,7 +1,7 @@
 import { SearchStatus } from "@components/SearchStatus"
 import { Thumb } from "@components/Thumb"
 import { Input } from "@components/ui/input"
-import { Link, useNavigate } from "@tanstack/react-router"
+import { Link, useMatch, useNavigate } from "@tanstack/react-router"
 import { CameraIcon, SearchIcon } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
@@ -9,11 +9,14 @@ import { searchItems } from "@/src/actions/itemActions"
 import { countSearch } from "@/src/actions/statsActions"
 import type { Item } from "@/src/app/types"
 import { useSearch } from "@/src/hooks/useSearch"
+import { parseSearchQuery, refineSearch } from "@/src/lib/searchQuery"
 
 const MAX_RESULTS = 6
 
 // The item search, in the header. Shows the best matches while typing;
 // Enter or "Alle Ergebnisse anzeigen" opens the full search on /items.
+// On the results page the field shows the search's text, and a changed
+// text keeps the active filters (UX-070).
 // With `photoSearch`, a camera at its end starts the photo search (UX-051).
 // `page`: the large field at the top of the home page (UX-058)
 export function ItemSearch({
@@ -23,13 +26,31 @@ export function ItemSearch({
   photoSearch: boolean
   page?: boolean
 }) {
-  const [query, setQuery] = useState("")
-  const search = useSearch(query, (q) => searchItems({ data: q }))
+  const activeSearch = useActiveSearch()
+  const activeText = parseSearchQuery(activeSearch).text
+  const [query, setQuery] = useState(activeText)
+  const typed = query.trim()
+  const fullQuery = refineSearch(activeSearch, typed)
+  // Nothing to show for the text the results page already shows
+  const changed = typed !== "" && typed !== activeText
+  const search = useSearch(changed ? fullQuery : "", (q) =>
+    searchItems({ data: q }),
+  )
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const containerRef = useRef<HTMLFormElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const panelId = useId()
+
+  // Follow the results page: its text, or empty on every other page. Not
+  // on the first render, which keeps what was typed before the page started
+  const shownText = useRef(activeText)
+  useEffect(() => {
+    if (shownText.current === activeText) return
+    shownText.current = activeText
+    setQuery(activeText)
+    setOpen(false)
+  }, [activeText])
 
   // Close the results when clicking anywhere else
   useEffect(() => {
@@ -47,14 +68,15 @@ export function ItemSearch({
   }
 
   const showAllResults = async () => {
-    const q = query.trim()
-    if (!q) return
-    reset()
+    if (!fullQuery) return
+    setOpen(false)
+    // Closes the keyboard on a phone, so the results can be seen
+    inputRef.current?.blur()
     void countSearch()
-    await navigate({ to: "/items", search: { q } })
+    await navigate({ to: "/items", search: { q: fullQuery } })
   }
 
-  const showPanel = open && query.trim() !== ""
+  const showPanel = open && changed
 
   return (
     <search className={page ? "block w-full" : "flex-1 min-w-0 md:mx-4"}>
@@ -123,8 +145,11 @@ export function ItemSearch({
             )}
             <Link
               to="/items"
-              search={{ q: query.trim() }}
-              onClick={reset}
+              search={{ q: fullQuery }}
+              onClick={() => {
+                setOpen(false)
+                void countSearch()
+              }}
               className="block border-t p-3 text-center text-sm hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
             >
               Alle Ergebnisse anzeigen
@@ -136,11 +161,17 @@ export function ItemSearch({
   )
 }
 
-/** Starts the photo search from the end of the field (UX-051) */
+/** The query of the search results page, or "" on any other page */
+function useActiveSearch(): string {
+  const results = useMatch({ from: "/items/", shouldThrow: false })
+  return results?.search.q ?? ""
+}
+
 // The styleguide's search field in the app bar: Tanne Feld with the bar's line
 const APP_BAR_FIELD =
   "bg-(--leiste-feld) border-(--leiste-linie) text-(--leiste-text) placeholder:text-(--leiste-leise) shadow-none"
 
+/** Starts the photo search from the end of the field (UX-051) */
 function PhotoSearchLink() {
   return (
     <Link

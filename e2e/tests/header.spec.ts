@@ -1,4 +1,4 @@
-import { openMenu } from "../fixtures/app"
+import { openMenu, searchQuery } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { PHONE } from "../fixtures/devices"
 import { seededItemPage } from "../fixtures/records"
@@ -131,6 +131,29 @@ test.describe("Header: search", () => {
     await search.fill("Makita")
     await search.press("Enter")
 
+    await expect(page).toHaveURL("/items?q=Makita")
+  })
+
+  test("keeps the search and its filters on the results page (UX-070)", async ({
+    page,
+  }) => {
+    await page.goto(`/items?q=${encodeURIComponent("ohne:ort Makita")}`)
+    const search = page.getByRole("searchbox", { name: "Items suchen" })
+    await expect(search).toHaveValue("Makita")
+
+    await search.fill("Bosch")
+    await search.press("Enter")
+
+    await searchQuery(page).toBe("ohne:ort Bosch")
+    await expect(search).toHaveValue("Bosch")
+    // The keyboard closes on a phone, so the results can be seen
+    await expect(search).not.toBeFocused()
+
+    // Elsewhere the field is empty again, and a search starts without filters
+    await page.goto("/locations")
+    await expect(search).toHaveValue("")
+    await search.fill("Makita")
+    await search.press("Enter")
     await expect(page).toHaveURL("/items?q=Makita")
   })
 

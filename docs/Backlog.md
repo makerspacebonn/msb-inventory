@@ -2178,16 +2178,21 @@ In the changes-per-day chart, a large line (such as changes) flattens the others
 - Legend entries are toggle buttons (`aria-pressed`), hidden ones struck through with a faded line sample; the rule lives in `components/stats/lineChart/hiddenSeries.ts`
 - The data table keeps all values; the selection isn't kept across reloads
 
-### UX-070: The search keeps what was searched
+### UX-070: The search keeps what was searched ✅ COMPLETED 2026-12-15
 **Priority:** Medium
 
 **Description:**
 After pressing Enter, the results page shows an empty search field, so a search can't be refined without typing it again, and a new search drops every filter that was set. On a phone the empty field also keeps the keyboard open over the results. The search field should show the current search, and refining it on the results page should keep the filters. (From the search review, 2026-12-15.)
 
 **Acceptance Criteria:**
-- [ ] On the results page the search field shows the current search
-- [ ] Changing the text on the results page keeps the active filters; a search started on any other page starts without filters
-- [ ] After a search on a phone the keyboard closes and the results are visible
+- [x] On the results page the search field shows the current search
+- [x] Changing the text on the results page keeps the active filters; a search started on any other page starts without filters
+- [x] After a search on a phone the keyboard closes and the results are visible
+
+**Implementation notes:**
+- The header field shows the free text of `/items?q=`; `refineSearch` (`src/lib/searchQuery.ts`, unit and property tests) keeps the active filters, adds filters typed into the field, and leaves a search without active filters as typed
+- The instant results while typing use the same combined query; the unchanged text opens no panel. Enter blurs the field, which closes a phone's keyboard
+- Changes the UX-007 rule "a new search from the header starts without filters" for the results page only
 
 ---
 

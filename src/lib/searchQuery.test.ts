@@ -1,3 +1,4 @@
+import fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import {
   buildSearchQuery,
@@ -8,6 +9,7 @@ import {
   patternToLike,
   propertyFilter,
   propertySearchTerm,
+  refineSearch,
   tagSearchTerm,
 } from "./searchQuery"
 
@@ -291,5 +293,57 @@ describe("property filters", () => {
     ["Zeit: 10:30", { name: "Zeit", value: "10:30" }],
   ])("splits %j", (filter, expected) => {
     expect(propertyFilter(filter)).toEqual(expected)
+  })
+})
+
+describe("refineSearch (UX-070)", () => {
+  it("replaces the text and keeps the active filters", () => {
+    expect(refineSearch('ohne:ort tag:"Akku" bosch', "makita")).toBe(
+      'ohne:ort tag:"Akku" makita',
+    )
+  })
+
+  it("keeps the filters when the text is cleared", () => {
+    expect(refineSearch('ist:vermisst cat:"Holz" brett', "")).toBe(
+      'ist:vermisst cat:"Holz"',
+    )
+  })
+
+  it("adds filters typed into the field, once, ignoring case", () => {
+    expect(
+      refineSearch('tag:"Akku" bosch', "tag:akku tag:18V ist:leer x"),
+    ).toBe('ist:leer tag:"Akku" tag:"18V" x')
+  })
+
+  it("is the typed search, as typed, without active filters", () => {
+    expect(refineSearch("", "Makita")).toBe("Makita")
+    expect(refineSearch("bosch", "tag:akku cat:Elektro*")).toBe(
+      "tag:akku cat:Elektro*",
+    )
+  })
+
+  it("keeps every active filter and takes the typed text", () => {
+    const words = fc.stringMatching(/^[a-zäöü0-9]{1,8}$/)
+    const filters = fc.record({
+      categories: fc.array(words, { maxLength: 3 }),
+      tags: fc.array(words, { maxLength: 3 }),
+      properties: fc.constant<string[]>([]),
+      withoutLocation: fc.boolean(),
+      missing: fc.boolean(),
+      usedUp: fc.boolean(),
+    })
+    fc.assert(
+      fc.property(filters, words, words, (active, oldText, newText) => {
+        const refined = parseSearchQuery(
+          refineSearch(buildSearchQuery({ ...active, text: oldText }), newText),
+        )
+        expect(refined.text).toBe(newText)
+        expect(refined.withoutLocation).toBe(active.withoutLocation)
+        expect(refined.missing).toBe(active.missing)
+        expect(refined.usedUp).toBe(active.usedUp)
+        expect(refined.tags).toEqual(active.tags)
+        expect(refined.categories).toEqual(active.categories)
+      }),
+    )
   })
 })

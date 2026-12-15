@@ -25,7 +25,9 @@ test.describe("Search by ID", () => {
     await page.goto(`/items?q=${id}`)
     await expect(results(page).filter({ hasText: mentioning })).toHaveCount(1)
 
-    // The header search shows it first too
+    // The header search shows it first too (on the results page it shows
+    // the current search, UX-070)
+    await page.goto("/locations")
     const search = page.getByRole("searchbox", { name: "Items suchen" })
     await search.fill(`${id}`)
     await expect(

@@ -122,6 +122,38 @@ export function buildSearchQuery(search: ParsedSearch): string {
 }
 
 /**
+ * The query after the search field's text changed on the results page
+ * (UX-070): the field's text replaces the free text, the active filters
+ * stay, and filters typed into the field are added (ignoring case).
+ */
+export function refineSearch(current: string, typed: string): string {
+  const active = parseSearchQuery(current)
+  // Without active filters the typed text is the search, as typed
+  if (buildSearchQuery({ ...active, text: "" }) === "") return typed
+  const added = parseSearchQuery(typed)
+  const merge = (list: "categories" | "tags" | "properties") => {
+    const known = new Set(active[list].map((value) => value.toLowerCase()))
+    const fresh = added[list].filter((value) => {
+      const key = value.toLowerCase()
+      if (known.has(key)) return false
+      known.add(key)
+      return true
+    })
+    return [...active[list], ...fresh]
+  }
+  const flags = Object.fromEntries(
+    FLAGS.map((flag) => [flag, active[flag] || added[flag]]),
+  ) as Record<SearchFlag, boolean>
+  return buildSearchQuery({
+    text: added.text,
+    categories: merge("categories"),
+    tags: merge("tags"),
+    properties: merge("properties"),
+    ...flags,
+  })
+}
+
+/**
  * Turns a filter pattern into an SQL ILIKE pattern: `*` becomes `%`, and
  * the characters LIKE treats specially (`%`, `_`, `\`) match literally.
  */
