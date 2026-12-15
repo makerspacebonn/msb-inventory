@@ -98,9 +98,9 @@ export function sheetCount(
 /** Line under the PDF button, before the hint on printing at 100 % */
 export function sheetSummary(labelCount: number, sheets: number): string {
   if (labelCount <= 0) return ""
-  return `${labelCount} Etiketten auf ${sheets} ${
-    sheets === 1 ? "Bogen" : "Bögen"
-  }. `
+  const labels = labelCount === 1 ? "Etikett" : "Etiketten"
+  const sheetWord = sheets === 1 ? "Bogen" : "Bögen"
+  return `${labelCount} ${labels} auf ${sheets} ${sheetWord}. `
 }
 
 export type StartLabelState = "used" | "printed" | "free"

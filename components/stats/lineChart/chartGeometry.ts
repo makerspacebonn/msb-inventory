@@ -51,13 +51,18 @@ export function maxValue(series: ChartSeries[]): number {
   return Math.max(0, ...series.flatMap((s) => s.values))
 }
 
-/** Clean axis steps (1, 2, 5 × 10^n) with at most five ticks above zero */
+/**
+ * Clean axis steps (1, 2, 5 × 10^n) with at most five ticks above zero.
+ * Counts are whole, so a step is never below 1 (UX-068)
+ */
 export function niceTicks(max: number): number[] {
   if (max <= 0) return [0, 1]
   const rough = max / 4
   const power = 10 ** Math.floor(Math.log10(rough))
-  const step =
-    [1, 2, 5, 10].map((f) => f * power).find((s) => s >= rough) ?? power * 10
+  const step = Math.max(
+    1,
+    [1, 2, 5, 10].map((f) => f * power).find((s) => s >= rough) ?? power * 10,
+  )
   const top = Math.max(step, Math.ceil(max / step) * step)
   const ticks: number[] = []
   for (let v = 0; v <= top + step / 2; v += step) ticks.push(Math.round(v))

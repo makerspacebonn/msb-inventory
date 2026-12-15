@@ -2135,37 +2135,46 @@ Searching for a location only looks at its name. Many locations say in their des
 
 ---
 
-### UX-066: "1 Etikett", not "1 Etiketten"
+### UX-066: "1 Etikett", not "1 Etiketten" ✅ COMPLETED 2026-12-16
 **Priority:** Low
 
 **Description:**
 The label page's summary says "1 Etiketten auf 1 Bogen." when a single label is on the list. It should use the singular for one label (and one sheet).
 
 **Acceptance Criteria:**
-- [ ] One label reads "1 Etikett"
-- [ ] Several labels and sheets read as before
+- [x] One label reads "1 Etikett"
+- [x] Several labels and sheets read as before
+
+**Implementation notes:**
+- `sheetSummary` in `src/lib/labelSheetPrint.ts` picks singular or plural for labels and sheets; unit tested
 
 ---
 
-### UX-067: The description of a new item behaves like the other fields
+### UX-067: The description of a new item behaves like the other fields ✅ COMPLETED 2026-12-16
 **Priority:** Low
 
 **Description:**
 On the add-item form, the description field of a new item starts without a value while all other fields start empty. The browser warns about this, and the field may not take over what the AI analysis or a barcode suggests as reliably as the others.
 
 **Acceptance Criteria:**
-- [ ] The description of a new item starts empty like the other fields, without a warning
-- [ ] Suggestions from the AI and from a barcode fill the description as before
+- [x] The description of a new item starts empty like the other fields, without a warning
+- [x] Suggestions from the AI and from a barcode fill the description as before
 
-### UX-068: Stats chart axis shows each value once
+**Implementation notes:**
+- The description field binds `value ?? ""` like the other text fields, so it is controlled from the start
+
+### UX-068: Stats chart axis shows each value once ✅ COMPLETED 2026-12-16
 **Priority:** Low
 
 **Description:**
 On the stats page, when the highest value in a chart is 1 or 2, the value axis repeats a number (for example 0, 1, 1). It looks broken and suggests a scale that isn't there.
 
 **Acceptance Criteria:**
-- [ ] With a highest value of 1 or 2, every number on the value axis appears once
-- [ ] The axis for larger values looks as before
+- [x] With a highest value of 1 or 2, every number on the value axis appears once
+- [x] The axis for larger values looks as before
+
+**Implementation notes:**
+- `niceTicks` never steps below 1, since counts are whole; unit tests for 1, 2 and 3
 
 ### UX-069: Hide and show chart lines from the legend ✅ COMPLETED 2026-12-14
 **Priority:** Low

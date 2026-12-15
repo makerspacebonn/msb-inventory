@@ -156,7 +156,8 @@ describe("sheetCount and sheetSummary", () => {
 
   it.each([
     [0, 0, ""],
-    [1, 1, "1 Etiketten auf 1 Bogen. "],
+    [1, 1, "1 Etikett auf 1 Bogen. "],
+    [2, 1, "2 Etiketten auf 1 Bogen. "],
     [8, 2, "8 Etiketten auf 2 Bögen. "],
   ])("%d labels on %d sheets read %j", (count, sheets, text) => {
     expect(sheetSummary(count, sheets)).toBe(text)
