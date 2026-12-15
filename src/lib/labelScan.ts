@@ -3,8 +3,7 @@
 // (…/l/<id>). Any host, so labels printed under an older address still work
 
 export type LabelTarget =
-  | { kind: "item"; id: number }
-  | { kind: "location"; id: number }
+  { kind: "item"; id: number } | { kind: "location"; id: number }
 
 export function labelTarget(scanned: string): LabelTarget | null {
   let path: string

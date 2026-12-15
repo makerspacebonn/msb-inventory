@@ -28,10 +28,7 @@ export type ParsedSearch = {
 
 /** The filters that are either on or off */
 export type SearchFlag =
-  | "withoutLocation"
-  | "missing"
-  | "usedUp"
-  | "withoutPhoto"
+  "withoutLocation" | "missing" | "usedUp" | "withoutPhoto"
 
 // A filter must start a word, so e.g. "bobcat:x" stays plain text
 const FILTER_TERM = /(?<!\S)(cat|tag|eig):(?:"([^"]*)"|(\S+))/gi
