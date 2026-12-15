@@ -1,5 +1,10 @@
 import { expect, test } from "@playwright/test"
-import { itemLink, searchFor, searchQuery } from "../fixtures/app"
+import {
+  activeFilters,
+  itemLink,
+  searchFor,
+  searchQuery,
+} from "../fixtures/app"
 import { seededItemPage } from "../fixtures/records"
 
 // Seed data: only "Bohrmaschine Makita" and "Akkuschrauber Bosch"
@@ -15,7 +20,9 @@ test.describe("Search by category", () => {
     await page.getByRole("link", { name: "Elektrowerkzeug" }).click()
 
     await searchQuery(page).toBe('cat:"Elektrowerkzeug"')
-    await expect(page.getByText("Kategorie: Elektrowerkzeug")).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Kategorie „Elektrowerkzeug“"),
+    ).toBeVisible()
     await expect(page.getByText("2 Ergebnisse", { exact: true })).toBeVisible()
     await expect(itemLink(page, "Bohrmaschine Makita")).toBeVisible()
     await expect(itemLink(page, "Akkuschrauber Bosch")).toBeVisible()
@@ -27,7 +34,9 @@ test.describe("Search by category", () => {
   }) => {
     await searchFor(page, "cat:elektro*")
 
-    await expect(page.getByText("Kategorie: elektro*")).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Kategorie „elektro*“"),
+    ).toBeVisible()
     await expect(itemLink(page, "Bohrmaschine Makita")).toBeVisible()
     await expect(itemLink(page, "Lötstation Weller")).toBeVisible()
     await expect(itemLink(page, "Oszilloskop Rigol")).toHaveCount(0)
@@ -36,8 +45,10 @@ test.describe("Search by category", () => {
   test("combines a category with search text", async ({ page }) => {
     await searchFor(page, 'cat:"Elektrowerkzeug" bosch')
 
-    await expect(page.getByText('1 Ergebnis für "bosch"')).toBeVisible()
-    await expect(page.getByText("Kategorie: Elektrowerkzeug")).toBeVisible()
+    await expect(page.getByText("1 Ergebnis für „bosch“")).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Kategorie „Elektrowerkzeug“"),
+    ).toBeVisible()
     await expect(itemLink(page, "Akkuschrauber Bosch")).toBeVisible()
     await expect(itemLink(page, "Bohrmaschine Makita")).toHaveCount(0)
   })
@@ -46,16 +57,20 @@ test.describe("Search by category", () => {
     page,
   }) => {
     await searchFor(page, 'cat:"Elektrowerkzeug" bosch')
-    await expect(page.getByText("Kategorie: Elektrowerkzeug")).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Kategorie „Elektrowerkzeug“"),
+    ).toBeVisible()
 
     await page
       .getByRole("link", {
-        name: 'Kategorie-Filter "Elektrowerkzeug" entfernen',
+        name: "Filter Kategorie „Elektrowerkzeug“ entfernen",
       })
       .click()
 
     await searchQuery(page).toBe("bosch")
-    await expect(page.getByText(/Ergebnis(se)? für "bosch"/)).toBeVisible()
-    await expect(page.getByText("Kategorie: Elektrowerkzeug")).toHaveCount(0)
+    await expect(page.getByText(/Ergebnis(se)? für „bosch“/)).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Kategorie „Elektrowerkzeug“"),
+    ).toHaveCount(0)
   })
 })

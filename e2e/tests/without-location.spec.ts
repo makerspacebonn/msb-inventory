@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test"
-import { itemLink } from "../fixtures/app"
+import { itemLink, openMoreFilters } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { defined } from "../fixtures/defined"
 import { uniqueName } from "../fixtures/names"
@@ -8,8 +8,11 @@ import { addItem } from "../fixtures/records"
 // Items without a location (UX-007). All seed items have one, so each test
 // adds its own
 
-const filterLink = (page: Page) =>
-  page.getByRole("link", { name: "Nur Items ohne Ort anzeigen" })
+/** The filter, in "Mehr…" above the list (UX-073) */
+const filterLink = async (page: Page) =>
+  (await openMoreFilters(page)).getByRole("link", {
+    name: "Nur Items ohne Ort anzeigen",
+  })
 
 test.describe("Items without a location", () => {
   test("filters the item list, and the filter can be removed", async ({
@@ -19,16 +22,14 @@ test.describe("Items without a location", () => {
     await addItem(name)
 
     await page.goto("/items")
-    await filterLink(page).click()
+    await (await filterLink(page)).click()
 
     await expect(itemLink(page, name)).toBeVisible()
     await expect(itemLink(page, "Akkuschrauber Bosch")).toHaveCount(0)
 
-    await page
-      .getByRole("link", { name: 'Filter "Ohne Ort" entfernen' })
-      .click()
+    await page.getByRole("link", { name: "Filter Ohne Ort entfernen" }).click()
     await expect(page).toHaveURL("/items")
-    await expect(filterLink(page)).toBeVisible()
+    await expect(await filterLink(page)).toBeVisible()
   })
 
   test("narrows a search, and assigning a location returns to it", async ({
@@ -41,8 +42,8 @@ test.describe("Items without a location", () => {
     const search = page.getByRole("combobox", { name: "Items suchen" })
     await search.fill(token)
     await search.press("Enter")
-    await expect(page.getByText(`1 Ergebnis für "${token}"`)).toBeVisible()
-    await filterLink(page).click()
+    await expect(page.getByText(`1 Ergebnis für „${token}“`)).toBeVisible()
+    await (await filterLink(page)).click()
     await expect(page.getByText("Ohne Ort", { exact: true })).toBeVisible()
 
     const assign = page.getByRole("link", { name: `Ort zuweisen für ${name}` })
@@ -67,13 +68,11 @@ test.describe("Items without a location", () => {
     await expect(
       page.getByText(`"${name}" liegt jetzt in "Werkbank 2"`),
     ).toBeVisible()
-    await expect(page.getByText(`0 Ergebnisse für "${token}"`)).toBeVisible()
+    await expect(page.getByText(`0 Ergebnisse für „${token}“`)).toBeVisible()
     await expect(itemLink(page, name)).toHaveCount(0)
 
     // Without the filter, the item is found at its new location
-    await page
-      .getByRole("link", { name: 'Filter "Ohne Ort" entfernen' })
-      .click()
+    await page.getByRole("link", { name: "Filter Ohne Ort entfernen" }).click()
     await expect(itemLink(page, name)).toBeVisible()
     await expect(page.getByRole("main").getByRole("listitem")).toContainText(
       "Werkbank 2",

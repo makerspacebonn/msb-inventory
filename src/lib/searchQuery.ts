@@ -161,39 +161,6 @@ export function patternToLike(pattern: string): string {
   return pattern.replace(/[\\%_]/g, (char) => `\\${char}`).replace(/\*/g, "%")
 }
 
-/**
- * Tags that narrow down a list of search results: the most frequent tags
- * among the results, without the active tag filters and without tags every
- * result has (those wouldn't narrow anything). Ignores case.
- */
-export function narrowingTags(
-  results: { tags: string[] | null }[],
-  activeTags: string[],
-  limit = 12,
-): string[] {
-  const active = new Set(activeTags.map((tag) => tag.toLowerCase()))
-  const counts = new Map<string, { tag: string; count: number }>()
-
-  for (const result of results) {
-    // Count each tag once per item, even if it's stored twice
-    const itemTags = new Map(
-      (result.tags ?? []).map((tag) => [tag.toLowerCase(), tag]),
-    )
-    for (const [key, tag] of itemTags) {
-      if (active.has(key)) continue
-      const entry = counts.get(key)
-      if (entry) entry.count++
-      else counts.set(key, { tag, count: 1 })
-    }
-  }
-
-  return [...counts.values()]
-    .filter(({ count }) => count < results.length)
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, "de"))
-    .slice(0, limit)
-    .map(({ tag }) => tag)
-}
-
 /** Largest id an item can have (a Postgres integer) */
 const MAX_ITEM_ID = 2_147_483_647
 

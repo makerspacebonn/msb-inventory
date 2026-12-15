@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test"
+import { openMoreFilters } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
@@ -116,7 +117,7 @@ test.describe("Items reported missing", () => {
     await report(page)
 
     await page.goto("/items")
-    await page
+    await (await openMoreFilters(page))
       .getByRole("link", { name: "Nur vermisste Items anzeigen" })
       .click()
 
@@ -131,9 +132,7 @@ test.describe("Items reported missing", () => {
         .getByRole("link", { name: "Akkuschrauber Bosch", exact: true }),
     ).toHaveCount(0)
 
-    await page
-      .getByRole("link", { name: 'Filter "Vermisst" entfernen' })
-      .click()
+    await page.getByRole("link", { name: "Filter Vermisst entfernen" }).click()
     await expect(page).toHaveURL("/items")
   })
 

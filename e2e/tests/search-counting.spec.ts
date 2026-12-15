@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test"
+import { openMoreFilters } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { seededItemPage } from "../fixtures/records"
 import { repeatRequest } from "../fixtures/repeatRequest"
@@ -40,8 +41,8 @@ test.describe("Counting searches", () => {
     await page.reload()
     await expect(results(page)).toBeVisible()
     await page.goto("/items?q=Werkzeug")
-    await page
-      .getByRole("navigation", { name: "Nach Schlagwort eingrenzen" })
+    await (await openMoreFilters(page))
+      .getByRole("region", { name: "Schlagworte" })
       .getByRole("link")
       .first()
       .click()

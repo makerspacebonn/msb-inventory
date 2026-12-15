@@ -40,7 +40,7 @@ test.describe("Search by ID", () => {
 
   test("an ID nobody has finds nothing, without an error", async ({ page }) => {
     await page.goto("/items?q=2147483000")
-    await expect(page.getByText('0 Ergebnisse für "2147483000"')).toBeVisible()
+    await expect(page.getByText("0 Ergebnisse für „2147483000“")).toBeVisible()
     await expect(
       page.getByRole("heading", { name: "Nichts gefunden für „2147483000“." }),
     ).toBeVisible()

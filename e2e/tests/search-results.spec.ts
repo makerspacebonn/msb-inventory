@@ -55,3 +55,26 @@ test("nothing found names the filters and offers a way out", async ({
     .click()
   await expect(itemLink(page, missing)).toBeVisible()
 })
+
+test("suggests tags with counts once there are more than a few results", async ({
+  page,
+}) => {
+  const word = uniqueName("Vorschlag").split(" ")[1] ?? ""
+  const tag = uniqueName("Etikett").replace(" ", "")
+  for (let i = 0; i < 7; i++) {
+    await addItem({ name: `Teil ${i} ${word}`, tags: i < 3 ? [tag] : [] })
+  }
+  await page.goto(`/items?q=${word}`)
+
+  const narrow = page.getByRole("navigation", { name: "Eingrenzen" })
+  await narrow
+    .getByRole("link", {
+      name: `Nach Schlagwort „${tag}“ eingrenzen, 3 Ergebnisse`,
+    })
+    .click()
+
+  await expect(page.getByText(`3 Ergebnisse für „${word}“`)).toBeVisible()
+  // Three results: few enough to look through, so no more suggestions
+  await expect(narrow.getByRole("link")).toHaveCount(0)
+  await expect(narrow.getByRole("button", { name: "Mehr…" })).toBeVisible()
+})

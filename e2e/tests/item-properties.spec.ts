@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test"
+import { activeFilters } from "../fixtures/app"
 import { expect, startNewItem, test } from "../fixtures/auth.fixture"
 import { defined } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
@@ -199,7 +200,7 @@ test.describe("Item properties", () => {
 
     await expect(page).toHaveURL(/\/items\?q=/)
     await expect(
-      page.getByText(`Eigenschaft: Durchmesser: ${value}`),
+      activeFilters(page).getByText(`Eigenschaft „Durchmesser: ${value}“`),
     ).toBeVisible()
     await expect(page.getByText("2 Ergebnisse")).toBeVisible()
     await expect(page.getByRole("main").getByText(other)).toHaveCount(0)

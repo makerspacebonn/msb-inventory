@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test"
-import { itemLink, searchFor, searchQuery } from "../fixtures/app"
+import {
+  activeFilters,
+  itemLink,
+  openMoreFilters,
+  searchFor,
+  searchQuery,
+} from "../fixtures/app"
 import { uniqueName, uniqueWord } from "../fixtures/names"
 import { addItem, seededItemPage } from "../fixtures/records"
 
@@ -17,7 +23,9 @@ test.describe("Search by tags", () => {
     await page.getByRole("link", { name: "Elektro", exact: true }).click()
 
     await searchQuery(page).toBe('tag:"Elektro"')
-    await expect(page.getByText("Schlagwort: Elektro")).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Schlagwort „Elektro“"),
+    ).toBeVisible()
     await expect(page.getByText("2 Ergebnisse", { exact: true })).toBeVisible()
     await expect(itemLink(page, "Bohrmaschine Makita")).toBeVisible()
     await expect(itemLink(page, "Akkuschrauber Bosch")).toBeVisible()
@@ -29,13 +37,16 @@ test.describe("Search by tags", () => {
     await searchFor(page, "tag:Schrauben")
     await expect(page.getByText("2 Ergebnisse", { exact: true })).toBeVisible()
 
-    await page
-      .getByRole("navigation", { name: "Nach Schlagwort eingrenzen" })
-      .getByRole("link", { name: 'Nach Schlagwort "Werkzeug" eingrenzen' })
+    // Two results are few enough for no suggestions; "Mehr…" has all tags
+    const more = await openMoreFilters(page)
+    await more
+      .getByRole("link", { name: /^Nach Schlagwort „Werkzeug“ eingrenzen/ })
       .click()
 
     await searchQuery(page).toBe('tag:"Schrauben" tag:"Werkzeug"')
-    await expect(page.getByText("Schlagwort: Werkzeug")).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Schlagwort „Werkzeug“"),
+    ).toBeVisible()
     await expect(page.getByText("1 Ergebnis", { exact: true })).toBeVisible()
     await expect(itemLink(page, "Akkuschrauber Bosch")).toBeVisible()
     await expect(itemLink(page, "Schraubenset M3")).toHaveCount(0)
@@ -46,29 +57,32 @@ test.describe("Search by tags", () => {
     await expect(page.getByText("1 Ergebnis", { exact: true })).toBeVisible()
 
     await page
-      .getByRole("link", { name: 'Schlagwort-Filter "Werkzeug" entfernen' })
+      .getByRole("link", { name: "Filter Schlagwort „Werkzeug“ entfernen" })
       .click()
 
     await searchQuery(page).toBe('tag:"Schrauben"')
-    await expect(page.getByText("Schlagwort: Werkzeug")).toHaveCount(0)
-    await expect(page.getByText("Schlagwort: Schrauben")).toBeVisible()
+    await expect(
+      activeFilters(page).getByText("Schlagwort „Werkzeug“"),
+    ).toHaveCount(0)
+    await expect(
+      activeFilters(page).getByText("Schlagwort „Schrauben“"),
+    ).toBeVisible()
     await expect(itemLink(page, "Schraubenset M3")).toBeVisible()
   })
 
-  test("removes all tag filters at once and keeps the rest of the search", async ({
+  test("resets all filters at once and keeps the search text", async ({
     page,
   }) => {
-    await searchFor(page, 'cat:"Elektrowerkzeug" tag:Schrauben tag:Werkzeug')
-    await expect(page.getByText("Schlagwort: Schrauben")).toBeVisible()
+    await searchFor(page, 'cat:"Elektrowerkzeug" tag:Schrauben Akkuschrauber')
+    await expect(
+      activeFilters(page).getByText("Schlagwort „Schrauben“"),
+    ).toBeVisible()
 
-    await page
-      .getByRole("link", { name: "Alle Schlagwort-Filter entfernen" })
-      .click()
+    await page.getByRole("link", { name: "Filter zurücksetzen" }).click()
 
-    await searchQuery(page).toBe('cat:"Elektrowerkzeug"')
-    await expect(page.getByText(/^Schlagwort:/)).toHaveCount(0)
-    await expect(page.getByText("Kategorie: Elektrowerkzeug")).toBeVisible()
-    await expect(itemLink(page, "Bohrmaschine Makita")).toBeVisible()
+    await searchQuery(page).toBe("Akkuschrauber")
+    await expect(activeFilters(page)).toHaveCount(0)
+    await expect(itemLink(page, "Akkuschrauber Bosch")).toBeVisible()
   })
 })
 

@@ -4,7 +4,6 @@ import {
   buildSearchQuery,
   categorySearchTerm,
   itemIdIn,
-  narrowingTags,
   parseSearchQuery,
   patternToLike,
   propertyFilter,
@@ -208,38 +207,6 @@ describe("patternToLike", () => {
 
   it("matches LIKE's special characters literally", () => {
     expect(patternToLike("100%_sicher\\")).toBe("100\\%\\_sicher\\\\")
-  })
-})
-
-describe("narrowingTags", () => {
-  const results = [
-    { tags: ["Werkzeug", "Elektro", "Schrauben"] },
-    { tags: ["Hardware", "Schrauben"] },
-    { tags: ["Werkzeug", "Bohren", "Schrauben"] },
-    { tags: null },
-  ]
-
-  it("offers the most frequent tags first, then alphabetically", () => {
-    expect(narrowingTags(results, [])).toEqual([
-      "Schrauben",
-      "Werkzeug",
-      "Bohren",
-      "Elektro",
-      "Hardware",
-    ])
-  })
-
-  it("leaves out active tag filters, ignoring case", () => {
-    expect(narrowingTags(results, ["schrauben"])).not.toContain("Schrauben")
-  })
-
-  it("leaves out tags every result has, since they narrow nothing", () => {
-    const allTagged = [{ tags: ["A", "B"] }, { tags: ["a", "C"] }]
-    expect(narrowingTags(allTagged, [])).toEqual(["B", "C"])
-  })
-
-  it("returns at most the given number of tags", () => {
-    expect(narrowingTags(results, [], 2)).toEqual(["Schrauben", "Werkzeug"])
   })
 })
 

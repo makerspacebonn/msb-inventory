@@ -11,7 +11,12 @@ import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { itemSchema } from "@/src/lib/itemSchema"
 import { saveItemAs } from "@/src/lib/itemWrites"
 import type { ItemLending, ItemLendings } from "@/src/lib/lending"
-import { pageSchema, searchTextSchema } from "@/src/lib/listLimits"
+import {
+  MAX_FILTER_RESULTS,
+  pageSchema,
+  searchTextSchema,
+  TEXT_SEARCH_LIMIT,
+} from "@/src/lib/listLimits"
 import { wayOuts } from "@/src/lib/searchWayOuts"
 import { serverConfig } from "@/src/lib/serverConfig"
 import {
@@ -52,23 +57,48 @@ export const fetchSearchRanking = createServerFn()
 export const searchItems = createServerFn()
   .middleware([locationAccessMiddleware])
   .validator(input(searchTextSchema))
-  .handler(async ({ data: query, context }): Promise<Item[]> => {
-    const items = await new ItemRepository().search(query)
-    // Results show which groups an item is in (UX-039) and where its
-    // location is (UX-071)
-    const [groups, paths] = await Promise.all([
-      new ItemGroupRepository().refsForItems(items.map(({ id }) => id)),
-      new LocationRepository().findPaths(locationIdsOf(items)),
-    ])
-    return itemsFor(
-      context.seesLocations,
-      items.map((item) => ({
-        ...item,
-        groups: groups.get(item.id),
-        locationPath: item.locationId ? paths.get(item.locationId) : null,
-      })),
-    )
-  })
+  .handler(async ({ data: query, context }) =>
+    searchResults(query, TEXT_SEARCH_LIMIT, context.seesLocations),
+  )
+
+/**
+ * Every match of a search, for the results page: its counts and narrowing
+ * suggestions need all of them, not only the best (UX-073)
+ */
+export const searchAllItems = createServerFn()
+  .middleware([locationAccessMiddleware])
+  .validator(input(searchTextSchema))
+  .handler(async ({ data: query, context }) =>
+    searchResults(query, MAX_FILTER_RESULTS, context.seesLocations),
+  )
+
+/** Search results with their groups and places, as the viewer may see them */
+async function searchResults(
+  query: string,
+  textLimit: number,
+  seesLocations: boolean,
+): Promise<Item[]> {
+  const items = await new ItemRepository().search(query, textLimit)
+  // Results show which groups an item is in (UX-039) and where its
+  // location is (UX-071)
+  const [groups, paths] = await Promise.all([
+    new ItemGroupRepository().refsForItems(items.map(({ id }) => id)),
+    new LocationRepository().findPaths(locationIdsOf(items)),
+  ])
+  return itemsFor(
+    seesLocations,
+    items.map((item) => ({
+      ...item,
+      groups: groups.get(item.id),
+      locationPath: item.locationId ? paths.get(item.locationId) : null,
+    })),
+  )
+}
+
+/** What the list of all items can be narrowed by (UX-073) */
+export const fetchItemFacets = createServerFn()
+  .middleware([locationAccessMiddleware])
+  .handler(() => new ItemRepository().overallFacets(50))
 
 /**
  * A search that found nothing: its ways out with how many results each
@@ -82,7 +112,8 @@ export const fetchWayOuts = createServerFn()
     return Promise.all(
       wayOuts(query).map(async (wayOut) => ({
         ...wayOut,
-        count: (await repository.search(wayOut.query)).length,
+        count: (await repository.search(wayOut.query, MAX_FILTER_RESULTS))
+          .length,
       })),
     )
   })

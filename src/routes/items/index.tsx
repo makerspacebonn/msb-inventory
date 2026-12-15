@@ -1,37 +1,30 @@
 import { ItemList } from "@components/ItemList"
 import { ItemRows } from "@components/ItemRows"
 import { SearchRanking } from "@components/SearchRanking"
+import { ActiveFilters, NarrowRow } from "@components/search/NarrowSearch"
 import { NothingFound } from "@components/search/NothingFound"
 import { Pending } from "@components/search/Pending"
-import { Badge, badgeVariants } from "@components/ui/badge"
 import { Button } from "@components/ui/button"
 import { createFileRoute, Link } from "@tanstack/react-router"
-import {
-  MapPinOffIcon,
-  MapPinPlusIcon,
-  PackageXIcon,
-  PlusIcon,
-  SearchXIcon,
-  XIcon,
-} from "lucide-react"
+import { MapPinPlusIcon } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
-import { cn } from "@/lib/utils"
 import {
+  fetchItemFacets,
   fetchPaginatedItems,
   fetchWayOuts,
-  searchItems,
+  searchAllItems,
 } from "@/src/actions/itemActions"
 import { fetchAlsoSearched } from "@/src/actions/synonymActions"
 import type { Item, PaginatedResult } from "@/src/app/types"
 import { useAuth } from "@/src/context/AuthContext"
 import { pageTitle } from "@/src/lib/pageTitle"
 import {
-  buildSearchQuery,
-  narrowingTags,
-  type ParsedSearch,
-  parseSearchQuery,
-  type SearchFlag,
-} from "@/src/lib/searchQuery"
+  MAX_SUGGESTIONS,
+  type SearchFacets,
+  searchFacets,
+  suggestedTags,
+} from "@/src/lib/searchFacets"
+import { parseSearchQuery } from "@/src/lib/searchQuery"
 import type { CountedWayOut } from "@/src/lib/searchWayOuts"
 
 export const Route = createFileRoute("/items/")({
@@ -48,17 +41,18 @@ export const Route = createFileRoute("/items/")({
   loader: async ({ deps: { q } }) => {
     if (q) {
       const [results, alsoSearched] = await Promise.all([
-        searchItems({ data: q }),
+        searchAllItems({ data: q }),
         fetchAlsoSearched({ data: q }),
       ])
       // Nothing found: how many each way out would find (UX-072)
       const ways = results.length === 0 ? await fetchWayOuts({ data: q }) : []
       return { q, results, alsoSearched, ways }
     }
-    return {
-      q: undefined,
-      firstPage: await fetchPaginatedItems({ data: { page: 1, pageSize: 24 } }),
-    }
+    const [firstPage, facets] = await Promise.all([
+      fetchPaginatedItems({ data: { page: 1, pageSize: 24 } }),
+      fetchItemFacets(),
+    ])
+    return { q: undefined, firstPage, facets }
   },
   head: ({ loaderData }) => ({
     meta: [
@@ -70,44 +64,6 @@ export const Route = createFileRoute("/items/")({
     ],
   }),
 })
-
-/** The filters that hold values, each shown as a chip per value */
-const LIST_FILTERS: {
-  list: "categories" | "tags" | "properties"
-  label: string
-}[] = [
-  { list: "categories", label: "Kategorie" },
-  { list: "tags", label: "Schlagwort" },
-  { list: "properties", label: "Eigenschaft" },
-]
-
-const FLAG_FILTERS: {
-  flag: SearchFlag
-  label: string
-  linkLabel: string
-  icon: typeof XIcon
-}[] = [
-  {
-    flag: "withoutLocation",
-    label: "Ohne Ort",
-    linkLabel: "Nur Items ohne Ort anzeigen",
-    icon: MapPinOffIcon,
-  },
-  {
-    flag: "missing",
-    label: "Vermisst",
-    linkLabel: "Nur vermisste Items anzeigen",
-    icon: SearchXIcon,
-  },
-  {
-    flag: "usedUp",
-    label: "Leer",
-    linkLabel: "Nur leere Items anzeigen",
-    icon: PackageXIcon,
-  },
-]
-
-const NO_FILTERS = parseSearchQuery("")
 
 function RouteComponent() {
   const data = Route.useLoaderData()
@@ -122,7 +78,7 @@ function RouteComponent() {
       />
     )
   }
-  return <AllItems firstPage={data.firstPage} />
+  return <AllItems firstPage={data.firstPage} facets={data.facets} />
 }
 
 function SearchResults({
@@ -140,84 +96,31 @@ function SearchResults({
 }) {
   const { isLoggedIn } = useAuth()
   const parsed = parseSearchQuery(q)
-  const { text, tags, withoutLocation } = parsed
-  const resultCount = `${results.length} Ergebnis${results.length !== 1 ? "se" : ""}`
-  const narrowing = narrowingTags(results, tags)
-  const searchWith = (changes: Partial<ParsedSearch>) =>
-    buildSearchQuery({ ...parsed, ...changes }) || undefined
+  const facets = searchFacets(results, parsed, alsoSearched)
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 mb-4">
-        <p className="min-w-0 text-sm text-muted-foreground wrap-anywhere">
-          {text ? `${resultCount} für "${text}"` : resultCount}
+      <div className="mb-4 grid gap-2">
+        <p
+          aria-live="polite"
+          className="min-w-0 text-sm text-muted-foreground wrap-anywhere"
+        >
+          {resultsSummary(results.length, parsed.text)}
         </p>
         {alsoSearched.length > 0 && (
-          <p className="basis-full text-sm text-muted-foreground wrap-anywhere">
+          <p className="text-sm text-muted-foreground wrap-anywhere">
             Auch gesucht: {alsoSearched.join(", ")}
           </p>
         )}
-        {FLAG_FILTERS.filter(({ flag }) => parsed[flag]).map(
-          ({ flag, label }) => (
-            <FilterChip
-              key={flag}
-              label={label}
-              removeLabel={`Filter "${label}" entfernen`}
-              searchWithout={searchWith({ [flag]: false })}
-            />
-          ),
+        <ActiveFilters q={q} />
+        {results.length > 0 && (
+          <NarrowRow
+            q={q}
+            facets={facets}
+            suggestions={suggestedTags(facets, results.length)}
+          />
         )}
-        <FlagFilterLinks parsed={parsed} />
-        {LIST_FILTERS.flatMap(({ list, label }) =>
-          parsed[list].map((value) => (
-            <FilterChip
-              key={`${list}:${value}`}
-              label={`${label}: ${value}`}
-              removeLabel={`${label}-Filter "${value}" entfernen`}
-              searchWithout={searchWith({
-                [list]: parsed[list].filter((v) => v !== value),
-              })}
-            />
-          )),
-        )}
-        {tags.length > 1 && (
-          <Button variant="ghost" size="sm" asChild>
-            <Link to="/items" search={{ q: searchWith({ tags: [] }) }}>
-              <XIcon className="h-4 w-4 mr-1" />
-              Alle Schlagwort-Filter entfernen
-            </Link>
-          </Button>
-        )}
-        <Button variant="ghost" size="sm" asChild>
-          <Link to="/items">
-            <XIcon className="h-4 w-4 mr-1" />
-            Alle Items anzeigen
-          </Link>
-        </Button>
       </div>
-      {narrowing.length > 0 && (
-        <nav
-          aria-label="Nach Schlagwort eingrenzen"
-          className="flex flex-wrap items-center gap-x-2 gap-y-4 mb-6"
-        >
-          <span className="text-sm text-muted-foreground">Eingrenzen:</span>
-          {narrowing.map((tag) => (
-            <Link
-              key={tag}
-              to="/items"
-              search={{ q: searchWith({ tags: [...tags, tag] }) }}
-              aria-label={`Nach Schlagwort "${tag}" eingrenzen`}
-              className={cn(
-                badgeVariants({ variant: "outline" }),
-                "touch-area py-1 font-normal text-muted-foreground hover:border-brand hover:bg-brand hover:text-brand-foreground",
-              )}
-            >
-              <PlusIcon className="h-3 w-3 mr-1" />
-              {tag}
-            </Link>
-          ))}
-        </nav>
-      )}
       <Pending>
         {results.length === 0 ? (
           <NothingFound q={q} ways={ways} />
@@ -225,7 +128,7 @@ function SearchResults({
           <ItemRows
             items={results}
             renderAction={
-              withoutLocation && isLoggedIn
+              parsed.withoutLocation && isLoggedIn
                 ? (item) => <AssignLocationButton item={item} listQuery={q} />
                 : undefined
             }
@@ -237,23 +140,10 @@ function SearchResults({
   )
 }
 
-// Links that narrow the list to items that need attention, except for the
-// filters that are already on
-function FlagFilterLinks({ parsed }: { parsed: ParsedSearch }) {
-  return FLAG_FILTERS.filter(({ flag }) => !parsed[flag]).map(
-    ({ flag, label, linkLabel, icon: Icon }) => (
-      <Button key={flag} variant="outline" size="sm" asChild>
-        <Link
-          to="/items"
-          search={{ q: buildSearchQuery({ ...parsed, [flag]: true }) }}
-          aria-label={linkLabel}
-        >
-          <Icon />
-          {label}
-        </Link>
-      </Button>
-    ),
-  )
+/** "36 Ergebnisse für „akku“" */
+function resultsSummary(count: number, text: string): string {
+  const results = `${count} Ergebnis${count !== 1 ? "se" : ""}`
+  return text ? `${results} für „${text}“` : results
 }
 
 // Opens the location picker, which returns to this list afterwards
@@ -279,32 +169,14 @@ function AssignLocationButton({
   )
 }
 
-// An active search filter with a button that removes just this filter
-function FilterChip({
-  label,
-  removeLabel,
-  searchWithout,
+function AllItems({
+  firstPage,
+  facets,
 }: {
-  label: string
-  removeLabel: string
-  searchWithout: string | undefined
+  firstPage: PaginatedResult<Item>
+  /** Most used tags and categories, and the on/off filters (UX-073) */
+  facets: SearchFacets
 }) {
-  return (
-    <Badge variant="secondary" className="gap-1 pr-1 font-normal">
-      {label}
-      <Link
-        to="/items"
-        search={{ q: searchWithout }}
-        aria-label={removeLabel}
-        className="touch-area rounded-sm p-0.5 hover:bg-muted-foreground/20"
-      >
-        <XIcon className="h-4 w-4" />
-      </Link>
-    </Badge>
-  )
-}
-
-function AllItems({ firstPage }: { firstPage: PaginatedResult<Item> }) {
   const [items, setItems] = useState<Item[]>(firstPage.items)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(firstPage.page < firstPage.totalPages)
@@ -339,8 +211,13 @@ function AllItems({ firstPage }: { firstPage: PaginatedResult<Item> }) {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap gap-2">
-        <FlagFilterLinks parsed={NO_FILTERS} />
+      <div className="mb-4">
+        <NarrowRow
+          q=""
+          facets={facets}
+          leading={facets.categories.slice(0, 4)}
+          suggestions={facets.tags.slice(0, MAX_SUGGESTIONS)}
+        />
       </div>
       <ItemList
         items={items}

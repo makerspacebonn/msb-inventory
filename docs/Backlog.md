@@ -2244,18 +2244,26 @@ The results page shows large photo tiles: two per phone screen, with the place i
 
 ---
 
-### UX-073: Narrow the search with tags, categories and states
+### UX-073: Narrow the search with tags, categories and states ✅ COMPLETED 2026-12-16
 **Priority:** Medium
 
 **Description:**
 The "narrow down" suggestions show no counts, flood small result sets (3 results, 12 suggestions), stop at 12 with no way to the rest, take several rows on a phone before the first result, and offer tags that are already the search word. Categories can't be chosen at all, and rarely used filters ("without place", "missing", "used up") take the prominent spot. Narrowing should be one swipeable row of the most useful suggestions with counts, everything else one tap away. (From the search review, 2026-12-15.)
 
 **Acceptance Criteria:**
-- [ ] Suggestions show how many results remain; only suggestions that leave at least two results and fewer than all are shown, none that repeat a search word
-- [ ] Small result sets (six or fewer) show no suggestions
-- [ ] Suggestions are one row that can be swiped sideways; "more" at its start opens all tags of the results with type-ahead, the categories, and the states (without place, missing, used up, and without photo once UX-010 exists)
-- [ ] Active filters appear as one clearly highlighted row, each removable; one action resets all filters and keeps the search text
-- [ ] "All items" without a search also offers narrowing by the most used tags and categories
-- [ ] Every filter state is in the link: reloading or sharing gives the same list, back removes the last filter
-- [ ] Counts are right also for searches with many results
-- [ ] Logged-in members find items without a place from the home page
+- [x] Suggestions show how many results remain; only suggestions that leave at least two results and fewer than all are shown, none that repeat a search word
+- [x] Small result sets (six or fewer) show no suggestions
+- [x] Suggestions are one row that can be swiped sideways; "more" at its start opens all tags of the results with type-ahead, the categories, and the states (without place, missing, used up, and without photo once UX-010 exists)
+- [x] Active filters appear as one clearly highlighted row, each removable; one action resets all filters and keeps the search text
+- [x] "All items" without a search also offers narrowing by the most used tags and categories
+- [x] Every filter state is in the link: reloading or sharing gives the same list, back removes the last filter
+- [x] Counts are right also for searches with many results
+- [x] Logged-in members find items without a place from the home page
+
+**Implementation notes:**
+- `src/lib/searchFacets.ts` counts tags, categories and states of the results (pure, unit tested); `suggestedTags` gives the chips: more than 6 results, at least 2 and fewer than all, no searched words or their synonyms
+- `components/search/NarrowSearch.tsx`: `ActiveFilters` (green chips with ×, "Filter zurücksetzen" from two filters on, keeps the text) and `NarrowRow` (swipes on a phone, wraps on a computer, "Mehr…" first); the "Mehr…" dialog (full screen on a phone) has Zustand, Kategorien and Schlagworte with type-ahead, and closes once a choice changes the search
+- The results page loads all matches (`searchAllItems`, up to `MAX_FILTER_RESULTS`), so counts are right; the panel while typing stays at 100
+- `/items` without a search: `ItemRepository.overallFacets` (top tags, categories, state counts) via `fetchItemFacets`
+- Home page: "Items ohne Ort" for logged-in members; desktop result photos grew to 128 px with `sizes`
+- The chip's touch area sits on its × only, and wrapped rows keep 12 px apart, so 44 px touch areas don't overlap

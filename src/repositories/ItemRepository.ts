@@ -17,12 +17,14 @@ import { type Database, db as defaultDb } from "../db"
 import { type ItemInsert, ItemTable, LocationTable } from "../drizzle/schema"
 import { MAX_FILTER_RESULTS, TEXT_SEARCH_LIMIT } from "../lib/listLimits"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
+import type { Facet, SearchFacets } from "../lib/searchFacets"
 import {
   itemIdIn,
   type ParsedSearch,
   parseSearchQuery,
   patternToLike,
   propertyFilter,
+  type SearchFlag,
 } from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
 import { expandSearchText, hasSynonyms, type SearchTerm } from "../lib/synonyms"
@@ -55,6 +57,34 @@ const itemWithLocationName = {
 export class ItemRepository {
   /** Pass a transaction to make the calls part of it */
   constructor(private readonly db: Database = defaultDb) {}
+
+  /**
+   * What the list of all items can be narrowed by (UX-073): the most used
+   * tags and categories, and how many items each on/off filter keeps
+   */
+  async overallFacets(tagLimit: number): Promise<SearchFacets> {
+    const [tags, categories, flags] = await Promise.all([
+      this.db.execute<Facet>(sql`
+        SELECT tag AS value, count(*)::int AS count
+        FROM ${ItemTable}, unnest(${ItemTable.tags}) AS tag
+        GROUP BY tag ORDER BY count DESC, tag LIMIT ${tagLimit}`),
+      this.db.execute<Facet>(sql`
+        SELECT ${ItemTable.category} AS value, count(*)::int AS count
+        FROM ${ItemTable} WHERE ${ItemTable.category} IS NOT NULL
+        GROUP BY value ORDER BY count DESC, value`),
+      this.db.execute<Record<SearchFlag, number>>(sql`
+        SELECT
+          count(*) FILTER (WHERE ${ItemTable.locationId} IS NULL)::int AS "withoutLocation",
+          count(*) FILTER (WHERE ${ItemTable.missingSince} IS NOT NULL)::int AS "missing",
+          count(*) FILTER (WHERE ${ItemTable.usedUpSince} IS NOT NULL)::int AS "usedUp"
+        FROM ${ItemTable}`),
+    ])
+    return {
+      tags: tags.rows,
+      categories: categories.rows,
+      flags: flags.rows[0] ?? { withoutLocation: 0, missing: 0, usedUp: 0 },
+    }
+  }
 
   async upsert(item: Partial<Item>): Promise<Item[] | undefined> {
     if (item.id) {
@@ -157,9 +187,10 @@ export class ItemRepository {
   /**
    * Full-text search over items. The query may contain category filters
    * (`cat:"Name"`, `tag:Akku`, `cat:Elektro*`) and on/off filters like `ohne:ort`
-   * next to free text, see searchQuery.ts.
+   * next to free text, see searchQuery.ts. A text search returns the best
+   * `textLimit` matches.
    */
-  async search(query: string): Promise<Item[]> {
+  async search(query: string, textLimit = TEXT_SEARCH_LIMIT): Promise<Item[]> {
     const parsed = parseSearchQuery(query)
     if (!searchesForAnything(parsed)) return this.findLatest()
 
@@ -181,7 +212,7 @@ export class ItemRepository {
     return results
       .where(and(match.where, filters))
       .orderBy(...match.order)
-      .limit(TEXT_SEARCH_LIMIT)
+      .limit(textLimit)
   }
 
   /** The search text in parts, each with its synonyms (UX-062) */

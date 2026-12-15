@@ -13,7 +13,11 @@ import { placeText } from "@/src/lib/searchResultsText"
 // covers the whole row
 
 const COLUMNS =
-  "md:grid-cols-[5rem_minmax(0,5fr)_minmax(0,4fr)_9rem] md:items-center md:gap-4"
+  "md:grid-cols-[8rem_minmax(0,5fr)_minmax(0,4fr)_9rem] md:items-center md:gap-4"
+
+// The photo's width on a phone and on a computer, so the browser picks an
+// image that is sharp at that size
+const THUMB_SIZES = "(min-width: 768px) 128px, 96px"
 
 export function ItemRows({
   items,
@@ -65,12 +69,15 @@ function ItemRow({
     <li
       className={`relative grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1 border-t p-3 first:border-t-0 hover:bg-muted md:px-4 md:py-2 ${COLUMNS}`}
     >
-      <Thumb
-        folder="items"
-        imagePath={item.imagePath}
-        size="md"
-        className="row-span-3 size-24 border md:row-span-1 md:size-20"
-      />
+      <span className="row-span-3 size-24 overflow-hidden rounded-lg border md:row-span-1 md:size-32">
+        <Thumb
+          folder="items"
+          imagePath={item.imagePath}
+          size="tile"
+          sizes={THUMB_SIZES}
+          className="h-full rounded-none"
+        />
+      </span>
       <span className="grid min-w-0 gap-1">
         <Link
           to="/i/$itemId"

@@ -2,15 +2,14 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**18 open items**
+**17 open items**
 
-## Medium (5)
+## Medium (4)
 
 - [BRIEF-001: Items that require a briefing](./Backlog.md#L1548)
 - [INV-001: Inventory check](./Backlog.md#L1567)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L1586)
 - [STOCK-002: Shopping list for the space](./Backlog.md#L1601)
-- [UX-073: Narrow the search with tags, categories and states](./Backlog.md#L2247)
 
 ## Low (13)
 

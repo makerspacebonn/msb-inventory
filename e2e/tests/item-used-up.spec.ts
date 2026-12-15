@@ -1,7 +1,7 @@
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import type { Page } from "@playwright/test"
-import { createItemInApp } from "../fixtures/app"
+import { createItemInApp, openMoreFilters } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
@@ -79,7 +79,9 @@ test.describe("Consumables reported as used up", () => {
     await report(page)
 
     await page.goto("/items")
-    await page.getByRole("link", { name: "Nur leere Items anzeigen" }).click()
+    await (await openMoreFilters(page))
+      .getByRole("link", { name: "Nur leere Items anzeigen" })
+      .click()
     await expect(page).toHaveURL(/q=ist%3Aleer/)
 
     const tile = page

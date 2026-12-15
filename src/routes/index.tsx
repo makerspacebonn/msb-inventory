@@ -118,6 +118,14 @@ function SearchFirst({
         <Button variant="secondary" className="h-11" asChild>
           <Link to="/items">Alle Items</Link>
         </Button>
+        {/* Rarely needed, so here rather than above the results (UX-073) */}
+        {isLoggedIn && (
+          <Button variant="secondary" className="h-11" asChild>
+            <Link to="/items" search={{ q: "ohne:ort" }}>
+              Items ohne Ort
+            </Link>
+          </Button>
+        )}
       </div>
     </section>
   )

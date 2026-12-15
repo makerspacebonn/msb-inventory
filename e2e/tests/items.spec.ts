@@ -41,7 +41,7 @@ test.describe("Items Page", () => {
       page.getByRole("link", { name: "Bohrmaschine Makita" }),
     ).toBeVisible()
     await expect(
-      page.getByText(/Ergebnis(se)? für "Bohrmaschine"/),
+      page.getByText(/Ergebnis(se)? für „Bohrmaschine“/),
     ).toBeVisible()
   })
 
@@ -57,7 +57,10 @@ test.describe("Items Page", () => {
     await searchFor(page, "Bohrmaschine")
     await expect(seededTestItems(page)).toHaveCount(0)
 
-    await page.getByRole("link", { name: "Alle Items anzeigen" }).click()
+    await page
+      .getByRole("banner")
+      .getByRole("link", { name: "Items", exact: true })
+      .click()
 
     await expect(page).toHaveURL("/items")
     await expect(page.getByText(/Ergebnis/)).toHaveCount(0)

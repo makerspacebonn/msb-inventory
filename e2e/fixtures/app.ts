@@ -51,3 +51,18 @@ export async function openMenu(page: Page) {
   await expect(menu).toBeVisible()
   return menu
 }
+
+/** The active filters above the search results (UX-073) */
+export const activeFilters = (page: Page) =>
+  page.getByRole("list", { name: "Aktive Filter" })
+
+/** Opens "Mehr…" above the search results: states, categories, all tags */
+export async function openMoreFilters(page: Page) {
+  await page
+    .getByRole("navigation", { name: "Eingrenzen" })
+    .getByRole("button", { name: "Mehr…" })
+    .click()
+  const dialog = page.getByRole("dialog", { name: "Eingrenzen" })
+  await expect(dialog).toBeVisible()
+  return dialog
+}
