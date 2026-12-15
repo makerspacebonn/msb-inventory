@@ -53,15 +53,26 @@ export const searchItems = createServerFn()
   .validator(input(searchTextSchema))
   .handler(async ({ data: query, context }): Promise<Item[]> => {
     const items = await new ItemRepository().search(query)
-    // Results show which groups an item is in (UX-039)
-    const groups = await new ItemGroupRepository().refsForItems(
-      items.map(({ id }) => id),
-    )
+    // Results show which groups an item is in (UX-039) and where its
+    // location is (UX-071)
+    const [groups, paths] = await Promise.all([
+      new ItemGroupRepository().refsForItems(items.map(({ id }) => id)),
+      new LocationRepository().findPaths(locationIdsOf(items)),
+    ])
     return itemsFor(
       context.seesLocations,
-      items.map((item) => ({ ...item, groups: groups.get(item.id) })),
+      items.map((item) => ({
+        ...item,
+        groups: groups.get(item.id),
+        locationPath: item.locationId ? paths.get(item.locationId) : null,
+      })),
     )
   })
+
+/** The locations the items are in, each once */
+function locationIdsOf(items: { locationId: number | null }[]): number[] {
+  return [...new Set(items.flatMap(({ locationId }) => locationId ?? []))]
+}
 
 /**
  * Existing items similar to a new one (UX-020), from its name and, after the

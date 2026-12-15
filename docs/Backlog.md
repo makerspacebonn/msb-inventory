@@ -2196,19 +2196,28 @@ After pressing Enter, the results page shows an empty search field, so a search 
 
 ---
 
-### UX-071: Full-screen search on the phone
+### UX-071: Full-screen search on the phone ✅ COMPLETED 2026-12-16
 **Priority:** High
 
 **Description:**
 On a phone the instant results under the search field are half covered by the keyboard on the home page and only just fit under the header field; the list can't be scrolled, can't be closed by touch, and doesn't say how many items were found. A row shows only the innermost place, although the place is usually the answer. On a phone, the search should open as a full screen of its own that works with the keyboard open. (From the search review, 2026-12-15.)
 
 **Acceptance Criteria:**
-- [ ] On a phone, tapping the search field on the home page or in the header opens a full-screen search with a way to cancel
-- [ ] With the keyboard open, the results scroll on their own and the way to all results stays visible above the keyboard, with the number of results
-- [ ] A result shows the photo, the name, the place as a path (shortened from the left), and whether the item is missing or used up
-- [ ] With an empty field, logged-in members see their last searches on this device, and everyone sees "search by photo" and "scan label"
-- [ ] The results can be used with the keyboard and a screen reader (arrow keys, number of results announced); back closes the search
-- [ ] On a computer the search works as before
+- [x] On a phone, tapping the search field on the home page or in the header opens a full-screen search with a way to cancel
+- [x] With the keyboard open, the results scroll on their own and the way to all results stays visible above the keyboard, with the number of results
+- [x] A result shows the photo, the name, the place as a path (shortened from the left), and whether the item is missing or used up
+- [x] With an empty field, logged-in members see their last searches on this device, and everyone sees "search by photo" and "scan label"
+- [x] The results can be used with the keyboard and a screen reader (arrow keys, number of results announced); back closes the search
+- [x] On a computer the search works as before
+
+**Implementation notes:**
+- `components/ItemSearch.tsx` turns into the full-screen search below `md` (`useIsPhone`); the open state is a history entry (`src/hooks/useSearchSheet.ts`), so back closes it and a result or "all results" replaces it
+- Sized to the visual viewport above the keyboard (`useVisibleViewport`); the page behind is inert and pinned (`useModalOutside`), and swipes only scroll the result list (`useTouchScrollOnlyIn`, for iOS Safari)
+- Rows in `components/search/SearchResultList.tsx` (listbox, arrow keys via `aria-activedescendant`); the place path comes with the search results (`locationPath`, hidden from visitors like the location) and is cut from the left by CSS
+- Empty field: last five searches of logged-in members in local storage (`src/lib/recentSearches.ts`), "Mit Foto suchen" where allowed, "Etikett scannen" opens item and location labels (`src/lib/labelScan.ts`)
+- "Alle N Ergebnisse anzeigen" and the announced count come from `src/lib/searchResultsText.ts`; a text search shows "100+" at its limit
+- "Mit Foto suchen" appears only where the photo search is allowed, so visitors see only "Etikett scannen"
+- Checked in Safari on an iPhone by Falk: scrolling the results leaves the page still
 
 ---
 

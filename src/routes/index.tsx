@@ -108,9 +108,7 @@ function SearchFirst({
           Finde Werkzeug, Maschinen und Material und sieh, wo es liegt.
         </p>
       )}
-      <div className="relative z-30">
-        <ItemSearch photoSearch={photoSearch} page />
-      </div>
+      <ItemSearch photoSearch={photoSearch} page />
       <div className="flex flex-wrap gap-2">
         {seesLocations && (
           <Button variant="secondary" className="h-11" asChild>

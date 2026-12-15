@@ -96,7 +96,7 @@ test.describe("Search by photo", () => {
   test("isn't offered to visitors", async ({ page }) => {
     await page.goto("/items")
     await expect(
-      page.getByRole("searchbox", { name: "Items suchen" }),
+      page.getByRole("combobox", { name: "Items suchen" }),
     ).toBeVisible()
     await expect(
       page.getByRole("link", { name: "Mit Foto suchen" }),

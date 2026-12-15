@@ -38,7 +38,7 @@ test.describe("Items without a location", () => {
     const token = defined(name.split(" ")[1], "the name's unique word")
     await addItem(name)
 
-    const search = page.getByRole("searchbox", { name: "Items suchen" })
+    const search = page.getByRole("combobox", { name: "Items suchen" })
     await search.fill(token)
     await search.press("Enter")
     await expect(page.getByText(`1 Ergebnis für "${token}"`)).toBeVisible()

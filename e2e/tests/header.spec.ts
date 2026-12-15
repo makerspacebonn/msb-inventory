@@ -100,10 +100,10 @@ test.describe("Header: search", () => {
   test("shows results while typing", async ({ page }) => {
     await page.goto("/")
 
-    await page.getByRole("searchbox", { name: "Items suchen" }).fill("Makita")
+    await page.getByRole("combobox", { name: "Items suchen" }).fill("Makita")
 
-    const results = page.getByRole("list", { name: "Suchergebnisse" })
-    await results.getByRole("link", { name: /Bohrmaschine Makita/ }).click()
+    const results = page.getByRole("listbox", { name: "Suchergebnisse" })
+    await results.getByRole("option", { name: /Bohrmaschine Makita/ }).click()
 
     await expect(page).toHaveURL(await seededItemPage("Bohrmaschine Makita"))
     await expect(
@@ -111,15 +111,15 @@ test.describe("Header: search", () => {
     ).toBeVisible()
     // The search is cleared after opening a result
     await expect(
-      page.getByRole("searchbox", { name: "Items suchen" }),
+      page.getByRole("combobox", { name: "Items suchen" }),
     ).toHaveValue("")
   })
 
   test("opens the full results", async ({ page }) => {
     await page.goto("/locations")
 
-    await page.getByRole("searchbox", { name: "Items suchen" }).fill("Makita")
-    await page.getByRole("link", { name: "Alle Ergebnisse anzeigen" }).click()
+    await page.getByRole("combobox", { name: "Items suchen" }).fill("Makita")
+    await page.getByRole("link", { name: /Ergebnisse? anzeigen$/ }).click()
 
     await expect(page).toHaveURL("/items?q=Makita")
   })
@@ -127,7 +127,7 @@ test.describe("Header: search", () => {
   test("opens the full results with Enter", async ({ page }) => {
     await page.goto("/locations")
 
-    const search = page.getByRole("searchbox", { name: "Items suchen" })
+    const search = page.getByRole("combobox", { name: "Items suchen" })
     await search.fill("Makita")
     await search.press("Enter")
 
@@ -138,7 +138,7 @@ test.describe("Header: search", () => {
     page,
   }) => {
     await page.goto(`/items?q=${encodeURIComponent("ohne:ort Makita")}`)
-    const search = page.getByRole("searchbox", { name: "Items suchen" })
+    const search = page.getByRole("combobox", { name: "Items suchen" })
     await expect(search).toHaveValue("Makita")
 
     await search.fill("Bosch")
@@ -161,7 +161,7 @@ test.describe("Header: search", () => {
     await page.goto("/")
 
     await page
-      .getByRole("searchbox", { name: "Items suchen" })
+      .getByRole("combobox", { name: "Items suchen" })
       .fill("xyzkeintreffer")
 
     await expect(page.getByText("Keine Items gefunden")).toBeVisible()
@@ -170,9 +170,9 @@ test.describe("Header: search", () => {
   test("closes the results with Escape", async ({ page }) => {
     await page.goto("/")
 
-    const search = page.getByRole("searchbox", { name: "Items suchen" })
+    const search = page.getByRole("combobox", { name: "Items suchen" })
     await search.fill("Makita")
-    const results = page.getByRole("list", { name: "Suchergebnisse" })
+    const results = page.getByRole("listbox", { name: "Suchergebnisse" })
     await expect(results).toBeVisible()
 
     await search.press("Escape")
@@ -186,12 +186,12 @@ test.describe("Header: search", () => {
     test("is usable", async ({ page }) => {
       await page.goto("/")
 
-      await page.getByRole("searchbox", { name: "Items suchen" }).fill("Makita")
+      await page.getByRole("combobox", { name: "Items suchen" }).fill("Makita")
 
       await expect(
         page
-          .getByRole("list", { name: "Suchergebnisse" })
-          .getByRole("link", { name: /Bohrmaschine Makita/ }),
+          .getByRole("listbox", { name: "Suchergebnisse" })
+          .getByRole("option", { name: /Bohrmaschine Makita/ }),
       ).toBeVisible()
     })
   })
@@ -203,7 +203,7 @@ test.describe("Header: sticky", () => {
   test("stays at the top while scrolling a long page", async ({ page }) => {
     await page.goto("/items")
     await expect(
-      page.getByRole("searchbox", { name: "Items suchen" }),
+      page.getByRole("combobox", { name: "Items suchen" }),
     ).toBeVisible()
 
     // The page must really have scrolled, or the check below proves nothing.
@@ -219,7 +219,7 @@ test.describe("Header: sticky", () => {
 
     await expect(page.getByRole("banner")).toBeInViewport()
     await expect(
-      page.getByRole("searchbox", { name: "Items suchen" }),
+      page.getByRole("combobox", { name: "Items suchen" }),
     ).toBeInViewport()
     const box = await page.getByRole("banner").boundingBox()
     expect(box?.y).toBe(0)

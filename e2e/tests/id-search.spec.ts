@@ -28,12 +28,12 @@ test.describe("Search by ID", () => {
     // The header search shows it first too (on the results page it shows
     // the current search, UX-070)
     await page.goto("/locations")
-    const search = page.getByRole("searchbox", { name: "Items suchen" })
+    const search = page.getByRole("combobox", { name: "Items suchen" })
     await search.fill(`${id}`)
     await expect(
       page
-        .getByRole("list", { name: "Suchergebnisse" })
-        .getByRole("link")
+        .getByRole("listbox", { name: "Suchergebnisse" })
+        .getByRole("option")
         .first(),
     ).toContainText(labelled)
   })

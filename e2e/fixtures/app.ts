@@ -34,7 +34,7 @@ export const searchQuery = (page: Page) =>
 export async function searchFor(page: Page, query: string) {
   // The home page has a search of its own instead (UX-058)
   await page.goto("/items")
-  const search = page.getByRole("searchbox", { name: "Items suchen" })
+  const search = page.getByRole("combobox", { name: "Items suchen" })
   await search.fill(query)
   await search.press("Enter")
   await searchQuery(page).toBe(query)

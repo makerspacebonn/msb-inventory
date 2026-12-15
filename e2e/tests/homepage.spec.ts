@@ -49,17 +49,17 @@ test.describe("Home page for visitors", () => {
   }) => {
     const name = uniqueName("Startsuche")
     await addItem(name)
-    await expect(page.getByRole("banner").getByRole("searchbox")).toHaveCount(0)
+    await expect(page.getByRole("banner").getByRole("combobox")).toHaveCount(0)
 
-    const search = page.getByRole("main").getByRole("searchbox", {
+    const search = page.getByRole("main").getByRole("combobox", {
       name: "Items suchen",
     })
     await search.fill(name)
-    await expect(page.getByRole("link", { name })).toBeVisible()
+    await expect(page.getByRole("option", { name })).toBeVisible()
     await search.press("Enter")
     await expect(page).toHaveURL(/\/items\?q=/)
     // Other pages keep the search in the header
-    await expect(page.getByRole("banner").getByRole("searchbox")).toBeVisible()
+    await expect(page.getByRole("banner").getByRole("combobox")).toBeVisible()
   })
 
   test("shows the newest items with their photos", async ({ page }) => {

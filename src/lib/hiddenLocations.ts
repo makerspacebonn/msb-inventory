@@ -19,6 +19,7 @@ export function withoutLocation<T extends Partial<Item>>(item: T): T {
     ...("locationId" in item && { locationId: null }),
     ...("parentLocationMarker" in item && { parentLocationMarker: null }),
     ...("locationName" in item && { locationName: null }),
+    ...("locationPath" in item && { locationPath: null }),
     ...("locationChain" in item && { locationChain: [] }),
   }
 }

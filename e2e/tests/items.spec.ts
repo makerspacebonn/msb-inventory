@@ -27,7 +27,7 @@ test.describe("Items Page", () => {
 
   // Searching happens in the header; the items page shows the full results
   const searchFor = async (page: Page, query: string) => {
-    const search = page.getByRole("searchbox", { name: "Items suchen" })
+    const search = page.getByRole("combobox", { name: "Items suchen" })
     await search.fill(query)
     await search.press("Enter")
     await expect(page).toHaveURL(`/items?q=${encodeURIComponent(query)}`)
@@ -69,7 +69,7 @@ test.describe("Items Page", () => {
 
     // Both live in the header now
     await expect(page.getByRole("main").getByRole("textbox")).toHaveCount(0)
-    await expect(page.getByRole("main").getByRole("searchbox")).toHaveCount(0)
+    await expect(page.getByRole("main").getByRole("combobox")).toHaveCount(0)
     await expect(
       page.getByRole("main").getByRole("link", { name: /Add Item/ }),
     ).toHaveCount(0)

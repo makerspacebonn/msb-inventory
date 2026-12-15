@@ -76,9 +76,9 @@ test.describe("on a phone", () => {
   test("the results while searching", async ({ page }) => {
     await page.setViewportSize(PHONE)
     await open(page, "/")
-    await page.getByRole("searchbox", { name: "Items suchen" }).fill("Akku")
+    await page.getByRole("combobox", { name: "Items suchen" }).fill("Akku")
     await expect(
-      page.getByRole("list", { name: "Suchergebnisse" }),
+      page.getByRole("listbox", { name: "Suchergebnisse" }),
     ).toBeVisible()
     // The results lie over the page; how many there are depends on what
     // other tests added, so only the search itself is measured

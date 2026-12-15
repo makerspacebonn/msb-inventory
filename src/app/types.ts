@@ -11,6 +11,8 @@ export type Item = {
   extraImagePaths: string[]
   // Name of the item's direct location; only filled in item lists
   locationName?: string | null
+  /** Names of the locations above the direct one, from the top; only in search results (UX-071) */
+  locationPath?: string[] | null
   tags: string[] | null
   manufacturer: string | null
   model: string | null

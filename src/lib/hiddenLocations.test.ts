@@ -8,6 +8,7 @@ const placed = {
   locationId: 3,
   parentLocationMarker: { id: 3, x: 50, y: 50 },
   locationName: "Werkbank 1",
+  locationPath: ["Werkstatt", "Werkbank"],
 }
 
 describe("withoutLocation", () => {
@@ -18,6 +19,7 @@ describe("withoutLocation", () => {
       locationId: null,
       parentLocationMarker: null,
       locationName: null,
+      locationPath: null,
     })
   })
 

@@ -57,8 +57,8 @@ test.describe("Counting searches", () => {
 
     await page.goto("/")
     const counted = countRequest(page)
-    await page.getByRole("searchbox", { name: "Items suchen" }).fill("Akku")
-    await page.getByRole("searchbox", { name: "Items suchen" }).press("Enter")
+    await page.getByRole("combobox", { name: "Items suchen" }).fill("Akku")
+    await page.getByRole("combobox", { name: "Items suchen" }).press("Enter")
     await counted
     await expect(page).toHaveURL(/\/items\?q=Akku/)
 
@@ -80,8 +80,8 @@ test.describe("Counting searches", () => {
 
     await page.goto("/")
     const counted = countRequest(page)
-    await page.getByRole("searchbox", { name: "Items suchen" }).fill("Akku")
-    await page.getByRole("searchbox", { name: "Items suchen" }).press("Enter")
+    await page.getByRole("combobox", { name: "Items suchen" }).fill("Akku")
+    await page.getByRole("combobox", { name: "Items suchen" }).press("Enter")
     const statuses = await repeatRequest(page, (await counted).request(), 80)
     expect(new Set(statuses)).toEqual(new Set([200]))
 

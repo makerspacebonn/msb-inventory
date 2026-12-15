@@ -15,7 +15,7 @@ import {
 import type { Item, PaginatedResult } from "../app/types"
 import { type Database, db as defaultDb } from "../db"
 import { type ItemInsert, ItemTable, LocationTable } from "../drizzle/schema"
-import { MAX_FILTER_RESULTS } from "../lib/listLimits"
+import { MAX_FILTER_RESULTS, TEXT_SEARCH_LIMIT } from "../lib/listLimits"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
 import {
   itemIdIn,
@@ -181,7 +181,7 @@ export class ItemRepository {
     return results
       .where(and(match.where, filters))
       .orderBy(...match.order)
-      .limit(100)
+      .limit(TEXT_SEARCH_LIMIT)
   }
 
   /** The search text in parts, each with its synonyms (UX-062) */
@@ -228,7 +228,7 @@ export class ItemRepository {
       .leftJoin(LocationTable, eq(ItemTable.locationId, LocationTable.id))
       .where(and(match.where, searchFilters(parsed)))
       .orderBy(...match.order)
-      .limit(100)
+      .limit(TEXT_SEARCH_LIMIT)
   }
 
   /**

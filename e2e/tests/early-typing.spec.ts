@@ -124,14 +124,14 @@ test("the search finds what was typed before the page started", async ({
   authenticatedPage: page,
 }) => {
   const start = await openSlowly(page, "/")
-  const search = page.getByRole("searchbox", { name: "Items suchen" })
+  const search = page.getByRole("combobox", { name: "Items suchen" })
   await search.pressSequentially("Bohrmaschine")
   await start()
   await expect(search).toHaveValue("Bohrmaschine")
   await expect(
     page
-      .getByRole("list", { name: "Suchergebnisse" })
-      .getByRole("link")
+      .getByRole("listbox", { name: "Suchergebnisse" })
+      .getByRole("option")
       .first(),
   ).toContainText("Bohrmaschine")
 })

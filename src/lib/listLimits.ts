@@ -8,6 +8,9 @@ import { MAX_LINE_LENGTH } from "./textLimits"
  */
 export const MAX_FILTER_RESULTS = 1000
 
+/** Most items a search for text returns, best matches first */
+export const TEXT_SEARCH_LIMIT = 100
+
 const MAX_PAGE_SIZE = 100
 
 /** Which part of a long list to load */
