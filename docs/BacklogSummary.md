@@ -2,14 +2,21 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**17 open items**
+**21 open items**
 
-## Medium (4)
+## High (1)
+
+- [UX-071: Full-screen search on the phone](./Backlog.md#L2194)
+
+## Medium (7)
 
 - [BRIEF-001: Items that require a briefing](./Backlog.md#L1548)
 - [INV-001: Inventory check](./Backlog.md#L1567)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L1586)
 - [STOCK-002: Shopping list for the space](./Backlog.md#L1601)
+- [UX-070: The search keeps what was searched](./Backlog.md#L2181)
+- [UX-072: Search results as a list that shows where things are](./Backlog.md#L2210)
+- [UX-073: Narrow the search with tags, categories and states](./Backlog.md#L2226)
 
 ## Low (13)
 

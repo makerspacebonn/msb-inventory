@@ -2177,3 +2177,64 @@ In the changes-per-day chart, a large line (such as changes) flattens the others
 **Implementation notes:**
 - Legend entries are toggle buttons (`aria-pressed`), hidden ones struck through with a faded line sample; the rule lives in `components/stats/lineChart/hiddenSeries.ts`
 - The data table keeps all values; the selection isn't kept across reloads
+
+### UX-070: The search keeps what was searched
+**Priority:** Medium
+
+**Description:**
+After pressing Enter, the results page shows an empty search field, so a search can't be refined without typing it again, and a new search drops every filter that was set. On a phone the empty field also keeps the keyboard open over the results. The search field should show the current search, and refining it on the results page should keep the filters. (From the search review, 2026-12-15.)
+
+**Acceptance Criteria:**
+- [ ] On the results page the search field shows the current search
+- [ ] Changing the text on the results page keeps the active filters; a search started on any other page starts without filters
+- [ ] After a search on a phone the keyboard closes and the results are visible
+
+---
+
+### UX-071: Full-screen search on the phone
+**Priority:** High
+
+**Description:**
+On a phone the instant results under the search field are half covered by the keyboard on the home page and only just fit under the header field; the list can't be scrolled, can't be closed by touch, and doesn't say how many items were found. A row shows only the innermost place, although the place is usually the answer. On a phone, the search should open as a full screen of its own that works with the keyboard open. (From the search review, 2026-12-15.)
+
+**Acceptance Criteria:**
+- [ ] On a phone, tapping the search field on the home page or in the header opens a full-screen search with a way to cancel
+- [ ] With the keyboard open, the results scroll on their own and the way to all results stays visible above the keyboard, with the number of results
+- [ ] A result shows the photo, the name, the place as a path (shortened from the left), and whether the item is missing or used up
+- [ ] With an empty field, logged-in members see their last searches on this device, and everyone sees "search by photo" and "scan label"
+- [ ] The results can be used with the keyboard and a screen reader (arrow keys, number of results announced); back closes the search
+- [ ] On a computer the search works as before
+
+---
+
+### UX-072: Search results as a list that shows where things are
+**Priority:** Medium
+
+**Description:**
+The results page shows large photo tiles: two per phone screen, with the place in small grey text, no item number, and nothing at all for items without a place. "Missing" and "used up" are plain text, there is no loading state, and a search without results ends in one grey sentence. Search results should be a compact list that answers "where is it?" in the MakerSpace styleguide's look, with clear loading and empty states. (From the search review, 2026-12-15.)
+
+**Acceptance Criteria:**
+- [ ] Search results are rows with photo, name, place, status and item number; about four or five fit on a phone screen
+- [ ] "Missing", "used up" and "no place" look like the styleguide's status labels and can be told apart without colour
+- [ ] "All items" without a search keeps the photo tiles, with the same status labels
+- [ ] While searching, the earlier results stay or placeholder rows show
+- [ ] Without results, the page names the filters that cause it and offers a way out, with the number of results each way out would give
+- [ ] Tags look the same everywhere in the app, including on the item page
+
+---
+
+### UX-073: Narrow the search with tags, categories and states
+**Priority:** Medium
+
+**Description:**
+The "narrow down" suggestions show no counts, flood small result sets (3 results, 12 suggestions), stop at 12 with no way to the rest, take several rows on a phone before the first result, and offer tags that are already the search word. Categories can't be chosen at all, and rarely used filters ("without place", "missing", "used up") take the prominent spot. Narrowing should be one swipeable row of the most useful suggestions with counts, everything else one tap away. (From the search review, 2026-12-15.)
+
+**Acceptance Criteria:**
+- [ ] Suggestions show how many results remain; only suggestions that leave at least two results and fewer than all are shown, none that repeat a search word
+- [ ] Small result sets (six or fewer) show no suggestions
+- [ ] Suggestions are one row that can be swiped sideways; "more" at its start opens all tags of the results with type-ahead, the categories, and the states (without place, missing, used up, and without photo once UX-010 exists)
+- [ ] Active filters appear as one clearly highlighted row, each removable; one action resets all filters and keeps the search text
+- [ ] "All items" without a search also offers narrowing by the most used tags and categories
+- [ ] Every filter state is in the link: reloading or sharing gives the same list, back removes the last filter
+- [ ] Counts are right also for searches with many results
+- [ ] Logged-in members find items without a place from the home page
