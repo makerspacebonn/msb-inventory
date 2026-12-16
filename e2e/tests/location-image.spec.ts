@@ -112,12 +112,9 @@ async function expectMarkerAt(page: Page, label: string, x: number, y: number) {
   expect(parseFloat(position.top)).toBeCloseTo(y, -0.5)
 }
 
-/** Where the faint dots of markers are on the location's page, in order */
+/** Where the markers are on the location's page, in order */
 async function savedMarkers(page: Page, labels: string[]) {
-  // Markers show on the enlarged image. Clicked once the page has loaded:
-  // before, the button does nothing
-  await page.waitForLoadState("networkidle")
-  await page.getByRole("button", { name: "Bild vergrößern" }).click()
+  // The photo is shown large with its markers (UX-077)
   return Promise.all(
     labels.map(async (label) => {
       const dot = page.getByTitle(label, { exact: true })
@@ -135,7 +132,83 @@ const savedMarker = async (page: Page, label: string) =>
   theOne(await savedMarkers(page, [label]), `marker "${label}"`)
 
 const locationImageSrc = async (page: Page, name: string) =>
-  page.getByRole("img", { name, exact: true }).first().getAttribute("src")
+  page
+    .getByRole("button", { name: `Foto von ${name} im Vollbild` })
+    .locator("img")
+    .getAttribute("src")
+
+test.describe("The photo of a place (UX-077)", () => {
+  test("numbers the sublocations, names a tapped marker and leads there", async ({
+    adminPage: page,
+  }) => {
+    const stamp = Date.now()
+    const name = `Foto ${stamp}`
+    const url = await locationWithMarkers(page, name, {
+      [`Links ${stamp}`]: [20, 50],
+      [`Rechts ${stamp}`]: [80, 50],
+    })
+    const photo = page.getByRole("figure")
+    const first = photo.getByRole("button", { name: `1 · Links ${stamp}` })
+    await expect(first).toBeVisible()
+    await expect(
+      photo.getByRole("button", { name: `2 · Rechts ${stamp}` }),
+    ).toBeVisible()
+
+    await first.click()
+    await expect(first).toHaveAttribute("aria-expanded", "true")
+    await photo.getByRole("link", { name: `1 · Links ${stamp}` }).click()
+    await expect(
+      page.getByRole("heading", { level: 1, name: `Links ${stamp}` }),
+    ).toBeVisible()
+
+    // Back on the place, no marker is named any more
+    await page.goto(url)
+    await expect(
+      page.getByRole("figure").getByRole("link", { name: /^1 · / }),
+    ).toHaveCount(0)
+  })
+
+  test("a sublocation shows where it is on the photo", async ({
+    adminPage: page,
+  }) => {
+    await page.setViewportSize(PHONE)
+    const stamp = Date.now()
+    await locationWithMarkers(page, `Zeigen ${stamp}`, {
+      [`Kiste ${stamp}`]: [40, 60],
+    })
+    await page
+      .getByRole("button", { name: `Kiste ${stamp} auf dem Foto zeigen` })
+      .click()
+    const photo = page.getByRole("figure")
+    await expect(
+      photo.getByRole("link", { name: `1 · Kiste ${stamp}` }),
+    ).toBeInViewport()
+  })
+
+  test("opens full screen with its markers", async ({ adminPage: page }) => {
+    const stamp = Date.now()
+    const name = `Vollbild ${stamp}`
+    await locationWithMarkers(page, name, { [`Fach ${stamp}`]: [70, 70] })
+    // Away from the marker, which takes its own taps
+    await page
+      .getByRole("button", { name: `Foto von ${name} im Vollbild` })
+      .click({ position: { x: 10, y: 10 } })
+    const viewer = page.getByRole("dialog", { name })
+    await expect(viewer.getByTestId("spot")).toHaveText("1")
+
+    // Zoomed in, a marker can still be tapped, named and opened
+    await viewer.getByRole("button", { name: "Vergrößern" }).click()
+    const named = viewer.getByRole("button", { name: `1 · Fach ${stamp}` })
+    await named.click()
+    // The marker, then its name above it, which leads there
+    await expect(named).toHaveCount(2)
+    await named.last().click()
+    await expect(viewer).toBeHidden()
+    await expect(
+      page.getByRole("heading", { level: 1, name: `Fach ${stamp}` }),
+    ).toBeVisible()
+  })
+})
 
 test.describe("Replacing a location image", () => {
   test("carries the markers over, shows the old one while placing, and can be undone", async ({

@@ -26,6 +26,7 @@
   --kreide: #ede8de; /* text on Grün 800/900 */
   --gruen-800: #325725; /* brand surfaces: head, foot, signs */
   --rot: #c62828; /* Sicherheitsrot: warning fills with white text */
+  --gelb: #fcbd30; /* Mitglieder-Gelb: fills, text on it Tinte */
   /* The app bar's height; pages that fill the screen subtract it */
   --app-bar-height: 3.3125rem;
 }
@@ -177,6 +178,10 @@
   /* Dark brand surface like a sign, same in both modes */
   --brand-dark: var(--gruen-800);
   --brand-dark-foreground: var(--kreide);
+  /* Yellow fill that stands out from green, e.g. the chosen marker on a
+     photo (UX-077); text on it: --highlight-foreground */
+  --highlight: var(--gelb);
+  --highlight-foreground: var(--tinte);
 }
 
 @theme inline {
@@ -188,6 +193,8 @@
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --color-brand: var(--brand);
   --color-brand-foreground: var(--brand-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
   --color-brand-text: var(--brand-text);
   --color-brand-surface: var(--brand-surface);
   --color-brand-dark: var(--brand-dark);

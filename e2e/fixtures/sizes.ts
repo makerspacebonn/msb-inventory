@@ -63,6 +63,9 @@ export const tooSmall = (page: Page, within?: string): Promise<string[]> =>
     for (const control of root.querySelectorAll<HTMLElement>(controls)) {
       // Links within a sentence can't be larger than the text
       if (!isVisible(control) || control.matches("p a")) continue
+      // Markers on a location photo sit where the things are, so they may
+      // cover each other and the photo under them (UX-077, 2026-12-16)
+      if (control.closest("[data-photo-markers]")) continue
       const disabled = control.matches(":disabled")
       control.scrollIntoView({ block: "center", inline: "center" })
       const { left, top, width, height } = control.getBoundingClientRect()

@@ -2354,19 +2354,27 @@ A location page shows up to seven small, mostly icon-only buttons of equal weigh
 
 ---
 
-### UX-077: The location photo shows where things are
+### UX-077: The location photo shows where things are ✅ COMPLETED 2026-12-16
 **Priority:** High
 
 **Description:**
 The photo of a shelf or room is a small thumbnail that must be tapped. Opened, its markers are small unnamed dots that ignore taps, any tap closes the photo, and it can't be zoomed. An opened photo also stays open on the next place. Finding a box on a shelf via its photo doesn't work on a phone. (From the location review, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] The photo is shown large on the page; on a computer it sits left of the lists
-- [ ] Sublocation markers are numbered like the list rows; items are told apart from sublocations
-- [ ] Tapping a marker names it and offers to open it
-- [ ] The photo opens full screen with zoom, as on the item page
-- [ ] Each sublocation row can show where it is on the photo
-- [ ] Going to another place starts with its photo closed
+- [x] The photo is shown large on the page; on a computer it sits left of the lists
+- [x] Sublocation markers are numbered like the list rows; items are told apart from sublocations
+- [x] Tapping a marker names it and offers to open it
+- [x] The photo opens full screen with zoom, as on the item page
+- [x] Each sublocation row can show where it is on the photo
+- [x] Going to another place starts with its photo closed
+
+**Implementation notes:**
+- `LocationPhotoMap`: the whole photo fills the width up to 60 % of the screen height (75 % on a computer); markers are buttons, a tap shows a bubble that leads there, a tap beside it or Escape closes it
+- `collectMarkers` numbers marked sublocations in list order (unit tested); `MarkerBadge` draws numbers and item packages, the chosen one in Mitglieder-Gelb (new colour role `highlight`, decided 2026-12-16)
+- Tiles carry the number and a pin "auf dem Foto zeigen" that scrolls up and opens the bubble
+- `PhotoViewer` takes `spots` and `onOpenSpot`: in full screen the markers keep their size, can be tapped while zoomed and open their place
+- On a computer the photo sits left (sticky), the lists right; the chosen marker is kept per place, so another place starts without one
+- The touch-area check skips markers on a photo (`data-photo-markers`): they sit where things are and may cover each other
 
 ---
 

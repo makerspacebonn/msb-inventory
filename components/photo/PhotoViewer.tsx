@@ -30,6 +30,7 @@ import {
   zoomAt,
   zoomTo,
 } from "@/src/lib/zoomView"
+import { MarkerBadge } from "./MarkerBadge"
 import { MarkerRing } from "./MarkerRing"
 import { useZoomGestures } from "./useZoomGestures"
 
@@ -39,6 +40,16 @@ export type ViewerPhoto = {
   alt: string
   /** Where the item is in the photo, in percent; zooming leads there */
   marker?: Point
+  /** What is marked on a location photo, in percent (UX-077) */
+  spots?: PhotoSpot[]
+}
+
+/** A thing marked on a photo: a numbered sublocation or an item */
+export type PhotoSpot = Point & {
+  key: string
+  number?: number
+  /** Shown on a tap, e.g. "3 · Box 69", when spots can be opened */
+  name?: string
 }
 
 /** One step of the mouse wheel */
@@ -54,13 +65,17 @@ const MIDDLE: Point = { x: 0, y: 0 }
 export function PhotoViewer({
   title,
   photos,
+  onOpenSpot,
   children,
 }: {
   title: string
   photos: ViewerPhoto[]
+  /** Spots can be tapped, named and opened; the viewer closes then */
+  onOpenSpot?: (spot: PhotoSpot) => void
   /** The button that opens it; it gets the focus back on closing */
   children: ReactNode
 }) {
+  const [open, setOpen] = useState(false)
   const [index, setIndex] = useState(0)
   const photo = photos[Math.min(index, photos.length - 1)]
   const many = photos.length > 1
@@ -69,7 +84,13 @@ export function PhotoViewer({
 
   return (
     // Each opening starts with the first photo
-    <DialogPrimitive.Root onOpenChange={(open) => open && setIndex(0)}>
+    <DialogPrimitive.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) setIndex(0)
+      }}
+    >
       <DialogPrimitive.Trigger asChild>{children}</DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Content
@@ -102,6 +123,13 @@ export function PhotoViewer({
               key={photo.path}
               photo={photo}
               onSwipe={many ? go : undefined}
+              onOpenSpot={
+                onOpenSpot &&
+                ((spot) => {
+                  setOpen(false)
+                  onOpenSpot(spot)
+                })
+              }
             />
           )}
           {many && (
@@ -171,11 +199,14 @@ function ArrowButton({
 function ZoomStage({
   photo,
   onSwipe,
+  onOpenSpot,
 }: {
   photo: ViewerPhoto
   /** Goes to the next (1) or previous (-1) photo */
   onSwipe?: (step: number) => void
+  onOpenSpot?: (spot: PhotoSpot) => void
 }) {
+  const [chosen, setChosen] = useState<string | null>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const stage = useSize(stageRef)
   const [aspect, setAspect] = useState<number | null>(null)
@@ -218,6 +249,10 @@ function ZoomStage({
         role="presentation"
         className="relative min-h-0 flex-1 touch-none overflow-hidden select-none"
         {...handlers}
+        onPointerDownCapture={(event) => {
+          // A tap beside a named spot closes its name
+          if (!(event.target as Element).closest("[data-spot]")) setChosen(null)
+        }}
         onWheel={(event) =>
           zoomBy(
             event.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP,
@@ -242,6 +277,38 @@ function ZoomStage({
             transform: `translate(-50%, -50%) translate(${view.x}px, ${view.y}px) scale(${view.scale})`,
           }}
         />
+        {aspect !== null &&
+          photo.spots?.map((spot) => {
+            const at = onScreen(spot, view, fitted)
+            const position = {
+              left: `calc(50% + ${at.x}px)`,
+              top: `calc(50% + ${at.y}px)`,
+            }
+            if (!onOpenSpot || !spot.name) {
+              return (
+                <span
+                  key={spot.key}
+                  data-testid="spot"
+                  className="pointer-events-none absolute -translate-1/2"
+                  style={position}
+                >
+                  <MarkerBadge number={spot.number} />
+                </span>
+              )
+            }
+            const isChosen = spot.key === chosen
+            return (
+              <SpotButton
+                key={spot.key}
+                spot={spot}
+                name={spot.name}
+                chosen={isChosen}
+                position={position}
+                onChoose={() => setChosen(isChosen ? null : spot.key)}
+                onOpen={() => onOpenSpot(spot)}
+              />
+            )
+          })}
         {marker && (
           <MarkerRing
             testId="marker"
@@ -271,6 +338,58 @@ function ZoomStage({
           <PlusIcon className="size-6" aria-hidden="true" />
         </ZoomButton>
       </div>
+    </>
+  )
+}
+
+/**
+ * A spot that can be tapped: it names itself above, and the name opens it.
+ * Its own taps don't reach the zoom gestures
+ */
+function SpotButton({
+  spot,
+  name,
+  chosen,
+  position,
+  onChoose,
+  onOpen,
+}: {
+  spot: PhotoSpot
+  name: string
+  chosen: boolean
+  position: { left: string; top: string }
+  onChoose: () => void
+  onOpen: () => void
+}) {
+  const stop = (event: React.PointerEvent) => event.stopPropagation()
+  return (
+    <>
+      <button
+        type="button"
+        data-spot
+        data-testid="spot"
+        aria-label={name}
+        aria-expanded={chosen}
+        className="touch-area absolute -translate-1/2"
+        style={position}
+        onPointerDown={stop}
+        onClick={onChoose}
+      >
+        <MarkerBadge number={spot.number} highlighted={chosen} />
+      </button>
+      {chosen && (
+        <button
+          type="button"
+          data-spot
+          className="absolute z-10 flex min-h-11 max-w-[16rem] -translate-x-1/2 -translate-y-[calc(100%+1.5rem)] items-center gap-1 rounded-lg border bg-popover px-3 py-2 text-sm font-medium text-popover-foreground shadow-lg hover:bg-muted"
+          style={position}
+          onPointerDown={stop}
+          onClick={onOpen}
+        >
+          <span className="min-w-0 truncate">{name}</span>
+          <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
+        </button>
+      )}
     </>
   )
 }

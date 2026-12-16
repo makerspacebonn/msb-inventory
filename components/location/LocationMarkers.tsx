@@ -10,7 +10,12 @@ import { PlacementSurface } from "./PlacementSurface"
 export type MarkerPosition = { x: number; y: number }
 
 export type ExistingMarker = MarkerPosition &
-  MarkerOwner & { key: string; label: string }
+  MarkerOwner & {
+    key: string
+    label: string
+    /** Sublocations are numbered in list order, the same on their tile (UX-077) */
+    number?: number
+  }
 
 // Collects the markers that already sit on a location image:
 // its sublocations and the items stored there
@@ -27,6 +32,7 @@ export function collectMarkers(
         kind: "location",
         id: location.id,
         label: location.name,
+        number: markers.length + 1,
         x,
         y,
       })

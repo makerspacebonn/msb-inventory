@@ -17,6 +17,8 @@ type CurrentLocationCardProps = {
   headingLevel?: 1 | 2
   /** What it holds, "10 Unterorte · 7 Items" (UX-075) */
   summary?: string
+  /** The photo as a small, enlargeable image; off where it is shown large */
+  thumb?: boolean
 }
 
 // The location the user is currently in. Tapping the image enlarges it
@@ -29,6 +31,7 @@ export function CurrentLocationCard({
   children,
   headingLevel = 2,
   summary,
+  thumb = true,
 }: CurrentLocationCardProps) {
   const [enlarged, setEnlarged] = useState(false)
   const Heading = headingLevel === 1 ? "h1" : "h2"
@@ -37,7 +40,7 @@ export function CurrentLocationCard({
     <div className="mb-4 p-3 border-2 rounded-lg space-y-3">
       {breadcrumb}
       <div className="flex flex-wrap items-center gap-3">
-        {location.imagePath ? (
+        {!thumb ? null : location.imagePath ? (
           <button
             type="button"
             className="flex-shrink-0"
