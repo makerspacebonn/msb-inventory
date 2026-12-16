@@ -21,6 +21,9 @@ const locationTree = sql`
     FROM locations l JOIN tree ON l.parent_id = tree.id
   )`
 
+/** What a location holds: its own sublocations, all items below it */
+export type LocationContents = { sublocations: number; items: number }
+
 /** Deeper than any real location tree; stops a loop in the data */
 const MAX_DEPTH = 100
 
@@ -64,6 +67,39 @@ export class LocationRepository {
     return this.db.query.LocationTable.findMany({
       where: (locations, { eq }) => eq(locations.parentId, parentId),
     })
+  }
+
+  /**
+   * What each sublocation of `parentId` (null: the top level) holds: its own
+   * sublocations, and the items in it and everything below it (UX-078)
+   */
+  async contentsOfChildren(
+    parentId: number | null,
+  ): Promise<Record<number, LocationContents>> {
+    const children =
+      parentId === null ? sql`parent_id IS NULL` : sql`parent_id = ${parentId}`
+    const result = await this.db.execute(sql`
+      WITH RECURSIVE below AS (
+        SELECT id AS top, id, 0 AS depth FROM locations WHERE ${children}
+        UNION ALL
+        SELECT below.top, l.id, below.depth + 1
+        FROM locations l JOIN below ON l.parent_id = below.id
+        -- A loop in the data must not run forever
+        WHERE below.depth < ${MAX_DEPTH}
+      )
+      SELECT
+        c.id,
+        (SELECT count(*) FROM locations s WHERE s.parent_id = c.id)::int
+          AS sublocations,
+        (SELECT count(*) FROM items i
+          WHERE i.location_id IN (SELECT id FROM below WHERE below.top = c.id))::int
+          AS items
+      FROM locations c WHERE ${children}`)
+    return Object.fromEntries(
+      (result.rows as ({ id: number } & LocationContents)[]).map(
+        ({ id, sublocations, items }) => [id, { sublocations, items }],
+      ),
+    )
   }
 
   async findById(id: number): Promise<Location | undefined> {

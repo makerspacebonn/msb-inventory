@@ -1,4 +1,3 @@
-import { MarkerBadge } from "@components/photo/MarkerBadge"
 import { SearchStatus } from "@components/SearchStatus"
 import { Thumb } from "@components/Thumb"
 import { Button } from "@components/ui/button"
@@ -16,7 +15,9 @@ import type { RecentLocation } from "@/lib/recent-locations"
 import { cn } from "@/lib/utils"
 import { searchLocations } from "@/src/actions/locationActions"
 import { useSearch } from "@/src/hooks/useSearch"
+import type { LocationContents } from "@/src/repositories/LocationRepository"
 import { RecentLocationsList } from "./RecentLocationsList"
+import { SublocationRows } from "./SublocationRows"
 
 type LocationBrowserProps = {
   locations: Location[]
@@ -35,6 +36,8 @@ type LocationBrowserProps = {
   showRecentLocations?: boolean
   /** Offers searching all locations; the location page only at the top */
   searchable?: boolean
+  /** What each sublocation holds; shows them as rows (UX-078) */
+  contents?: Record<number, LocationContents>
   /** Marker numbers of sublocations on the photo above, by id (UX-077) */
   markerNumbers?: Map<number, number>
   /** Shows a sublocation's marker on that photo */
@@ -55,6 +58,7 @@ export function LocationBrowser({
   onRecentLocationRemove,
   showRecentLocations = false,
   searchable = true,
+  contents,
   markerNumbers,
   onShowOnPhoto,
 }: LocationBrowserProps) {
@@ -191,21 +195,26 @@ export function LocationBrowser({
               )}
             </div>
           )}
-          {locations.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
-              {locations.map((location) => (
-                <LocationTile
-                  key={location.id}
-                  location={location}
-                  number={markerNumbers?.get(location.id)}
-                  onClick={() => onLocationClick(location)}
-                  onShowOnPhoto={
-                    onShowOnPhoto && (() => onShowOnPhoto(location))
-                  }
-                />
-              ))}
-            </div>
-          )}
+          {locations.length > 0 &&
+            (contents ? (
+              <SublocationRows
+                locations={locations}
+                contents={contents}
+                markerNumbers={markerNumbers}
+                onOpen={onLocationClick}
+                onShowOnPhoto={onShowOnPhoto}
+              />
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
+                {locations.map((location) => (
+                  <LocationTile
+                    key={location.id}
+                    location={location}
+                    onClick={() => onLocationClick(location)}
+                  />
+                ))}
+              </div>
+            ))}
 
           {/* Empty state */}
           {locations.length === 0 && !onStartCreate && atRoot && (
@@ -222,48 +231,23 @@ export function LocationBrowser({
   )
 }
 
-/** A sublocation, with its number and a way to its marker on the photo */
+/** A sublocation as a tile, where a location is picked */
 function LocationTile({
   location,
-  number,
   onClick,
-  onShowOnPhoto,
 }: {
   location: Location
-  /** Its marker's number on the photo above, if it has one */
-  number?: number
   onClick: () => void
-  onShowOnPhoto?: () => void
 }) {
   return (
-    <div className="relative">
-      <button
-        type="button"
-        className="flex w-full flex-col items-center gap-2 rounded-lg border p-2 transition-colors hover:bg-muted"
-        onClick={onClick}
-      >
-        <Thumb folder="locations" imagePath={location.imagePath} size="tile" />
-        <span className="text-center text-sm font-medium">{location.name}</span>
-      </button>
-      {number !== undefined && (
-        <span className="pointer-events-none absolute top-1 left-1">
-          <MarkerBadge number={number} />
-        </span>
-      )}
-      {number !== undefined && onShowOnPhoto && (
-        <button
-          type="button"
-          aria-label={`${location.name} auf dem Foto zeigen`}
-          title="Auf dem Foto zeigen"
-          className="absolute top-0 right-0 grid size-11 place-items-center"
-          onClick={onShowOnPhoto}
-        >
-          <span className="grid size-8 place-items-center rounded-full border bg-card/90 shadow-sm hover:bg-muted">
-            <MapPinIcon className="size-4" aria-hidden="true" />
-          </span>
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      className="flex flex-col items-center gap-2 rounded-lg border p-2 transition-colors hover:bg-muted"
+      onClick={onClick}
+    >
+      <Thumb folder="locations" imagePath={location.imagePath} size="tile" />
+      <span className="text-center text-sm font-medium">{location.name}</span>
+    </button>
   )
 }
 

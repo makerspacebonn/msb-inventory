@@ -4,6 +4,7 @@ import { Thumb } from "@components/Thumb"
 import { Link, useRouteContext } from "@tanstack/react-router"
 import { LayersIcon } from "lucide-react"
 import type { ReactNode } from "react"
+import { cn } from "@/lib/utils"
 import type { Item } from "@/src/app/types"
 import { itemStatuses } from "@/src/lib/itemStatus"
 import { placeText } from "@/src/lib/searchResultsText"
@@ -22,29 +23,40 @@ const THUMB_SIZES = "(min-width: 768px) 128px, 96px"
 export function ItemRows({
   items,
   renderAction,
+  label = "Ergebnisse",
+  inPlace = false,
 }: {
-  items: Item[]
+  items: readonly Item[]
   /** Shown in the place's spot, e.g. to assign a location */
   renderAction?: (item: Item) => ReactNode
+  label?: string
+  /**
+   * The items of one place (UX-078): no place, and the phone's layout also
+   * on a computer, where they share the page with the place's photo
+   */
+  inPlace?: boolean
 }) {
   const { seesLocations } = useRouteContext({ from: "__root__" })
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
-      <div
-        aria-hidden="true"
-        className={`hidden bg-muted px-4 py-2 text-sm font-semibold text-muted-foreground md:grid ${COLUMNS}`}
-      >
-        <span />
-        <span>Item</span>
-        <span>{seesLocations && "Ort"}</span>
-        <span>Zustand</span>
-      </div>
-      <ul aria-label="Ergebnisse">
+      {!inPlace && (
+        <div
+          aria-hidden="true"
+          className={`hidden bg-muted px-4 py-2 text-sm font-semibold text-muted-foreground md:grid ${COLUMNS}`}
+        >
+          <span />
+          <span>Item</span>
+          <span>{seesLocations && "Ort"}</span>
+          <span>Zustand</span>
+        </div>
+      )}
+      <ul aria-label={label}>
         {items.map((item) => (
           <ItemRow
             key={item.id}
             item={item}
-            seesLocations={seesLocations}
+            seesLocations={seesLocations && !inPlace}
+            columns={!inPlace}
             action={renderAction?.(item)}
           />
         ))}
@@ -56,25 +68,37 @@ export function ItemRows({
 function ItemRow({
   item,
   seesLocations,
+  columns,
   action,
 }: {
   item: Item
+  /** Shows where it is */
   seesLocations: boolean
+  /** Columns on a computer */
+  columns: boolean
   action: ReactNode
 }) {
-  const place = placeText(item.locationName, item.locationPath)
+  const place = seesLocations && placeText(item.locationName, item.locationPath)
   // The action takes the place of "Kein Ort"
   const statuses = itemStatuses(item, seesLocations && !action)
   return (
     <li
-      className={`relative grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1 border-t p-3 first:border-t-0 hover:bg-muted md:px-4 md:py-2 ${COLUMNS}`}
+      className={cn(
+        "relative grid grid-cols-[6rem_minmax(0,1fr)] gap-x-3 gap-y-1 border-t p-3 first:border-t-0 hover:bg-muted",
+        columns && `md:px-4 md:py-2 ${COLUMNS}`,
+      )}
     >
-      <span className="row-span-3 size-24 overflow-hidden rounded-lg border md:row-span-1 md:size-32">
+      <span
+        className={cn(
+          "row-span-3 size-24 overflow-hidden rounded-lg border",
+          columns && "md:row-span-1 md:size-32",
+        )}
+      >
         <Thumb
           folder="items"
           imagePath={item.imagePath}
           size="tile"
-          sizes={THUMB_SIZES}
+          sizes={columns ? THUMB_SIZES : "96px"}
           className="h-full rounded-none"
         />
       </span>
@@ -88,7 +112,9 @@ function ItemRow({
         </Link>
         <Groups item={item} />
       </span>
-      <span className="min-w-0">
+      <span
+        className={cn("min-w-0", !columns && !place && !action && "hidden")}
+      >
         {place && (
           <PlacePath place={place} className="text-sm text-muted-foreground" />
         )}

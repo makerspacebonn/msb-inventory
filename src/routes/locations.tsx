@@ -62,6 +62,7 @@ function RouteComponent() {
   const {
     baseUrl,
     unknown,
+    contents,
     currentLocation,
     locationPath,
     childLocations,
@@ -208,6 +209,7 @@ function RouteComponent() {
         )}
         <div>
           <LocationBrowser
+            contents={contents}
             markerNumbers={markerNumbers(markers)}
             onShowOnPhoto={photo ? showOnPhoto : undefined}
             searchable={!currentLocation}
@@ -220,6 +222,11 @@ function RouteComponent() {
               currentLocation ? (
                 <>
                   <LocationItems items={items} />
+                  {childLocations.length === 0 && items.length === 0 && (
+                    <p className="mb-8 text-muted-foreground">
+                      Hier liegt noch nichts.
+                    </p>
+                  )}
                   {/* Below the contents: they matter more once here (UX-075) */}
                   {locationPath.length > 1 && (
                     <WayThere

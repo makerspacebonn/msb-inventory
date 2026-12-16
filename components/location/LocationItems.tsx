@@ -1,40 +1,49 @@
-import { Thumb } from "@components/Thumb"
+import { ItemRows } from "@components/ItemRows"
+import { Input } from "@components/ui/input"
 import type { Item } from "@server/app/types"
-import { Link } from "@tanstack/react-router"
-import { PackageIcon } from "lucide-react"
+import { SearchIcon } from "lucide-react"
+import { useState } from "react"
+import { FILTER_FROM, filterByText } from "@/src/lib/filterByText"
 
-/** The items at the shown location, as tiles, or a note that there are none */
+/**
+ * The items at the shown place as rows (UX-078), narrowed by typing once
+ * there are many. Nothing when the place only holds sublocations
+ */
 export function LocationItems({ items }: { items: Item[] }) {
+  const [typed, setTyped] = useState("")
+  if (items.length === 0) return null
+  const shown = filterByText(items, typed)
+  const narrowed = shown.length < items.length
+
   return (
-    <>
-      <h3 className="text-lg font-semibold mb-3">
-        Items an diesem Ort ({items.length})
-      </h3>
-      {items.length > 0 ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          {items.map((item) => (
-            <ItemTile key={item.id} item={item} />
-          ))}
-        </div>
-      ) : (
-        <div className="text-center py-8 text-muted-foreground">
-          <PackageIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
-          <p>Keine Items an diesem Ort</p>
+    <section aria-labelledby="items-here" className="mb-8">
+      <h2 id="items-here" className="mb-3 text-lg font-semibold">
+        Items hier
+        <span className="ml-2 text-sm font-normal text-muted-foreground">
+          {narrowed ? `${shown.length} von ${items.length}` : items.length}
+        </span>
+      </h2>
+      {items.length >= FILTER_FROM && (
+        <div className="relative mb-3">
+          <SearchIcon
+            className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            type="search"
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            placeholder="Items hier filtern …"
+            aria-label="Items hier filtern"
+            className="pl-9"
+          />
         </div>
       )}
-    </>
-  )
-}
-
-function ItemTile({ item }: { item: Item }) {
-  return (
-    <Link
-      to="/i/$itemId"
-      params={{ itemId: item.id.toString() }}
-      className="border rounded-lg p-3 flex flex-col items-center gap-2 hover:bg-muted transition-colors"
-    >
-      <Thumb folder="items" imagePath={item.imagePath} size="tile" />
-      <span className="text-sm font-medium text-center">{item.name}</span>
-    </Link>
+      {shown.length > 0 ? (
+        <ItemRows items={shown} label="Items hier" inPlace />
+      ) : (
+        <p className="text-muted-foreground">Kein Item hier passt dazu.</p>
+      )}
+    </section>
   )
 }

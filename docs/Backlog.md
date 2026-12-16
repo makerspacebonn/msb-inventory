@@ -2378,17 +2378,24 @@ The photo of a shelf or room is a small thumbnail that must be tapped. Opened, i
 
 ---
 
-### UX-078: The contents of a place as rows
+### UX-078: The contents of a place as rows ✅ COMPLETED 2026-12-16
 **Priority:** Medium
 
 **Description:**
 Sublocations and items are name-only tiles. A full box of 45 items is eight phone screens long, shows no state such as missing or used up, and can't be narrowed. A room reports "0 items" with an empty-state icon although its cupboards are full, and sublocations don't say what they hold. (From the location review, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] Sublocations are rows with photo and how many sublocations and items each holds
-- [ ] Items are rows with photo, name and state, as in the search results
-- [ ] From about ten items, the list can be narrowed by typing
-- [ ] A place with sublocations but no own items shows no empty state for items; an empty place says so calmly
+- [x] Sublocations are rows with photo and how many sublocations and items each holds
+- [x] Items are rows with photo, name and state, as in the search results
+- [x] From about ten items, the list can be narrowed by typing
+- [x] A place with sublocations but no own items shows no empty state for items; an empty place says so calmly
+
+**Implementation notes:**
+- `LocationRepository.contentsOfChildren`: per sublocation its own sublocations and all items below it, one recursive query; `SublocationRows` shows them with number and pin (UX-077); the location pickers keep their tiles
+- Items use `ItemRows` with `inPlace` (no place, phone layout also on a computer); `LocationItems` filters from `FILTER_FROM` (10) with `filterByText` (name and description, every word, ignoring case and accents; unit tested)
+- Sublocations and items are sorted with `byName` (numbers in order, "Box 9" before "Box 10"; unit tested), so marker numbers stay stable
+- No item section without own items; an empty place says "Hier liegt noch nichts."
+- Lent items aren't marked in the rows, as in the search results
 
 ---
 

@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { v7 as uuidv7 } from "uuid"
 import { z } from "zod"
 import { type Database, db } from "@/src/db"
+import { byName } from "@/src/lib/byName"
 import { AppError, notFound } from "@/src/lib/errors"
 import { locationsNeedLogin } from "@/src/lib/hiddenLocations"
 import { storeImage } from "@/src/lib/imageUtils"
@@ -56,7 +57,8 @@ export const fetchLocationView = createServerFn()
       unknown,
       currentLocation: null,
       locationPath: [] as Location[],
-      childLocations: await locationRepo.findRootLocations(),
+      childLocations: byName(await locationRepo.findRootLocations()),
+      contents: await locationRepo.contentsOfChildren(null),
       items: [] as Item[],
     })
 
@@ -65,9 +67,10 @@ export const fetchLocationView = createServerFn()
     const currentLocation = await locationRepo.findById(locationId)
     if (!currentLocation) return rootView(true)
 
-    const [locationChain, childLocations, items] = await Promise.all([
+    const [locationChain, childLocations, contents, items] = await Promise.all([
       locationRepo.findChainForId(locationId),
       locationRepo.findByParentId(locationId),
+      locationRepo.contentsOfChildren(locationId),
       new ItemRepository().findByLocationId(locationId),
     ])
 
@@ -76,8 +79,10 @@ export const fetchLocationView = createServerFn()
       unknown: false,
       currentLocation,
       locationPath: locationChain.reverse(),
-      childLocations,
-      items,
+      // Sorted, so the markers' numbers stay the same (UX-077, UX-078)
+      childLocations: byName(childLocations),
+      contents,
+      items: byName(items),
     }
   })
 
