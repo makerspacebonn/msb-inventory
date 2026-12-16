@@ -4,6 +4,11 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16 (release 0.20.1)
+
+### Fixed
+- **Release 0.20.0 is published** - Two long browser tests get more time on CI, where they stopped the 0.20.0 image; contains everything listed under 0.20.0
+
 ## 2026-12-16 (release 0.20.0)
 
 ### Added
