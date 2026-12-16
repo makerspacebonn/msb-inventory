@@ -269,7 +269,7 @@ test.describe("Replacing a location image", () => {
     await saveReplaced(page)
     await expect(page).toHaveURL(url)
 
-    expect(await locationImageSrc(page, name)).not.toBe(originalSrc)
+    await expect.poll(() => locationImageSrc(page, name)).not.toBe(originalSrc)
     const [movedLeft, movedRight] = await savedMarkers(page, [left, right])
     expect(defined(movedLeft, "the left marker").x).toBeCloseTo(35, -0.5)
     expect(movedRight).toEqual({ x: 50, y: 50 })
@@ -464,7 +464,7 @@ test.describe("Replacing a location image", () => {
     await expect(page.getByText("Schritt 1 von 3")).toHaveCount(0)
     await choosePhoto(page)
     await saveReplaced(page)
-    expect(await locationImageSrc(page, name)).not.toBe(before)
+    await expect.poll(() => locationImageSrc(page, name)).not.toBe(before)
   })
 })
 
