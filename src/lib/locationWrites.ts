@@ -67,7 +67,7 @@ export async function updateLocationAs(
   const locationRepo = new LocationRepository()
   const beforeLocation = await locationRepo.findById(data.id)
 
-  if (!beforeLocation) throw notFound("Location")
+  if (!beforeLocation) throw notFound("Ort")
 
   const name = data.name === undefined ? undefined : nameOrRefuse(data.name)
   // An empty description is stored as "no description"

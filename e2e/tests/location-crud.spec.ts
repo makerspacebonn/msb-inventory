@@ -26,7 +26,7 @@ test.describe("Location Management (Authenticated)", () => {
     const name = `E2E Neu ${Date.now()}`
     await page.goto("/locations")
 
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
     await page.getByLabel("Beschreibung").fill("Kiste unter dem Tisch")
     await page.getByRole("button", { name: "Erstellen" }).click()
@@ -37,7 +37,7 @@ test.describe("Location Management (Authenticated)", () => {
 
   test("refuses a name of only spaces", async ({ authenticatedPage: page }) => {
     await page.goto("/locations")
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill("   ")
 
     await expect(page.getByRole("button", { name: "Erstellen" })).toBeDisabled()
@@ -50,7 +50,7 @@ test.describe("Location Management (Authenticated)", () => {
     await page.goto(await seededLocationPage("Büro"))
 
     await expect(
-      page.getByRole("button", { name: "Location löschen" }),
+      page.getByRole("button", { name: "Ort löschen" }),
     ).toBeVisible()
   })
 
@@ -63,9 +63,9 @@ test.describe("Location Management (Authenticated)", () => {
     await expect(
       page.getByRole("heading", { name: "Werkstatt", exact: true }),
     ).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: "Location löschen" }),
-    ).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Ort löschen" })).toHaveCount(
+      0,
+    )
   })
 
   test("prevents deleting a location with items", async ({
@@ -77,9 +77,9 @@ test.describe("Location Management (Authenticated)", () => {
     await expect(
       page.getByRole("heading", { name: "Schublade 1", exact: true }),
     ).toBeVisible()
-    await expect(
-      page.getByRole("button", { name: "Location löschen" }),
-    ).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Ort löschen" })).toHaveCount(
+      0,
+    )
   })
 })
 
@@ -93,8 +93,8 @@ test.describe("Location Management (Unauthenticated)", () => {
     await expect(
       page.getByRole("button", { name: "Bild hinzufügen" }),
     ).toHaveCount(0)
-    await expect(
-      page.getByRole("button", { name: "Location löschen" }),
-    ).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Ort löschen" })).toHaveCount(
+      0,
+    )
   })
 })

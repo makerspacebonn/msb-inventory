@@ -43,9 +43,7 @@ test.describe("Choosing the location when adding an item", () => {
     await expect(created).toHaveCount(1)
     await expect(entries(page, "Geändert", name)).toHaveCount(0)
     await created.getByRole("button", { expanded: false }).click()
-    await expect(created.getByTestId("changelog-diff")).toContainText(
-      "Location",
-    )
+    await expect(created.getByTestId("changelog-diff")).toContainText("Ort")
   })
 
   test("marks the spot on a location with an image", async ({
@@ -69,7 +67,7 @@ test.describe("Choosing the location when adding an item", () => {
     const created = entries(page, "Erstellt", name)
     await created.getByRole("button", { expanded: false }).click()
     const diff = created.getByTestId("changelog-diff")
-    await expect(diff).toContainText("Location")
+    await expect(diff).toContainText("Ort")
     await expect(diff).toContainText("Position")
   })
 

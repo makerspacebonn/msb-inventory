@@ -66,7 +66,7 @@ test.describe("A save that is too large", () => {
   }) => {
     const name = uniqueName("Zu groß")
     await page.goto("/locations")
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
     await addPhoto(page, await twoColouredPhoto(page, 400, 300))
 
@@ -90,7 +90,7 @@ test.describe("A save that is too large", () => {
     const name = uniqueName("Zu groß mit Marker")
     // Werkbank 1 has an image, so a sublocation gets a marker on it
     await page.goto(await seededLocationPage("Werkbank 1"))
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
     await addPhoto(page, await twoColouredPhoto(page, 400, 300))
     await page.getByRole("button", { name: "Weiter zur Markierung" }).click()

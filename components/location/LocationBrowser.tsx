@@ -32,6 +32,10 @@ type LocationBrowserProps = {
   onRecentLocationSelect?: (location: RecentLocation) => void
   onRecentLocationRemove?: (locationId: number) => void
   showRecentLocations?: boolean
+  /** Offers searching all locations; the location page only at the top */
+  searchable?: boolean
+  /** "Neuer Ort" next to the sublocations' heading, also when there are none */
+  createNextToHeading?: boolean
 }
 
 export function LocationBrowser({
@@ -47,6 +51,8 @@ export function LocationBrowser({
   onRecentLocationSelect,
   onRecentLocationRemove,
   showRecentLocations = false,
+  searchable = true,
+  createNextToHeading = false,
 }: LocationBrowserProps) {
   const atRoot = locationPath.length === 0
   const [searchQuery, setSearchQuery] = useState("")
@@ -72,25 +78,27 @@ export function LocationBrowser({
       </div>
 
       {/* Search input */}
-      <div className="relative mb-3">
-        <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Location suchen..."
-          className="pl-9 pr-11"
-        />
-        {searchQuery && (
-          <button
-            type="button"
-            onClick={clearSearch}
-            aria-label="Suche leeren"
-            className="absolute right-0 top-0 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
-          >
-            <XIcon className="w-4 h-4" />
-          </button>
-        )}
-      </div>
+      {searchable && (
+        <div className="relative mb-3">
+          <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Ort suchen …"
+            className="pl-9 pr-11"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={clearSearch}
+              aria-label="Suche leeren"
+              className="absolute right-0 top-0 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
+            >
+              <XIcon className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Search results */}
       {searchQuery && (
@@ -160,12 +168,18 @@ export function LocationBrowser({
           {/* Location grid. Inside a location, creating a sublocation is
               offered by the page next to its main action; at the top level
               there's no such place, so it sits next to the heading */}
-          {(locations.length > 0 || (atRoot && onStartCreate)) && (
+          {(locations.length > 0 ||
+            ((atRoot || createNextToHeading) && onStartCreate)) && (
             <div className="flex items-center justify-between gap-2 mb-3">
-              <h3 className="text-lg font-semibold">
-                {atRoot ? "Alle Locations" : "Unterorte"}
-              </h3>
-              {atRoot && onStartCreate && (
+              <h2 className="text-lg font-semibold">
+                {atRoot ? "Alle Orte" : "Unterorte"}
+                {!atRoot && locations.length > 0 && (
+                  <span className="ml-2 text-sm font-normal text-muted-foreground">
+                    {locations.length}
+                  </span>
+                )}
+              </h2>
+              {(atRoot || createNextToHeading) && onStartCreate && (
                 <NewLocationButton
                   onClick={onStartCreate}
                   disabled={isOpening}
@@ -200,7 +214,7 @@ export function LocationBrowser({
           {locations.length === 0 && !onStartCreate && atRoot && (
             <div className="text-center py-8 text-muted-foreground">
               <MapPinIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
-              <p>Keine Locations vorhanden</p>
+              <p>Noch keine Orte</p>
             </div>
           )}
 
@@ -219,13 +233,21 @@ function Breadcrumb({
   ancestors: Location[]
   onClick: (index: number) => void // -1 = root
 }) {
-  const crumbs = [{ id: "start", name: "Start" }, ...ancestors]
+  const crumbs = [{ id: "start", name: "Alle Orte" }, ...ancestors]
+  // One line that scrolls sideways, so a deep path doesn't push the place
+  // down; it starts scrolled to its end, next to the place (UX-075)
   return (
-    <nav aria-label="Pfad" className="-mt-2 mb-0 text-sm">
-      <ol className="flex flex-wrap items-center gap-x-1 text-muted-foreground">
+    <nav
+      aria-label="Pfad"
+      className="-mx-3 -mt-2 mb-0 overflow-x-auto px-3 text-sm [scrollbar-width:none]"
+      ref={(nav) => {
+        if (nav) nav.scrollLeft = nav.scrollWidth
+      }}
+    >
+      <ol className="flex items-center gap-x-1 whitespace-nowrap text-muted-foreground">
         {crumbs.map((crumb, i) => (
-          <li key={crumb.id} className="flex items-center gap-1">
-            {i > 0 && <span aria-hidden="true">&rarr;</span>}
+          <li key={crumb.id} className="flex shrink-0 items-center gap-1">
+            {i > 0 && <span aria-hidden="true">›</span>}
             <button
               type="button"
               className="touch-area min-h-11 hover:text-foreground hover:underline"
@@ -261,7 +283,7 @@ export function NewLocationButton({
       onClick={onClick}
     >
       <PlusIcon className="w-4 h-4 mr-1" />
-      Neue Location
+      Neuer Ort
     </Button>
   )
 }

@@ -412,7 +412,7 @@ function ChangeTypeBadge({ type }: { type: ChangeType }) {
 
 const ENTITY_LABEL: Record<EntityType, string> = {
   item: "Item",
-  location: "Location",
+  location: "Ort",
   itemGroup: "Gruppe",
   settings: "Einstellungen",
   searchSynonym: "Synonyme",

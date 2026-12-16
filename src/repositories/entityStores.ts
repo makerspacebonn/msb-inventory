@@ -63,7 +63,7 @@ export const entityStores: {
     const locations = new LocationRepository(database)
     return {
       entityType: "location",
-      label: "Location",
+      label: "Ort",
       findById: (id) => locations.findById(id),
       create: (values) =>
         locations.create(values as Parameters<typeof locations.create>[0]),

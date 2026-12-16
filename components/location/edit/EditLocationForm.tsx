@@ -44,7 +44,7 @@ export function EditLocationForm({
           Abbrechen
         </Button>
       </div>
-      <h1 className="text-2xl font-bold mb-6">Location bearbeiten</h1>
+      <h1 className="text-2xl font-bold mb-6">Ort bearbeiten</h1>
 
       <div className="space-y-6">
         <NameField value={name} onChange={onNameChange} />

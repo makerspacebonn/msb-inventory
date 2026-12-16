@@ -107,7 +107,7 @@ export function ItemLocationPicker({
       (location) => {
         if (!location) {
           removeRecentLocation(recent.id)
-          toast.error("Location nicht mehr vorhanden", {
+          toast.error("Den Ort gibt es nicht mehr", {
             description: `"${recent.name}" wurde gelöscht.`,
           })
           return

@@ -59,7 +59,7 @@ export async function saveItemAs(
     item.locationId &&
     !(await new LocationRepository().findById(item.locationId))
   ) {
-    throw notFound("Location")
+    throw notFound("Ort")
   }
 
   if (pictures) {

@@ -33,7 +33,7 @@ export function CreateLocationForm({
 
   return (
     <div className="max-w-128 mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-6">Neue Location erstellen</h1>
+      <h1 className="text-2xl font-bold mb-6">Neuen Ort anlegen</h1>
       {parentLocation && (
         <p className="text-muted-foreground mb-4">
           In: {locationPath.map((loc) => loc.name).join(" \u2192 ")}
@@ -59,7 +59,7 @@ export function CreateLocationForm({
             id="locationName"
             value={name}
             onChange={(e) => onNameChange(e.target.value)}
-            placeholder="Name der Location"
+            placeholder="Name des Orts"
           />
         </div>
 

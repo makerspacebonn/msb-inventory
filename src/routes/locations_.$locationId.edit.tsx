@@ -19,7 +19,7 @@ export const Route = createFileRoute("/locations_/$locationId/edit")({
     const view = await fetchLocationView({
       data: parseInt(params.locationId, 10),
     })
-    if (!view.currentLocation) throw new Error("Location nicht gefunden")
+    if (!view.currentLocation) throw new Error("Ort nicht gefunden")
     return { ...view, location: view.currentLocation }
   },
   head: ({ loaderData }) => ({
@@ -27,7 +27,7 @@ export const Route = createFileRoute("/locations_/$locationId/edit")({
       {
         title: loaderData
           ? pageTitle(`${loaderData.location.name} bearbeiten`)
-          : pageTitle("Location bearbeiten"),
+          : pageTitle("Ort bearbeiten"),
       },
     ],
   }),

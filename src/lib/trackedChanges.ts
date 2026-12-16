@@ -13,7 +13,7 @@ type Fields = Record<string, unknown>
 export type TrackedStore<T extends { id: number }> = {
   entityType: EntityType
   /** Name of the entity kind in messages, e.g. "Item" */
-  label: "Item" | "Location" | "Gruppe" | "Einstellungen" | "Synonymgruppe"
+  label: "Item" | "Ort" | "Gruppe" | "Einstellungen" | "Synonymgruppe"
   findById(id: number): Promise<T | null | undefined>
   create(values: Fields): Promise<T>
   update(id: number, fields: Fields): Promise<T | null | undefined>

@@ -70,7 +70,7 @@ function EditLink({ locationId }: { locationId: number }) {
       <Link
         to="/locations/$locationId/edit"
         params={{ locationId: locationId.toString() }}
-        aria-label="Location bearbeiten"
+        aria-label="Ort bearbeiten"
       >
         <PencilIcon className="w-4 h-4" />
       </Link>
@@ -101,12 +101,12 @@ function DeleteLocation({
 }) {
   return (
     <ConfirmDialog
-      title="Location löschen?"
+      title="Ort löschen?"
       description={`„${name}“ wird gelöscht. Im Änderungsprotokoll lässt sich das rückgängig machen.`}
       confirmLabel="Löschen"
       onConfirm={onDelete}
       trigger={
-        <Button variant="outline" size="sm" aria-label="Location löschen">
+        <Button variant="outline" size="sm" aria-label="Ort löschen">
           <Trash2Icon className="w-4 h-4 text-destructive" />
         </Button>
       }

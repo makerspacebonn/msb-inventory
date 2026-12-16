@@ -108,7 +108,7 @@ test.describe("A change and its changelog entry", () => {
     const name = uniqueName(`Ort bleibt ${FAILS}`)
     const locationId = await addLocation(name)
     await page.goto(`/locations?id=${locationId}`)
-    await page.getByRole("button", { name: "Location löschen" }).click()
+    await page.getByRole("button", { name: "Ort löschen" }).click()
     const done = answered(page)
     await page
       .getByRole("dialog")
@@ -123,7 +123,7 @@ test.describe("A change and its changelog entry", () => {
   }) => {
     const name = uniqueName(`Neu ${FAILS}`)
     await page.goto("/locations")
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
     const done = answered(page)
     await page.getByRole("button", { name: "Erstellen" }).click()

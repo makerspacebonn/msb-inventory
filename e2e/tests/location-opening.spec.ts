@@ -22,12 +22,13 @@ async function holdAnswers(page: Page) {
 const placeHere = (page: Page) =>
   page.getByRole("button", { name: "Hier ablegen" })
 const opening = (page: Page) => page.getByText("Ort wird geöffnet")
+// The place's name: the page heading, or a section's in the item's picker
 const current = (page: Page, name: string) =>
-  page.getByRole("heading", { level: 2, name, exact: true })
+  page.getByRole("heading", { name, exact: true })
 
 async function addRootLocation(page: Page, name: string) {
   await page.goto("/locations")
-  await page.getByRole("button", { name: "Neue Location" }).click()
+  await page.getByRole("button", { name: "Neuer Ort" }).click()
   await page.getByLabel("Name").fill(name)
   await page.getByRole("button", { name: "Erstellen" }).click()
   await expect(current(page, name)).toBeVisible()
@@ -38,9 +39,7 @@ async function expectPlacedIn(page: Page, name: string, release: () => void) {
   await expect(current(page, "Werkstatt")).toBeVisible()
   await expect(placeHere(page)).toBeDisabled()
   await expect(opening(page)).toBeVisible()
-  await expect(
-    page.getByRole("button", { name: "Neue Location" }),
-  ).toBeDisabled()
+  await expect(page.getByRole("button", { name: "Neuer Ort" })).toBeDisabled()
 
   release()
   // No wait for the new location: the click itself has to wait for it
@@ -113,7 +112,7 @@ test.describe("While a location is opening", () => {
     const target = uniqueName("Ziel")
     await addRootLocation(page, target)
     await addRootLocation(page, uniqueName("Verschoben"))
-    await page.getByRole("link", { name: "Location bearbeiten" }).click()
+    await page.getByRole("link", { name: "Ort bearbeiten" }).click()
     await page.getByRole("button", { name: "Verschieben" }).click()
     const topLevel = page.getByRole("button", {
       name: "Auf oberster Ebene ablegen",
@@ -136,7 +135,7 @@ test.describe("While a location is opening", () => {
     const target = uniqueName("Ziel")
     await addRootLocation(page, target)
     await addRootLocation(page, uniqueName("Bleibt"))
-    await page.getByRole("link", { name: "Location bearbeiten" }).click()
+    await page.getByRole("link", { name: "Ort bearbeiten" }).click()
     await page.getByRole("button", { name: "Verschieben" }).click()
 
     const tile = page.getByRole("button", { name: target, exact: true })
@@ -144,7 +143,7 @@ test.describe("While a location is opening", () => {
     const release = await holdAnswers(page)
     await tile.click()
     await page.getByRole("button", { name: "Zurück" }).click()
-    const form = page.getByRole("heading", { name: "Location bearbeiten" })
+    const form = page.getByRole("heading", { name: "Ort bearbeiten" })
     await expect(form).toBeVisible()
 
     const answer = page.waitForResponse("**/_serverFn/**")

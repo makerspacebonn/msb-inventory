@@ -29,7 +29,7 @@ async function clickAt(target: Locator, x: number, y: number) {
 }
 
 async function addLocation(page: Page, name: string) {
-  await page.getByRole("button", { name: "Neue Location" }).click()
+  await page.getByRole("button", { name: "Neuer Ort" }).click()
   await page.getByLabel("Name").fill(name)
 }
 

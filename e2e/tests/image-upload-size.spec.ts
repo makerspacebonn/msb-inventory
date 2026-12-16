@@ -40,7 +40,7 @@ test("a detailed photo as location image stays under the upload limit", async ({
   expect(photo.length).toBeGreaterThan(PROXY_LIMIT_BYTES)
 
   const name = uniqueName("Volles Regal")
-  await page.getByRole("button", { name: "Neue Location" }).click()
+  await page.getByRole("button", { name: "Neuer Ort" }).click()
   await page.getByLabel("Name").fill(name)
   await page
     .getByLabel("Bild auswählen")

@@ -77,7 +77,7 @@ test.describe("When the login has ended", () => {
   }) => {
     const name = uniqueName("Halb fertig")
     await page.goto("/locations")
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
 
     await endLogin(page)

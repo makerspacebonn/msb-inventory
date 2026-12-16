@@ -1,9 +1,6 @@
 import { CreateLocationForm } from "@components/location/CreateLocationForm"
 import { CurrentLocationCard } from "@components/location/CurrentLocationCard"
-import {
-  LocationBrowser,
-  NewLocationButton,
-} from "@components/location/LocationBrowser"
+import { LocationBrowser } from "@components/location/LocationBrowser"
 import { LocationItems } from "@components/location/LocationItems"
 import {
   collectMarkers,
@@ -22,6 +19,7 @@ import {
 import { useAuth } from "@/src/context/AuthContext"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
 import { locationLabel } from "@/src/lib/labelContent"
+import { locationSummary } from "@/src/lib/locationSummary"
 import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
@@ -44,16 +42,22 @@ export const Route = createFileRoute("/locations")({
     meta: [
       {
         title: loaderData?.currentLocation
-          ? pageTitle(`${loaderData.currentLocation.name} | Locations`)
-          : pageTitle("Locations"),
+          ? pageTitle(`${loaderData.currentLocation.name} | Orte`)
+          : pageTitle("Orte"),
       },
     ],
   }),
 })
 
 function RouteComponent() {
-  const { baseUrl, currentLocation, locationPath, childLocations, items } =
-    Route.useLoaderData()
+  const {
+    baseUrl,
+    unknown,
+    currentLocation,
+    locationPath,
+    childLocations,
+    items,
+  } = Route.useLoaderData()
   const navigate = useNavigate()
   const { isLoggedIn } = useAuth()
 
@@ -77,7 +81,7 @@ function RouteComponent() {
     try {
       await deleteLocationAction({ data: currentLocation.id })
     } catch (error) {
-      showError(error, "Die Location konnte nicht gelöscht werden.")
+      showError(error, "Der Ort konnte nicht gelöscht werden.")
       return false
     }
     await goToLocation(parentLocation?.id)
@@ -124,9 +128,13 @@ function RouteComponent() {
   // View: the location with its sublocations and items
   return (
     <div className="max-w-128 mx-auto">
-      <h1 className="text-2xl font-bold mb-3">Locations</h1>
+      {/* Inside a place, its name is the heading (UX-075) */}
+      {!currentLocation && <h1 className="text-2xl font-bold mb-3">Orte</h1>}
+      {unknown && <UnknownLocation />}
 
       <LocationBrowser
+        searchable={!currentLocation}
+        createNextToHeading
         locations={childLocations}
         locationPath={locationPath}
         onLocationClick={(location: Location) => goToLocation(location.id)}
@@ -138,6 +146,8 @@ function RouteComponent() {
               location={currentLocation}
               markers={markers}
               breadcrumb={breadcrumb}
+              headingLevel={1}
+              summary={locationSummary(childLocations.length, items.length)}
               actions={
                 isLoggedIn && (
                   <LocationsToolbar
@@ -150,11 +160,14 @@ function RouteComponent() {
                   />
                 )
               }
-            >
-              {/* Same place as in the item's location picker */}
-              {isLoggedIn && (
-                <NewLocationButton onClick={create.start} className="w-full" />
-              )}
+            />
+          ) : null
+        }
+        renderFooter={() =>
+          currentLocation ? (
+            <>
+              <LocationItems items={items} />
+              {/* Below the contents: they matter more once here (UX-075) */}
               {locationPath.length > 1 && (
                 <WayThere
                   way={locationPath.slice(0, -1)}
@@ -162,18 +175,24 @@ function RouteComponent() {
                   title="Weg zu diesem Ort"
                 />
               )}
-            </CurrentLocationCard>
-          ) : null
-        }
-        renderFooter={() =>
-          currentLocation ? (
-            <>
-              <LocationItems items={items} />
               <QrCode {...locationLabel(currentLocation, baseUrl)} />
             </>
           ) : null
         }
       />
+    </div>
+  )
+}
+
+/** An old label or link to a place that was deleted, or a mistyped one */
+function UnknownLocation() {
+  return (
+    <div role="alert" className="mb-4 rounded-lg bg-warning-surface p-3">
+      <p className="font-semibold">Diesen Ort gibt es nicht (mehr).</p>
+      <p className="text-sm text-muted-foreground">
+        Vielleicht wurde er gelöscht oder umbenannt. Such ihn unten oder schau
+        bei allen Orten.
+      </p>
     </div>
   )
 }

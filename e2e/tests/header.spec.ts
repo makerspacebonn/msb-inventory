@@ -90,7 +90,7 @@ test.describe("Header: menu", () => {
       const menu = await openMenu(page)
 
       await expect(menu.getByRole("link", { name: "Items" })).toBeVisible()
-      await expect(menu.getByRole("link", { name: "Locations" })).toBeVisible()
+      await expect(menu.getByRole("link", { name: "Orte" })).toBeVisible()
       await expect(menu.getByRole("link", { name: "Anmelden" })).toBeVisible()
     })
   })

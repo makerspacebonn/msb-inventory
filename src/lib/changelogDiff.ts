@@ -11,7 +11,7 @@ import { propertySchema, propertyText } from "@/src/lib/itemProperties"
 const FIELD_LABELS: Record<string, string> = {
   name: "Name",
   description: "Beschreibung",
-  locationId: "Location",
+  locationId: "Ort",
   parentLocationMarker: "Position",
   imagePath: "Bild",
   extraImagePaths: "Weitere Bilder",

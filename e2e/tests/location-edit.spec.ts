@@ -6,7 +6,7 @@ import { seededLocationPage } from "../fixtures/records"
 // locations don't touch the seed data
 async function createRootLocation(page: Page, name: string) {
   await page.goto("/locations")
-  await page.getByRole("button", { name: "Neue Location" }).click()
+  await page.getByRole("button", { name: "Neuer Ort" }).click()
   await page.getByLabel("Name").fill(name)
   await page.getByRole("button", { name: "Erstellen" }).click()
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
@@ -14,9 +14,9 @@ async function createRootLocation(page: Page, name: string) {
 }
 
 async function openEditPage(page: Page) {
-  await page.getByRole("link", { name: "Location bearbeiten" }).click()
+  await page.getByRole("link", { name: "Ort bearbeiten" }).click()
   await expect(
-    page.getByRole("heading", { name: "Location bearbeiten" }),
+    page.getByRole("heading", { name: "Ort bearbeiten" }),
   ).toBeVisible()
 }
 
@@ -86,7 +86,7 @@ test.describe("Edit a location", () => {
     const inner = `E2E Innen ${stamp}`
     const outerId = await createRootLocation(page, outer)
     // Create the sublocation inside the outer location
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(inner)
     await page.getByRole("button", { name: "Erstellen" }).click()
     await expect(
@@ -105,12 +105,12 @@ test.describe("Edit a location", () => {
     ).toHaveCount(0)
 
     // Its sublocations can't be reached via the search either
-    await page.getByPlaceholder("Location suchen...").fill(inner)
+    await page.getByPlaceholder("Ort suchen …").fill(inner)
     await page.getByRole("button", { name: new RegExp(inner) }).click()
 
     await expect(
       page.getByText(
-        "Eine Location kann nicht in sich selbst oder einen ihrer Unterorte verschoben werden",
+        "Ein Ort kann nicht in sich selbst oder einen seiner Unterorte verschoben werden",
       ),
     ).toBeVisible()
     await expect(
@@ -125,7 +125,7 @@ test.describe("Edit a location", () => {
       page.getByRole("heading", { name: "Büro", exact: true }),
     ).toBeVisible()
     await expect(
-      page.getByRole("link", { name: "Location bearbeiten" }),
+      page.getByRole("link", { name: "Ort bearbeiten" }),
     ).toHaveCount(0)
   })
 })

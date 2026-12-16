@@ -59,7 +59,7 @@ test.describe("Item Location Picker", () => {
   }) => {
     await openPicker(page, "Test Item 30")
 
-    await page.getByPlaceholder("Location suchen...").fill("Werkbank 2")
+    await page.getByPlaceholder("Ort suchen …").fill("Werkbank 2")
     await page.getByRole("button", { name: /Werkbank 2/ }).click()
 
     await showsAt(page, "Werkbank 2")
@@ -76,7 +76,7 @@ test.describe("Item Location Picker", () => {
     await addLocation(`Schublade ${Date.now()}`, null, `Hier liegt ${word}`)
     await openPicker(page, "Test Item 30")
 
-    await page.getByPlaceholder("Location suchen...").fill(word)
+    await page.getByPlaceholder("Ort suchen …").fill(word)
 
     const results = page.getByRole("button", { name: /Kiste|Schublade/ })
     await expect(results).toHaveCount(2)
@@ -88,7 +88,7 @@ test.describe("Item Location Picker", () => {
     authenticatedPage: page,
   }) => {
     await openPicker(page, "Test Item 30")
-    const search = page.getByPlaceholder("Location suchen...")
+    const search = page.getByPlaceholder("Ort suchen …")
     await expect(search).toBeVisible()
 
     await page.route("**/_serverFn/**", (route) => route.abort())
@@ -134,7 +134,7 @@ test.describe("Item Location Picker", () => {
     await expect(
       page.getByRole("button", { name: "Hier ablegen" }),
     ).toBeVisible()
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await expect(page.getByLabel("Name")).toBeVisible()
   })
 

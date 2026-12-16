@@ -233,7 +233,7 @@ export function inventoryServer(userId: string, version: string): McpServer {
         return { sublocations: await locationViews(roots) }
       }
       const location = await locations.findById(id)
-      if (!location) throw notFound("Location")
+      if (!location) throw notFound("Ort")
       const [children, inside] = await Promise.all([
         locations.findByParentId(id),
         items.findByLocationId(id),
@@ -272,7 +272,7 @@ export function inventoryServer(userId: string, version: string): McpServer {
     },
     async (data) => {
       const before = await locations.findById(data.id)
-      if (!before) throw notFound("Location")
+      if (!before) throw notFound("Ort")
       const moved =
         data.parentId !== undefined && data.parentId !== before.parentId
       const location = await updateLocationAs(
@@ -280,7 +280,7 @@ export function inventoryServer(userId: string, version: string): McpServer {
         { ...data, ...(moved ? { parentLocationMarker: null } : {}) },
         userId,
       )
-      if (!location) throw notFound("Location")
+      if (!location) throw notFound("Ort")
       return locationView(location)
     },
   )

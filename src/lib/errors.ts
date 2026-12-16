@@ -78,7 +78,7 @@ export class AppError extends Error {
 export function notFound(
   what:
     | "Item"
-    | "Location"
+    | "Ort"
     | "Gruppe"
     | "Backup"
     | "Konto"
@@ -106,7 +106,7 @@ export function aiNotConfigured() {
 
 /** Moving a location below itself would make the hierarchy a cycle */
 export const LOCATION_CYCLE_MESSAGE =
-  "Eine Location kann nicht in sich selbst oder einen ihrer Unterorte verschoben werden"
+  "Ein Ort kann nicht in sich selbst oder einen seiner Unterorte verschoben werden"
 
 export function isAppError(
   error: unknown,

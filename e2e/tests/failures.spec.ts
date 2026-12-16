@@ -46,7 +46,7 @@ test.describe("A failed change", () => {
       "the new location",
     )
     await page.goto(`/locations?id=${location.id}`)
-    await page.getByRole("button", { name: "Location löschen" }).click()
+    await page.getByRole("button", { name: "Ort löschen" }).click()
     await db.delete(LocationTable).where(eq(LocationTable.id, location.id))
 
     await page
@@ -56,7 +56,7 @@ test.describe("A failed change", () => {
 
     await expect(
       page.getByRole("region", { name: /Notifications/ }),
-    ).toContainText("Location nicht gefunden")
+    ).toContainText("Ort nicht gefunden")
   })
 
   // ARCH-017: every confirm dialog waits for its action and can't be sent

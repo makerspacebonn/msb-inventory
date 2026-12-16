@@ -181,7 +181,7 @@ function MainLinks() {
       </Link>
       {seesLocations && (
         <Link to="/locations" className={mainLinkClass}>
-          Locations
+          Orte
         </Link>
       )}
     </>

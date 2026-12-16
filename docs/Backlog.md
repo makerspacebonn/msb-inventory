@@ -2311,18 +2311,25 @@ Collecting labels for a sheet needed a mode started on the label page; only then
 
 ---
 
-### UX-075: The location page shows the place first
+### UX-075: The location page shows the place first ✅ COMPLETED 2026-12-16
 **Priority:** High
 
 **Description:**
 After scanning a box's label, its contents start below the first phone screen. Above them are a generic "Locations" heading, a second search field and the way to the place shown twice. An unknown or deleted location silently shows the top level, so an old label looks like a failed scan. The words "Location" and "Ort" are mixed. (From the location review, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] The place's name is the page heading, with its path on one line and how many sublocations and items it holds
-- [ ] On a phone, the first contents are visible without scrolling after a scan
-- [ ] The location search is on the overview of all places only
-- [ ] An unknown or deleted place says so and offers the search
-- [ ] The app says "Ort" / "Orte" everywhere, also in the header
+- [x] The place's name is the page heading, with its path on one line and how many sublocations and items it holds
+- [x] On a phone, the first contents are visible without scrolling after a scan
+- [x] The location search is on the overview of all places only
+- [x] An unknown or deleted place says so and offers the search
+- [x] The app says "Ort" / "Orte" everywhere, also in the header
+
+**Implementation notes:**
+- The place's name is the h1 (`CurrentLocationCard` `headingLevel`), with `locationSummary` ("33 Unterorte · 2 Items", "Noch leer"; unit tested); the overview is headed "Orte"
+- The path is one line that scrolls sideways and starts at its end, beginning with "Alle Orte" and joined with "›"; also in the pickers
+- The location search shows only on the overview (`LocationBrowser` `searchable`); "Neuer Ort" sits next to "Unterorte"; "Weg zu diesem Ort" moved below the contents
+- `fetchLocationView` returns `unknown` for an id that doesn't exist; the page says so above the overview
+- "Location" became "Ort" in all UI texts, errors and the changelog; URLs stay `/locations`
 
 ---
 

@@ -49,7 +49,7 @@ export function useCreateLocation(
         },
       })
     } catch (error) {
-      showError(error, "Die Location konnte nicht erstellt werden.")
+      showError(error, "Der Ort konnte nicht angelegt werden.")
       // What is too large can only be changed in the form
       if (isAppError(error, "TOO_LARGE")) setState({ ...state, step: "form" })
       return

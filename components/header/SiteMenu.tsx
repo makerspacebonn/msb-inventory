@@ -54,7 +54,7 @@ export function SiteMenu({
             </Link>
             {seesLocations && (
               <Link to="/locations" className={linkClass} onClick={close}>
-                Locations
+                Orte
               </Link>
             )}
           </div>

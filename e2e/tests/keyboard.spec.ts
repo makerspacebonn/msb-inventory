@@ -116,7 +116,7 @@ test.describe("With the keyboard and a screen reader", () => {
     authenticatedPage: page,
   }) => {
     await page.goto("/locations")
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     const choose = page.getByRole("button", { name: /Bild wählen/ })
     await choose.focus()
     await opensFilePicker(page, "Enter")

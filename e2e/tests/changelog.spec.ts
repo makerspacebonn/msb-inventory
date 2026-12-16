@@ -58,7 +58,7 @@ test.describe("Changelog / Audit Log", () => {
 
     const locationEntry = await gotoSeededEntry(page, "Werkstatt")
     await expect(locationEntry.getByRole("button")).toHaveAccessibleName(
-      /Erstellt\s*Location\s*Werkstatt/,
+      /Erstellt\s*Ort\s*Werkstatt/,
     )
   })
 
@@ -233,15 +233,15 @@ test.describe("Changelog: undo", () => {
   }) => {
     const name = uniqueName("Undo Delete")
     await page.goto("/locations")
-    await page.getByRole("button", { name: "Neue Location" }).click()
+    await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
     await page.getByRole("button", { name: "Erstellen" }).click()
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
     const locationUrl = page.url()
 
-    await page.getByRole("button", { name: "Location löschen" }).click()
+    await page.getByRole("button", { name: "Ort löschen" }).click()
     await page
-      .getByRole("dialog", { name: "Location löschen" })
+      .getByRole("dialog", { name: "Ort löschen" })
       .getByRole("button", { name: "Löschen" })
       .click()
     await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(
@@ -249,7 +249,7 @@ test.describe("Changelog: undo", () => {
     )
 
     await page.goto("/changelog")
-    await undo(page, changeEntry(page, "Gelöscht", "Location", name))
+    await undo(page, changeEntry(page, "Gelöscht", "Ort", name))
     await expect(page.getByText("Änderung rückgängig gemacht")).toBeVisible()
 
     await page.goto(locationUrl)

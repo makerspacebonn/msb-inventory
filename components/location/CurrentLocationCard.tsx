@@ -13,6 +13,10 @@ type CurrentLocationCardProps = {
   breadcrumb?: ReactNode // path to the parent, shown above the name
   actions?: ReactNode // small buttons next to the name
   children?: ReactNode // main action below, e.g. "Hier ablegen"
+  /** The page's own heading on the location page, else a section's */
+  headingLevel?: 1 | 2
+  /** What it holds, "10 Unterorte · 7 Items" (UX-075) */
+  summary?: string
 }
 
 // The location the user is currently in. Tapping the image enlarges it
@@ -23,8 +27,11 @@ export function CurrentLocationCard({
   breadcrumb,
   actions,
   children,
+  headingLevel = 2,
+  summary,
 }: CurrentLocationCardProps) {
   const [enlarged, setEnlarged] = useState(false)
+  const Heading = headingLevel === 1 ? "h1" : "h2"
 
   return (
     <div className="mb-4 p-3 border-2 rounded-lg space-y-3">
@@ -48,7 +55,12 @@ export function CurrentLocationCard({
           <Thumb folder="locations" imagePath={null} size="md" />
         )}
         <div className="flex-1 min-w-0">
-          <h2 className="text-xl font-bold">{location.name}</h2>
+          <Heading className="text-xl font-bold wrap-anywhere">
+            {location.name}
+          </Heading>
+          {summary && (
+            <p className="text-sm text-muted-foreground">{summary}</p>
+          )}
           {location.description && (
             <p className="text-sm text-muted-foreground">
               {location.description}

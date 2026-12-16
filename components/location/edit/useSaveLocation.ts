@@ -21,12 +21,12 @@ export function useSaveLocation(onSaved: () => Promise<unknown>) {
     try {
       await updateLocation({ data: changes })
     } catch (error) {
-      showError(error, "Die Location konnte nicht gespeichert werden.")
+      showError(error, "Der Ort konnte nicht gespeichert werden.")
       return
     } finally {
       setIsSaving(false)
     }
-    toast.success("Location gespeichert")
+    toast.success("Ort gespeichert")
     await onSaved()
   }
 

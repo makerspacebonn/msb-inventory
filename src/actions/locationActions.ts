@@ -40,7 +40,9 @@ export const fetchLocationById = createServerFn()
 
 // Everything needed to render one location level: the location itself,
 // its full path (root → current), its sublocations and its items.
-// Without a locationId (or for an unknown one) the root level is returned.
+// Without a locationId (or for an unknown one) the root level is returned;
+// `unknown` says an id was asked for that doesn't exist (any more), e.g. on
+// an old label (UX-075)
 export const fetchLocationView = createServerFn()
   .middleware([locationAccessMiddleware])
   .validator(input(idSchema.optional()))
@@ -49,8 +51,9 @@ export const fetchLocationView = createServerFn()
     const locationRepo = new LocationRepository()
     // For QR code labels, which link to the app's public address
     const { baseUrl } = serverConfig()
-    const rootView = async () => ({
+    const rootView = async (unknown = false) => ({
       baseUrl,
+      unknown,
       currentLocation: null,
       locationPath: [] as Location[],
       childLocations: await locationRepo.findRootLocations(),
@@ -60,7 +63,7 @@ export const fetchLocationView = createServerFn()
     if (locationId === undefined) return rootView()
 
     const currentLocation = await locationRepo.findById(locationId)
-    if (!currentLocation) return rootView()
+    if (!currentLocation) return rootView(true)
 
     const [locationChain, childLocations, items] = await Promise.all([
       locationRepo.findChainForId(locationId),
@@ -70,6 +73,7 @@ export const fetchLocationView = createServerFn()
 
     return {
       baseUrl,
+      unknown: false,
       currentLocation,
       locationPath: locationChain.reverse(),
       childLocations,
@@ -157,7 +161,7 @@ async function loadMarkedEntries(tx: Database, locationId: number) {
   const locations = new LocationRepository(tx)
   const location = await locations.findById(locationId)
   if (!location) {
-    throw notFound("Location")
+    throw notFound("Ort")
   }
   // One after the other: a transaction has a single connection
   const sublocations = await locations.findByParentId(locationId)
