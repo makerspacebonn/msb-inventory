@@ -14,6 +14,7 @@ function aSavedItem(
     model: null,
     category: "Elektrowerkzeug",
     consumable: false,
+    lendable: true,
     morestuff: null,
     links: [
       { url: "https://example.com/a.pdf", name: "", type: "manual" as const },
@@ -102,6 +103,16 @@ describe("changedItemData", () => {
         ],
       }),
     ).toThrow("properties: Jede Eigenschaft nur einmal: spannung")
+  })
+
+  // LEND-002 rules can be set by an assistant too
+  it("keeps whether it can be lent unless that is sent", () => {
+    expect(changedItemData(aSavedItem({ lendable: false }), {}).lendable).toBe(
+      false,
+    )
+    expect(
+      changedItemData(aSavedItem(), { consumable: true, lendable: false }),
+    ).toMatchObject({ consumable: true, lendable: false })
   })
 
   it.each([

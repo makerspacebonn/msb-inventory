@@ -25,6 +25,7 @@ export async function itemView(item: Item) {
     manufacturer: item.manufacturer,
     model: item.model,
     consumable: item.consumable,
+    lendable: item.lendable,
     locationId: item.locationId,
     locationPath: await pathOf(item.locationId),
     links: item.links ?? [],

@@ -17,6 +17,7 @@ export type ItemFields = {
   manufacturer?: string
   model?: string
   consumable?: boolean
+  lendable?: boolean
   locationId?: number
   links?: AssistantLink[]
   properties?: ItemProperty[]
@@ -49,6 +50,7 @@ type SavedItem = Pick<
   | "model"
   | "category"
   | "consumable"
+  | "lendable"
   | "morestuff"
   | "links"
   | "properties"
@@ -67,6 +69,7 @@ function formFields(item: SavedItem) {
     model: orUndefined(item.model),
     category: orUndefined(item.category),
     consumable: item.consumable,
+    lendable: item.lendable,
     morestuff: orUndefined(item.morestuff),
     properties: item.properties,
     // Links saved before UX-059 have no kind yet

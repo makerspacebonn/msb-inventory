@@ -48,6 +48,10 @@ const itemFields = {
     .boolean()
     .optional()
     .describe("Used up when used, like glue or screws"),
+  lendable: z
+    .boolean()
+    .optional()
+    .describe("May be borrowed and taken out of the space"),
   locationId: id.optional().describe("The location it is kept at"),
   links: z
     .array(
