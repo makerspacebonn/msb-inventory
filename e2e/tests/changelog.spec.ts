@@ -234,7 +234,7 @@ test.describe("Changelog: undo", () => {
     const name = uniqueName("Undo Delete")
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neuer Ort" }).click()
-    await page.getByLabel("Name").fill(name)
+    await page.getByLabel("Name", { exact: true }).fill(name)
     await page.getByRole("button", { name: "Anlegen" }).click()
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
     const locationUrl = page.url()

@@ -8,7 +8,7 @@ import { seededLocationPage } from "../fixtures/records"
 async function createRootLocation(page: Page, name: string) {
   await page.goto("/locations")
   await page.getByRole("button", { name: "Neuer Ort" }).click()
-  await page.getByLabel("Name").fill(name)
+  await page.getByLabel("Name", { exact: true }).fill(name)
   await page.getByRole("button", { name: "Anlegen" }).click()
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
   return new URL(page.url()).searchParams.get("id")
@@ -27,8 +27,8 @@ test.describe("Edit a location", () => {
     await createRootLocation(page, name)
     await openEditPage(page)
 
-    await expect(page.getByLabel("Name")).toHaveValue(name)
-    await page.getByLabel("Name").fill(`${name} neu`)
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
+    await page.getByLabel("Name", { exact: true }).fill(`${name} neu`)
     await page.getByLabel("Beschreibung").fill("Neue Beschreibung")
     await page.getByRole("button", { name: "Speichern" }).click()
 
@@ -42,7 +42,7 @@ test.describe("Edit a location", () => {
     await createRootLocation(page, `E2E Leer ${Date.now()}`)
     await openEditPage(page)
 
-    await page.getByLabel("Name").fill("  ")
+    await page.getByLabel("Name", { exact: true }).fill("  ")
 
     await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled()
   })
@@ -88,7 +88,7 @@ test.describe("Edit a location", () => {
     const outerId = await createRootLocation(page, outer)
     // Create the sublocation inside the outer location
     await chooseMore(page, "Neuer Unterort")
-    await page.getByLabel("Name").fill(inner)
+    await page.getByLabel("Name", { exact: true }).fill(inner)
     await page.getByRole("button", { name: "Anlegen" }).click()
     await expect(
       page.getByRole("heading", { name: inner, exact: true }),
@@ -125,7 +125,7 @@ test.describe("Edit a location", () => {
     const name = `E2E Schritt ${Date.now()}`
     await createRootLocation(page, name)
     await openEditPage(page)
-    await page.getByLabel("Name").fill(`${name} neu`)
+    await page.getByLabel("Name", { exact: true }).fill(`${name} neu`)
 
     await page.getByRole("button", { name: "Verschieben" }).click()
     await expect(
@@ -137,7 +137,9 @@ test.describe("Edit a location", () => {
     await expect(
       page.getByRole("heading", { name: "Ort bearbeiten" }),
     ).toBeVisible()
-    await expect(page.getByLabel("Name")).toHaveValue(`${name} neu`)
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+      `${name} neu`,
+    )
   })
 
   test("leaving with unsaved changes asks first (UX-080)", async ({
@@ -146,14 +148,16 @@ test.describe("Edit a location", () => {
     const name = `E2E Verwerfen ${Date.now()}`
     await createRootLocation(page, name)
     await openEditPage(page)
-    await page.getByLabel("Name").fill(`${name} neu`)
+    await page.getByLabel("Name", { exact: true }).fill(`${name} neu`)
 
     const cancel = page.getByRole("button", { name: "Abbrechen" })
     const ask = page.getByRole("dialog", { name: "Änderungen verwerfen?" })
     await cancel.click()
     await ask.getByRole("button", { name: "Weiter bearbeiten" }).click()
     await expect(ask).toBeHidden()
-    await expect(page.getByLabel("Name")).toHaveValue(`${name} neu`)
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(
+      `${name} neu`,
+    )
 
     await cancel.click()
     await ask.getByRole("button", { name: "Verwerfen" }).click()

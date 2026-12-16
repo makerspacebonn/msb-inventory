@@ -38,7 +38,7 @@ test.describe("Location Management (Authenticated)", () => {
     await page.goto("/locations")
 
     await page.getByRole("button", { name: "Neuer Ort" }).click()
-    await page.getByLabel("Name").fill(name)
+    await page.getByLabel("Name", { exact: true }).fill(name)
     await page.getByLabel("Beschreibung").fill("Kiste unter dem Tisch")
     await page.getByRole("button", { name: "Anlegen" }).click()
 
@@ -49,7 +49,7 @@ test.describe("Location Management (Authenticated)", () => {
   test("refuses a name of only spaces", async ({ authenticatedPage: page }) => {
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neuer Ort" }).click()
-    await page.getByLabel("Name").fill("   ")
+    await page.getByLabel("Name", { exact: true }).fill("   ")
 
     await expect(page.getByRole("button", { name: "Anlegen" })).toBeDisabled()
   })

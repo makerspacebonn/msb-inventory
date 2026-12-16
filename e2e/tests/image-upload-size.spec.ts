@@ -41,7 +41,7 @@ test("a detailed photo as location image stays under the upload limit", async ({
 
   const name = uniqueName("Volles Regal")
   await page.getByRole("button", { name: "Neuer Ort" }).click()
-  await page.getByLabel("Name").fill(name)
+  await page.getByLabel("Name", { exact: true }).fill(name)
   await page.getByRole("button", { name: "Foto hinzufügen" }).click()
   await page
     .getByLabel("Bild auswählen")

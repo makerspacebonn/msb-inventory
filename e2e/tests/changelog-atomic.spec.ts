@@ -95,7 +95,7 @@ test.describe("A change and its changelog entry", () => {
     const name = uniqueName("Atomar-Ort")
     const locationId = await addLocation(name)
     await page.goto(`/locations/${locationId}/edit`)
-    await page.getByLabel("Name").fill(`${name} ${FAILS}`)
+    await page.getByLabel("Name", { exact: true }).fill(`${name} ${FAILS}`)
     const done = answered(page)
     await page.getByRole("button", { name: "Speichern" }).click()
     await done
@@ -124,7 +124,7 @@ test.describe("A change and its changelog entry", () => {
     const name = uniqueName(`Neu ${FAILS}`)
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neuer Ort" }).click()
-    await page.getByLabel("Name").fill(name)
+    await page.getByLabel("Name", { exact: true }).fill(name)
     const done = answered(page)
     await page.getByRole("button", { name: "Anlegen" }).click()
     await done

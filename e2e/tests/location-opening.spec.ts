@@ -29,7 +29,7 @@ const current = (page: Page, name: string) =>
 async function addRootLocation(page: Page, name: string) {
   await page.goto("/locations")
   await page.getByRole("button", { name: "Neuer Ort" }).click()
-  await page.getByLabel("Name").fill(name)
+  await page.getByLabel("Name", { exact: true }).fill(name)
   await page.getByRole("button", { name: "Anlegen" }).click()
   await expect(current(page, name)).toBeVisible()
 }

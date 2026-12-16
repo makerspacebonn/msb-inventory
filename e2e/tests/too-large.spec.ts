@@ -75,14 +75,14 @@ test.describe("A save that is too large", () => {
     const name = uniqueName("Zu groß")
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neuer Ort" }).click()
-    await page.getByLabel("Name").fill(name)
+    await page.getByLabel("Name", { exact: true }).fill(name)
     await addLocationPhoto(page, await twoColouredPhoto(page, 400, 300))
 
     const allowSaves = await rejectSaves(page)
     await page.getByRole("button", { name: "Anlegen" }).click()
 
     await expect(page.getByText(TOO_LARGE)).toBeVisible()
-    await expect(page.getByLabel("Name")).toHaveValue(name)
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
     await expect(page.getByRole("img", { name: "Foto des Orts" })).toBeVisible()
 
     await allowSaves()
@@ -97,7 +97,7 @@ test.describe("A save that is too large", () => {
     // Werkbank 1 has an image, so a sublocation gets a marker on it
     await page.goto(await seededLocationPage("Werkbank 1"))
     await chooseMore(page, "Neuer Unterort")
-    await page.getByLabel("Name").fill(name)
+    await page.getByLabel("Name", { exact: true }).fill(name)
     await addLocationPhoto(page, await twoColouredPhoto(page, 400, 300))
     await page.getByRole("button", { name: "Position markieren" }).click()
     await page
@@ -109,7 +109,7 @@ test.describe("A save that is too large", () => {
     await page.getByRole("button", { name: "Anlegen" }).click()
 
     await expect(page.getByText(TOO_LARGE)).toBeVisible()
-    await expect(page.getByLabel("Name")).toHaveValue(name)
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
     await expect(page.getByRole("img", { name: "Foto des Orts" })).toBeVisible()
     await expect(
       page.getByText('Position auf dem Bild von "Werkbank 1" markiert'),

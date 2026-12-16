@@ -78,13 +78,13 @@ test.describe("When the login has ended", () => {
     const name = uniqueName("Halb fertig")
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neuer Ort" }).click()
-    await page.getByLabel("Name").fill(name)
+    await page.getByLabel("Name", { exact: true }).fill(name)
 
     await endLogin(page)
     await page.getByRole("button", { name: "Anlegen" }).click()
     await logInAgain(page)
 
-    await expect(page.getByLabel("Name")).toHaveValue(name)
+    await expect(page.getByLabel("Name", { exact: true })).toHaveValue(name)
     await page.getByRole("button", { name: "Anlegen" }).click()
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
   })
