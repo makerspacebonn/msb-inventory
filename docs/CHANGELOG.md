@@ -4,6 +4,11 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16 (release 0.21.0)
+
+### Added
+- **UX-082: Consumables can be told apart** - A blue "Verbrauchsmaterial" label on the item page, in results and lists; "Nur Verbrauchsmaterial" limits the search
+
 ## 2026-12-16 (release 0.20.1)
 
 ### Fixed
