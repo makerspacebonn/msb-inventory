@@ -1,8 +1,7 @@
 import z from "zod/v4"
 
 // A user's label sheet: the items and locations collected for the next
-// print, whether they are collecting while browsing, and the next free label
-// on each sheet type. It is stored per user, so it is the same on every
+// print, and the next free label on each sheet type. It is stored per user, so it is the same on every
 // device. The client applies a change right away and the server applies the
 // same change to the stored sheet, so both use this one function.
 
@@ -22,7 +21,6 @@ export const labelEntrySchema = z.object({
 })
 
 export const labelSheetStateSchema = z.object({
-  collecting: z.boolean(),
   entries: z.array(labelEntrySchema).max(MAX_ENTRIES),
   startByTemplate: z.record(templateId, z.number().int().min(0).max(999)),
 })
@@ -44,7 +42,6 @@ export const labelSheetChangeSchema = z.discriminatedUnion("type", [
     copies: z.number(),
   }),
   z.object({ type: z.literal("clear") }),
-  z.object({ type: z.literal("setCollecting"), collecting: z.boolean() }),
   z.object({
     type: z.literal("setStart"),
     templateId,
@@ -55,7 +52,6 @@ export const labelSheetChangeSchema = z.discriminatedUnion("type", [
 export type LabelSheetChange = z.infer<typeof labelSheetChangeSchema>
 
 export const EMPTY_LABEL_SHEET: LabelSheetState = {
-  collecting: false,
   entries: [],
   startByTemplate: {},
 }
@@ -106,10 +102,8 @@ export function applyLabelSheetChange(
       }
     }
     case "clear":
-      // An empty list also ends collecting; the next free labels stay
-      return { ...state, collecting: false, entries: [] }
-    case "setCollecting":
-      return { ...state, collecting: change.collecting }
+      // The next free labels stay
+      return { ...state, entries: [] }
     case "setStart":
       return {
         ...state,

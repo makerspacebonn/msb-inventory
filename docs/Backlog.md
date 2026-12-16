@@ -2289,3 +2289,110 @@ The "narrow down" suggestions show no counts, flood small result sets (3 results
 - `/items` without a search: `ItemRepository.overallFacets` (top tags, categories, state counts) via `fetchItemFacets`
 - Home page: "Items ohne Ort" for logged-in members; desktop result photos grew to 128 px with `sizes`
 - The chip's touch area sits on its × only, and wrapped rows keep 12 px apart, so 44 px touch areas don't overlap
+
+---
+
+### UX-074: Collect labels from the item's menu ✅ COMPLETED 2026-12-16
+**Priority:** Medium
+
+**Description:**
+Collecting labels for a sheet needed a mode started on the label page; only then did item and location pages offer adding them. Most people never found the mode. Collecting should work like collecting items to lend: from the item's menu, any time, with the count in the main menu.
+
+**Acceptance Criteria:**
+- [x] The item's "more" menu offers collecting it for labels, and taking it off again
+- [x] The main menu shows how many labels are collected
+- [x] No mode has to be started or ended; the label page still lets people search and add
+- [x] Collected labels kept so far stay on the list
+
+**Implementation notes:**
+- "Für Etiketten sammeln" in `ItemMoreMenu`; "Etiketten drucken (N)" in `SiteMenu`
+- The collecting mode, its toggle on the label page and the header indicator are gone; `collecting` left the stored state (old states parse, the field is dropped)
+- Until UX-076, the location page shows its three label buttons to members always
+
+---
+
+### UX-075: The location page shows the place first
+**Priority:** High
+
+**Description:**
+After scanning a box's label, its contents start below the first phone screen. Above them are a generic "Locations" heading, a second search field and the way to the place shown twice. An unknown or deleted location silently shows the top level, so an old label looks like a failed scan. The words "Location" and "Ort" are mixed. (From the location review, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] The place's name is the page heading, with its path on one line and how many sublocations and items it holds
+- [ ] On a phone, the first contents are visible without scrolling after a scan
+- [ ] The location search is on the overview of all places only
+- [ ] An unknown or deleted place says so and offers the search
+- [ ] The app says "Ort" / "Orte" everywhere, also in the header
+
+---
+
+### UX-076: Location actions in a bar and a "more" menu
+**Priority:** High
+
+**Description:**
+A location page shows up to seven small, mostly icon-only buttons of equal weight next to its name, and a large QR block at the end of every page. Deleting disappears without a word when the place isn't empty. The item page has a bar with the main actions and a "more" menu; the location page should match it. (From the location review, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] Members see a bar at the bottom with "Einräumen", "Bearbeiten" and "Mehr"
+- [ ] "Mehr" holds a new sublocation, printing the label, the QR code, changing the photo, the three label-sheet entries and deleting
+- [ ] Deleting is always listed and says why it isn't possible when the place isn't empty
+- [ ] Visitors get no bar and are told what logging in offers
+- [ ] On a computer, the actions sit next to the heading
+
+---
+
+### UX-077: The location photo shows where things are
+**Priority:** High
+
+**Description:**
+The photo of a shelf or room is a small thumbnail that must be tapped. Opened, its markers are small unnamed dots that ignore taps, any tap closes the photo, and it can't be zoomed. An opened photo also stays open on the next place. Finding a box on a shelf via its photo doesn't work on a phone. (From the location review, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] The photo is shown large on the page; on a computer it sits left of the lists
+- [ ] Sublocation markers are numbered like the list rows; items are told apart from sublocations
+- [ ] Tapping a marker names it and offers to open it
+- [ ] The photo opens full screen with zoom, as on the item page
+- [ ] Each sublocation row can show where it is on the photo
+- [ ] Going to another place starts with its photo closed
+
+---
+
+### UX-078: The contents of a place as rows
+**Priority:** Medium
+
+**Description:**
+Sublocations and items are name-only tiles. A full box of 45 items is eight phone screens long, shows no state such as missing or used up, and can't be narrowed. A room reports "0 items" with an empty-state icon although its cupboards are full, and sublocations don't say what they hold. (From the location review, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] Sublocations are rows with photo and how many sublocations and items each holds
+- [ ] Items are rows with photo, name and state, as in the search results
+- [ ] From about ten items, the list can be narrowed by typing
+- [ ] A place with sublocations but no own items shows no empty state for items; an empty place says so calmly
+
+---
+
+### UX-079: Put things away from the place you're at
+**Priority:** Medium
+
+**Description:**
+Standing at a box, there is no way to put an item into it: one has to open the item and browse back to this place. A new item can't be created here either. (From the location review, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] "Einräumen" lets a member find an item by scanning its label or by searching, and puts it into this place
+- [ ] Optionally its position on the place's photo can be marked
+- [ ] The move can be undone right after
+- [ ] A new item can be created with this place already chosen
+
+---
+
+### UX-080: Edit a place in one go
+**Priority:** Medium
+
+**Description:**
+Editing a place is spread over an edit page, a photo button with two different flows and per-sublocation markers. The create form has the photo, the edit form doesn't. Save buttons sit at the end of long pages, and the phone's back gesture leaves the whole flow and drops what was entered without asking. (From the location review, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] Name, description, parent and photo of a place are edited on one page
+- [ ] Saving is within reach of the thumb on a phone
+- [ ] Back goes one step back; leaving with unsaved changes asks first
+- [ ] Creating, editing and the photo steps look and behave the same

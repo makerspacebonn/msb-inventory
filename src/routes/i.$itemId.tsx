@@ -1,6 +1,5 @@
 import { ItemActionBar, VisitorBar } from "@components/item/ItemActionBar"
 import { ItemDetail } from "@components/item/ItemDetail"
-import { LabelSheetToggle } from "@components/labels/LabelSheetButtons"
 import { Button } from "@components/ui/button"
 import { useSaveAndReload } from "@components/useSaveAndReload"
 import {
@@ -86,12 +85,6 @@ function RouteComponent() {
     // The layout pads the page already. At least as tall as the screen and
     // reaching into the bottom padding, so the action bar is at its bottom
     <div className="mx-auto -mb-4 flex min-h-[calc(100dvh-var(--app-bar-height)-1rem)] max-w-128 flex-col">
-      {isLoggedIn && (
-        // Only shows while collecting labels for a sheet
-        <div className="mb-2 flex justify-end empty:hidden">
-          <LabelSheetToggle kind="item" id={item.id} name={item.name} />
-        </div>
-      )}
       <ItemDetail
         item={item}
         groups={groups}

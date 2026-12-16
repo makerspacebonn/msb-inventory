@@ -19,10 +19,12 @@ import {
   MapPinOffIcon,
   PrinterIcon,
   QrCodeIcon,
+  TagIcon,
   Trash2Icon,
 } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { toast } from "sonner"
+import { useLabelSheet } from "@/src/context/LabelSheetContext"
 import { useLendingList } from "@/src/hooks/useLendingList"
 import { itemLabel } from "@/src/lib/labelContent"
 import type { ItemLendings } from "@/src/lib/lending"
@@ -56,6 +58,8 @@ export function ItemMoreMenu({
   const label = itemLabel(item, baseUrl)
   const lendingList = useLendingList()
   const collected = lendingList.has(item.id)
+  const labelSheet = useLabelSheet()
+  const onSheet = labelSheet.has("item", item.id)
   const dialogProps = (name: Rare) => ({
     open: dialog === name,
     onOpenChange: (open: boolean) => setDialog(open ? name : null),
@@ -113,6 +117,27 @@ export function ItemMoreMenu({
                   : "Zum Ausleihen sammeln"}
               </MenuEntry>
             )}
+            {/* For printing several at once on the label page */}
+            <MenuEntry
+              icon={onSheet ? <ListCheckIcon /> : <TagIcon />}
+              onClick={() => {
+                setMenuOpen(false)
+                if (onSheet) labelSheet.remove("item", item.id)
+                else
+                  labelSheet.add([
+                    { kind: "item", id: item.id, name: item.name },
+                  ])
+                toast.success(
+                  onSheet
+                    ? "Nicht mehr für Etiketten gesammelt"
+                    : "Für Etiketten gesammelt: im Menü unter „Etiketten drucken“",
+                )
+              }}
+            >
+              {onSheet
+                ? "Nicht mehr für Etiketten sammeln"
+                : "Für Etiketten sammeln"}
+            </MenuEntry>
             {/* Printing and the QR code are separate actions (UX-060) */}
             <MenuEntry icon={<PrinterIcon />} onClick={() => choose("print")}>
               Etikett drucken

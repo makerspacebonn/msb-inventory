@@ -71,10 +71,9 @@ describe("applyLabelSheetChange", () => {
     expect(sheet.entries[0]?.copies).toBe(stored)
   })
 
-  it("clearing empties the list and ends collecting, but keeps the next free labels", () => {
+  it("clearing empties the list, but keeps the next free labels", () => {
     const sheet = apply(
       aSheet(),
-      { type: "setCollecting", collecting: true },
       { type: "add", entries: [drill] },
       { type: "setStart", templateId: "avery-l7163", start: 4 },
       { type: "clear" },

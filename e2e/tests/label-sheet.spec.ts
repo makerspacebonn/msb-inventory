@@ -1,7 +1,9 @@
 import fs from "node:fs"
 import type { BrowserContext, Page } from "@playwright/test"
+import { openMenu } from "../fixtures/app"
 import { expect, loginAs, test } from "../fixtures/auth.fixture"
 import { PHONE } from "../fixtures/devices"
+import { chooseMore } from "../fixtures/itemPage"
 import {
   aMember,
   type Member,
@@ -92,39 +94,25 @@ test.describe("Label sheets", () => {
     ).toHaveAttribute("aria-pressed", "true")
   })
 
-  test("collects items and locations while browsing, only when started", async ({
+  test("collects items from their menu and locations from their page", async ({
     context,
   }) => {
     const page = await openAs(context, await aMember())
-    const toggle = page.getByRole("button", { name: "Auf den Etikettenbogen" })
-
-    // Not collecting: item pages stay as they are
-    await page.goto(await seededItemPage("Bohrmaschine Makita"))
-    await expect(
-      page.getByRole("heading", { name: "Bohrmaschine Makita" }),
-    ).toBeVisible()
-    await expect(toggle).toHaveCount(0)
-
-    await page.goto("/labels")
-    await page.getByRole("button", { name: "Beim Stöbern sammeln" }).click()
-    await expect(
-      page.getByRole("link", { name: "Etikettenbogen: 0 Etiketten" }),
-    ).toBeVisible()
 
     await page.goto(await seededItemPage("Bohrmaschine Makita"))
-    await toggle.click()
+    await chooseMore(page, "Für Etiketten sammeln")
     await expect(
-      page.getByRole("button", { name: "Auf dem Etikettenbogen" }),
-    ).toHaveAttribute("aria-pressed", "true")
+      page.getByText(
+        "Für Etiketten gesammelt: im Menü unter „Etiketten drucken“",
+      ),
+    ).toBeVisible()
 
     await page.goto(await seededLocationPage("Regal A"))
     await page.getByRole("button", { name: "Mit Unterorten" }).click()
-    await expect(
-      page.getByRole("link", { name: "Etikettenbogen: 4 Etiketten" }),
-    ).toBeVisible()
+    await expect(page.getByText("3 Orte auf dem Etikettenbogen")).toBeVisible()
 
-    await page
-      .getByRole("link", { name: "Etikettenbogen: 4 Etiketten" })
+    await (await openMenu(page))
+      .getByRole("link", { name: "Etiketten drucken (4)" })
       .click()
     const list = labelList(page)
     for (const name of [
@@ -136,19 +124,28 @@ test.describe("Label sheets", () => {
       await expect(list.getByText(name, { exact: true })).toBeVisible()
     }
 
-    // Clearing the list also ends collecting
+    // The item's menu takes it off again
+    await page.goto(await seededItemPage("Bohrmaschine Makita"))
+    await chooseMore(page, "Nicht mehr für Etiketten sammeln")
+    await expect(
+      page.getByText("Nicht mehr für Etiketten gesammelt"),
+    ).toBeVisible()
+    await page.goto("/labels")
+    await expect(
+      list.getByText("Bohrmaschine Makita", { exact: true }),
+    ).toHaveCount(0)
+
+    // An empty list shows no count in the menu
     await page.getByRole("button", { name: "Liste leeren" }).click()
     await expect(
       page.getByText("Noch keine Etiketten ausgewählt"),
     ).toBeVisible()
     await expect(
-      page.getByRole("link", { name: /^Etikettenbogen:/ }),
-    ).toHaveCount(0)
-    await page.goto(await seededItemPage("Bohrmaschine Makita"))
-    await expect(
-      page.getByRole("heading", { name: "Bohrmaschine Makita" }),
+      (await openMenu(page)).getByRole("link", {
+        name: "Etiketten drucken",
+        exact: true,
+      }),
     ).toBeVisible()
-    await expect(toggle).toHaveCount(0)
   })
 
   test("adds all items of a location, including its sublocations", async ({
@@ -185,16 +182,11 @@ test.describe("Label sheets", () => {
     try {
       // Collect on the phone while walking through the space
       const phone = await openAs(phoneContext, member)
-      await phone.getByRole("button", { name: "Beim Stöbern sammeln" }).click()
       await phone.goto(await seededItemPage("Bohrmaschine Makita"))
-      await phone
-        .getByRole("button", { name: "Auf den Etikettenbogen" })
-        .click()
+      await chooseMore(phone, "Für Etiketten sammeln")
       await expect(
-        phone.getByRole("button", { name: "Auf dem Etikettenbogen" }),
+        phone.getByText("Für Etiketten gesammelt", { exact: false }),
       ).toBeVisible()
-      // The header is fullest while collecting (UX-036)
-      expect(await tooSmall(phone)).toEqual([])
       await phone.goto("/labels")
       await addFromSearch(phone, "Regal A", "Regal A hinzufügen")
       expect(await tooSmall(phone)).toEqual([])

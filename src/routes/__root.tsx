@@ -2,7 +2,6 @@ import { AdminLapsedNotice } from "@components/AdminLapsedNotice"
 import { SiteMenu } from "@components/header/SiteMenu"
 import { ItemSearch } from "@components/ItemSearch"
 import { LoginEndedDialog } from "@components/LoginEndedDialog"
-import { LabelSheetIndicator } from "@components/labels/LabelSheetButtons"
 import { Button } from "@components/ui/button"
 import { Toaster } from "@components/ui/sonner"
 import {
@@ -272,7 +271,6 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
                 <ItemSearch photoSearch={canPhotoSearch} />
               )}
               <div className="flex flex-shrink-0 items-center justify-end gap-1 md:gap-4">
-                <LabelSheetIndicator />
                 <AddItemButton />
                 <div className="hidden md:block">
                   <AuthButtons />

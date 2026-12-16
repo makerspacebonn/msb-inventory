@@ -37,8 +37,6 @@ type LabelSheetContextValue = LabelSheetState & {
   remove: (kind: LabelEntryKind, id: number) => void
   setCopies: (kind: LabelEntryKind, id: number, copies: number) => void
   clear: () => void
-  /** While collecting, item and location pages offer adding them */
-  setCollecting: (collecting: boolean) => void
   /** The next free label on a sheet type */
   startFor: (templateId: string) => number
   setStart: (templateId: string, start: number) => void
@@ -125,8 +123,6 @@ export function LabelSheetProvider({ children }: { children: ReactNode }) {
       setCopies: (kind, id, copies) =>
         change({ type: "setCopies", kind, id, copies }),
       clear: () => change({ type: "clear" }),
-      setCollecting: (collecting) =>
-        change({ type: "setCollecting", collecting }),
       startFor: (templateId) => state.startByTemplate[templateId] ?? 0,
       setStart: (templateId, start) =>
         change({ type: "setStart", templateId, start }),

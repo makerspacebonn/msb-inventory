@@ -6,7 +6,6 @@ import type { SheetSettingsControls } from "@/src/hooks/useSheetSettings"
 import { sheetCount, sheetSummary } from "@/src/lib/labelSheetPrint"
 import { LABEL_TEMPLATES } from "@/src/lib/labelSheets"
 import { AddEntries } from "./AddEntries"
-import { CollectingToggle } from "./CollectingToggle"
 import { EntryList } from "./EntryList"
 import { PrintAdjustments } from "./PrintAdjustments"
 import { StartLabelGrid } from "./StartLabelGrid"
@@ -97,7 +96,6 @@ export function ListStep() {
           </Button>
         )}
       </div>
-      <CollectingToggle />
       <AddEntries />
       <EntryList entries={sheet.entries} />
     </section>

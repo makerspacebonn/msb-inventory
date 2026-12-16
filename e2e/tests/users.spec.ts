@@ -52,7 +52,6 @@ async function aMember() {
   await db.insert(LabelSheetTable).values({
     userId: id,
     state: {
-      collecting: false,
       entries: [
         {
           kind: "item",

@@ -10,6 +10,7 @@ import { Link, useRouteContext } from "@tanstack/react-router"
 import { MenuIcon } from "lucide-react"
 import { type ReactNode, useState } from "react"
 import { useAuth } from "@/src/context/AuthContext"
+import { useLabelSheet } from "@/src/context/LabelSheetContext"
 import { useLendingList } from "@/src/hooks/useLendingList"
 import { lendingListParam } from "@/src/lib/lendingList"
 import { ThemeSwitch } from "./ThemeSwitch"
@@ -31,6 +32,7 @@ export function SiteMenu({
     from: "__root__",
   })
   const lendingList = useLendingList()
+  const labelSheet = useLabelSheet()
   const close = () => setOpen(false)
 
   return (
@@ -84,6 +86,7 @@ export function SiteMenu({
           {isLoggedIn && (
             <Link to="/labels" className={linkClass} onClick={close}>
               Etiketten drucken
+              {labelSheet.labelCount > 0 && ` (${labelSheet.labelCount})`}
             </Link>
           )}
           {isLoggedIn && (

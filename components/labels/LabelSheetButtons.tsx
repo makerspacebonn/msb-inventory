@@ -1,5 +1,4 @@
 import { Button } from "@components/ui/button"
-import { Link } from "@tanstack/react-router"
 import { CheckIcon, ListTreeIcon, PackageIcon, TagIcon } from "lucide-react"
 import { useState } from "react"
 import { toast } from "sonner"
@@ -14,13 +13,12 @@ import {
 } from "@/src/context/LabelSheetContext"
 import { showError } from "@/src/lib/showError"
 
-// These controls only appear while a label sheet is being put together
-// (started on the label page), so they don't clutter the pages otherwise.
+// Collecting labels for a sheet: only logged-in members print labels
 
 function useCollecting() {
   const { isLoggedIn } = useAuth()
   const sheet = useLabelSheet()
-  return { sheet, visible: isLoggedIn && sheet.collecting }
+  return { sheet, visible: isLoggedIn }
 }
 
 /** Adds an item or location to the label sheet, or takes it off again */
@@ -139,22 +137,4 @@ export async function addLocationSubtree(
   } catch (error) {
     showError(error, "Die Unterorte konnten nicht geladen werden.")
   }
-}
-
-/** Header shortcut to the label page, with the number of labels */
-export function LabelSheetIndicator() {
-  const { sheet, visible } = useCollecting()
-  if (!visible) return null
-  return (
-    <Button variant="outline" size="sm" asChild>
-      <Link
-        to="/labels"
-        aria-label={`Etikettenbogen: ${sheet.labelCount} Etiketten`}
-        title="Etikettenbogen"
-      >
-        <TagIcon className="w-4 h-4" />
-        <span className="tabular-nums">{sheet.labelCount}</span>
-      </Link>
-    </Button>
-  )
 }
