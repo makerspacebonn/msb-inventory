@@ -4,6 +4,15 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16 (release 0.20.0)
+
+### Added
+- **LEND-012: Lendings show up in the Discord channel** - With a webhook set in the settings, each lending is posted with the item's photo, link and period, never who borrows; a return replaces it with a short "Wieder da" post that disappears after 7 days
+- **STOCK-003: Note what to reorder** - "Nachbestellen" asks for an optional note and shop link; the note shows on the item and the shopping list until it is refilled, the shop is kept as a source
+
+### Fixed
+- **LEND-005: Visitors aren't taken for the external borrower** - Logged out, an item lent to externals no longer shows "(du)" and "Absagen"
+
 ## 2026-12-16 (release 0.19.1)
 
 ### Fixed
