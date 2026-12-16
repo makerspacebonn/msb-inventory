@@ -166,6 +166,20 @@ export function patternToLike(pattern: string): string {
   return pattern.replace(/[\\%_]/g, (char) => `\\${char}`).replace(/\*/g, "%")
 }
 
+/** A Postgres regular expression for text that starts a word (UX-081) */
+export function wordStartRegex(text: string): string {
+  const words = text
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+  return `\\m${words.join("\\s+")}`
+}
+
+/** An SQL ILIKE pattern for text anywhere in a value, taken literally */
+export function containsLike(text: string): string {
+  return `%${text.trim().replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+}
+
 /** Largest id an item can have (a Postgres integer) */
 const MAX_ITEM_ID = 2_147_483_647
 

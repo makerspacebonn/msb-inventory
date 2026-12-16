@@ -2442,13 +2442,17 @@ Editing a place is spread over an edit page, a photo button with two different f
 
 ---
 
-### UX-081: Searching part of a word puts the best matches first
+### UX-081: Searching part of a word puts the best matches first ✅ COMPLETED 2026-12-16
 **Priority:** Medium
 
 **Description:**
 Members often type only the start of a word. A search for "multi" finds the digital multimeters, but they don't come first: items that only mention the word in passing rank above them. Whoever searches with a word start expects the items whose name begins that way at the top. (From IDEAS.md, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] Items whose name contains a word starting with the searched text come before items that only have it in other fields
-- [ ] "multi" lists the digital multimeters at the top
-- [ ] Searching whole words ranks as before
+- [x] Items whose name contains a word starting with the searched text come before items that only have it in other fields
+- [x] "multi" lists the digital multimeters at the top
+- [x] Searching whole words ranks as before
+
+**Implementation notes:**
+- `textMatch` (`ItemRepository`) sorts by a name tier before the score: 2 a word of the name starts with the text (`\m` regex, `wordStartRegex`) or the name has it as a word (full text under weight A, so stems count), 1 the name has it inside a word (`Digitalmultimeter`, decided 2026-12-16), 0 elsewhere; the dev ranking panel shows it as "Namensstufe"
+- Names with the whole word keep their order; compounds that start with the word now come before mentions in the description only ("schraube" → Schraubendreher first)

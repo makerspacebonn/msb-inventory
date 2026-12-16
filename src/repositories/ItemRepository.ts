@@ -24,12 +24,14 @@ import { MAX_FILTER_RESULTS, TEXT_SEARCH_LIMIT } from "../lib/listLimits"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
 import type { Facet, SearchFacets } from "../lib/searchFacets"
 import {
+  containsLike,
   itemIdIn,
   type ParsedSearch,
   parseSearchQuery,
   patternToLike,
   propertyFilter,
   type SearchFlag,
+  wordStartRegex,
 } from "../lib/searchQuery"
 import { MIN_NAME_LENGTH, type SimilarItemsInput } from "../lib/similarItems"
 import { expandSearchText, hasSynonyms, type SearchTerm } from "../lib/synonyms"
@@ -48,6 +50,8 @@ export type SearchRanking = {
   textRank: number
   /** Whether it has the searched words themselves, not only synonyms */
   ownWords: boolean
+  /** Where the name has the text: 2 a word starts with it, 1 inside a word, 0 not at all */
+  nameMatch: number
   similarity: number
   /** What the results are sorted by */
   score: number
@@ -293,6 +297,7 @@ export class ItemRepository {
         textShare: share("d"),
         textRank: rank.textRank,
         ownWords: rank.ownWords,
+        nameMatch: rank.nameMatch,
         similarity: rank.similarity,
         score: rank.score,
         fullText: rank.fullText,
@@ -478,9 +483,19 @@ function textRanking(text: string, terms: readonly SearchTerm[]) {
   const similarity = sql<number>`similarity(searchable_text, ${text})`.mapWith(
     Number,
   )
+  // The name's words count by weight A, so its stems match too ("Akkus")
+  const nameWords = sql`ts_filter(search_vector, '{a}'::"char"[]) @@ ${query}`
   return {
     query,
     fullText: sql<boolean>`search_vector @@ ${query}`,
+    /**
+     * Where the name has the text (UX-081): 2 a word starts with it (or has
+     * it as a whole word), 1 somewhere inside a word, 0 not at all
+     */
+    nameMatch: sql<number>`(CASE
+      WHEN ${nameWords} OR ${ItemTable.name} ~* ${wordStartRegex(text)} THEN 2
+      WHEN ${ItemTable.name} ILIKE ${containsLike(text)} THEN 1
+      ELSE 0 END)`.mapWith(Number),
     /** Whether the item has the searched words themselves, not only synonyms */
     ownWords: sql<boolean>`search_vector @@ ${own}`,
     textRank,
@@ -528,6 +543,9 @@ function textMatch(
     // Items with the searched words come before those found by a synonym
     // only (UX-062)
     ...(hasSynonyms(terms) ? [sql`${rank.ownWords} DESC`] : []),
+    // Names with a word that starts with the text first, then names with
+    // it inside a word, so a word start finds what members mean (UX-081)
+    sql`${rank.nameMatch} DESC`,
     sql`${rank.score} DESC`,
     desc(ItemTable.id),
   ]

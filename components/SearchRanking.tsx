@@ -53,12 +53,14 @@ export function SearchRanking({ q }: { q: string }) {
         <>
           <p className="text-muted-foreground">
             Sortiert nach Punkten = Textrang × 2 + Ähnlichkeit; mit Synonymen
-            zuerst die Items mit den gesuchten Wörtern selbst. Der Textrang
-            zählt Treffer im Namen (A) am meisten, dann in Schlagworten (B),
-            Kategorie, Hersteller und Modell (C), zuletzt in Beschreibung und
-            Notizen (D); die Anteile sind einzeln berechnet und ergeben zusammen
-            nicht genau den Textrang. Ähnlichkeit: wie ähnlich der ganze Text
-            dem Suchtext ist (Trigramme).
+            zuerst die Items mit den gesuchten Wörtern selbst, dann nach
+            Namensstufe: 2 ein Wort im Namen beginnt mit dem Suchtext, 1 der
+            Name hat ihn mitten im Wort, 0 nicht. Der Textrang zählt Treffer im
+            Namen (A) am meisten, dann in Schlagworten (B), Kategorie,
+            Hersteller und Modell (C), zuletzt in Beschreibung und Notizen (D);
+            die Anteile sind einzeln berechnet und ergeben zusammen nicht genau
+            den Textrang. Ähnlichkeit: wie ähnlich der ganze Text dem Suchtext
+            ist (Trigramme).
           </p>
           {rows === null ? (
             <p>Lädt…</p>
@@ -75,6 +77,7 @@ export function SearchRanking({ q }: { q: string }) {
 
 /** Columns after the item: label and value, in the order of the table */
 const COLUMNS: { label: string; value: (row: Ranking) => number }[] = [
+  { label: "Namensstufe", value: (row) => row.nameMatch },
   { label: "Name A", value: (row) => row.nameShare },
   { label: "Tags B", value: (row) => row.tagShare },
   { label: "Kat./Herst. C", value: (row) => row.detailShare },

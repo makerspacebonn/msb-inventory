@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import {
   buildSearchQuery,
   categorySearchTerm,
+  containsLike,
   itemIdIn,
   parseSearchQuery,
   patternToLike,
@@ -10,6 +11,7 @@ import {
   propertySearchTerm,
   refineSearch,
   tagSearchTerm,
+  wordStartRegex,
 } from "./searchQuery"
 
 describe("parseSearchQuery", () => {
@@ -230,6 +232,26 @@ describe("patternToLike", () => {
 
   it("matches LIKE's special characters literally", () => {
     expect(patternToLike("100%_sicher\\")).toBe("100\\%\\_sicher\\\\")
+  })
+})
+
+describe("wordStartRegex", () => {
+  it("anchors the text at the start of a word", () => {
+    expect(wordStartRegex("multi")).toBe("\\mmulti")
+  })
+
+  it("lets the words of a phrase stand apart by any space", () => {
+    expect(wordStartRegex(" digital  multi ")).toBe("\\mdigital\\s+multi")
+  })
+
+  it("matches regular-expression characters literally", () => {
+    expect(wordStartRegex("C++ (3.3V)")).toBe("\\mC\\+\\+\\s+\\(3\\.3V\\)")
+  })
+})
+
+describe("containsLike", () => {
+  it("finds the text anywhere, LIKE's special characters literally", () => {
+    expect(containsLike(" 100%_sicher\\ ")).toBe("%100\\%\\_sicher\\\\%")
   })
 })
 
