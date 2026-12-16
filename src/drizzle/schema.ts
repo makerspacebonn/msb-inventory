@@ -171,6 +171,9 @@ export const ItemTable = pgTable(
     orderedBy: varchar("ordered_by").references(() => UserTable.id, {
       onDelete: "set null",
     }),
+    // What the reporter said to reorder, e.g. "blaues PLA, 2 Rollen"
+    // (STOCK-003); cleared on refill. null: nothing said
+    reorderNote: text("reorder_note"),
     // Lending rules (LEND-002): some items stay in the space; the others
     // may be away for at most this many days, a week unless set otherwise.
     // null: no limit, chosen for the item on purpose

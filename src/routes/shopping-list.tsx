@@ -84,6 +84,11 @@ function ShoppingRow({ entry }: { entry: Entry }) {
           </span>
         )}
       </ItemRowLink>
+      {entry.reorderNote && (
+        <p className="text-sm whitespace-pre-wrap wrap-anywhere">
+          <span className="font-semibold">Notiz:</span> {entry.reorderNote}
+        </p>
+      )}
       <Shops entry={entry} />
       {entry.orderedSince && (
         <p className="text-sm font-semibold">

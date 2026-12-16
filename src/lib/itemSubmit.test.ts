@@ -38,6 +38,7 @@ function anItem(overrides: Partial<Item> = {}): Item {
     usedUpSince: null,
     orderedSince: null,
     orderedBy: null,
+    reorderNote: null,
     lendable: true,
     maxLendingDays: 14,
     createdAt: new Date("2026-12-01T10:00:00Z"),

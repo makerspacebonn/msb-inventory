@@ -2,11 +2,15 @@ import type { Item } from "@/src/app/types"
 
 type Saved = Pick<Item, "locationId" | "missingSince" | "usedUpSince">
 
-/** A consumable that isn't used up needs no order either (STOCK-002) */
+/**
+ * A consumable that isn't used up needs no order (STOCK-002), nor a note
+ * what to reorder (STOCK-003)
+ */
 export const NOT_NEEDED = {
   usedUpSince: null,
   orderedSince: null,
   orderedBy: null,
+  reorderNote: null,
 } as const
 
 /**

@@ -23,6 +23,7 @@ import {
   TEXT_SEARCH_LIMIT,
 } from "@/src/lib/listLimits"
 import { putAwayUndone } from "@/src/lib/putAway"
+import { reorderChange, reorderSchema } from "@/src/lib/reorderNote"
 import { wayOuts } from "@/src/lib/searchWayOuts"
 import { serverConfig } from "@/src/lib/serverConfig"
 import { refillUndone } from "@/src/lib/shoppingList"
@@ -359,6 +360,26 @@ export const setItemUsedUp = createServerFn({ method: "POST" })
         )
       }
       return usedUp ? { usedUpSince: new Date() } : NOT_NEEDED
+    })
+  })
+
+/**
+ * Reports a consumable for reordering, optionally saying what to get and
+ * where (STOCK-003); also changes the note of one reported before. The shop
+ * link is kept as one of the item's sources
+ */
+export const reportReorder = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(reorderSchema))
+  .handler(async ({ data: { itemId, ...reorder }, context }) => {
+    await tracked("item", context.userId).update(itemId, (before) => {
+      if (!before.consumable) {
+        throw new AppError(
+          "INVALID_INPUT",
+          "Das Item ist kein Verbrauchsmaterial",
+        )
+      }
+      return reorderChange(before, reorder, new Date())
     })
   })
 

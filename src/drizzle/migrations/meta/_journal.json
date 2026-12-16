@@ -183,6 +183,13 @@
       "when": 1797426106311,
       "tag": "0025_discord_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797437590579,
+      "tag": "0026_item_reorder_note",
+      "breakpoints": true
     }
   ]
 }

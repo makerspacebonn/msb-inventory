@@ -30,10 +30,14 @@ export type RefillUndone = {
   usedUpSince: Date
   orderedSince: Date | null
   orderedBy: string | null
+  reorderNote: string | null
 }
 
 const dateIn = (value: unknown): Date | null =>
   typeof value === "string" ? new Date(value) : null
+
+const textIn = (value: unknown): string | null =>
+  typeof value === "string" ? value : null
 
 /**
  * Taking back "Aufgefüllt" from the shopping list: allowed only while the
@@ -49,10 +53,10 @@ export function refillUndone(
   if (!last || last.userId !== userId) return null
   const usedUpSince = dateIn(last.beforeValues?.usedUpSince)
   if (!usedUpSince || last.afterValues?.usedUpSince !== null) return null
-  const orderedBy = last.beforeValues?.orderedBy
   return {
     usedUpSince,
     orderedSince: dateIn(last.beforeValues?.orderedSince),
-    orderedBy: typeof orderedBy === "string" ? orderedBy : null,
+    orderedBy: textIn(last.beforeValues?.orderedBy),
+    reorderNote: textIn(last.beforeValues?.reorderNote),
   }
 }

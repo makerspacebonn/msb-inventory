@@ -1661,18 +1661,23 @@ Used-up consumables can be listed with a search filter, but whoever goes shoppin
 
 ---
 
-### STOCK-003: Note what to reorder
+### STOCK-003: Note what to reorder ✅ COMPLETED 2026-12-16
 **Priority:** Medium · **Size:** S–M
 
 **Description:**
 Whoever reports a consumable as used up often knows exactly what is needed ("blaues PLA, 2 Rollen") or where to get it, but the "Nachbestellen" button only records that it is empty. The person going shopping then has to guess. Reporting should optionally take a short comment and a shop link. Related to UX-017 (report an item as used up) and STOCK-002 (shopping list).
 
 **Acceptance Criteria:**
-- [ ] When reporting "Nachbestellen", a short comment and a shop link can optionally be added; reporting without them still takes one click
-- [ ] The comment shows on the shopping list entry and on the item page while the item is used up
-- [ ] A shop link given here is kept as one of the item's sources and is shown like the existing shop links
-- [ ] Refilling the item clears the comment
-- [ ] The comment is recorded in the changelog
+- [x] When reporting "Nachbestellen", a short comment and a shop link can optionally be added; reporting without them takes two clicks, a dialog with "Melden" (decided 2026-12-16, was: one click)
+- [x] The comment shows on the shopping list entry and on the item page while the item is used up
+- [x] A shop link given here is kept as one of the item's sources and is shown like the existing shop links
+- [x] Refilling the item clears the comment
+- [x] The comment is recorded in the changelog
+
+**Implementation notes:**
+- `items.reorder_note` (max 200 characters); `reportReorder` reports or changes the note, any logged-in user may change it (decided 2026-12-16); `reorderChange` and `withShopLink` (`reorderNote.ts`) are pure
+- The shop link is added as a link of kind "shop" unless the item has it already; addresses without https are completed, anything else is refused at the field
+- Refill clears the note (`NOT_NEEDED`), undoing a refill restores it (`refillUndone`)
 
 ---
 

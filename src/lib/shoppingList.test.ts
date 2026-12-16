@@ -55,15 +55,22 @@ describe("refillUndone", () => {
       usedUpSince: "2026-12-01T10:00:00.000Z",
       orderedSince: "2026-12-02T10:00:00.000Z",
       orderedBy: "u2",
+      reorderNote: "blaues PLA, 2 Rollen",
     },
-    afterValues: { usedUpSince: null, orderedSince: null, orderedBy: null },
+    afterValues: {
+      usedUpSince: null,
+      orderedSince: null,
+      orderedBy: null,
+      reorderNote: null,
+    },
   }
 
-  it("restores the state before the refill, dates and who ordered", () => {
+  it("restores the state before the refill: dates, who ordered, the note", () => {
     expect(refillUndone(refill, "u1")).toEqual({
       usedUpSince: new Date("2026-12-01T10:00:00.000Z"),
       orderedSince: new Date("2026-12-02T10:00:00.000Z"),
       orderedBy: "u2",
+      reorderNote: "blaues PLA, 2 Rollen",
     })
   })
 

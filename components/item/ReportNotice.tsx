@@ -5,11 +5,14 @@ export function ReportNotice({
   label,
   icon,
   children,
+  note,
   action,
 }: {
   label: string
   icon: ReactElement
   children: ReactNode
+  /** What the reporter wrote, e.g. what to reorder (STOCK-003) */
+  note?: string | null
   /** A button below the text, e.g. to give a borrowed item back */
   action?: ReactNode
 }) {
@@ -23,6 +26,11 @@ export function ReportNotice({
         {label}
       </p>
       <p className="mt-1 text-sm">{children}</p>
+      {note && (
+        <p className="mt-2 text-sm whitespace-pre-wrap wrap-anywhere">
+          <span className="font-semibold">Notiz:</span> {note}
+        </p>
+      )}
       {action && <div className="mt-3">{action}</div>}
     </section>
   )

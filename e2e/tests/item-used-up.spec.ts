@@ -5,7 +5,8 @@ import { createItemInApp, openMoreFilters } from "../fixtures/app"
 import { expect, test } from "../fixtures/auth.fixture"
 import { uniqueName } from "../fixtures/names"
 
-// Reporting a consumable as used up (UX-017). Each test uses its own item
+// Reporting a consumable as used up (UX-017), with what to reorder and
+// where (STOCK-003). Each test uses its own item
 
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -24,9 +25,15 @@ async function setConsumable(page: Page, path: string, consumable: boolean) {
 const reportButton = (page: Page) =>
   page.getByRole("button", { name: "Nachbestellen", exact: true })
 const notice = (page: Page) => page.getByRole("region", { name: "Leer" })
+const dialog = (page: Page, name: string) => page.getByRole("dialog", { name })
 
-async function report(page: Page) {
+/** Reports it, saying nothing or what to get and where */
+async function report(page: Page, { note = "", shop = "" } = {}) {
   await reportButton(page).click()
+  const asked = dialog(page, "Nachbestellen")
+  await asked.getByLabel("Notiz").fill(note)
+  await asked.getByLabel("Shop-Link").fill(shop)
+  await asked.getByRole("button", { name: "Melden" }).click()
   await expect(notice(page)).toBeVisible()
 }
 
@@ -44,7 +51,7 @@ test.describe("Consumables reported as used up", () => {
     await expect(reportButton(page)).toBeVisible()
   })
 
-  test("one click reports it, another one marks it refilled", async ({
+  test("reports it without a note, another click marks it refilled", async ({
     authenticatedPage: page,
     browser,
   }) => {
@@ -68,6 +75,87 @@ test.describe("Consumables reported as used up", () => {
     await expect(reportButton(page)).toBeVisible()
     await page.reload()
     await expect(reportButton(page)).toBeVisible()
+    await expect(notice(page)).toHaveCount(0)
+  })
+
+  test("says what to reorder and where, until it is refilled", async ({
+    adminPage: page,
+  }) => {
+    const name = uniqueName("PLA")
+    const path = await createItemInApp(page, name, { consumable: true })
+    await report(page, {
+      note: "blaues PLA, 2 Rollen",
+      shop: "reichelt.de/pla-blau",
+    })
+    await expect(notice(page)).toContainText("Notiz: blaues PLA, 2 Rollen")
+    // The shop is kept as one of the item's sources
+    await expect(
+      page
+        .getByRole("region", { name: "Links" })
+        .getByRole("link", { name: /Bezugsquelle.*reichelt\.de/ }),
+    ).toHaveAttribute("href", "https://reichelt.de/pla-blau")
+
+    const entry = page
+      .getByRole("region", { name: "Zu besorgen" })
+      .getByRole("listitem")
+      .filter({ hasText: name })
+    await page.goto("/shopping-list")
+    await expect(entry).toContainText("Notiz: blaues PLA, 2 Rollen")
+    await expect(
+      entry.getByRole("link", { name: `${name} bei reichelt.de kaufen` }),
+    ).toBeVisible()
+
+    // Anyone logged in can change the note while it is used up
+    await page.goto(path)
+    await notice(page).getByRole("button", { name: "Notiz ändern" }).click()
+    const edit = dialog(page, "Notiz zum Nachbestellen")
+    await expect(edit.getByLabel("Notiz")).toHaveValue("blaues PLA, 2 Rollen")
+    await edit.getByLabel("Notiz").fill("rotes PLA, 1 Rolle")
+    await edit.getByRole("button", { name: "Speichern" }).click()
+    await expect(notice(page)).toContainText("Notiz: rotes PLA, 1 Rolle")
+
+    // The changelog keeps it
+    await page.goto("/changelog")
+    const change = page
+      .getByTestId("changelog-entry")
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .first()
+    await change.getByRole("button", { expanded: false }).click()
+    await expect(change.getByTestId("changelog-diff")).toContainText(
+      "Notiz zum Nachbestellen",
+    )
+    // A text shows changed words: "blaues" became "rotes"
+    await expect(change.getByTestId("changelog-diff")).toContainText("rotes")
+
+    // Refilling clears the note, the shop stays
+    await page.goto(path)
+    await page.getByRole("button", { name: "Wieder aufgefüllt" }).click()
+    await expect(notice(page)).toHaveCount(0)
+    await expect(
+      page.getByRole("region", { name: "Links" }).getByRole("link"),
+    ).toHaveCount(1)
+    await reportButton(page).click()
+    await expect(dialog(page, "Nachbestellen").getByLabel("Notiz")).toHaveValue(
+      "",
+    )
+  })
+
+  test("refuses a shop link that isn't a web address", async ({
+    authenticatedPage: page,
+  }) => {
+    await createItemInApp(page, uniqueName("Kabelbinder"), {
+      consumable: true,
+    })
+    await reportButton(page).click()
+    const asked = dialog(page, "Nachbestellen")
+    await asked.getByLabel("Shop-Link").fill("beim Baumarkt")
+    await asked.getByRole("button", { name: "Melden" }).click()
+    await expect(asked.getByText("Das ist keine Web-Adresse")).toBeVisible()
+    await expect(asked.getByLabel("Shop-Link")).toHaveAttribute(
+      "aria-invalid",
+      "true",
+    )
+    await asked.press("Escape")
     await expect(notice(page)).toHaveCount(0)
   })
 

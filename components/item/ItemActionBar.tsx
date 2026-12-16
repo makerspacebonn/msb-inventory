@@ -23,6 +23,7 @@ import { useSaveAndReload } from "../useSaveAndReload"
 import { ItemMoreMenu } from "./ItemMoreMenu"
 import type { ItemSet } from "./LendDialog"
 import { NotHereDialog } from "./NotHereDialog"
+import { ReorderDialog } from "./ReorderDialog"
 
 /** A bar button's text and icon, and either what it does or where it leads */
 type ButtonDoes = {
@@ -58,6 +59,7 @@ export function ItemActionBar({
 }) {
   const { saving, save } = useSaveAndReload()
   const [askNotHere, setAskNotHere] = useState(false)
+  const [askReorder, setAskReorder] = useState(false)
 
   const hasLocation = item.locationId !== null
   const report = (run: () => Promise<unknown>, thanks: string) => ({
@@ -95,10 +97,8 @@ export function ItemActionBar({
     reorder: {
       label: "Nachbestellen",
       icon: <PackageXIcon />,
-      ...report(
-        () => setItemUsedUp({ data: { itemId, usedUp: true } }),
-        "Danke, zum Nachbestellen gemeldet",
-      ),
+      // Asks what to get and where first (STOCK-003)
+      onClick: () => setAskReorder(true),
     },
     notHere: {
       label: "Nicht da",
@@ -148,6 +148,11 @@ export function ItemActionBar({
         }
         open={askNotHere}
         onOpenChange={setAskNotHere}
+      />
+      <ReorderDialog
+        item={item}
+        open={askReorder}
+        onOpenChange={setAskReorder}
       />
     </ActionBarFrame>
   )

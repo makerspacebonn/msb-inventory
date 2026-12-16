@@ -23,7 +23,12 @@ describe("withSaveRules", () => {
     [
       "no longer a consumable",
       { consumable: false },
-      { usedUpSince: null, orderedSince: null, orderedBy: null },
+      {
+        usedUpSince: null,
+        orderedSince: null,
+        orderedBy: null,
+        reorderNote: null,
+      },
     ],
     ["still a consumable", { consumable: true }, {}],
     ["saved without saying", {}, {}],

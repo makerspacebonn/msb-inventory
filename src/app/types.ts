@@ -33,6 +33,8 @@ export type Item = {
   orderedSince: Date | null
   /** Who said they ordered it: a user id, else null */
   orderedBy: string | null
+  /** What to reorder, as the reporter said it (STOCK-003), else null */
+  reorderNote: string | null
   /** Whether it may leave the space (LEND-002) */
   lendable: boolean
   /** How many days it may be away at most; null: no limit */

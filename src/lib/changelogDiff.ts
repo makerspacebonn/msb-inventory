@@ -27,6 +27,7 @@ const FIELD_LABELS: Record<string, string> = {
   consumable: "Verbrauchsmaterial",
   usedUpSince: "Leer seit",
   orderedSince: "Bestellt seit",
+  reorderNote: "Notiz zum Nachbestellen",
   lendable: "Ausleihbar",
   maxLendingDays: "Längste Ausleihe (Tage)",
   kind: "Art",
