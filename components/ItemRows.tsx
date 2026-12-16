@@ -120,7 +120,7 @@ function ItemRow({
         )}
         {action && <span className="relative z-10">{action}</span>}
       </span>
-      <StatusPills statuses={statuses} />
+      <StatusPills statuses={statuses} consumable={item.consumable} />
     </li>
   )
 }

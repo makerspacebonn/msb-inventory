@@ -65,7 +65,7 @@ function ResultText({ item }: { item: Item }) {
       {place && (
         <PlacePath place={place} className="text-sm text-muted-foreground" />
       )}
-      <StatusPills statuses={statuses} />
+      <StatusPills statuses={statuses} consumable={item.consumable} />
     </span>
   )
 }

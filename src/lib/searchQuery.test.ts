@@ -25,6 +25,7 @@ describe("parseSearchQuery", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
@@ -38,6 +39,7 @@ describe("parseSearchQuery", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
@@ -51,6 +53,7 @@ describe("parseSearchQuery", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
@@ -66,6 +69,7 @@ describe("parseSearchQuery", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
@@ -79,6 +83,7 @@ describe("parseSearchQuery", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
@@ -92,6 +97,7 @@ describe("parseSearchQuery", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 })
@@ -109,6 +115,7 @@ describe("parseSearchQuery with tags", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 })
@@ -124,6 +131,7 @@ describe("buildSearchQuery", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     }
     const query = buildSearchQuery(parsed)
     expect(query).toBe(
@@ -155,6 +163,7 @@ describe("on/off filters", () => {
       missing: false,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
@@ -171,6 +180,7 @@ describe("on/off filters", () => {
       missing: true,
       usedUp: false,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
@@ -187,11 +197,19 @@ describe("on/off filters", () => {
       missing: false,
       usedUp: true,
       withoutPhoto: false,
+      consumable: false,
     })
   })
 
   it("keeps words that only start like the filter as text", () => {
     expect(parseSearchQuery("ist:leere").text).toBe("ist:leere")
+  })
+
+  it.each([
+    { query: "ist:verbrauch", text: "" },
+    { query: "kleber IST:Verbrauch", text: "kleber" },
+  ])("reads $query as only consumables (UX-082)", ({ query, text }) => {
+    expect(parseSearchQuery(query)).toMatchObject({ text, consumable: true })
   })
 
   it.each([
@@ -215,10 +233,11 @@ describe("on/off filters", () => {
       missing: true,
       usedUp: true,
       withoutPhoto: true,
+      consumable: true,
     }
     const query = buildSearchQuery(parsed)
     expect(query).toBe(
-      'ohne:ort ist:vermisst ist:leer ohne:bild cat:"Elektro*" tag:"Bohren" akku',
+      'ohne:ort ist:vermisst ist:leer ohne:bild ist:verbrauch cat:"Elektro*" tag:"Bohren" akku',
     )
     expect(parseSearchQuery(query)).toEqual(parsed)
   })
@@ -344,6 +363,7 @@ describe("refineSearch (UX-070)", () => {
       missing: fc.boolean(),
       usedUp: fc.boolean(),
       withoutPhoto: fc.boolean(),
+      consumable: fc.boolean(),
     })
     fc.assert(
       fc.property(filters, words, words, (active, oldText, newText) => {
@@ -355,6 +375,7 @@ describe("refineSearch (UX-070)", () => {
         expect(refined.missing).toBe(active.missing)
         expect(refined.usedUp).toBe(active.usedUp)
         expect(refined.withoutPhoto).toBe(active.withoutPhoto)
+        expect(refined.consumable).toBe(active.consumable)
         expect(refined.tags).toEqual(active.tags)
         expect(refined.categories).toEqual(active.categories)
       }),

@@ -28,6 +28,7 @@ const FLAG_LABELS: Record<SearchFlag, string> = {
   missing: "Vermisst",
   usedUp: "Leer",
   withoutPhoto: "Ohne Bild",
+  consumable: "Verbrauchsmaterial",
 }
 
 const LIST_LABELS = {

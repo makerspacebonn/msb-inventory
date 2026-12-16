@@ -9,6 +9,7 @@ const anItem = (overrides: Partial<Parameters<typeof searchFacets>[0][0]>) => ({
   imagePath: "a.jpg",
   missingSince: null,
   usedUpSince: null,
+  consumable: false,
   ...overrides,
 })
 
@@ -23,7 +24,7 @@ describe("searchFacets", () => {
       imagePath: null,
     }),
     anItem({ tags: ["Akku", "18V"], category: "Elektronik", locationId: null }),
-    anItem({ tags: ["Akku"], missingSince: new Date() }),
+    anItem({ tags: ["Akku"], missingSince: new Date(), consumable: true }),
   ]
 
   it("counts tags once per item, any case, most first", () => {
@@ -53,6 +54,7 @@ describe("searchFacets", () => {
       missing: 1,
       usedUp: 0,
       withoutPhoto: 1,
+      consumable: 1,
     })
   })
 
@@ -78,7 +80,13 @@ describe("suggestedTags", () => {
       { value: "C", count: 1 },
     ],
     categories: [],
-    flags: { withoutLocation: 0, missing: 0, usedUp: 0, withoutPhoto: 0 },
+    flags: {
+      withoutLocation: 0,
+      missing: 0,
+      usedUp: 0,
+      withoutPhoto: 0,
+      consumable: 0,
+    },
   }
 
   it("offers tags that keep at least two results", () => {

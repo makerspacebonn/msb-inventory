@@ -5,7 +5,7 @@
 // A `*` matches any characters; matching ignores case.
 // `ohne:ort` finds only items without a location, `ist:vermisst` only items
 // reported missing, `ist:leer` only items reported used up, `ohne:bild` only
-// items without a photo (UX-010).
+// items without a photo (UX-010), `ist:verbrauch` only consumables (UX-082).
 
 export type ParsedSearch = {
   /** The free search text, with all filters removed */
@@ -24,11 +24,13 @@ export type ParsedSearch = {
   usedUp: boolean
   /** Only items without a photo (UX-010) */
   withoutPhoto: boolean
+  /** Only consumables (UX-082) */
+  consumable: boolean
 }
 
 /** The filters that are either on or off */
 export type SearchFlag =
-  "withoutLocation" | "missing" | "usedUp" | "withoutPhoto"
+  "withoutLocation" | "missing" | "usedUp" | "withoutPhoto" | "consumable"
 
 // A filter must start a word, so e.g. "bobcat:x" stays plain text
 const FILTER_TERM = /(?<!\S)(cat|tag|eig):(?:"([^"]*)"|(\S+))/gi
@@ -42,6 +44,7 @@ const FLAG_TERMS: Record<SearchFlag, string> = {
   missing: "ist:vermisst",
   usedUp: "ist:leer",
   withoutPhoto: "ohne:bild",
+  consumable: "ist:verbrauch",
 }
 const FLAGS = Object.keys(FLAG_TERMS) as SearchFlag[]
 // The terms hold no regex characters but ":", so they can go in as they are

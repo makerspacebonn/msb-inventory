@@ -128,6 +128,11 @@ const FLAGS: { flag: SearchFlag; label: string; offer: string }[] = [
   { flag: "missing", label: "Vermisst", offer: "Nur vermisste Items" },
   { flag: "usedUp", label: "Leer", offer: "Nur leere Items" },
   { flag: "withoutPhoto", label: "Ohne Bild", offer: "Nur Items ohne Bild" },
+  {
+    flag: "consumable",
+    label: "Verbrauchsmaterial",
+    offer: "Nur Verbrauchsmaterial",
+  },
 ]
 
 /** All tags, the categories and the states, full screen on a phone */

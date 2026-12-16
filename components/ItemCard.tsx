@@ -49,6 +49,7 @@ export function ItemCard({
       )}
       <StatusPills
         statuses={itemStatuses(item, seesLocations && !action)}
+        consumable={item.consumable}
         className="mt-1"
       />
       {item.groups && item.groups.length > 0 && (

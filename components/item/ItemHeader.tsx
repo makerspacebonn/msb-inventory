@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router"
 import { imageUrl } from "@/src/lib/imageUrls"
 import { picturePaths } from "@/src/lib/itemPictures"
 import { categorySearchTerm } from "@/src/lib/searchQuery"
+import { ConsumableTag } from "./ConsumableTag"
 
 /** Name, what it is, and a small photo that opens all photos (UX-044) */
 export function ItemHeader({ item }: { item: Item }) {
@@ -29,6 +30,7 @@ export function ItemHeader({ item }: { item: Item }) {
             )}
           </p>
         )}
+        {item.consumable && <ConsumableTag className="mt-2" />}
       </div>
       <ItemPhotos item={item} />
     </div>

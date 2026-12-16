@@ -19,6 +19,7 @@ type FacetItem = {
   imagePath: string | null
   missingSince: Date | null
   usedUpSince: Date | null
+  consumable: boolean
 }
 
 /** Up to this many results, the list is short enough to look through */
@@ -54,6 +55,7 @@ export function searchFacets(
       missing: results.filter((r) => r.missingSince).length,
       usedUp: results.filter((r) => r.usedUpSince).length,
       withoutPhoto: results.filter((r) => !r.imagePath).length,
+      consumable: results.filter((r) => r.consumable).length,
     },
   }
 }

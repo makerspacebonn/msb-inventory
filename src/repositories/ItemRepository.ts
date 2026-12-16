@@ -117,7 +117,8 @@ export class ItemRepository {
           count(*) FILTER (WHERE ${ItemTable.locationId} IS NULL)::int AS "withoutLocation",
           count(*) FILTER (WHERE ${ItemTable.missingSince} IS NOT NULL)::int AS "missing",
           count(*) FILTER (WHERE ${ItemTable.usedUpSince} IS NOT NULL)::int AS "usedUp",
-          count(*) FILTER (WHERE ${WITHOUT_PHOTO})::int AS "withoutPhoto"
+          count(*) FILTER (WHERE ${WITHOUT_PHOTO})::int AS "withoutPhoto",
+          count(*) FILTER (WHERE ${ItemTable.consumable})::int AS "consumable"
         FROM ${ItemTable}`),
     ])
     return {
@@ -128,6 +129,7 @@ export class ItemRepository {
         missing: 0,
         usedUp: 0,
         withoutPhoto: 0,
+        consumable: 0,
       },
     }
   }
@@ -401,6 +403,7 @@ function searchesForAnything({
   missing,
   usedUp,
   withoutPhoto,
+  consumable,
 }: ParsedSearch): boolean {
   return Boolean(
     text ||
@@ -410,7 +413,8 @@ function searchesForAnything({
       withoutLocation ||
       missing ||
       usedUp ||
-      withoutPhoto,
+      withoutPhoto ||
+      consumable,
   )
 }
 
@@ -423,6 +427,7 @@ function searchFilters({
   missing,
   usedUp,
   withoutPhoto,
+  consumable,
 }: ParsedSearch): SQL | undefined {
   // An item has one category, so several filters mean "any of them"
   const categoryFilter =
@@ -458,6 +463,7 @@ function searchFilters({
     missing ? isNotNull(ItemTable.missingSince) : undefined,
     usedUp ? isNotNull(ItemTable.usedUpSince) : undefined,
     withoutPhoto ? WITHOUT_PHOTO : undefined,
+    consumable ? eq(ItemTable.consumable, true) : undefined,
   )
 }
 

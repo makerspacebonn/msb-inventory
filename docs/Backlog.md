@@ -1210,19 +1210,23 @@ People call the same thing by different names: Schraubenzieher and Schraubendreh
 
 ---
 
-### UX-082: Consumables can be told apart
+### UX-082: Consumables can be told apart ✅ COMPLETED 2026-12-16
 **Priority:** Medium · **Size:** S
 
 **Description:**
 Whether an item is a consumable (glue, screws, filament) only shows through its "Nachbestellen" button, which visitors don't see. Members looking for something to use up, or checking what may need reordering, can't tell consumables from tools at a glance. (From IDEAS.md, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] The item page says that an item is a consumable, for visitors too
-- [ ] Search results and item lists mark consumables
-- [ ] The search can be limited to consumables
-- [ ] Works at 375 px without crowding the tiles
+- [x] The item page says that an item is a consumable, for visitors too
+- [x] Search results and item lists mark consumables
+- [x] The search can be limited to consumables
+- [x] Works at 375 px without crowding the tiles
 
 **Design:** direction A "Etikett" chosen 2026-12-16: an angular label in blue on mint with a refill icon, "Verbrauchsmaterial" on the item page, "Verbrauch" on tiles and rows; statuses keep their round pills ([canvas](https://claude.ai/artifact/6PhgxNgcbnconVHv7sqAqf))
+
+**Implementation notes:**
+- `ConsumableTag`: info colours, cut corner by `clip-path`, punched hole in the card colour; `short` shows "Verbrauch" with "Verbrauchsmaterial" for screen readers. On the item page under the name; on tiles, rows and the header search first in `StatusPills`
+- Search flag `ist:verbrauch` ("Nur Verbrauchsmaterial" under "Mehr…"), counted like the other on/off filters
 
 ---
 

@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils"
 import type { ItemStatus } from "@/src/lib/itemStatus"
+import { ConsumableTag } from "./ConsumableTag"
 
 // The styleguide's status labels (UX-072): "Achtung" for missing items,
 // "Neutral" (dashed) for used-up items and items without a place. Each has
@@ -42,17 +43,23 @@ export function StatusPill({ status }: { status: ItemStatus }) {
   )
 }
 
-/** The labels side by side, or nothing */
+/**
+ * The labels side by side, after the consumable label (UX-082) if the item
+ * is one; or nothing
+ */
 export function StatusPills({
   statuses,
+  consumable = false,
   className,
 }: {
   statuses: ItemStatus[]
+  consumable?: boolean
   className?: string
 }) {
-  if (statuses.length === 0) return null
+  if (statuses.length === 0 && !consumable) return null
   return (
     <span className={cn("flex flex-wrap gap-1.5", className)}>
+      {consumable && <ConsumableTag short />}
       {statuses.map((status) => (
         <StatusPill key={status} status={status} />
       ))}
