@@ -8,6 +8,7 @@ import z from "zod/v4"
 import { AppError } from "@/src/lib/errors"
 import { groupFor, itemsFor, withoutLocation } from "@/src/lib/hiddenLocations"
 import { idSchema, input, markerSchema } from "@/src/lib/input"
+import { NOT_NEEDED } from "@/src/lib/itemSaveRules"
 import { itemSchema } from "@/src/lib/itemSchema"
 import { saveItemAs } from "@/src/lib/itemWrites"
 import type { ItemLending, ItemLendings } from "@/src/lib/lending"
@@ -19,6 +20,7 @@ import {
 } from "@/src/lib/listLimits"
 import { wayOuts } from "@/src/lib/searchWayOuts"
 import { serverConfig } from "@/src/lib/serverConfig"
+import { refillUndone } from "@/src/lib/shoppingList"
 import {
   hasSimilarityInput,
   rankSimilarItems,
@@ -30,6 +32,7 @@ import {
   authMiddleware,
   locationAccessMiddleware,
 } from "@/src/middleware/authMiddleware"
+import { ChangelogRepository } from "@/src/repositories/ChangelogRepository"
 import { ItemGroupRepository } from "@/src/repositories/ItemGroupRepository"
 import { ItemRepository } from "@/src/repositories/ItemRepository"
 import { LendingRepository } from "@/src/repositories/LendingRepository"
@@ -323,8 +326,63 @@ export const setItemUsedUp = createServerFn({ method: "POST" })
           "Das Item ist kein Verbrauchsmaterial",
         )
       }
-      return { usedUpSince: usedUp ? new Date() : null }
+      return usedUp ? { usedUpSince: new Date() } : NOT_NEEDED
     })
+  })
+
+/**
+ * Says that someone ordered a used-up consumable, so nobody buys it twice,
+ * or takes that back (STOCK-002). Repeating either changes nothing
+ */
+export const setItemOrdered = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(
+    input(
+      z.object({ itemId: z.number().int().positive(), ordered: z.boolean() }),
+    ),
+  )
+  .handler(async ({ data: { itemId, ordered }, context }) => {
+    await tracked("item", context.userId).update(itemId, (before) => {
+      if (ordered === (before.orderedSince !== null)) return null
+      if (ordered && before.usedUpSince === null) {
+        throw new AppError("INVALID_INPUT", "Das Item ist nicht leer")
+      }
+      return ordered
+        ? { orderedSince: new Date(), orderedBy: context.userId }
+        : { orderedSince: null, orderedBy: null }
+    })
+  })
+
+/**
+ * Takes back "Aufgefüllt" from the shopping list, with the dates and who
+ * ordered it as before (STOCK-002)
+ */
+export const undoRefill = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(idSchema))
+  .handler(async ({ data: itemId, context }) => {
+    const last = await new ChangelogRepository().latestFor("item", itemId)
+    const before = refillUndone(last, context.userId)
+    if (!before) {
+      throw new AppError(
+        "CONFLICT",
+        "Das lässt sich nicht mehr rückgängig machen",
+      )
+    }
+    await tracked("item", context.userId).update(itemId, () => before)
+  })
+
+/** The used-up consumables, for whoever buys or orders them (STOCK-002) */
+export const fetchShoppingList = createServerFn()
+  .middleware([authGuardMiddleware])
+  .handler(async () => {
+    const items = await new ItemRepository().shoppingList()
+    // Where it goes back once refilled
+    const paths = await new LocationRepository().findPaths(locationIdsOf(items))
+    return items.map((item) => ({
+      ...item,
+      locationPath: item.locationId ? paths.get(item.locationId) : null,
+    }))
   })
 
 export const deleteItem = createServerFn({ method: "POST" })

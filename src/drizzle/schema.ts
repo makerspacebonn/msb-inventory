@@ -165,6 +165,11 @@ export const ItemTable = pgTable(
     consumable: boolean("consumable").notNull().default(false),
     // When the item was reported as used up; null: there is some left
     usedUpSince: timestamp("used_up_since"),
+    // When someone said they ordered it, and who (STOCK-002); null: nobody
+    orderedSince: timestamp("ordered_since"),
+    orderedBy: varchar("ordered_by").references(() => UserTable.id, {
+      onDelete: "set null",
+    }),
     // Lending rules (LEND-002): some items stay in the space; the others
     // may be away for at most this many days, a week unless set otherwise.
     // null: no limit, chosen for the item on purpose

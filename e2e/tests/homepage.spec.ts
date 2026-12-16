@@ -81,7 +81,8 @@ test.describe("Home page for visitors", () => {
       .where(eq(ItemTable.id, id))
     await page.reload()
 
-    const missing = section(page, "Fehlt oder ist leer")
+    // Visitors see only what is missing; used-up items are for members
+    const missing = section(page, "Fehlt")
     await expect(missing).toContainText("Sag es auf der Seite des Items")
     await missing.getByRole("link", { name: /^\d+ vermisst$/ }).click()
     await expect(page).toHaveURL(/q=ist%3Avermisst/)

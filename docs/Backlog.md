@@ -1603,18 +1603,26 @@ Consumables and small parts (screws, filament, …) exist in quantities. Items s
 
 ---
 
-### STOCK-002: Shopping list for the space
+### STOCK-002: Shopping list for the space ✅ COMPLETED 2026-12-16
 **Priority:** Medium
 
 **Description:**
 Used-up consumables can be listed with a search filter, but whoever goes shopping or places an order needs more than that: what to buy, how much, and where it is usually bought, in one place they can work through. Without that, items reported as used up stay used up until someone happens to look. Related to UX-017 (report an item as used up) and STOCK-001 (stock counts).
 
 **Acceptance Criteria:**
-- [ ] A shopping list page shows every consumable that was reported as used up, reachable from the main menu
-- [ ] Each entry shows what is needed and where it was bought before, if known
-- [ ] Items can be ticked off as ordered, so two people don't buy the same thing
-- [ ] Bought items can be marked as refilled from the list
-- [ ] The list works on a phone while standing in a shop
+- [x] A shopping list page shows every consumable that was reported as used up, reachable from the main menu
+- [x] Each entry shows what is needed and where it was bought before, if known
+- [x] Items can be ticked off as ordered, so two people don't buy the same thing
+- [x] Bought items can be marked as refilled from the list
+- [x] The list works on a phone while standing in a shop
+
+**Implementation notes:**
+- Page `/shopping-list` ("Einkaufsliste" in the menu, members only): "Zu besorgen" and "Bestellt", longest used up first; per entry maker and model, place, "Leer seit", shop links named by host (`shopsOf` in `src/lib/shoppingList.ts`), or "Bezugsquelle eintragen" (form returns to the list)
+- No quantity yet: that needs STOCK-001
+- `items.ordered_since` / `ordered_by` (migration `0024_item_ordered`); `setItemOrdered` and refilling are tracked in the changelog; refilling or no longer being a consumable clears the order (`NOT_NEEDED`)
+- "Rückgängig" after a refill: `undoRefill` restores dates and orderer, only while it is the item's last change and by the same person (`refillUndone`, unit tested); members can't undo changes otherwise
+- Home page: used-up items only for members and only while not ordered, with "Einkaufsliste (N)"; visitors see "Fehlt" only
+- The phone menu scrolls now; `useSaveAndReload` takes toast options for the undo button
 
 ---
 

@@ -50,6 +50,25 @@ export class ChangelogRepository {
     return result
   }
 
+  /** The last change to one entity, if it has any */
+  async latestFor(
+    entityType: EntityType,
+    entityId: number,
+  ): Promise<ChangelogEntry | undefined> {
+    const [entry] = await this.db
+      .select()
+      .from(ChangelogTable)
+      .where(
+        and(
+          eq(ChangelogTable.entityType, entityType),
+          eq(ChangelogTable.entityId, entityId),
+        ),
+      )
+      .orderBy(desc(ChangelogTable.changedAt), desc(ChangelogTable.id))
+      .limit(1)
+    return entry
+  }
+
   /** The entry and all entries undone with it, last change first */
   async findWithGroup(entry: ChangelogEntry): Promise<ChangelogEntry[]> {
     if (!entry.groupId) return [entry]

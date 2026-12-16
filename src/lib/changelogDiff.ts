@@ -26,6 +26,7 @@ const FIELD_LABELS: Record<string, string> = {
   missingSince: "Vermisst seit",
   consumable: "Verbrauchsmaterial",
   usedUpSince: "Leer seit",
+  orderedSince: "Bestellt seit",
   lendable: "Ausleihbar",
   maxLendingDays: "Längste Ausleihe (Tage)",
   kind: "Art",
@@ -43,6 +44,8 @@ const HIDDEN_FIELDS = new Set([
   "searchableText",
   "createdAt",
   "updatedAt",
+  // The entry itself says who ordered it (STOCK-002)
+  "orderedBy",
 ])
 
 type Values = Record<string, unknown> | null
@@ -77,7 +80,7 @@ export function shownFields(
 }
 
 const EMPTY = "(leer)"
-const DATE_FIELDS = new Set(["missingSince", "usedUpSince"])
+const DATE_FIELDS = new Set(["missingSince", "usedUpSince", "orderedSince"])
 const storedProperties = z.array(propertySchema)
 
 /** A stored value as the page shows it */

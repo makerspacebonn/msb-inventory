@@ -21,6 +21,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as MostViewedRouteImport } from './routes/most-viewed'
 import { Route as PrintersRouteImport } from './routes/printers'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as ShoppingListRouteImport } from './routes/shopping-list'
 import { Route as StatsRouteImport } from './routes/stats'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
@@ -101,6 +102,11 @@ const PrintersRoute = PrintersRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShoppingListRoute = ShoppingListRouteImport.update({
+  id: '/shopping-list',
+  path: '/shopping-list',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StatsRoute = StatsRouteImport.update({
@@ -223,6 +229,7 @@ export interface FileRoutesByFullPath {
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
   '/settings': typeof SettingsRoute
+  '/shopping-list': typeof ShoppingListRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
   '/settings': typeof SettingsRoute
+  '/shopping-list': typeof ShoppingListRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -294,6 +302,7 @@ export interface FileRoutesById {
   '/most-viewed': typeof MostViewedRoute
   '/printers': typeof PrintersRoute
   '/settings': typeof SettingsRoute
+  '/shopping-list': typeof ShoppingListRoute
   '/stats': typeof StatsRoute
   '/users': typeof UsersRoute
   '/api/mcp': typeof ApiMcpRoute
@@ -331,6 +340,7 @@ export interface FileRouteTypes {
     | '/most-viewed'
     | '/printers'
     | '/settings'
+    | '/shopping-list'
     | '/stats'
     | '/users'
     | '/api/mcp'
@@ -366,6 +376,7 @@ export interface FileRouteTypes {
     | '/most-viewed'
     | '/printers'
     | '/settings'
+    | '/shopping-list'
     | '/stats'
     | '/users'
     | '/api/mcp'
@@ -401,6 +412,7 @@ export interface FileRouteTypes {
     | '/most-viewed'
     | '/printers'
     | '/settings'
+    | '/shopping-list'
     | '/stats'
     | '/users'
     | '/api/mcp'
@@ -437,6 +449,7 @@ export interface RootRouteChildren {
   MostViewedRoute: typeof MostViewedRoute
   PrintersRoute: typeof PrintersRoute
   SettingsRoute: typeof SettingsRoute
+  ShoppingListRoute: typeof ShoppingListRoute
   StatsRoute: typeof StatsRoute
   UsersRoute: typeof UsersRoute
   ApiMcpRoute: typeof ApiMcpRoute
@@ -543,6 +556,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shopping-list': {
+      id: '/shopping-list'
+      path: '/shopping-list'
+      fullPath: '/shopping-list'
+      preLoaderRoute: typeof ShoppingListRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stats': {
@@ -719,6 +739,7 @@ const rootRouteChildren: RootRouteChildren = {
   MostViewedRoute: MostViewedRoute,
   PrintersRoute: PrintersRoute,
   SettingsRoute: SettingsRoute,
+  ShoppingListRoute: ShoppingListRoute,
   StatsRoute: StatsRoute,
   UsersRoute: UsersRoute,
   ApiMcpRoute: ApiMcpRoute,

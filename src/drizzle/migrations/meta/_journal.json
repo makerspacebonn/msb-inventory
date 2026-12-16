@@ -169,6 +169,13 @@
       "when": 1797206400960,
       "tag": "0023_changelog_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797378617633,
+      "tag": "0024_item_ordered",
+      "breakpoints": true
     }
   ]
 }

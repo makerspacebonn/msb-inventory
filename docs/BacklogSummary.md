@@ -2,14 +2,13 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**13 open items**
+**12 open items**
 
-## Medium (4)
+## Medium (3)
 
 - [BRIEF-001: Items that require a briefing](./Backlog.md#L1553)
 - [INV-001: Inventory check](./Backlog.md#L1572)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L1591)
-- [STOCK-002: Shopping list for the space](./Backlog.md#L1606)
 
 ## Low (9)
 
@@ -18,7 +17,7 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [PRINT-009: Readable labels on larger rolls](./Backlog.md#L483)
 - [UX-049: One item in several places](./Backlog.md#L904)
 - [UX-064: Product details for barcodes UPCitemdb doesn't know](./Backlog.md#L919)
-- [PROMO-001: Promote items](./Backlog.md#L1625)
-- [WISH-001: Submit purchase wishes](./Backlog.md#L1643)
-- [PRIV-007: Names in the changelog](./Backlog.md#L1991)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L2005)
+- [PROMO-001: Promote items](./Backlog.md#L1633)
+- [WISH-001: Submit purchase wishes](./Backlog.md#L1651)
+- [PRIV-007: Names in the changelog](./Backlog.md#L1999)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L2013)

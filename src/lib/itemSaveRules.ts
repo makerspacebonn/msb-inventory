@@ -2,6 +2,13 @@ import type { Item } from "@/src/app/types"
 
 type Saved = Pick<Item, "locationId" | "missingSince" | "usedUpSince">
 
+/** A consumable that isn't used up needs no order either (STOCK-002) */
+export const NOT_NEEDED = {
+  usedUpSince: null,
+  orderedSince: null,
+  orderedBy: null,
+} as const
+
 /**
  * What saving an item changes beyond what was entered: a new location
  * answers where a missing item is, and only consumables can be used up
@@ -19,7 +26,7 @@ export function withSaveRules<T extends Partial<Item>>(
     ruled.missingSince = null
   }
   if (item.consumable === false && before?.usedUpSince) {
-    ruled.usedUpSince = null
+    Object.assign(ruled, NOT_NEEDED)
   }
   return ruled
 }

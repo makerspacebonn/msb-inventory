@@ -6,7 +6,12 @@ export function reviveItemDates(
   saved: Record<string, unknown>,
 ): Record<string, unknown> {
   const revived = { ...saved }
-  for (const key of ["createdAt", "missingSince", "usedUpSince"]) {
+  for (const key of [
+    "createdAt",
+    "missingSince",
+    "usedUpSince",
+    "orderedSince",
+  ]) {
     const value = revived[key]
     if (typeof value === "string") revived[key] = new Date(value)
   }

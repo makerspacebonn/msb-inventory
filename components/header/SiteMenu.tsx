@@ -40,7 +40,7 @@ export function SiteMenu({
           <MenuIcon className="w-5 h-5" />
         </Button>
       </DialogTrigger>
-      <DialogContent className="top-0 right-0 left-auto h-full w-72 max-w-72 sm:max-w-72 translate-x-0 translate-y-0 content-start rounded-none border-y-0 border-r-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right">
+      <DialogContent className="top-0 right-0 left-auto h-full overflow-y-auto w-72 max-w-72 sm:max-w-72 translate-x-0 translate-y-0 content-start rounded-none border-y-0 border-r-0 data-[state=open]:zoom-in-100 data-[state=closed]:zoom-out-100 data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right">
         <DialogTitle>Menü</DialogTitle>
         <DialogDescription className="sr-only">
           Weitere Seiten und Konto
@@ -74,6 +74,11 @@ export function SiteMenu({
           {canManageLendings && (
             <Link to="/lendings/all" className={linkClass} onClick={close}>
               Alle Ausleihen
+            </Link>
+          )}
+          {isLoggedIn && (
+            <Link to="/shopping-list" className={linkClass} onClick={close}>
+              Einkaufsliste
             </Link>
           )}
           {isLoggedIn && (

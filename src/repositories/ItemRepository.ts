@@ -14,7 +14,12 @@ import {
 } from "drizzle-orm"
 import type { Item, PaginatedResult } from "../app/types"
 import { type Database, db as defaultDb } from "../db"
-import { type ItemInsert, ItemTable, LocationTable } from "../drizzle/schema"
+import {
+  type ItemInsert,
+  ItemTable,
+  LocationTable,
+  UserTable,
+} from "../drizzle/schema"
 import { MAX_FILTER_RESULTS, TEXT_SEARCH_LIMIT } from "../lib/listLimits"
 import { type PhotoDescription, photoSearchTerms } from "../lib/photoMatch"
 import type { Facet, SearchFacets } from "../lib/searchFacets"
@@ -54,9 +59,40 @@ const itemWithLocationName = {
   locationName: LocationTable.name,
 }
 
+/** A used-up consumable on the shopping list (STOCK-002) */
+export type ShoppingItem = Item & {
+  /** Name of who ordered it; null if nobody did or the account has none */
+  orderedByName: string | null
+}
+
 export class ItemRepository {
   /** Pass a transaction to make the calls part of it */
   constructor(private readonly db: Database = defaultDb) {}
+
+  /**
+   * The used-up consumables with who ordered them (STOCK-002), the ones
+   * used up longest first
+   */
+  async shoppingList(): Promise<ShoppingItem[]> {
+    const rows = await this.db
+      .select({
+        item: ItemTable,
+        locationName: LocationTable.name,
+        orderedByName: UserTable.name,
+      })
+      .from(ItemTable)
+      .leftJoin(LocationTable, eq(LocationTable.id, ItemTable.locationId))
+      .leftJoin(UserTable, eq(UserTable.id, ItemTable.orderedBy))
+      .where(
+        and(eq(ItemTable.consumable, true), isNotNull(ItemTable.usedUpSince)),
+      )
+      .orderBy(asc(ItemTable.usedUpSince), asc(ItemTable.id))
+    return rows.map(({ item, locationName, orderedByName }) => ({
+      ...item,
+      locationName,
+      orderedByName,
+    }))
+  }
 
   /**
    * What the list of all items can be narrowed by (UX-073): the most used

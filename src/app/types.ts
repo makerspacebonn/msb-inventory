@@ -29,6 +29,10 @@ export type Item = {
   groups?: ItemGroupRef[]
   /** When it was reported as used up, else null */
   usedUpSince: Date | null
+  /** When someone said they ordered it, else null (STOCK-002) */
+  orderedSince: Date | null
+  /** Who said they ordered it: a user id, else null */
+  orderedBy: string | null
   /** Whether it may leave the space (LEND-002) */
   lendable: boolean
   /** How many days it may be away at most; null: no limit */

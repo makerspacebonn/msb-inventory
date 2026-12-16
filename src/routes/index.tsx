@@ -197,7 +197,7 @@ function MissingOrUsedUp({ attention }: { attention: Attention }) {
   return (
     <HomeSection
       id="home-missing"
-      title="Fehlt oder ist leer"
+      title={usedUp > 0 ? "Fehlt oder ist leer" : "Fehlt"}
       more={
         <span className="flex gap-x-4">
           {missing > 0 && (
@@ -206,9 +206,7 @@ function MissingOrUsedUp({ attention }: { attention: Attention }) {
             </MoreLink>
           )}
           {usedUp > 0 && (
-            <MoreLink to="/items" search={{ q: "ist:leer" }}>
-              {usedUp} leer
-            </MoreLink>
+            <MoreLink to="/shopping-list">Einkaufsliste ({usedUp})</MoreLink>
           )}
         </span>
       }

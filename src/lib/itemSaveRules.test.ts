@@ -20,7 +20,11 @@ describe("withSaveRules", () => {
   })
 
   it.each([
-    ["no longer a consumable", { consumable: false }, { usedUpSince: null }],
+    [
+      "no longer a consumable",
+      { consumable: false },
+      { usedUpSince: null, orderedSince: null, orderedBy: null },
+    ],
     ["still a consumable", { consumable: true }, {}],
     ["saved without saying", {}, {}],
   ])("a used-up item %s", (_, item, expected) => {
