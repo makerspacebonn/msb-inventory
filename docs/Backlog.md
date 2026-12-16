@@ -2438,3 +2438,17 @@ Editing a place is spread over an edit page, a photo button with two different f
 - The photo is a step: cropping with "Übernehmen", or over markers the three replace steps (now with the bottom bar, ending in "Übernehmen"); `updateLocation` takes the marker moves and saves all in one changelog group. The image dialog and the `/image` page are gone (the old link redirects to the edit page's photo step)
 - "Neuer Ort"/"Neuer Unterort" open the page; creating a place inside the item's location picker keeps its inline form, with the same fields and bar
 - Not done: removing a photo (decided 2026-12-16)
+
+
+---
+
+### UX-081: Searching part of a word puts the best matches first
+**Priority:** Medium
+
+**Description:**
+Members often type only the start of a word. A search for "multi" finds the digital multimeters, but they don't come first: items that only mention the word in passing rank above them. Whoever searches with a word start expects the items whose name begins that way at the top. (From IDEAS.md, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] Items whose name contains a word starting with the searched text come before items that only have it in other fields
+- [ ] "multi" lists the digital multimeters at the top
+- [ ] Searching whole words ranks as before
