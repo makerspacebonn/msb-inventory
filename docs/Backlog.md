@@ -1546,6 +1546,35 @@ To give an item back, a member has to find it in the app first. When bringing se
 
 ---
 
+### LEND-012: Lendings show up in the Discord channel
+**Priority:** Low · **Size:** S
+
+**Description:**
+Members only see what is lent out if they look in the inventory. Lendings and returns should be posted automatically to a Discord channel, so everyone knows what is away and when it comes back.
+
+**Acceptance Criteria:**
+- [ ] An admin can set the Discord channel's webhook; without one, nothing is posted
+- [ ] When an item is lent, or a lending is announced, a post shows the item name with a link, the borrower and the period
+- [ ] When an item is returned, a short post says it is back
+- [ ] A failed post doesn't block or undo the lending or return
+
+---
+
+### LEND-013: Reserve an item for use in the space
+**Priority:** Low · **Size:** M
+
+**Description:**
+Some things are used in the space rather than taken home, e.g. a laser or a sewing machine for an evening. Members should be able to reserve any item for a period, like a lending, except that the item stays in the space.
+
+**Acceptance Criteria:**
+- [ ] Any item can be reserved for a period with start and end
+- [ ] The item page shows upcoming reservations; "Meine Ausleihen" lists your own
+- [ ] Reservations and lendings of the same item can't overlap
+- [ ] A reserved item isn't shown as lent out; it stays at its location
+- [ ] The member or a lending admin can call a reservation off
+
+---
+
 ## Briefings
 
 Machines and tools that may only be used after a briefing.
@@ -1623,6 +1652,21 @@ Used-up consumables can be listed with a search filter, but whoever goes shoppin
 - "Rückgängig" after a refill: `undoRefill` restores dates and orderer, only while it is the item's last change and by the same person (`refillUndone`, unit tested); members can't undo changes otherwise
 - Home page: used-up items only for members and only while not ordered, with "Einkaufsliste (N)"; visitors see "Fehlt" only
 - The phone menu scrolls now; `useSaveAndReload` takes toast options for the undo button
+
+---
+
+### STOCK-003: Note what to reorder
+**Priority:** Medium · **Size:** S–M
+
+**Description:**
+Whoever reports a consumable as used up often knows exactly what is needed ("blaues PLA, 2 Rollen") or where to get it, but the "Nachbestellen" button only records that it is empty. The person going shopping then has to guess. Reporting should optionally take a short comment and a shop link. Related to UX-017 (report an item as used up) and STOCK-002 (shopping list).
+
+**Acceptance Criteria:**
+- [ ] When reporting "Nachbestellen", a short comment and a shop link can optionally be added; reporting without them still takes one click
+- [ ] The comment shows on the shopping list entry and on the item page while the item is used up
+- [ ] A shop link given here is kept as one of the item's sources and is shown like the existing shop links
+- [ ] Refilling the item clears the comment
+- [ ] The comment is recorded in the changelog
 
 ---
 
