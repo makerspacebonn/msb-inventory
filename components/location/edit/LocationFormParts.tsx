@@ -145,7 +145,7 @@ export function EditorForm({
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto -mb-4 flex min-h-[calc(100dvh-var(--app-bar-height)-1rem)] max-w-128 flex-col">
+    <StepPage>
       <h1 className="text-2xl font-bold mb-6">{title}</h1>
       <div className="space-y-6 pb-6">{children}</div>
       <ActionBarFrame>
@@ -156,6 +156,18 @@ export function EditorForm({
           {saveLabel}
         </Button>
       </ActionBarFrame>
+    </StepPage>
+  )
+}
+
+/**
+ * A step of the page, as tall as the screen, so its bar sits at the bottom
+ * even when the content is short
+ */
+export function StepPage({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto -mb-4 flex min-h-[calc(100dvh-var(--app-bar-height)-1rem)] max-w-128 flex-col">
+      {children}
     </div>
   )
 }

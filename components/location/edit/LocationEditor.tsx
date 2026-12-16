@@ -3,7 +3,7 @@ import { ConfirmDialog } from "@components/ConfirmDialog"
 import { MyCropper } from "@components/form/MyCropper"
 import { ReplaceImageSteps } from "@components/location/ReplaceImageSteps"
 import { Button } from "@components/ui/button"
-import type { Location } from "@server/app/types"
+import type { Location, ParentLocationMarker } from "@server/app/types"
 import { hasImage } from "@server/app/types"
 import { useBlocker, useNavigate } from "@tanstack/react-router"
 import { ChevronLeftIcon } from "lucide-react"
@@ -21,6 +21,7 @@ import {
   NameField,
   PhotoSection,
   PlacementSection,
+  StepPage,
 } from "./LocationFormParts"
 import { PickParentStep } from "./PickParentStep"
 import { PlaceMarkerStep } from "./PlaceMarkerStep"
@@ -64,17 +65,7 @@ export function LocationEditor({
   const [name, setName] = useState(before.name)
   const [description, setDescription] = useState(before.description)
   const [image, setImage] = useState<NewImage | null>(null)
-  const move = useMoveLocation(
-    edited?.id,
-    {
-      parentPath:
-        subject.kind === "edit"
-          ? subject.locationPath.slice(0, -1)
-          : subject.parentPath,
-      marker: before.marker,
-    },
-    steps,
-  )
+  const move = useMoveLocation(edited?.id, before, steps)
   const { placement, parent } = move
   const [saving, setSaving] = useState(false)
 
@@ -85,14 +76,7 @@ export function LocationEditor({
     marker: placement.marker,
     image: image?.data ?? null,
   })
-  // Set once saved, so going to the place isn't asked about
-  const done = useRef(false)
-  const blocker = useBlocker({
-    shouldBlockFn: ({ current, next }) =>
-      changed && !done.current && current.pathname !== next.pathname,
-    enableBeforeUnload: () => changed && !done.current,
-    withResolver: true,
-  })
+  const guard = useUnsavedGuard(changed)
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: only on opening
   useEffect(() => {
@@ -105,25 +89,14 @@ export function LocationEditor({
   const save = async () => {
     setSaving(true)
     try {
-      const where = {
+      const fields = {
         name,
         description,
         parentId: parent?.id ?? null,
         parentLocationMarker: placement.marker,
       }
-      const id = edited
-        ? (
-            await updateLocation({
-              data: {
-                id: edited.id,
-                ...where,
-                image: image?.data,
-                markers: image?.markers,
-              },
-            })
-          ).id
-        : (await createLocation({ data: { ...where, image: image?.data } })).id
-      done.current = true
+      const id = await saveLocation(edited, fields, image)
+      guard.saved()
       toast.success(edited ? "Ort gespeichert" : "Ort angelegt")
       await leave(id)
     } catch (error) {
@@ -214,25 +187,81 @@ export function LocationEditor({
   return (
     <>
       {view}
-      <ConfirmDialog
-        title="Änderungen verwerfen?"
-        description="Was du hier eingegeben hast, ist noch nicht gespeichert."
-        confirmLabel="Verwerfen"
-        cancelLabel="Weiter bearbeiten"
-        open={blocker.status === "blocked"}
-        onOpenChange={(open) => {
-          if (!open && blocker.status === "blocked") blocker.reset()
-        }}
-        onConfirm={() => {
-          if (blocker.status === "blocked") blocker.proceed()
-        }}
-      />
+      <DiscardChangesDialog blocker={guard.blocker} />
     </>
   )
 }
 
+/** Saves the place, a changed one or a new one, and returns its id */
+async function saveLocation(
+  edited: Location | null,
+  fields: {
+    name: string
+    description: string
+    parentId: number | null
+    parentLocationMarker: ParentLocationMarker | null
+  },
+  image: NewImage | null,
+): Promise<number> {
+  if (!edited)
+    return (await createLocation({ data: { ...fields, image: image?.data } }))
+      .id
+  const data = {
+    id: edited.id,
+    ...fields,
+    image: image?.data,
+    markers: image?.markers,
+  }
+  return (await updateLocation({ data })).id
+}
+
+/**
+ * Asks before leaving the page while something isn't saved; moving between
+ * its steps stays on the page and isn't asked about
+ */
+function useUnsavedGuard(changed: boolean) {
+  // Set once saved, so going to the place isn't asked about
+  const done = useRef(false)
+  const blocker = useBlocker({
+    shouldBlockFn: ({ current, next }) =>
+      changed && !done.current && current.pathname !== next.pathname,
+    enableBeforeUnload: () => changed && !done.current,
+    withResolver: true,
+  })
+  return {
+    blocker,
+    saved: () => {
+      done.current = true
+    },
+  }
+}
+
+function DiscardChangesDialog({
+  blocker,
+}: {
+  blocker: ReturnType<typeof useUnsavedGuard>["blocker"]
+}) {
+  return (
+    <ConfirmDialog
+      title="Änderungen verwerfen?"
+      description="Was du hier eingegeben hast, ist noch nicht gespeichert."
+      confirmLabel="Verwerfen"
+      cancelLabel="Weiter bearbeiten"
+      open={blocker.status === "blocked"}
+      onOpenChange={(open) => {
+        if (!open && blocker.status === "blocked") blocker.reset()
+      }}
+      onConfirm={() => {
+        if (blocker.status === "blocked") blocker.proceed()
+      }}
+    />
+  )
+}
+
 /** What the page starts with */
-function startingDraft(subject: EditorSubject): LocationDraft {
+function startingDraft(
+  subject: EditorSubject,
+): LocationDraft & { parentPath: Location[] } {
   if (subject.kind === "create")
     return {
       name: "",
@@ -283,7 +312,7 @@ function PhotoStep({
     )
   }
   return (
-    <div className="mx-auto -mb-4 flex min-h-[calc(100dvh-var(--app-bar-height)-1rem)] max-w-128 flex-col">
+    <StepPage>
       <div className="flex items-center gap-2 mb-4">
         <Button variant="ghost" size="sm" onClick={onCancel}>
           <ChevronLeftIcon className="w-4 h-4 mr-1" />
@@ -306,6 +335,6 @@ function PhotoStep({
           Übernehmen
         </Button>
       </ActionBarFrame>
-    </div>
+    </StepPage>
   )
 }
