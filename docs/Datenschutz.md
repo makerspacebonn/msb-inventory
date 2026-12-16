@@ -1,6 +1,6 @@
 # Personenbezogene Daten im MSB Inventar
 
-Stand: 9. Dezember 2026 (zuerst 8. November 2026). Grundlage für die Datenschutzerklärung des MakerSpace Bonn e.V. (DSGVO): welche personenbezogenen Daten die Inventar-App speichert, wozu, wer sie sieht und wie lange sie bleiben. Abschnitt 5 nennt, was der Verein noch entscheiden oder ergänzen muss; Abschnitt 6 ist ein Textvorschlag zum Übernehmen.
+Stand: 16. Dezember 2026 (zuerst 8. November 2026). Grundlage für die Datenschutzerklärung des MakerSpace Bonn e.V. (DSGVO): welche personenbezogenen Daten die Inventar-App speichert, wozu, wer sie sieht und wie lange sie bleiben. Abschnitt 5 nennt, was der Verein noch entscheiden oder ergänzen muss; Abschnitt 6 ist ein Textvorschlag zum Übernehmen.
 
 **Betrieb:** Die App läuft unter zeug.makerspacebonn.de auf einem privat betriebenen Server bei DigitalOcean im Rechenzentrum in Frankfurt am Main (Region FRA1, bestätigt 30.11.2026). Der Betrieb erfolgt im Auftrag des Vereins; dafür gibt es einen Auftragsverarbeitungsvertrag zwischen Verein und Betreiber. Die Daten gehören dem Verein. DigitalOcean ist ein US-Unternehmen; ein Zugriff aus den USA ist nicht ausgeschlossen. Grundlage dafür sind das EU-US Data Privacy Framework bzw. Standardvertragsklauseln (wie im Auftragsverarbeitungsvertrag beschrieben).
 
@@ -32,11 +32,13 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
   Seit 08.12.2026 lässt sich einstellen, welche KI-Modelle die App nutzt (`AI_MODELS`, siehe [AI.md](AI.md)). Antwortet eines nicht, geht dasselbe Foto an das nächste in der Liste. Dieser Abschnitt und der Textvorschlag gelten, solange nur Gemini eingestellt ist; mit anderen Modellen müssen alle eingestellten Anbieter hier genannt werden.
 - **Login-Dienst des Vereins (Kanidm):** Bei der Anmeldung übermittelt er Name, E-Mail-Adresse, Profilbild und Gruppen an die App. Die Gruppen entscheiden, ob jemand Admin ist; sie werden nicht gespeichert, nur die Rolle.
 - **E-Mail-Server des Vereins (seit 13.12.2026, nur wenn eingerichtet):** Erinnerungen an Rückgaben gehen per E-Mail an die Person, die ausgeliehen hat (am Tag vor dem Ende und jeden Tag, solange es überfällig ist), bei Externen nur, wenn sie eine E-Mail-Adresse angegeben haben. Alle mit dem Recht, Ausleihen zu verwalten, bekommen an Tagen mit Überfälligem eine Übersicht mit Item, Name der Person und Fälligkeit. Die E-Mails enthalten den Namen des Items und einen Link darauf.
+- **Discord (seit 16.12.2026, nur wenn ein Admin einen Webhook eingetragen hat):** Jede Ausleihe wird ab ihrem Beginn in einem Discord-Kanal des Vereins gepostet: Name und Foto des Items mit Link (das Foto wird mit dem Post zu Discord hochgeladen), Zeitraum, bei mehreren zusammen wofür, und „an Externe“, wenn sie an jemanden ohne Konto ging. Nie, wer ausleiht. Bei der Rückgabe wird der Post gelöscht und ein kurzer Post „Wieder da“ gesendet, den die App nach 7 Tagen löscht. Angekündigte Ausleihen werden erst gepostet, wenn sie beginnen. Discord ist ein US-Unternehmen; wer den Kanal sehen kann, regelt der Verein in Discord.
 - **Etikettendrucker:** Druckaufträge enthalten Name und QR-Code eines Items oder einer Location, keine Angaben zu Personen.
 
 ## 3. Cookies und Speicher im Browser
 
 - **Anmelde-Cookies** (`better-auth.session_token` und, für 5 Minuten zwischengespeichert, `better-auth.session_data` mit Name und E-Mail-Adresse): nur nach der Anmeldung, technisch nötig, um angemeldet zu bleiben. Signiert, damit sie nicht gefälscht werden können.
+- **„Kurz mithelfen“ ausgeblendet** (`msb-home-help-hidden`, seit 16.12.2026): nur nach Klick auf „Ausblenden“ auf der Startseite, merkt sich das für 7 Tage auf diesem Gerät. Enthält keine Angaben zu Personen.
 - **Lokaler Speicher des Browsers:** zuletzt benutzte Locations, Bogenart und Druckerkorrektur für den Etikettendruck (je Drucker verschieden, daher pro Gerät) sowie die zum Ausleihen gesammelten Items (nur ihre Nummern, seit 13.12.2026). Bleibt auf dem Gerät, enthält keine Angaben zu Personen. Die Auswahl der Etiketten selbst liegt seit 27.11.2026 auf dem Server (siehe Etikettenbogen in Abschnitt 1).
 - **Kamera beim Zurückgeben per Scan (seit 13.12.2026):** nur nach Erlaubnis im Browser; das Kamerabild wird nur im Browser nach Etiketten durchsucht, nicht gespeichert und nicht verschickt. Zum Server geht nur, welche Items zurückkommen.
 - Keine Tracking- oder Werbe-Cookies, keine Analyse-Dienste, keine eingebundenen Inhalte anderer Anbieter (Schriften, Skripte, Karten).
@@ -78,8 +80,10 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 >
 > Fotos von Gegenständen können zur automatischen Beschreibung und für die Suche per Foto an Google (Gemini) übermittelt werden. Dabei werden keine Angaben zu Personen übermittelt. Wir nutzen einen bezahlten Zugang, bei dem Google die Fotos in unserem Auftrag verarbeitet und nicht zur Verbesserung eigener Dienste verwendet; zum Schutz vor Missbrauch speichert Google sie für begrenzte Zeit. Die Verarbeitung kann auch außerhalb der EU erfolgen, z.B. in den USA (Grundlage: EU-US Data Privacy Framework bzw. Standardvertragsklauseln).
 >
+> Ausleihen werden in unserem Discord-Kanal gepostet, mit Gegenstand, Foto und Zeitraum, aber ohne Namen der ausleihenden Person. Nach der Rückgabe wird der Post gelöscht; der Hinweis auf die Rückgabe nach 7 Tagen.
+>
 > Bei jedem Zugriff, auch ohne Anmeldung, protokolliert der Server Zeitpunkt, IP-Adresse, aufgerufene Adresse (bei Suchen mit dem Suchbegriff) und Browser. Bei Fehlern können die Protokolle in Einzelfällen auch Inhalte aus dem Inventar oder Kontodaten enthalten. Sie dienen nur dem sicheren Betrieb und der Fehlerbehebung und werden nach etwa 14 Tagen gelöscht.
 >
-> Die App setzt nur technisch notwendige Cookies für die Anmeldung, keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten. Sie werden nach 90 Tagen gelöscht, bis auf die jeweils neuesten drei.
+> Die App setzt nur technisch notwendige Cookies für die Anmeldung und eines, das sich eine ausgeblendete Hinweisbox merkt; keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten. Sie werden nach 90 Tagen gelöscht, bis auf die jeweils neuesten drei.
 >
 > *[Speicherdauer, Rechtsgrundlage und Ansprechpartner ergänzen, siehe Abschnitt 5.]*

@@ -11,11 +11,12 @@ import {
 } from "@tanstack/react-start/server"
 import { db } from "./db"
 import { backupsDir, removeExpiredBackups } from "./lib/backupCleanup"
+import { syncDiscordNow } from "./lib/discordSync"
 import { log } from "./lib/log"
 import { smtpMailer } from "./lib/mailer"
 import { sendReminders } from "./lib/reminderJob"
 import { withRequestLog } from "./lib/requestLog"
-import { DAY, HOUR, scheduleEvery } from "./lib/schedule"
+import { DAY, HOUR, MINUTE, scheduleEvery } from "./lib/schedule"
 import { NONCE_HEADER, newNonce, securityHeaders } from "./lib/securityHeaders"
 import { serverConfig } from "./lib/serverConfig"
 import { removeExpiredSessions } from "./lib/sessionCleanup"
@@ -31,6 +32,11 @@ checkSettings(process.env, import.meta.env.PROD)
 const cleanUps = [
   scheduleEvery(DAY, "Removed expired sessions", (now) =>
     removeExpiredSessions(new UserRepository(), now),
+  ),
+  // Lendings in the Discord channel (LEND-012): announced ones once they
+  // start, returns posted a week ago deleted, and what failed tried again
+  scheduleEvery(5 * MINUTE, "Brought the Discord channel up to date", () =>
+    syncDiscordNow(),
   ),
   // Not on a developer's machine: the files there are theirs to delete
   ...(import.meta.env.PROD

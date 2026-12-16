@@ -63,6 +63,10 @@ export const EXCLUDED_TABLES = {
     "What admins set for this installation (PRIV-009): a restore of inventory data mustn't change who sees locations",
   access_tokens:
     "Members' tokens for AI assistants (AI-006): access, not inventory data; a backup mustn't carry them elsewhere",
+  discord_webhook:
+    "The Discord webhook (LEND-012) lets anyone post to the channel: access, not inventory data",
+  discord_posts:
+    "Which Discord messages show which lendings (LEND-012): belongs to the webhook, which isn't backed up either",
 } as const
 
 export interface BackupTables {

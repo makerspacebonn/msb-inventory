@@ -176,6 +176,13 @@
       "when": 1797378617633,
       "tag": "0024_item_ordered",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797426106311,
+      "tag": "0025_discord_posts",
+      "breakpoints": true
     }
   ]
 }

@@ -1546,17 +1546,23 @@ To give an item back, a member has to find it in the app first. When bringing se
 
 ---
 
-### LEND-012: Lendings show up in the Discord channel
+### LEND-012: Lendings show up in the Discord channel ✅ COMPLETED 2026-12-16
 **Priority:** Low · **Size:** S
 
 **Description:**
 Members only see what is lent out if they look in the inventory. Lendings and returns should be posted automatically to a Discord channel, so everyone knows what is away and when it comes back.
 
 **Acceptance Criteria:**
-- [ ] An admin can set the Discord channel's webhook; without one, nothing is posted
-- [ ] When an item is lent, or a lending is announced, a post shows the item name with a link, the borrower and the period
-- [ ] When an item is returned, a short post says it is back
-- [ ] A failed post doesn't block or undo the lending or return
+- [x] An admin can set the Discord channel's webhook; without one, nothing is posted
+- [x] When an item is lent, a post shows the item name with a link, its photo and the period; not the borrower, and announcements only once they start (decided 2026-12-16)
+- [x] When an item is returned, a short post says it is back
+- [x] A failed post doesn't block or undo the lending or return
+
+**Implementation notes:**
+- Decided 2026-12-16: no borrower name, externals show as "an Externe"; items lent together share one post; a return deletes the lending post and posts "Wieder da" (without photo), deleted after 7 days; a partial return edits the group's post
+- A reconciliation job: `planDiscord` (pure, `discordPosts.ts`) compares current lendings with the stored posts (`discord_posts`) and `syncDiscord` (`discordJob.ts`) runs the steps; it runs after each lending action and every 5 minutes, one run at a time per process (`oneAtATime`, `processQueue`), so a failed post is retried later
+- Photos (up to 4, 600 px JPEG) are uploaded as attachments (multipart), since the app's image URLs aren't reachable from Discord in dev
+- The webhook URL (`discord_webhook`) is never sent to the browser; only https Discord webhook addresses are accepted. Both tables stay out of backups
 
 ---
 

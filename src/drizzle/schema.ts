@@ -19,6 +19,7 @@ import {
   serial,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core"
@@ -513,3 +514,49 @@ export const SentReminderTable = pgTable("sent_reminders", {
   key: varchar("key", { length: 100 }).primaryKey(),
   sentAt: timestamp("sent_at").notNull(),
 })
+
+/**
+ * The Discord channel's webhook that lendings are posted to (LEND-012).
+ * Apart from the settings: it lets anyone post, so it stays out of the
+ * changelog and the backups
+ */
+export const DiscordWebhookTable = pgTable(
+  "discord_webhook",
+  {
+    id: integer("id").primaryKey().default(1),
+    url: text("url").notNull(),
+    updatedAt: timestamp("updated_at").notNull(),
+  },
+  (table) => [check("discord_webhook_single_row", sql`${table.id} = 1`)],
+)
+
+export const DISCORD_POST_KINDS = ["lending", "return"] as const
+
+/**
+ * What is posted in the Discord channel (LEND-012): one post per lending,
+ * or per items lent together, while they are away (`groupKey`, the
+ * lendings it lists, its text and photos as sent); and the posts saying things are
+ * back, until they are deleted (`deleteAt`)
+ */
+export const DiscordPostTable = pgTable(
+  "discord_posts",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    kind: varchar("kind", { length: 10, enum: DISCORD_POST_KINDS }).notNull(),
+    messageId: varchar("message_id", { length: 30 }).notNull(),
+    groupKey: varchar("group_key", { length: 50 }),
+    lendingIds: integer("lending_ids").array().notNull().default(sql`'{}'`),
+    content: text("content").notNull(),
+    photos: text("photos").array().notNull().default(sql`'{}'`),
+    deleteAt: timestamp("delete_at"),
+  },
+  (t) => [
+    uniqueIndex("idx_discord_posts_group").on(t.groupKey),
+    check(
+      "discord_posts_kind_fields",
+      sql`(${t.kind} = 'lending') = (${t.groupKey} IS NOT NULL AND ${t.deleteAt} IS NULL)`,
+    ),
+  ],
+)
+
+export type DiscordPostSelect = InferSelectModel<typeof DiscordPostTable>

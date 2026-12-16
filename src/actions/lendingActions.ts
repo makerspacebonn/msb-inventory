@@ -12,6 +12,7 @@ import {
   TAKEN,
   together,
 } from "@/src/lib/lending"
+import { log } from "@/src/lib/log"
 import {
   authGuardMiddleware,
   lendingAdminGuardMiddleware,
@@ -36,6 +37,19 @@ const momentSchema = z.string().max(20)
 
 /** The lendings recorded together (LEND-006) */
 const togetherSchema = z.object({ together: z.uuid() })
+
+/**
+ * Shows the change in the Discord channel, if there is one (LEND-012),
+ * without waiting: a failed post never holds up or undoes the lending
+ */
+async function postToDiscord(): Promise<void> {
+  try {
+    const { kickDiscordSync } = await import("@/src/lib/discordSync")
+    kickDiscordSync()
+  } catch (error) {
+    log.error("Posting lendings to Discord failed", { error })
+  }
+}
 
 const ENDED = "Diese Ausleihe ist schon beendet."
 const ALL_ENDED = "Diese Ausleihen sind schon beendet."
@@ -112,6 +126,7 @@ async function lendTogether(
   if (!result.ok) {
     throw takenError(namesOf(items, result.taken), itemIds.length > 1)
   }
+  await postToDiscord()
 }
 
 /** All the wanted items, each one that may leave the space (LEND-002) */
@@ -230,6 +245,7 @@ export const returnItem = createServerFn({ method: "POST" })
     if (!ended) {
       throw new AppError("NOT_FOUND", "Du hast dieses Item nicht ausgeliehen.")
     }
+    await postToDiscord()
   })
 
 const scannedSchema = z.object({
@@ -248,6 +264,7 @@ async function endScanned(
     new Date(),
   )
   if (ended === 0) throw new AppError("NOT_FOUND", none)
+  await postToDiscord()
   return { ended }
 }
 
@@ -305,6 +322,7 @@ export const changeLendingDue = createServerFn({ method: "POST" })
       now,
     )
     await failUnlessChanged(change, { gone: ENDED, several: false })
+    await postToDiscord()
   })
 
 /** Moves the end of everything lent together, all or none (LEND-009) */
@@ -320,6 +338,7 @@ export const changeTogetherDue = createServerFn({ method: "POST" })
       now,
     )
     await failUnlessChanged(change, { gone: ALL_ENDED, several: true })
+    await postToDiscord()
   })
 
 /** The new end a lending admin chose, with no upper limit */
@@ -362,6 +381,7 @@ export const endLending = createServerFn({ method: "POST" })
     if (!(await new LendingRepository().end(lendingId, new Date()))) {
       throw new AppError("NOT_FOUND", ENDED)
     }
+    await postToDiscord()
   })
 
 /**
@@ -380,6 +400,7 @@ export const returnTogether = createServerFn({ method: "POST" })
     if (ended === 0) {
       throw new AppError("NOT_FOUND", ALL_ENDED)
     }
+    await postToDiscord()
   })
 
 /** Calls off everything announced together in one step (LEND-008) */

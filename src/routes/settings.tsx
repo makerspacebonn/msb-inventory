@@ -1,7 +1,11 @@
+import { DiscordWebhookSetting } from "@components/DiscordWebhookSetting"
 import { SynonymGroups } from "@components/SynonymGroups"
 import { VisitorLocationsSwitch } from "@components/VisitorLocationsSwitch"
 import { createFileRoute } from "@tanstack/react-router"
-import { fetchSettings } from "@/src/actions/settingsActions"
+import {
+  fetchDiscordWebhook,
+  fetchSettings,
+} from "@/src/actions/settingsActions"
 import { fetchSynonymGroups } from "@/src/actions/synonymActions"
 import { requireAdmin } from "@/src/lib/access"
 import { titleHead } from "@/src/lib/pageTitle"
@@ -10,18 +14,19 @@ import { titleHead } from "@/src/lib/pageTitle"
 export const Route = createFileRoute("/settings")({
   beforeLoad: ({ context }) => requireAdmin(context),
   loader: async () => {
-    const [settings, synonyms] = await Promise.all([
+    const [settings, synonyms, discord] = await Promise.all([
       fetchSettings(),
       fetchSynonymGroups(),
+      fetchDiscordWebhook(),
     ])
-    return { settings, synonyms }
+    return { settings, synonyms, discord }
   },
   head: () => titleHead("Einstellungen"),
   component: SettingsPage,
 })
 
 function SettingsPage() {
-  const { settings, synonyms } = Route.useLoaderData()
+  const { settings, synonyms, discord } = Route.useLoaderData()
   return (
     <div className="mx-auto grid max-w-128 gap-6">
       <h1 className="text-2xl font-bold">Einstellungen</h1>
@@ -42,6 +47,15 @@ function SettingsPage() {
           Synonyme in der Suche
         </h2>
         <SynonymGroups groups={synonyms} />
+      </section>
+      <section
+        aria-labelledby="settings-discord"
+        className="grid gap-3 rounded-xl border bg-card p-4"
+      >
+        <h2 id="settings-discord" className="text-lg font-semibold">
+          Ausleihen in Discord
+        </h2>
+        <DiscordWebhookSetting set={discord.set} />
       </section>
     </div>
   )
