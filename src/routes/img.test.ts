@@ -21,6 +21,11 @@ const locationAccess = vi.hoisted(() => ({ allowed: true }))
 vi.mock("@/src/lib/locationAccess", () => ({
   seesLocations: async () => locationAccess.allowed,
 }))
+// The real session check loads better-auth and the database client: cold,
+// under the full parallel suite, that took over 5 s
+vi.mock("@/src/lib/sessionAccess", () => ({
+  sessionAccess: async () => ({ isLoggedIn: false }),
+}))
 
 beforeAll(async () => {
   root = path.join(tmp, "img")
