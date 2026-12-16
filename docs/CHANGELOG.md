@@ -4,6 +4,11 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16 (release 0.19.1)
+
+### Fixed
+- **UX-058: "Kurz mithelfen" stays hidden without flashing** - Once closed, the section no longer shows briefly when the home page loads; it comes back after seven days
+
 ## 2026-12-16 (release 0.19.0)
 
 ### Added
