@@ -1210,6 +1210,49 @@ People call the same thing by different names: Schraubenzieher and Schraubendreh
 
 ---
 
+### UX-082: Consumables can be told apart
+**Priority:** Medium · **Size:** S
+
+**Description:**
+Whether an item is a consumable (glue, screws, filament) only shows through its "Nachbestellen" button, which visitors don't see. Members looking for something to use up, or checking what may need reordering, can't tell consumables from tools at a glance. (From IDEAS.md, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] The item page says that an item is a consumable, for visitors too
+- [ ] Search results and item lists mark consumables
+- [ ] The search can be limited to consumables
+- [ ] Works at 375 px without crowding the tiles
+
+**Design:** direction A "Etikett" chosen 2026-12-16: an angular label in blue on mint with a refill icon, "Verbrauchsmaterial" on the item page, "Verbrauch" on tiles and rows; statuses keep their round pills ([canvas](https://claude.ai/artifact/6PhgxNgcbnconVHv7sqAqf))
+
+---
+
+### UX-083: Places show up in the search
+**Priority:** Medium · **Size:** M
+
+**Description:**
+The search field finds items only. Whoever looks for a place ("Werkbank", "Regal 3", "Lasercutter-Ecke") has to go through the location tree instead. Places should be found from the same search field. (From IDEAS.md, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] Searching a place's name shows that place among the results, set apart from items and with its path
+- [ ] Choosing it opens the place's page
+- [ ] Items still come first when the text matches items better
+- [ ] Works the same in the header search and on the search page, also at 375 px
+
+---
+
+### UX-084: The logo in the header works as a link across its whole width
+**Priority:** Low · **Size:** S
+
+**Description:**
+On wider screens the header shows the logo with the text "MakerSpace Bonn". Clicking on the text part selects it instead of going to the home page, and the pointer doesn't turn into a hand there, so it doesn't look like a link. (From IDEAS.md, 2026-12-16.)
+
+**Acceptance Criteria:**
+- [ ] The whole logo, cube and text, leads to the home page and shows the link pointer
+- [ ] Clicking the logo doesn't select its text
+- [ ] On phones, the cube alone still leads home
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.
