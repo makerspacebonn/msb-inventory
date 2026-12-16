@@ -1244,16 +1244,20 @@ The search field finds items only. Whoever looks for a place ("Werkbank", "Regal
 
 ---
 
-### UX-084: The logo in the header works as a link across its whole width
+### UX-084: The logo in the header works as a link across its whole width ✅ COMPLETED 2026-12-16
 **Priority:** Low · **Size:** S
 
 **Description:**
 On wider screens the header shows the logo with the text "MakerSpace Bonn". Clicking on the text part selects it instead of going to the home page, and the pointer doesn't turn into a hand there, so it doesn't look like a link. (From IDEAS.md, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] The whole logo, cube and text, leads to the home page and shows the link pointer
-- [ ] Clicking the logo doesn't select its text
-- [ ] On phones, the cube alone still leads home
+- [x] The whole logo, cube and text, leads to the home page and shows the link pointer
+- [x] Clicking the logo doesn't select its text
+- [x] On phones, the cube alone still leads home
+
+**Implementation notes:**
+- Seen in Safari only; Chrome and Playwright's WebKit already behaved. The logo link has `cursor-pointer select-none`, its pictures `pointer-events-none` and `draggable={false}`, so clicks land on the link itself; the wide logo has its width and height set
+- E2E: `header-logo.spec.ts` double-clicks the end of the text (Chromium, so it guards the fix rather than reproducing the Safari bug)
 
 ---
 

@@ -242,19 +242,27 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
               roles, as on the bar's background */}
           <header className="dark sticky top-0 z-40 flex h-(--app-bar-height) flex-col justify-center bg-sidebar text-sidebar-foreground py-1 px-4 border-b border-sidebar-border">
             <div className="flex flex-row items-center gap-1 md:gap-4">
+              {/* The pictures let clicks through to the link and can't be
+                  dragged or selected: in Safari the wide logo's text part
+                  got selected and showed no link pointer (UX-084) */}
               <Link
                 to="/"
-                className="flex size-11 flex-shrink-0 items-center md:w-auto"
+                draggable={false}
+                className="flex size-11 flex-shrink-0 cursor-pointer select-none items-center md:w-auto"
               >
                 <img
                   src="/img/msb-cube.png"
                   alt="MakerSpace Bonn"
-                  className="h-8 w-auto md:hidden"
+                  draggable={false}
+                  className="pointer-events-none h-8 w-auto md:hidden"
                 />
                 <img
                   src="/img/msb-logo-negativ.png"
                   alt="MakerSpace Bonn"
-                  className="hidden h-6 w-auto md:block"
+                  width={1059}
+                  height={160}
+                  draggable={false}
+                  className="pointer-events-none hidden h-6 w-auto md:block"
                 />
               </Link>
               <nav
