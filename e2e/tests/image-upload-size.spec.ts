@@ -42,6 +42,7 @@ test("a detailed photo as location image stays under the upload limit", async ({
   const name = uniqueName("Volles Regal")
   await page.getByRole("button", { name: "Neuer Ort" }).click()
   await page.getByLabel("Name").fill(name)
+  await page.getByRole("button", { name: "Foto hinzufügen" }).click()
   await page
     .getByLabel("Bild auswählen")
     .setInputFiles({ name: "regal.jpg", mimeType: "image/jpeg", buffer: photo })
@@ -49,11 +50,12 @@ test("a detailed photo as location image stays under the upload limit", async ({
   await expect(cropper.getByRole("button", { name: "Nutzen" })).toBeEnabled()
   await cropper.getByRole("button", { name: "Nutzen" }).click()
   await expect(cropper).toBeHidden()
+  await page.getByRole("button", { name: "Übernehmen" }).click()
 
   const saved = page.waitForRequest(
     (r) => r.method() === "POST" && r.url().includes("/_serverFn/"),
   )
-  await page.getByRole("button", { name: "Erstellen" }).click()
+  await page.getByRole("button", { name: "Anlegen" }).click()
   const request = await saved
   expect(request.postDataBuffer()?.length ?? 0).toBeLessThan(PROXY_LIMIT_BYTES)
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()

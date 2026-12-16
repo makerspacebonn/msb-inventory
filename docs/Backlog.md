@@ -2420,14 +2420,21 @@ Standing at a box, there is no way to put an item into it: one has to open the i
 
 ---
 
-### UX-080: Edit a place in one go
+### UX-080: Edit a place in one go ✅ COMPLETED 2026-12-16
 **Priority:** Medium
 
 **Description:**
 Editing a place is spread over an edit page, a photo button with two different flows and per-sublocation markers. The create form has the photo, the edit form doesn't. Save buttons sit at the end of long pages, and the phone's back gesture leaves the whole flow and drops what was entered without asking. (From the location review, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] Name, description, parent and photo of a place are edited on one page
-- [ ] Saving is within reach of the thumb on a phone
-- [ ] Back goes one step back; leaving with unsaved changes asks first
-- [ ] Creating, editing and the photo steps look and behave the same
+- [x] Name, description, parent and photo of a place are edited on one page
+- [x] Saving is within reach of the thumb on a phone
+- [x] Back goes one step back; leaving with unsaved changes asks first
+- [x] Creating, editing and the photo steps look and behave the same
+
+**Implementation notes:**
+- `LocationEditor` (`components/location/edit/`) serves `/locations/$id/edit` and the new `/locations/new?in=<parent>`; one "Speichern"/"Anlegen" saves name, description, place, marker and photo together, in a bar at the bottom (`EditorForm`, `ActionBarFrame`)
+- Steps (choosing the parent, marking, the photo) are history entries via `useStepHistory` (`?step=n`); leaving with changes asks "Änderungen verwerfen?" (`useBlocker`; `hasChanges` in `src/lib/locationDraft.ts`, unit tested). Each step runs the route's `beforeLoad`, so it waits for the login check
+- The photo is a step: cropping with "Übernehmen", or over markers the three replace steps (now with the bottom bar, ending in "Übernehmen"); `updateLocation` takes the marker moves and saves all in one changelog group. The image dialog and the `/image` page are gone (the old link redirects to the edit page's photo step)
+- "Neuer Ort"/"Neuer Unterort" open the page; creating a place inside the item's location picker keeps its inline form, with the same fields and bar
+- Not done: removing a photo (decided 2026-12-16)

@@ -34,6 +34,7 @@ import { Route as ItemsPhotoRouteImport } from './routes/items/photo'
 import { Route as LLocationIdRouteImport } from './routes/l.$locationId'
 import { Route as LendingsAllRouteImport } from './routes/lendings_.all'
 import { Route as LendingsScanRouteImport } from './routes/lendings_.scan'
+import { Route as LocationsNewRouteImport } from './routes/locations_.new'
 import { Route as LoginDoneRouteImport } from './routes/login_.done'
 import { Route as SsoKanidmRouteImport } from './routes/sso.kanidm'
 import { Route as UsersUserIdRouteImport } from './routes/users_.$userId'
@@ -169,6 +170,11 @@ const LendingsScanRoute = LendingsScanRouteImport.update({
   path: '/lendings/scan',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LocationsNewRoute = LocationsNewRouteImport.update({
+  id: '/locations_/new',
+  path: '/locations/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginDoneRoute = LoginDoneRouteImport.update({
   id: '/login_/done',
   path: '/login/done',
@@ -241,6 +247,7 @@ export interface FileRoutesByFullPath {
   '/l/$locationId': typeof LLocationIdRoute
   '/lendings/all': typeof LendingsAllRoute
   '/lendings/scan': typeof LendingsScanRoute
+  '/locations/new': typeof LocationsNewRoute
   '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -277,6 +284,7 @@ export interface FileRoutesByTo {
   '/l/$locationId': typeof LLocationIdRoute
   '/lendings/all': typeof LendingsAllRoute
   '/lendings/scan': typeof LendingsScanRoute
+  '/locations/new': typeof LocationsNewRoute
   '/login/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/users/$userId': typeof UsersUserIdRoute
@@ -314,6 +322,7 @@ export interface FileRoutesById {
   '/l/$locationId': typeof LLocationIdRoute
   '/lendings_/all': typeof LendingsAllRoute
   '/lendings_/scan': typeof LendingsScanRoute
+  '/locations_/new': typeof LocationsNewRoute
   '/login_/done': typeof LoginDoneRoute
   '/sso/kanidm': typeof SsoKanidmRoute
   '/users_/$userId': typeof UsersUserIdRoute
@@ -352,6 +361,7 @@ export interface FileRouteTypes {
     | '/l/$locationId'
     | '/lendings/all'
     | '/lendings/scan'
+    | '/locations/new'
     | '/login/done'
     | '/sso/kanidm'
     | '/users/$userId'
@@ -388,6 +398,7 @@ export interface FileRouteTypes {
     | '/l/$locationId'
     | '/lendings/all'
     | '/lendings/scan'
+    | '/locations/new'
     | '/login/done'
     | '/sso/kanidm'
     | '/users/$userId'
@@ -424,6 +435,7 @@ export interface FileRouteTypes {
     | '/l/$locationId'
     | '/lendings_/all'
     | '/lendings_/scan'
+    | '/locations_/new'
     | '/login_/done'
     | '/sso/kanidm'
     | '/users_/$userId'
@@ -461,6 +473,7 @@ export interface RootRouteChildren {
   LLocationIdRoute: typeof LLocationIdRoute
   LendingsAllRoute: typeof LendingsAllRoute
   LendingsScanRoute: typeof LendingsScanRoute
+  LocationsNewRoute: typeof LocationsNewRoute
   LoginDoneRoute: typeof LoginDoneRoute
   SsoKanidmRoute: typeof SsoKanidmRoute
   UsersUserIdRoute: typeof UsersUserIdRoute
@@ -649,6 +662,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LendingsScanRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/locations_/new': {
+      id: '/locations_/new'
+      path: '/locations/new'
+      fullPath: '/locations/new'
+      preLoaderRoute: typeof LocationsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login_/done': {
       id: '/login_/done'
       path: '/login/done'
@@ -751,6 +771,7 @@ const rootRouteChildren: RootRouteChildren = {
   LLocationIdRoute: LLocationIdRoute,
   LendingsAllRoute: LendingsAllRoute,
   LendingsScanRoute: LendingsScanRoute,
+  LocationsNewRoute: LocationsNewRoute,
   LoginDoneRoute: LoginDoneRoute,
   SsoKanidmRoute: SsoKanidmRoute,
   UsersUserIdRoute: UsersUserIdRoute,

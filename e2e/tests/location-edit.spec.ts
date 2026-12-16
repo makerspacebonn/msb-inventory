@@ -9,7 +9,7 @@ async function createRootLocation(page: Page, name: string) {
   await page.goto("/locations")
   await page.getByRole("button", { name: "Neuer Ort" }).click()
   await page.getByLabel("Name").fill(name)
-  await page.getByRole("button", { name: "Erstellen" }).click()
+  await page.getByRole("button", { name: "Anlegen" }).click()
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
   return new URL(page.url()).searchParams.get("id")
 }
@@ -89,7 +89,7 @@ test.describe("Edit a location", () => {
     // Create the sublocation inside the outer location
     await chooseMore(page, "Neuer Unterort")
     await page.getByLabel("Name").fill(inner)
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
     await expect(
       page.getByRole("heading", { name: inner, exact: true }),
     ).toBeVisible()
@@ -117,6 +117,71 @@ test.describe("Edit a location", () => {
     await expect(
       page.getByRole("button", { name: "Hier ablegen" }),
     ).toHaveCount(0)
+  })
+
+  test("back goes one step back and keeps what was entered (UX-080)", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = `E2E Schritt ${Date.now()}`
+    await createRootLocation(page, name)
+    await openEditPage(page)
+    await page.getByLabel("Name").fill(`${name} neu`)
+
+    await page.getByRole("button", { name: "Verschieben" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Neuen Ort wählen" }),
+    ).toBeVisible()
+    // The phone's back gesture
+    await page.goBack()
+
+    await expect(
+      page.getByRole("heading", { name: "Ort bearbeiten" }),
+    ).toBeVisible()
+    await expect(page.getByLabel("Name")).toHaveValue(`${name} neu`)
+  })
+
+  test("leaving with unsaved changes asks first (UX-080)", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = `E2E Verwerfen ${Date.now()}`
+    await createRootLocation(page, name)
+    await openEditPage(page)
+    await page.getByLabel("Name").fill(`${name} neu`)
+
+    const cancel = page.getByRole("button", { name: "Abbrechen" })
+    const ask = page.getByRole("dialog", { name: "Änderungen verwerfen?" })
+    await cancel.click()
+    await ask.getByRole("button", { name: "Weiter bearbeiten" }).click()
+    await expect(ask).toBeHidden()
+    await expect(page.getByLabel("Name")).toHaveValue(`${name} neu`)
+
+    await cancel.click()
+    await ask.getByRole("button", { name: "Verwerfen" }).click()
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+  })
+
+  test("leaving without changes doesn't ask", async ({
+    authenticatedPage: page,
+  }) => {
+    const name = `E2E Ohne ${Date.now()}`
+    await createRootLocation(page, name)
+    await openEditPage(page)
+    await page.getByRole("button", { name: "Abbrechen" }).click()
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+  })
+
+  test("a new sublocation opens the same page in its parent (UX-080)", async ({
+    authenticatedPage: page,
+  }) => {
+    const outer = `E2E Eltern ${Date.now()}`
+    await createRootLocation(page, outer)
+    await chooseMore(page, "Neuer Unterort")
+
+    await expect(page.getByRole("heading", { name: "Neuer Ort" })).toBeVisible()
+    await expect(page.getByTestId("location-parent-path")).toHaveText(outer)
+    await expect(
+      page.getByRole("button", { name: "Foto hinzufügen" }),
+    ).toBeVisible()
   })
 
   test("isn't offered to visitors", async ({ page }) => {

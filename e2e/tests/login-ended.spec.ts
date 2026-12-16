@@ -81,11 +81,11 @@ test.describe("When the login has ended", () => {
     await page.getByLabel("Name").fill(name)
 
     await endLogin(page)
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
     await logInAgain(page)
 
     await expect(page.getByLabel("Name")).toHaveValue(name)
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
   })
 

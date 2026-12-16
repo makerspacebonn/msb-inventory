@@ -23,6 +23,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  cancelLabel = "Abbrechen",
   onConfirm,
   trigger,
   open: openFromOutside,
@@ -34,6 +35,7 @@ export function ConfirmDialog({
   title: string
   description: ReactNode
   confirmLabel: string
+  cancelLabel?: string
   // biome-ignore lint/suspicious/noConfusingVoidType: actions that can't fail return nothing
   onConfirm: () => Promise<boolean | void> | void
   trigger?: ReactNode
@@ -85,7 +87,7 @@ export function ConfirmDialog({
             onClick={() => setOpen(false)}
             disabled={busy}
           >
-            Abbrechen
+            {cancelLabel}
           </Button>
           <Button
             variant={destructive ? "destructive" : "default"}

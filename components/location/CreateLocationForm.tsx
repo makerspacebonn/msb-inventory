@@ -1,9 +1,10 @@
 import { MyCropper } from "@components/form/MyCropper"
-import { Button } from "@components/ui/button"
-import { Input } from "@components/ui/input"
-import { Textarea } from "@components/ui/textarea"
 import type { Location } from "@server/app/types"
-import { CheckIcon, ChevronLeftIcon } from "lucide-react"
+import {
+  DescriptionField,
+  EditorForm,
+  NameField,
+} from "./edit/LocationFormParts"
 
 type CreateLocationFormProps = {
   locationPath: Location[]
@@ -17,6 +18,10 @@ type CreateLocationFormProps = {
   onCancel: () => void
 }
 
+/**
+ * A new place while choosing where an item goes. Looks like the page for
+ * creating and editing places (UX-080), and stays within the picker
+ */
 export function CreateLocationForm({
   locationPath,
   name,
@@ -28,74 +33,30 @@ export function CreateLocationForm({
   onSubmit,
   onCancel,
 }: CreateLocationFormProps) {
-  const parentLocation =
-    locationPath.length > 0 ? locationPath[locationPath.length - 1] : null
+  const parentLocation = locationPath.at(-1) ?? null
 
   return (
-    <div className="max-w-128 mx-auto p-4">
-      <h1 className="text-2xl font-bold mb-6">Neuen Ort anlegen</h1>
+    <EditorForm
+      title="Neuer Ort"
+      // The marker step only exists when the parent has an image
+      saveLabel={
+        parentLocation?.imagePath ? "Weiter zur Markierung" : "Anlegen"
+      }
+      canSave={name.trim() !== ""}
+      onSave={onSubmit}
+      onCancel={onCancel}
+    >
       {parentLocation && (
-        <p className="text-muted-foreground mb-4">
-          In: {locationPath.map((loc) => loc.name).join(" \u2192 ")}
+        <p className="text-muted-foreground">
+          In: {locationPath.map((loc) => loc.name).join(" → ")}
         </p>
       )}
-
-      <div className="flex items-center gap-2 mb-4">
-        <Button variant="ghost" size="sm" onClick={onCancel}>
-          <ChevronLeftIcon className="w-4 h-4 mr-1" />
-          Abbrechen
-        </Button>
-      </div>
-
-      <div className="space-y-4">
-        <div>
-          <label
-            htmlFor="locationName"
-            className="block text-sm font-medium mb-1"
-          >
-            Name
-          </label>
-          <Input
-            id="locationName"
-            value={name}
-            onChange={(e) => onNameChange(e.target.value)}
-            placeholder="Name des Orts"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="locationDescription"
-            className="block text-sm font-medium mb-1"
-          >
-            Beschreibung
-          </label>
-          <Textarea
-            id="locationDescription"
-            value={description}
-            onChange={(e) => onDescriptionChange(e.target.value)}
-            placeholder="Optional"
-          />
-        </div>
-
-        <div>
-          <MyCropper initialImage={image} onChange={onImageChange} />
-        </div>
-
-        <div className="flex gap-2">
-          {/* Marker step only exists when the parent has an image */}
-          {parentLocation?.imagePath ? (
-            <Button onClick={onSubmit} disabled={!name.trim()}>
-              Weiter zur Markierung
-            </Button>
-          ) : (
-            <Button onClick={onSubmit} disabled={!name.trim()}>
-              <CheckIcon className="w-4 h-4 mr-1" />
-              Erstellen
-            </Button>
-          )}
-        </div>
-      </div>
-    </div>
+      <NameField value={name} onChange={onNameChange} />
+      <DescriptionField value={description} onChange={onDescriptionChange} />
+      <section aria-label="Foto" className="space-y-2">
+        <h2 className="text-sm font-medium">Foto</h2>
+        <MyCropper initialImage={image} onChange={onImageChange} />
+      </section>
+    </EditorForm>
   )
 }

@@ -63,8 +63,20 @@ export async function updateLocationAs(
   data: z.infer<typeof locationChangeSchema>,
   userId: string,
 ) {
+  const fields = await locationChangeFields(data, userId)
+  return tracked("location", userId).update(data.id, () => fields)
+}
+
+/**
+ * The fields to change of a location, checked: texts, the name, and that a
+ * move doesn't go into its own sublocations. Stores a new image
+ */
+export async function locationChangeFields(
+  data: z.infer<typeof locationChangeSchema>,
+  userId: string,
+  locationRepo = new LocationRepository(),
+) {
   checkLocationTexts(data)
-  const locationRepo = new LocationRepository()
   const beforeLocation = await locationRepo.findById(data.id)
 
   if (!beforeLocation) throw notFound("Ort")
@@ -93,7 +105,7 @@ export async function updateLocationAs(
     ? await storeImage(data.image, "locations", userId)
     : undefined
   // Only what was sent; the changelog lists what really changed
-  const fields = Object.fromEntries(
+  return Object.fromEntries(
     Object.entries({
       name,
       description,
@@ -102,5 +114,4 @@ export async function updateLocationAs(
       imagePath,
     }).filter(([, value]) => value !== undefined),
   )
-  return tracked("location", userId).update(data.id, () => fields)
 }

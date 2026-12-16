@@ -1,4 +1,3 @@
-import { CreateLocationForm } from "@components/location/CreateLocationForm"
 import { CurrentLocationCard } from "@components/location/CurrentLocationCard"
 import {
   LocationActionBar,
@@ -13,7 +12,6 @@ import { LocationItems } from "@components/location/LocationItems"
 import {
   collectMarkers,
   type ExistingMarker,
-  MarkerStep,
 } from "@components/location/LocationMarkers"
 import { LocationPhotoMap } from "@components/location/LocationPhotoMap"
 import { WayThere } from "@components/way/WayThere"
@@ -27,7 +25,6 @@ import {
   fetchLocationView,
 } from "@/src/actions/locationActions"
 import { useAuth } from "@/src/context/AuthContext"
-import { useCreateLocation } from "@/src/hooks/useCreateLocation"
 import { locationSummary, whyNotDeletable } from "@/src/lib/locationSummary"
 import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
@@ -87,9 +84,12 @@ function RouteComponent() {
       search: locationId === undefined ? {} : { id: locationId },
     })
 
-  const create = useCreateLocation(currentLocation, (location) =>
-    goToLocation(location.id),
-  )
+  // On its own page, the same as editing (UX-080)
+  const startCreate = () =>
+    navigate({
+      to: "/locations/new",
+      search: currentLocation ? { in: currentLocation.id } : {},
+    })
 
   const handleDelete = async () => {
     if (!currentLocation) return false
@@ -105,48 +105,11 @@ function RouteComponent() {
   const handleBreadcrumbClick = (index: number) =>
     goToLocation(index === -1 ? undefined : locationPath[index]?.id)
 
-  // View: Marker placement on parent location
-  if (
-    isLoggedIn &&
-    create.state.step === "marker" &&
-    currentLocation &&
-    hasImage(currentLocation)
-  ) {
-    return (
-      <MarkerStep
-        location={currentLocation}
-        markers={markers}
-        description={`Klicke auf das Bild, um die Position von "${create.state.name}" in "${currentLocation.name}" zu markieren.`}
-        onConfirm={create.save}
-        onCancel={create.cancel}
-      />
-    )
-  }
-
-  // View: Create location form
-  if (isLoggedIn && create.state.step === "form") {
-    return (
-      <CreateLocationForm
-        locationPath={locationPath}
-        name={create.state.name}
-        onNameChange={create.setName}
-        description={create.state.description}
-        onDescriptionChange={create.setDescription}
-        image={create.state.image}
-        onImageChange={create.setImage}
-        onSubmit={create.submitForm}
-        onCancel={create.cancel}
-      />
-    )
-  }
-
   const actions = currentLocation && {
     location: currentLocation,
     baseUrl,
     markers,
     deleteBlockedBecause: whyNotDeletable(childLocations.length, items.length),
-    onStartCreate: create.start,
-    onImageSaved: () => goToLocation(currentLocation.id),
     onDelete: handleDelete,
   }
 
@@ -217,7 +180,7 @@ function RouteComponent() {
             locationPath={locationPath}
             onLocationClick={(location: Location) => goToLocation(location.id)}
             onBreadcrumbClick={handleBreadcrumbClick}
-            onStartCreate={isLoggedIn ? create.start : undefined}
+            onStartCreate={isLoggedIn ? startCreate : undefined}
             renderFooter={() =>
               currentLocation ? (
                 <>

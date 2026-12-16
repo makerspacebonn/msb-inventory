@@ -15,17 +15,20 @@ test.describe("Location Management (Authenticated)", () => {
   }) => {
     await page.goto(await seededLocationPage("Werkstatt"))
 
+    // Chosen on the edit page, saved with the rest (UX-080)
     await chooseMore(page, "Bild hinzufügen")
-
-    const dialog = page.getByRole("dialog", { name: "Bild hinzufügen" })
-    await expect(dialog).toContainText("Füge ein Bild zu „Werkstatt“ hinzu.")
-    // Nothing to save before an image is chosen
     await expect(
-      dialog.getByRole("button", { name: "Speichern" }),
+      page.getByRole("heading", { name: "Foto wählen" }),
+    ).toBeVisible()
+    // Nothing to take over before an image is chosen
+    await expect(
+      page.getByRole("button", { name: "Übernehmen" }),
     ).toBeDisabled()
 
-    await dialog.getByRole("button", { name: "Abbrechen" }).click()
-    await expect(dialog).toBeHidden()
+    await page.getByRole("button", { name: "Abbrechen" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Ort bearbeiten" }),
+    ).toBeVisible()
   })
 
   test("creates a location with a description", async ({
@@ -37,7 +40,7 @@ test.describe("Location Management (Authenticated)", () => {
     await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
     await page.getByLabel("Beschreibung").fill("Kiste unter dem Tisch")
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
 
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
     await expect(page.getByText("Kiste unter dem Tisch")).toBeVisible()
@@ -48,7 +51,7 @@ test.describe("Location Management (Authenticated)", () => {
     await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill("   ")
 
-    await expect(page.getByRole("button", { name: "Erstellen" })).toBeDisabled()
+    await expect(page.getByRole("button", { name: "Anlegen" })).toBeDisabled()
   })
 
   test("offers deleting an empty location", async ({

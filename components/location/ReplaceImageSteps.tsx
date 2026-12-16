@@ -1,4 +1,3 @@
-import { Button } from "@components/ui/button"
 import type { LocationWithImage } from "@server/app/types"
 import { useMemo, useReducer } from "react"
 import { imageUrl } from "@/src/lib/imageUrls"
@@ -23,13 +22,13 @@ import { PointsStep } from "./replaceImage/PointsStep"
 export function ReplaceImageSteps({
   location,
   markers,
-  saving,
+  confirmLabel,
   onSave,
   onCancel,
 }: {
   location: LocationWithImage
   markers: ReviewSource[]
-  saving: boolean
+  confirmLabel: string
   onSave: (image: string, updates: MarkerUpdate[]) => void
   onCancel: () => void
 }) {
@@ -46,7 +45,8 @@ export function ReplaceImageSteps({
   const back = () => dispatch({ type: "back" })
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4">
+    // As tall as the screen, so each step's bar sits at its bottom (UX-080)
+    <div className="mx-auto -mb-4 flex min-h-[calc(100dvh-var(--app-bar-height)-1rem)] max-w-4xl flex-col gap-4">
       <div>
         <h1 className="text-2xl font-bold">Bild ersetzen: {location.name}</h1>
         <p className="text-muted-foreground">
@@ -55,16 +55,12 @@ export function ReplaceImageSteps({
       </div>
 
       {step.kind === "photo" && (
-        <>
-          <PhotoStep
-            image={newImage}
-            onChange={(image) => dispatch({ type: "choose-image", image })}
-            onNext={() => dispatch({ type: "to-points" })}
-          />
-          <Button variant="ghost" onClick={onCancel}>
-            Abbrechen
-          </Button>
-        </>
+        <PhotoStep
+          image={newImage}
+          onChange={(image) => dispatch({ type: "choose-image", image })}
+          onNext={() => dispatch({ type: "to-points" })}
+          onCancel={onCancel}
+        />
       )}
 
       {step.kind === "points" && (
@@ -88,7 +84,7 @@ export function ReplaceImageSteps({
           oldImage={oldImage}
           newImage={newImage}
           initial={initialReview}
-          saving={saving}
+          confirmLabel={confirmLabel}
           onSave={(updates) => onSave(newImage, updates)}
           onBack={back}
         />

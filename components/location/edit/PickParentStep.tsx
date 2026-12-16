@@ -2,7 +2,6 @@ import { CurrentLocationCard } from "@components/location/CurrentLocationCard"
 import { LocationBrowser } from "@components/location/LocationBrowser"
 import { collectMarkers } from "@components/location/LocationMarkers"
 import { Button } from "@components/ui/button"
-import type { Location } from "@server/app/types"
 import { CheckIcon, ChevronLeftIcon } from "lucide-react"
 import type { ReactNode } from "react"
 import type { LocationView } from "./useMoveLocation"
@@ -17,7 +16,8 @@ export function PickParentStep({
   onBack,
 }: {
   view: LocationView
-  edited: Location
+  /** The location being placed; no id while it is being created */
+  edited: { id?: number; name: string }
   isOpening: boolean
   onOpen: (locationId: number | undefined) => void
   onChoose: () => void

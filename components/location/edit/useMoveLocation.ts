@@ -9,6 +9,7 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { fetchLocationView } from "@/src/actions/locationActions"
 import { useOpenLocation } from "@/src/hooks/useOpenLocation"
+import type { StepHistory } from "@/src/hooks/useStepHistory"
 import { LOCATION_CYCLE_MESSAGE } from "@/src/lib/errors"
 
 export type LocationView = Awaited<ReturnType<typeof fetchLocationView>>
@@ -20,13 +21,11 @@ export type Placement = {
   marker: ParentLocationMarker | null
 }
 
+/** The steps of moving: pick the parent, then mark the position on it */
 export type MoveStep =
-  | { step: "form" }
   | { step: "pick"; view: LocationView }
-  // view = the parent candidate; back = where "Zurück" leads
-  | { step: "marker"; view: LocationView; back: MoveStep }
-
-const FORM: MoveStep = { step: "form" }
+  // view = the parent candidate
+  | { step: "marker"; view: LocationView }
 
 const toParentMarker = (
   marker: MarkerPosition | null,
@@ -35,23 +34,24 @@ const toParentMarker = (
 
 /** The parent candidate to mark the position on, if this step shows one */
 export function markerTarget(
-  step: MoveStep,
+  step: { step: string; view?: LocationView } | null,
 ): { view: LocationView; target: LocationWithImage } | null {
-  if (step.step !== "marker") return null
+  if (step?.step !== "marker" || !step.view) return null
   const target = step.view.currentLocation
   return target && hasImage(target) ? { view: step.view, target } : null
 }
 
 /**
- * Moves the edited location to another parent, in steps: pick the parent
- * level by level, then mark the position if the parent has an image
+ * Where a location goes (UX-080): pick the parent level by level, then mark
+ * the position if the parent has an image. Each step is an entry in the
+ * browser history. `editedId` is unset while creating a location
  */
-export function useMoveLocation(location: Location, locationPath: Location[]) {
-  const [placement, setPlacement] = useState<Placement>({
-    parentPath: locationPath.slice(0, -1),
-    marker: location.parentLocationMarker ?? null,
-  })
-  const [step, setStep] = useState<MoveStep>(FORM)
+export function useMoveLocation<S extends { step: string }>(
+  editedId: number | undefined,
+  initial: Placement,
+  steps: StepHistory<S | MoveStep>,
+) {
+  const [placement, setPlacement] = useState<Placement>(initial)
   const { opening, open, cancel } = useOpenLocation()
 
   const parent = placement.parentPath.at(-1) ?? null
@@ -60,7 +60,7 @@ export function useMoveLocation(location: Location, locationPath: Location[]) {
   // edited location: it can't be moved into itself or its sublocations.
   const loadView = async (locationId: number | undefined) => {
     const view = await fetchLocationView({ data: locationId })
-    if (view.locationPath.some((l) => l.id === location.id)) {
+    if (view.locationPath.some((l) => l.id === editedId)) {
       toast.error(LOCATION_CYCLE_MESSAGE)
       return null
     }
@@ -71,16 +71,22 @@ export function useMoveLocation(location: Location, locationPath: Location[]) {
     open(
       locationId,
       () => loadView(locationId),
-      (view) => view && setStep({ step: "pick", view }),
+      (view) => {
+        if (!view) return
+        // Another level in the picker is no new step
+        if (steps.current?.step === "pick")
+          steps.replace({ step: "pick", view })
+        else steps.push({ step: "pick", view })
+      },
     )
 
   // The parent candidate was chosen: mark the position if it has an image
-  const chooseParent = (view: LocationView, back: MoveStep) => {
+  const chooseParent = (view: LocationView) => {
     if (view.currentLocation?.imagePath) {
-      setStep({ step: "marker", view, back })
+      steps.push({ step: "marker", view })
     } else {
       setPlacement({ parentPath: view.locationPath, marker: null })
-      setStep(FORM)
+      steps.backToStart()
     }
   }
 
@@ -88,7 +94,7 @@ export function useMoveLocation(location: Location, locationPath: Location[]) {
     open(
       parent?.id,
       () => loadView(parent?.id),
-      (view) => view && chooseParent(view, FORM),
+      (view) => view && steps.push({ step: "marker", view }),
     )
 
   const confirmMarker = (view: LocationView, marker: MarkerPosition | null) => {
@@ -96,20 +102,15 @@ export function useMoveLocation(location: Location, locationPath: Location[]) {
       parentPath: view.locationPath,
       marker: toParentMarker(marker),
     })
-    setStep(FORM)
-  }
-
-  const cancelMarker = () => {
-    if (step.step === "marker") setStep(step.back)
+    steps.backToStart()
   }
 
   const cancelPick = () => {
     cancel()
-    setStep(FORM)
+    steps.back()
   }
 
   return {
-    step,
     placement,
     parent,
     isOpening: opening !== null,
@@ -117,7 +118,6 @@ export function useMoveLocation(location: Location, locationPath: Location[]) {
     chooseParent,
     changeMarker,
     confirmMarker,
-    cancelMarker,
     cancelPick,
   }
 }

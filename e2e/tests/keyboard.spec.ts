@@ -117,6 +117,8 @@ test.describe("With the keyboard and a screen reader", () => {
   }) => {
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neuer Ort" }).click()
+    // The photo is a step of the place's page (UX-080)
+    await page.getByRole("button", { name: "Foto hinzufügen" }).click()
     const choose = page.getByRole("button", { name: /Bild wählen/ })
     await choose.focus()
     await opensFilePicker(page, "Enter")

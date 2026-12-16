@@ -1,3 +1,4 @@
+import { ActionBarFrame } from "@components/ActionBar"
 import { Button } from "@components/ui/button"
 import { ChevronLeftIcon } from "lucide-react"
 import { useState } from "react"
@@ -53,65 +54,68 @@ export function CheckStep({
   oldImage,
   newImage,
   initial,
-  saving,
+  confirmLabel,
   onSave,
   onBack,
 }: {
   oldImage: string
   newImage: string
   initial: ReviewMarker[]
-  saving: boolean
+  /** What taking over the markers is called where the steps are used */
+  confirmLabel: string
   onSave: (updates: MarkerUpdate[]) => void
   onBack: () => void
 }) {
   const check = useMarkerCheck(initial)
 
   return (
-    <div className="space-y-4">
-      {/* Stays the same for every marker: text changing its length would
+    <>
+      <div className="space-y-4 pb-6">
+        {/* Stays the same for every marker: text changing its length would
           shift the image under a finger that's dragging */}
-      <p>
-        Wähle einen Marker, tippe dann auf die richtige Stelle im neuen Bild
-        oder ziehe ihn dorthin.
-      </p>
+        <p>
+          Wähle einen Marker, tippe dann auf die richtige Stelle im neuen Bild
+          oder ziehe ihn dorthin.
+        </p>
 
-      <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2">
-        <OldPositions
-          oldImage={oldImage}
+        <div className="flex flex-col gap-4 sm:grid sm:grid-cols-2">
+          <OldPositions
+            oldImage={oldImage}
+            markers={check.markers}
+            selected={check.selected}
+          />
+          <NewPositions
+            newImage={newImage}
+            markers={check.markers}
+            selected={check.selected}
+            onTap={check.placeSelected}
+            onSelect={check.select}
+            onDrag={check.move}
+          />
+        </div>
+
+        <OpenMarkersAlert open={check.open} />
+
+        <MarkerList
           markers={check.markers}
-          selected={check.selected}
-        />
-        <NewPositions
-          newImage={newImage}
-          markers={check.markers}
-          selected={check.selected}
-          onTap={check.placeSelected}
+          selectedKey={check.selectedKey}
           onSelect={check.select}
-          onDrag={check.move}
+          onRemove={check.remove}
         />
       </div>
-
-      <OpenMarkersAlert open={check.open} />
-
-      <MarkerList
-        markers={check.markers}
-        selectedKey={check.selectedKey}
-        onSelect={check.select}
-        onRemove={check.remove}
-      />
-
-      <div className="flex flex-wrap gap-2">
-        <Button
-          disabled={check.open.length > 0 || saving}
-          onClick={() => onSave(toMarkerUpdates(check.markers))}
-        >
-          {saving ? "Wird gespeichert..." : "Speichern"}
-        </Button>
-        <Button variant="ghost" onClick={onBack}>
+      <ActionBarFrame>
+        <Button variant="outline" className="h-12 flex-1" onClick={onBack}>
           <ChevronLeftIcon className="h-4 w-4" />
           Zurück
         </Button>
-      </div>
-    </div>
+        <Button
+          className="h-12 flex-1"
+          disabled={check.open.length > 0}
+          onClick={() => onSave(toMarkerUpdates(check.markers))}
+        >
+          {confirmLabel}
+        </Button>
+      </ActionBarFrame>
+    </>
   )
 }

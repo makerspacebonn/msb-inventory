@@ -27,7 +27,6 @@ import { useState } from "react"
 import { toast } from "sonner"
 import { useLabelSheet } from "@/src/context/LabelSheetContext"
 import { locationLabel } from "@/src/lib/labelContent"
-import { AddLocationImageDialog } from "./AddLocationImageDialog"
 import type { ExistingMarker } from "./LocationMarkers"
 import { PutAwayDialog } from "./PutAwayDialog"
 
@@ -38,8 +37,6 @@ type LocationActionsProps = {
   markers: ExistingMarker[]
   /** Why it can't be deleted yet, or null */
   deleteBlockedBecause: string | null
-  onStartCreate: () => void
-  onImageSaved: () => Promise<unknown>
   onDelete: () => Promise<boolean | undefined>
 }
 
@@ -120,16 +117,13 @@ function PutAwayButton({
   )
 }
 
-type Rare = "image" | "print" | "qr" | "delete"
+type Rare = "print" | "qr" | "delete"
 
 /** The rare actions, each opening its dialog or starting right away */
 function LocationMoreMenu({
   location,
   baseUrl,
-  markers,
   deleteBlockedBecause,
-  onStartCreate,
-  onImageSaved,
   onDelete,
   buttonClassName,
 }: LocationActionsProps & { buttonClassName: string }) {
@@ -152,8 +146,6 @@ function LocationMoreMenu({
     action()
   }
   const locationId = location.id
-  // With markers on the image, they have to move with it
-  const replacesImage = location.imagePath !== null && markers.length > 0
 
   return (
     <>
@@ -163,7 +155,12 @@ function LocationMoreMenu({
         onOpenChange={setMenuOpen}
         buttonClassName={buttonClassName}
       >
-        <MenuEntry icon={<PlusIcon />} onClick={run(onStartCreate)}>
+        <MenuEntry
+          icon={<PlusIcon />}
+          onClick={run(() =>
+            navigate({ to: "/locations/new", search: { in: locationId } }),
+          )}
+        >
           Neuer Unterort
         </MenuEntry>
         <MenuEntry
@@ -176,16 +173,14 @@ function LocationMoreMenu({
         </MenuEntry>
         <MenuEntry
           icon={<ImagePlusIcon />}
-          onClick={
-            replacesImage
-              ? run(() =>
-                  navigate({
-                    to: "/locations/$locationId/image",
-                    params: { locationId: locationId.toString() },
-                  }),
-                )
-              : () => choose("image")
-          }
+          // On the edit page, saved with the rest (UX-080)
+          onClick={run(() =>
+            navigate({
+              to: "/locations/$locationId/edit",
+              params: { locationId: locationId.toString() },
+              search: { photo: true },
+            }),
+          )}
         >
           {location.imagePath ? "Bild ersetzen" : "Bild hinzufügen"}
         </MenuEntry>
@@ -238,11 +233,6 @@ function LocationMoreMenu({
         </MenuEntry>
       </MoreMenu>
 
-      <AddLocationImageDialog
-        location={location}
-        onSaved={onImageSaved}
-        {...dialogProps("image")}
-      />
       <PrintLabelDialog label={label} {...dialogProps("print")} />
       <ItemQrDialog label={label} {...dialogProps("qr")} />
       <ConfirmDialog

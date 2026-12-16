@@ -126,7 +126,7 @@ test.describe("A change and its changelog entry", () => {
     await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
     const done = answered(page)
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
     await done
     expect(await db.$count(LocationTable, eq(LocationTable.name, name))).toBe(0)
   })

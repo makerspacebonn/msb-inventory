@@ -30,7 +30,7 @@ async function addRootLocation(page: Page, name: string) {
   await page.goto("/locations")
   await page.getByRole("button", { name: "Neuer Ort" }).click()
   await page.getByLabel("Name").fill(name)
-  await page.getByRole("button", { name: "Erstellen" }).click()
+  await page.getByRole("button", { name: "Anlegen" }).click()
   await expect(current(page, name)).toBeVisible()
 }
 
@@ -142,13 +142,15 @@ test.describe("While a location is opening", () => {
     await expect(tile).toBeVisible()
     const release = await holdAnswers(page)
     await tile.click()
-    await page.getByRole("button", { name: "Zurück" }).click()
+    await page.getByRole("button", { name: "Zurück", exact: true }).click()
     const form = page.getByRole("heading", { name: "Ort bearbeiten" })
-    await expect(form).toBeVisible()
 
+    // Going back is a step in the history (UX-080), which waits for the
+    // held answers too
     const answer = page.waitForResponse("**/_serverFn/**")
     release()
     await (await answer).finished()
+    await expect(form).toBeVisible()
     // Give the page the chance to react to the answer, wrongly
     await page.evaluate(
       () => new Promise((resolve) => setTimeout(resolve, 200)),

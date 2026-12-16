@@ -6,12 +6,12 @@ import { type Database, db } from "@/src/db"
 import { byName } from "@/src/lib/byName"
 import { AppError, notFound } from "@/src/lib/errors"
 import { locationsNeedLogin } from "@/src/lib/hiddenLocations"
-import { storeImage } from "@/src/lib/imageUtils"
 import { idSchema, input, markerPosition } from "@/src/lib/input"
 import { searchTextSchema } from "@/src/lib/listLimits"
 import { planImageMarkers } from "@/src/lib/locationImageMarkers"
 import {
   createLocationAs,
+  locationChangeFields,
   locationChangeSchema,
   newLocationSchema,
   updateLocationAs,
@@ -106,60 +106,57 @@ export const createLocation = createServerFn({ method: "POST" })
 
 export const updateLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])
-  .validator(input(locationChangeSchema))
-  .handler(async ({ data, context }) => updateLocationAs(data, context.userId))
-
-/**
- * Replaces a location's image and moves the markers on it, as one action:
- * either everything is saved or nothing, and undoing any of the changelog
- * entries undoes them all. The old image file is kept for that
- */
-export const replaceLocationImage = createServerFn({ method: "POST" })
-  .middleware([authGuardMiddleware])
   .validator(
     input(
-      z.object({
-        locationId: idSchema,
-        image: z.string().startsWith("data:image/"),
-        markers: z.array(
-          z.object({
-            kind: z.enum(["item", "location"]),
-            id: idSchema,
-            marker: markerPosition.nullable(),
-          }),
-        ),
+      locationChangeSchema.extend({
+        // A new image over markers: where each marker goes on it (UX-080)
+        markers: z
+          .array(
+            z.object({
+              kind: z.enum(["item", "location"]),
+              id: idSchema,
+              marker: markerPosition.nullable(),
+            }),
+          )
+          .optional(),
       }),
     ),
   )
-  .handler(async ({ data, context }) => {
-    const groupId = uuidv7()
+  .handler(async ({ data: { markers, ...changes }, context }) =>
+    markers && changes.image
+      ? updateWithNewImage(changes, markers, context.userId)
+      : updateLocationAs(changes, context.userId),
+  )
 
-    return db.transaction(async (tx) => {
-      const { sublocations, itemsHere } = await loadMarkedEntries(
-        tx,
-        data.locationId,
-      )
-      const changes = checkedMarkerChanges(
-        planImageMarkers(sublocations, itemsHere, data.markers),
-      )
-
-      // Only after the checks, so a rejected request leaves no file behind
-      const imagePath = await storeImage(
-        data.image,
-        "locations",
-        context.userId,
-      )
-      const updated = await trackedIn(
-        tx,
-        "location",
-        context.userId,
-        groupId,
-      ).update(data.locationId, () => ({ imagePath }))
-      await saveMarkerChanges(tx, changes, context.userId, groupId)
-
-      return updated
-    })
+/**
+ * Changes a location together with a new image and the markers moved onto
+ * it, as one change in the changelog
+ */
+function updateWithNewImage(
+  changes: z.infer<typeof locationChangeSchema>,
+  markers: MarkerUpdate[],
+  userId: string,
+) {
+  const groupId = uuidv7()
+  return db.transaction(async (tx) => {
+    const { sublocations, itemsHere } = await loadMarkedEntries(tx, changes.id)
+    const moved = checkedMarkerChanges(
+      planImageMarkers(sublocations, itemsHere, markers),
+    )
+    // Only after the checks, so a rejected request leaves no file behind
+    const fields = await locationChangeFields(
+      changes,
+      userId,
+      new LocationRepository(tx),
+    )
+    const updated = await trackedIn(tx, "location", userId, groupId).update(
+      changes.id,
+      () => fields,
+    )
+    await saveMarkerChanges(tx, moved, userId, groupId)
+    return updated
   })
+}
 
 /** A location's sublocations and items, which may have markers on its image */
 async function loadMarkedEntries(tx: Database, locationId: number) {

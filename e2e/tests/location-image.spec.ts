@@ -20,6 +20,21 @@ async function choosePhoto(page: Page) {
   await expect(cropper).toBeHidden()
 }
 
+/** The photo is a step of the place's page (UX-080) */
+async function addPhoto(page: Page) {
+  await page.getByRole("button", { name: "Foto hinzufügen" }).click()
+  await choosePhoto(page)
+  await page.getByRole("button", { name: "Übernehmen" }).click()
+}
+
+/** Marks a new place on its parent's photo, then creates it */
+async function markAndCreate(page: Page, parent: string, x: number, y: number) {
+  await page.getByRole("button", { name: "Position markieren" }).click()
+  await clickAt(page.getByRole("button", { name: parent }), x, y)
+  await page.getByRole("button", { name: "Speichern", exact: true }).click()
+  await page.getByRole("button", { name: "Anlegen" }).click()
+}
+
 /** Clicks at a position given in percent of the element */
 async function clickAt(target: Locator, x: number, y: number) {
   const box = await target.boundingBox()
@@ -51,24 +66,26 @@ async function locationWithMarkers(
 ) {
   await page.goto("/locations")
   await addLocation(page, name)
-  await choosePhoto(page)
-  await page.getByRole("button", { name: "Erstellen" }).click()
+  await addPhoto(page)
+  await page.getByRole("button", { name: "Anlegen" }).click()
   await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
   const url = page.url()
 
   for (const [label, [x, y]] of Object.entries(markers)) {
     await page.goto(url)
     await addSublocation(page, label)
-    await page.getByRole("button", { name: "Weiter zur Markierung" }).click()
-    await expect(
-      page.getByRole("heading", { name: "Position markieren" }),
-    ).toBeVisible()
-    await clickAt(page.getByRole("button", { name }), x, y)
-    await page.getByRole("button", { name: "Speichern", exact: true }).click()
+    await markAndCreate(page, name, x, y)
     await expect(page.getByRole("heading", { name: label })).toBeVisible()
   }
   await page.goto(url)
   return url
+}
+
+/** Takes the new photo over, then saves the place (UX-080) */
+async function saveReplaced(page: Page) {
+  await page.getByRole("button", { name: "Übernehmen" }).click()
+  await page.getByRole("button", { name: "Speichern" }).click()
+  await expect(page.getByText("Ort gespeichert")).toBeVisible()
 }
 
 async function startReplacing(page: Page) {
@@ -249,8 +266,7 @@ test.describe("Replacing a location image", () => {
     await clickAt(newImage(page), 50, 50)
     await expectMarkerAt(page, right, 50, 50)
 
-    await page.getByRole("button", { name: "Speichern" }).click()
-    await expect(page.getByText("Bild ersetzt")).toBeVisible()
+    await saveReplaced(page)
     await expect(page).toHaveURL(url)
 
     expect(await locationImageSrc(page, name)).not.toBe(originalSrc)
@@ -313,7 +329,7 @@ test.describe("Replacing a location image", () => {
     await expect(warning).toContainText("2 Marker passen nicht")
     await expect(warning).toContainText(outside)
     await expect(warning).toContainText(placed)
-    const save = page.getByRole("button", { name: "Speichern" })
+    const save = page.getByRole("button", { name: "Übernehmen" })
     await expect(save).toBeDisabled()
 
     await page
@@ -331,7 +347,8 @@ test.describe("Replacing a location image", () => {
     await expect(warning).toHaveCount(0)
 
     await save.click()
-    await expect(page.getByText("Bild ersetzt")).toBeVisible()
+    await page.getByRole("button", { name: "Speichern" }).click()
+    await expect(page.getByText("Ort gespeichert")).toBeVisible()
     await expect(page).toHaveURL(url)
     expect(await savedMarker(page, placed)).toEqual({ x: 40, y: 40 })
     await expect(page.getByTitle(outside, { exact: true })).toHaveCount(0)
@@ -369,8 +386,7 @@ test.describe("Replacing a location image", () => {
     await expect(page.getByTestId("loupe")).toHaveCount(0)
     await expectMarkerAt(page, label, 70, 60)
 
-    await page.getByRole("button", { name: "Speichern" }).click()
-    await expect(page.getByText("Bild ersetzt")).toBeVisible()
+    await saveReplaced(page)
     await expect(page).toHaveURL(url)
     const saved = await savedMarker(page, label)
     expect(saved.x).toBeCloseTo(70, -0.5)
@@ -430,21 +446,25 @@ test.describe("Replacing a location image", () => {
     expect(overflow).toBeLessThanOrEqual(0)
   })
 
-  test("keeps the simple dialog for a location without markers", async ({
+  test("a location without markers just gets a new photo", async ({
     adminPage: page,
   }) => {
     const name = `Ohne ${Date.now()}`
     await page.goto("/locations")
     await addLocation(page, name)
-    await choosePhoto(page)
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await addPhoto(page)
+    await page.getByRole("button", { name: "Anlegen" }).click()
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+    const before = await locationImageSrc(page, name)
 
     await chooseMore(page, "Bild ersetzen")
     await expect(
-      page.getByRole("dialog", { name: "Bild ersetzen" }),
+      page.getByRole("heading", { name: "Foto wählen" }),
     ).toBeVisible()
     await expect(page.getByText("Schritt 1 von 3")).toHaveCount(0)
+    await choosePhoto(page)
+    await saveReplaced(page)
+    expect(await locationImageSrc(page, name)).not.toBe(before)
   })
 })
 
@@ -522,7 +542,7 @@ test.describe("Replacing a location image by touch", () => {
 async function startMarking(page: Page, parent: string, label: string) {
   const url = await locationWithMarkers(page, parent, {})
   await addSublocation(page, label)
-  await page.getByRole("button", { name: "Weiter zur Markierung" }).click()
+  await page.getByRole("button", { name: "Position markieren" }).click()
   await expect(
     page.getByRole("heading", { name: "Position markieren" }),
   ).toBeVisible()
@@ -541,6 +561,7 @@ async function startMarking(page: Page, parent: string, label: string) {
 /** Saves the marker and returns its position on the parent's image */
 async function saveMarker(page: Page, label: string, parentUrl: string) {
   await page.getByRole("button", { name: "Speichern", exact: true }).click()
+  await page.getByRole("button", { name: "Anlegen" }).click()
   await expect(page.getByRole("heading", { name: label })).toBeVisible()
   await page.goto(parentUrl)
   return savedMarker(page, label)

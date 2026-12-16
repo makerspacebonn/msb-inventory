@@ -18,7 +18,7 @@ export function PlaceMarkerStep({
 }: {
   view: LocationView
   target: LocationWithImage
-  editedId: number
+  editedId: number | undefined
   name: string // shown in the description
   initialPosition: ParentLocationMarker | null
   onConfirm: (marker: MarkerPosition | null) => void

@@ -61,6 +61,13 @@ async function addPhoto(page: Page, buffer: Buffer) {
   await expect(cropper).toBeHidden()
 }
 
+/** The photo is a step of the place's page (UX-080) */
+async function addLocationPhoto(page: Page, buffer: Buffer) {
+  await page.getByRole("button", { name: "Foto hinzufügen" }).click()
+  await addPhoto(page, buffer)
+  await page.getByRole("button", { name: "Übernehmen" }).click()
+}
+
 test.describe("A save that is too large", () => {
   test("keeps a new location's input and says what to do", async ({
     authenticatedPage: page,
@@ -69,23 +76,21 @@ test.describe("A save that is too large", () => {
     await page.goto("/locations")
     await page.getByRole("button", { name: "Neuer Ort" }).click()
     await page.getByLabel("Name").fill(name)
-    await addPhoto(page, await twoColouredPhoto(page, 400, 300))
+    await addLocationPhoto(page, await twoColouredPhoto(page, 400, 300))
 
     const allowSaves = await rejectSaves(page)
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
 
     await expect(page.getByText(TOO_LARGE)).toBeVisible()
     await expect(page.getByLabel("Name")).toHaveValue(name)
-    await expect(
-      page.getByRole("img", { name: "Gewähltes Bild" }),
-    ).toBeVisible()
+    await expect(page.getByRole("img", { name: "Foto des Orts" })).toBeVisible()
 
     await allowSaves()
-    await page.getByRole("button", { name: "Erstellen" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
   })
 
-  test("returns from the marker to the new location's form", async ({
+  test("keeps a new location's marker and photo", async ({
     authenticatedPage: page,
   }) => {
     const name = uniqueName("Zu groß mit Marker")
@@ -93,16 +98,21 @@ test.describe("A save that is too large", () => {
     await page.goto(await seededLocationPage("Werkbank 1"))
     await chooseMore(page, "Neuer Unterort")
     await page.getByLabel("Name").fill(name)
-    await addPhoto(page, await twoColouredPhoto(page, 400, 300))
-    await page.getByRole("button", { name: "Weiter zur Markierung" }).click()
+    await addLocationPhoto(page, await twoColouredPhoto(page, 400, 300))
+    await page.getByRole("button", { name: "Position markieren" }).click()
+    await page
+      .getByRole("button", { name: "Werkbank 1" })
+      .click({ position: { x: 20, y: 20 } })
+    await page.getByRole("button", { name: "Speichern", exact: true }).click()
 
     await rejectSaves(page)
-    await page.getByRole("button", { name: "Ohne Markierung" }).click()
+    await page.getByRole("button", { name: "Anlegen" }).click()
 
     await expect(page.getByText(TOO_LARGE)).toBeVisible()
     await expect(page.getByLabel("Name")).toHaveValue(name)
+    await expect(page.getByRole("img", { name: "Foto des Orts" })).toBeVisible()
     await expect(
-      page.getByRole("img", { name: "Gewähltes Bild" }),
+      page.getByText('Position auf dem Bild von "Werkbank 1" markiert'),
     ).toBeVisible()
   })
 
