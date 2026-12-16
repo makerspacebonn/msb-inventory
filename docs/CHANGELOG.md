@@ -4,6 +4,26 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16 (release 0.17.0)
+
+### Added
+- **STOCK-002: Shopping list** - "Einkaufsliste" in the menu lists used-up consumables with where they were bought; entries can be ticked off as ordered (with who and when) and as refilled, with undo. Members see what is still to get on the home page
+- **UX-073: Narrow the search** - One swipeable row of tags with counts, and "Mehr…" with all tags, categories and states; active filters are one highlighted row with "Filter zurücksetzen". "Alle Items" offers the most used tags and categories
+- **UX-010: Items without a photo** - "Ohne Bild" in "Mehr…"; members add a photo from the list and come back to it
+- **UX-071: Full-screen search on the phone** - With recent searches, photo search, label scanning and a clear button
+- **UX-072: Search results as rows** - Larger photo, the place, and states like "Vermisst" or "Leer"; a search that finds nothing offers ways out
+- **UX-070: The search keeps what was searched** - The field shows the current search, and refining it keeps the filters
+
+### Changed
+- The buttons below the home page search are gone; the menu leads to items and locations
+- Migration 0024 adds who ordered an item and when (STOCK-002)
+- Dependency updates (Renovate)
+
+### Fixed
+- **UX-068** - The stats axis no longer repeats a number when the highest value is 1 or 2
+- **UX-066, UX-067** - Listed under 0.16.0 too early; fixed in this release
+- The phone menu scrolls when it is taller than the screen
+
 ## 2026-12-14 (release 0.16.0)
 
 ### Added
