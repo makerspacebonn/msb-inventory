@@ -13,6 +13,15 @@ export type ItemLending = {
 }
 
 /**
+ * Whether the person looking borrowed it themselves. A visitor has no
+ * account, and neither has an external borrower (LEND-005): that's no match
+ */
+export const isOwnLending = (
+  borrowerId: string | null,
+  viewerId: string | null,
+): boolean => borrowerId !== null && borrowerId === viewerId
+
+/**
  * An item's lendings that haven't ended (LEND-004): the one under way, if
  * any, and those announced, earliest first
  */

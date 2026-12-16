@@ -44,6 +44,7 @@ export {
   bookingsOf,
   type ItemLending,
   type ItemLendings,
+  isOwnLending,
 } from "./lending/itemLendings"
 export {
   byUrgency,

@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm"
-import { ItemTable } from "../../src/drizzle/schema"
+import { ItemTable, LendingTable } from "../../src/drizzle/schema"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
 import { PHONE } from "../fixtures/devices"
@@ -92,5 +92,40 @@ test.describe("Lending to external parties", () => {
     await dialog.getByRole("button", { name: "Für Externe" }).click()
     await expect(dialog.getByLabel("Name")).toBeVisible()
     expect(await tooSmall(admin)).toEqual([])
+  })
+
+  test("a visitor isn't taken for the external borrower", async ({
+    browser,
+  }) => {
+    const itemId = await addItem(uniqueName("Zelt"))
+    const day = 86_400_000
+    const external = {
+      itemId,
+      externalName: uniqueName("Pfadfinder"),
+      externalContact: "zelt@pfadfinder.example",
+    }
+    await db.insert(LendingTable).values([
+      {
+        ...external,
+        startedAt: new Date(Date.now() - day),
+        dueAt: new Date(Date.now() + day),
+      },
+      {
+        ...external,
+        startedAt: new Date(Date.now() + 3 * day),
+        dueAt: new Date(Date.now() + 5 * day),
+      },
+    ])
+
+    const visitor = await (await browser.newContext()).newPage()
+    await visitor.goto(`/i/${itemId}`)
+    const announced = visitor.getByRole("region", { name: "Angekündigt" })
+    await expect(announced).toBeVisible()
+    await expect(lentNotice(visitor)).toBeVisible()
+    for (const part of [announced, lentNotice(visitor)]) {
+      await expect(part).not.toContainText("(du)")
+      await expect(part).not.toContainText("Du hast es")
+      await expect(part.getByRole("button")).toHaveCount(0)
+    }
   })
 })

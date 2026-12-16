@@ -27,6 +27,7 @@ import {
   isAnnounced,
   isDueDay,
   isOverdue,
+  isOwnLending,
   latestDue,
   lendingLine,
   lentNotice,
@@ -1150,5 +1151,17 @@ describe("groupTogether, as a rule (LEND-006)", () => {
         expect(firsts).toEqual([...firsts].sort((a, b) => a - b))
       }),
     )
+  })
+})
+
+describe("isOwnLending", () => {
+  it.each([
+    ["the borrower", "u1", "u1", true],
+    ["another member", "u1", "u2", false],
+    ["a visitor, a member's lending", "u1", null, false],
+    ["a visitor, an external lending", null, null, false],
+    ["a member, an external lending", null, "u1", false],
+  ])("%s", (_, borrowerId, viewerId, own) => {
+    expect(isOwnLending(borrowerId, viewerId)).toBe(own)
   })
 })

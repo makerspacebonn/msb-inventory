@@ -11,7 +11,11 @@ import { idSchema, input, markerSchema } from "@/src/lib/input"
 import { NOT_NEEDED } from "@/src/lib/itemSaveRules"
 import { itemSchema } from "@/src/lib/itemSchema"
 import { saveItemAs } from "@/src/lib/itemWrites"
-import type { ItemLending, ItemLendings } from "@/src/lib/lending"
+import {
+  type ItemLending,
+  type ItemLendings,
+  isOwnLending,
+} from "@/src/lib/lending"
 import {
   MAX_FILTER_RESULTS,
   pageSchema,
@@ -206,7 +210,7 @@ async function itemLendings(
       id: row.id,
       startedAt: row.startedAt,
       dueAt: row.dueAt,
-      mine: row.userId === viewer.userId,
+      mine: isOwnLending(row.userId, viewer.userId),
       borrower: viewer.canManageLendings ? row.borrower : null,
     }),
   )
