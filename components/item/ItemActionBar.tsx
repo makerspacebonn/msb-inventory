@@ -1,7 +1,8 @@
+import { ActionBarFrame } from "@components/ActionBar"
 import { linkOr } from "@components/linkOr"
 import { Button } from "@components/ui/button"
 import type { Item } from "@server/app/types"
-import { Link, useLocation } from "@tanstack/react-router"
+import { Link } from "@tanstack/react-router"
 import {
   CheckIcon,
   MapPinIcon,
@@ -10,7 +11,7 @@ import {
   PencilIcon,
   SearchXIcon,
 } from "lucide-react"
-import { type ReactElement, type ReactNode, useState } from "react"
+import { type ReactElement, useState } from "react"
 import { setItemMissing, setItemUsedUp } from "@/src/actions/itemActions"
 import {
   type BarAction,
@@ -18,7 +19,6 @@ import {
   barButtons,
 } from "@/src/lib/itemBarActions"
 import type { ItemLendings } from "@/src/lib/lending"
-import { returnTo } from "@/src/lib/loginReturn"
 import { useSaveAndReload } from "../useSaveAndReload"
 import { ItemMoreMenu } from "./ItemMoreMenu"
 import type { ItemSet } from "./LendDialog"
@@ -149,32 +149,6 @@ export function ItemActionBar({
         open={askNotHere}
         onOpenChange={setAskNotHere}
       />
-    </ActionBarFrame>
-  )
-}
-
-/** Kept at the bottom of the screen while scrolling */
-function ActionBarFrame({ children }: { children: ReactNode }) {
-  return (
-    <div className="sticky bottom-0 z-10 -mx-4 mt-auto flex items-center gap-2 border-t bg-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-6px_16px_rgb(0_0_0/0.06)]">
-      {children}
-    </div>
-  )
-}
-
-/** Visitors can't report; they learn that logging in lets them (UX-047) */
-export function VisitorBar() {
-  const { href } = useLocation()
-  return (
-    <ActionBarFrame>
-      <p className="min-w-0 flex-1 text-sm">
-        Nicht da oder leer? Melde dich an, dann kannst du es melden.
-      </p>
-      <Button asChild variant="outline" className="h-11">
-        <Link to="/login" search={returnTo(href)}>
-          Anmelden
-        </Link>
-      </Button>
     </ActionBarFrame>
   )
 }

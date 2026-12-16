@@ -1,17 +1,9 @@
 import { ConfirmDialog } from "@components/ConfirmDialog"
 import { AddToGroupDialog } from "@components/group/AddToGroupDialog"
+import { MenuEntry, MoreMenu } from "@components/MoreMenu"
 import { PrintLabelDialog } from "@components/PrintLabelDialog"
-import { Button } from "@components/ui/button"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@components/ui/dialog"
 import type { Item } from "@server/app/types"
 import {
-  EllipsisIcon,
   HandHelpingIcon,
   LayersIcon,
   ListCheckIcon,
@@ -22,7 +14,7 @@ import {
   TagIcon,
   Trash2Icon,
 } from "lucide-react"
-import { type ReactNode, useState } from "react"
+import { useState } from "react"
 import { toast } from "sonner"
 import { useLabelSheet } from "@/src/context/LabelSheetContext"
 import { useLendingList } from "@/src/hooks/useLendingList"
@@ -71,102 +63,82 @@ export function ItemMoreMenu({
 
   return (
     <>
-      <Button
-        variant="outline"
-        className="h-12 w-12"
-        aria-label="Mehr"
-        onClick={() => setMenuOpen(true)}
+      <MoreMenu
+        description="Weitere Aktionen für dieses Item"
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
       >
-        <EllipsisIcon />
-      </Button>
-
-      <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Mehr</DialogTitle>
-            <DialogDescription className="sr-only">
-              Weitere Aktionen für dieses Item
-            </DialogDescription>
-          </DialogHeader>
-          <ul className="grid gap-2">
-            {/* Now, or later when it's away now (LEND-004) */}
-            {item.lendable && (
-              <MenuEntry
-                icon={<HandHelpingIcon />}
-                onClick={() => choose("lend")}
-              >
-                Ausleihen
-              </MenuEntry>
-            )}
-            {/* To lend several together, e.g. for an event (LEND-006) */}
-            {item.lendable && (
-              <MenuEntry
-                icon={collected ? <ListCheckIcon /> : <ListPlusIcon />}
-                onClick={() => {
-                  setMenuOpen(false)
-                  lendingList.toggle(item.id)
-                  toast.success(
-                    collected
-                      ? "Nicht mehr zum Ausleihen gesammelt"
-                      : "Zum Ausleihen gesammelt: im Menü unter „Ausleihliste“",
-                  )
-                }}
-              >
-                {collected
-                  ? "Nicht mehr zum Ausleihen sammeln"
-                  : "Zum Ausleihen sammeln"}
-              </MenuEntry>
-            )}
-            {/* For printing several at once on the label page */}
-            <MenuEntry
-              icon={onSheet ? <ListCheckIcon /> : <TagIcon />}
-              onClick={() => {
-                setMenuOpen(false)
-                if (onSheet) labelSheet.remove("item", item.id)
-                else
-                  labelSheet.add([
-                    { kind: "item", id: item.id, name: item.name },
-                  ])
-                toast.success(
-                  onSheet
-                    ? "Nicht mehr für Etiketten gesammelt"
-                    : "Für Etiketten gesammelt: im Menü unter „Etiketten drucken“",
-                )
-              }}
-            >
-              {onSheet
-                ? "Nicht mehr für Etiketten sammeln"
-                : "Für Etiketten sammeln"}
-            </MenuEntry>
-            {/* Printing and the QR code are separate actions (UX-060) */}
-            <MenuEntry icon={<PrinterIcon />} onClick={() => choose("print")}>
-              Etikett drucken
-            </MenuEntry>
-            <MenuEntry icon={<QrCodeIcon />} onClick={() => choose("qr")}>
-              QR-Code
-            </MenuEntry>
-            <MenuEntry icon={<LayersIcon />} onClick={() => choose("group")}>
-              Zu Gruppe hinzufügen
-            </MenuEntry>
-            {item.locationId !== null && (
-              <MenuEntry
-                icon={<MapPinOffIcon />}
-                destructive
-                onClick={() => choose("removeLocation")}
-              >
-                Ort entfernen
-              </MenuEntry>
-            )}
-            <MenuEntry
-              icon={<Trash2Icon />}
-              destructive
-              onClick={() => choose("delete")}
-            >
-              Item löschen
-            </MenuEntry>
-          </ul>
-        </DialogContent>
-      </Dialog>
+        {/* Now, or later when it's away now (LEND-004) */}
+        {item.lendable && (
+          <MenuEntry icon={<HandHelpingIcon />} onClick={() => choose("lend")}>
+            Ausleihen
+          </MenuEntry>
+        )}
+        {/* To lend several together, e.g. for an event (LEND-006) */}
+        {item.lendable && (
+          <MenuEntry
+            icon={collected ? <ListCheckIcon /> : <ListPlusIcon />}
+            onClick={() => {
+              setMenuOpen(false)
+              lendingList.toggle(item.id)
+              toast.success(
+                collected
+                  ? "Nicht mehr zum Ausleihen gesammelt"
+                  : "Zum Ausleihen gesammelt: im Menü unter „Ausleihliste“",
+              )
+            }}
+          >
+            {collected
+              ? "Nicht mehr zum Ausleihen sammeln"
+              : "Zum Ausleihen sammeln"}
+          </MenuEntry>
+        )}
+        {/* For printing several at once on the label page */}
+        <MenuEntry
+          icon={onSheet ? <ListCheckIcon /> : <TagIcon />}
+          onClick={() => {
+            setMenuOpen(false)
+            if (onSheet) labelSheet.remove("item", item.id)
+            else
+              labelSheet.add([{ kind: "item", id: item.id, name: item.name }])
+            toast.success(
+              onSheet
+                ? "Nicht mehr für Etiketten gesammelt"
+                : "Für Etiketten gesammelt: im Menü unter „Etiketten drucken“",
+            )
+          }}
+        >
+          {onSheet
+            ? "Nicht mehr für Etiketten sammeln"
+            : "Für Etiketten sammeln"}
+        </MenuEntry>
+        {/* Printing and the QR code are separate actions (UX-060) */}
+        <MenuEntry icon={<PrinterIcon />} onClick={() => choose("print")}>
+          Etikett drucken
+        </MenuEntry>
+        <MenuEntry icon={<QrCodeIcon />} onClick={() => choose("qr")}>
+          QR-Code
+        </MenuEntry>
+        <MenuEntry icon={<LayersIcon />} onClick={() => choose("group")}>
+          Zu Gruppe hinzufügen
+        </MenuEntry>
+        {item.locationId !== null && (
+          <MenuEntry
+            icon={<MapPinOffIcon />}
+            destructive
+            onClick={() => choose("removeLocation")}
+          >
+            Ort entfernen
+          </MenuEntry>
+        )}
+        <MenuEntry
+          icon={<Trash2Icon />}
+          destructive
+          onClick={() => choose("delete")}
+        >
+          Item löschen
+        </MenuEntry>
+      </MoreMenu>
 
       <LendDialog
         item={item}
@@ -196,30 +168,5 @@ export function ItemMoreMenu({
         {...dialogProps("delete")}
       />
     </>
-  )
-}
-
-function MenuEntry({
-  icon,
-  destructive = false,
-  onClick,
-  children,
-}: {
-  icon: ReactNode
-  destructive?: boolean
-  onClick: () => void
-  children: ReactNode
-}) {
-  return (
-    <li>
-      <Button
-        variant="outline"
-        className={`h-12 w-full justify-start ${destructive ? "text-destructive" : ""}`}
-        onClick={onClick}
-      >
-        {icon}
-        {children}
-      </Button>
-    </li>
   )
 }

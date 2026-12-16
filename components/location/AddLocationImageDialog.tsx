@@ -8,24 +8,26 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@components/ui/dialog"
 import type { Location } from "@server/app/types"
-import { ImagePlusIcon } from "lucide-react"
 import { useState } from "react"
 import { updateLocation } from "@/src/actions/locationActions"
 import { showError } from "@/src/lib/showError"
 
-/** Adds an image to a location that has none, or no markers on it */
+/** Adds an image to a location, or replaces one without markers on it */
 export function AddLocationImageDialog({
   location,
   onSaved,
+  open,
+  onOpenChange,
 }: {
   location: Location
   onSaved: () => Promise<unknown>
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }) {
   const [newImage, setNewImage] = useState("")
-  const [isOpen, setIsOpen] = useState(false)
+  const title = location.imagePath ? "Bild ersetzen" : "Bild hinzufügen"
 
   const save = async () => {
     if (!newImage) return
@@ -36,22 +38,19 @@ export function AddLocationImageDialog({
       return
     }
     setNewImage("")
-    setIsOpen(false)
+    onOpenChange(false)
     await onSaved()
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="sm" aria-label="Bild hinzufügen">
-          <ImagePlusIcon className="w-4 h-4" />
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Bild hinzufügen</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Füge ein Bild zu "{location.name}" hinzu.
+            {location.imagePath
+              ? `Ersetzt das Bild von „${location.name}“.`
+              : `Füge ein Bild zu „${location.name}“ hinzu.`}
           </DialogDescription>
         </DialogHeader>
         <div className="py-4">

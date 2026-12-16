@@ -1,13 +1,16 @@
 import { CreateLocationForm } from "@components/location/CreateLocationForm"
 import { CurrentLocationCard } from "@components/location/CurrentLocationCard"
+import {
+  LocationActionBar,
+  LocationHeadingActions,
+  LocationVisitorBar,
+} from "@components/location/LocationActions"
 import { LocationBrowser } from "@components/location/LocationBrowser"
 import { LocationItems } from "@components/location/LocationItems"
 import {
   collectMarkers,
   MarkerStep,
 } from "@components/location/LocationMarkers"
-import { LocationsToolbar } from "@components/location/LocationsToolbar"
-import { QrCode } from "@components/QrCode"
 import { WayThere } from "@components/way/WayThere"
 import type { Location } from "@server/app/types"
 import { hasImage } from "@server/app/types"
@@ -18,8 +21,7 @@ import {
 } from "@/src/actions/locationActions"
 import { useAuth } from "@/src/context/AuthContext"
 import { useCreateLocation } from "@/src/hooks/useCreateLocation"
-import { locationLabel } from "@/src/lib/labelContent"
-import { locationSummary } from "@/src/lib/locationSummary"
+import { locationSummary, whyNotDeletable } from "@/src/lib/locationSummary"
 import { pageTitle } from "@/src/lib/pageTitle"
 import { showError } from "@/src/lib/showError"
 
@@ -63,7 +65,6 @@ function RouteComponent() {
 
   const parentLocation =
     locationPath.length > 1 ? locationPath[locationPath.length - 2] : null
-  const canDelete = childLocations.length === 0 && items.length === 0
   const markers = collectMarkers(childLocations, items)
 
   const goToLocation = (locationId: number | undefined) =>
@@ -125,16 +126,27 @@ function RouteComponent() {
     )
   }
 
-  // View: the location with its sublocations and items
+  const actions = currentLocation && {
+    location: currentLocation,
+    baseUrl,
+    hasMarkers: markers.length > 0,
+    deleteBlockedBecause: whyNotDeletable(childLocations.length, items.length),
+    onStartCreate: create.start,
+    onImageSaved: () => goToLocation(currentLocation.id),
+    onDelete: handleDelete,
+  }
+
+  // View: the location with its sublocations and items. At least as tall
+  // as the screen and reaching into the layout's bottom padding, so the
+  // action bar is at its bottom, as on the item page
   return (
-    <div className="max-w-128 mx-auto">
+    <div className="mx-auto -mb-4 flex min-h-[calc(100dvh-var(--app-bar-height)-1rem)] max-w-128 flex-col">
       {/* Inside a place, its name is the heading (UX-075) */}
       {!currentLocation && <h1 className="text-2xl font-bold mb-3">Orte</h1>}
       {unknown && <UnknownLocation />}
 
       <LocationBrowser
         searchable={!currentLocation}
-        createNextToHeading
         locations={childLocations}
         locationPath={locationPath}
         onLocationClick={(location: Location) => goToLocation(location.id)}
@@ -149,16 +161,7 @@ function RouteComponent() {
               headingLevel={1}
               summary={locationSummary(childLocations.length, items.length)}
               actions={
-                isLoggedIn && (
-                  <LocationsToolbar
-                    location={currentLocation}
-                    baseUrl={baseUrl}
-                    hasMarkers={markers.length > 0}
-                    canDelete={canDelete}
-                    onImageSaved={() => goToLocation(currentLocation.id)}
-                    onDelete={handleDelete}
-                  />
-                )
+                isLoggedIn && actions && <LocationHeadingActions {...actions} />
               }
             />
           ) : null
@@ -175,11 +178,18 @@ function RouteComponent() {
                   title="Weg zu diesem Ort"
                 />
               )}
-              <QrCode {...locationLabel(currentLocation, baseUrl)} />
             </>
           ) : null
         }
       />
+
+      {actions && <div className="h-6 shrink-0" />}
+      {actions &&
+        (isLoggedIn ? (
+          <LocationActionBar {...actions} />
+        ) : (
+          <LocationVisitorBar />
+        ))}
     </div>
   )
 }

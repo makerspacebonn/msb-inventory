@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
 import { defined } from "../fixtures/defined"
 import { SMALL_PHONE } from "../fixtures/devices"
+import { chooseMore } from "../fixtures/itemPage"
 import { uniqueName } from "../fixtures/names"
 import { seededLocation, seededLocationPage } from "../fixtures/records"
 
@@ -90,7 +91,7 @@ test.describe("A save that is too large", () => {
     const name = uniqueName("Zu groß mit Marker")
     // Werkbank 1 has an image, so a sublocation gets a marker on it
     await page.goto(await seededLocationPage("Werkbank 1"))
-    await page.getByRole("button", { name: "Neuer Ort" }).click()
+    await chooseMore(page, "Neuer Unterort")
     await page.getByLabel("Name").fill(name)
     await addPhoto(page, await twoColouredPhoto(page, 400, 300))
     await page.getByRole("button", { name: "Weiter zur Markierung" }).click()

@@ -4,6 +4,7 @@ import type { BrowserContext, Locator, Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
 import { defined, theOne } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
+import { chooseMore } from "../fixtures/itemPage"
 
 const photo = path.join(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -33,6 +34,12 @@ async function addLocation(page: Page, name: string) {
   await page.getByLabel("Name").fill(name)
 }
 
+/** Inside a location, a new one starts from "Mehr" (UX-076) */
+async function addSublocation(page: Page, name: string) {
+  await chooseMore(page, "Neuer Unterort")
+  await page.getByLabel("Name").fill(name)
+}
+
 /**
  * A location with an image and sublocations marked on it, created through
  * the app. Returns the address of its page
@@ -51,7 +58,7 @@ async function locationWithMarkers(
 
   for (const [label, [x, y]] of Object.entries(markers)) {
     await page.goto(url)
-    await addLocation(page, label)
+    await addSublocation(page, label)
     await page.getByRole("button", { name: "Weiter zur Markierung" }).click()
     await expect(
       page.getByRole("heading", { name: "Position markieren" }),
@@ -65,7 +72,7 @@ async function locationWithMarkers(
 }
 
 async function startReplacing(page: Page) {
-  await page.getByRole("link", { name: "Bild ersetzen" }).click()
+  await chooseMore(page, "Bild ersetzen")
   await expect(page.getByText("Schritt 1 von 3")).toBeVisible()
   await choosePhoto(page)
   await page.getByRole("button", { name: "Weiter" }).click()
@@ -360,12 +367,11 @@ test.describe("Replacing a location image", () => {
     await page.getByRole("button", { name: "Erstellen" }).click()
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
 
-    await expect(page.getByRole("link", { name: "Bild ersetzen" })).toHaveCount(
-      0,
-    )
+    await chooseMore(page, "Bild ersetzen")
     await expect(
-      page.getByRole("button", { name: "Bild hinzufügen" }),
+      page.getByRole("dialog", { name: "Bild ersetzen" }),
     ).toBeVisible()
+    await expect(page.getByText("Schritt 1 von 3")).toHaveCount(0)
   })
 })
 
@@ -442,7 +448,7 @@ test.describe("Replacing a location image by touch", () => {
 /** Opens the marker step for a new sublocation of a location with an image */
 async function startMarking(page: Page, parent: string, label: string) {
   const url = await locationWithMarkers(page, parent, {})
-  await addLocation(page, label)
+  await addSublocation(page, label)
   await page.getByRole("button", { name: "Weiter zur Markierung" }).click()
   await expect(
     page.getByRole("heading", { name: "Position markieren" }),

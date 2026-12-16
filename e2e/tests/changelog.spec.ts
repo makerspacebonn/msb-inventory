@@ -239,9 +239,9 @@ test.describe("Changelog: undo", () => {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
     const locationUrl = page.url()
 
-    await page.getByRole("button", { name: "Ort löschen" }).click()
+    await chooseMore(page, "Ort löschen")
     await page
-      .getByRole("dialog", { name: "Ort löschen" })
+      .getByRole("dialog", { name: "Ort löschen?" })
       .getByRole("button", { name: "Löschen" })
       .click()
     await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(

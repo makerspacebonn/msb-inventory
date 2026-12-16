@@ -1,111 +1,12 @@
-import { Button } from "@components/ui/button"
-import { CheckIcon, ListTreeIcon, PackageIcon, TagIcon } from "lucide-react"
-import { useState } from "react"
 import { toast } from "sonner"
 import {
   fetchItemsInLocation,
   fetchLocationSubtree,
 } from "@/src/actions/labelActions"
-import { useAuth } from "@/src/context/AuthContext"
-import {
-  type LabelEntryKind,
-  useLabelSheet,
-} from "@/src/context/LabelSheetContext"
+import type { useLabelSheet } from "@/src/context/LabelSheetContext"
 import { showError } from "@/src/lib/showError"
 
-// Collecting labels for a sheet: only logged-in members print labels
-
-function useMemberLabelSheet() {
-  const { isLoggedIn } = useAuth()
-  const sheet = useLabelSheet()
-  return { sheet, visible: isLoggedIn }
-}
-
-/** Adds an item or location to the label sheet, or takes it off again */
-export function LabelSheetToggle({
-  kind,
-  id,
-  name,
-}: {
-  kind: LabelEntryKind
-  id: number
-  name: string
-}) {
-  const { sheet, visible } = useMemberLabelSheet()
-  if (!visible) return null
-  const added = sheet.has(kind, id)
-  return (
-    <Button
-      variant={added ? "secondary" : "outline"}
-      size="sm"
-      aria-pressed={added}
-      onClick={() =>
-        added ? sheet.remove(kind, id) : sheet.add([{ kind, id, name }])
-      }
-    >
-      {added ? (
-        <CheckIcon className="w-4 h-4 mr-1" />
-      ) : (
-        <TagIcon className="w-4 h-4 mr-1" />
-      )}
-      {added ? "Auf dem Etikettenbogen" : "Auf den Etikettenbogen"}
-    </Button>
-  )
-}
-
-/** Adds a location and all its sublocations, e.g. a shelf with its boxes */
-export function LabelSheetSubtreeButton({
-  locationId,
-}: {
-  locationId: number
-}) {
-  const { sheet, visible } = useMemberLabelSheet()
-  const [loading, setLoading] = useState(false)
-  if (!visible) return null
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={loading}
-      onClick={async () => {
-        setLoading(true)
-        try {
-          await addLocationSubtree(locationId, sheet.add)
-        } finally {
-          setLoading(false)
-        }
-      }}
-    >
-      <ListTreeIcon className="w-4 h-4 mr-1" />
-      Mit Unterorten
-    </Button>
-  )
-}
-
-/** Adds all items in a location and its sublocations */
-export function LabelSheetItemsButton({ locationId }: { locationId: number }) {
-  const { sheet, visible } = useMemberLabelSheet()
-  const [loading, setLoading] = useState(false)
-  if (!visible) return null
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      disabled={loading}
-      onClick={async () => {
-        setLoading(true)
-        try {
-          await addItemsInLocation(locationId, sheet.add)
-        } finally {
-          setLoading(false)
-        }
-      }}
-    >
-      <PackageIcon className="w-4 h-4 mr-1" />
-      Alle Items darin
-    </Button>
-  )
-}
+// Collecting labels for a sheet, from a location's menu or the label page
 
 /** Adds the items of a location and its sublocations, with feedback */
 export async function addItemsInLocation(

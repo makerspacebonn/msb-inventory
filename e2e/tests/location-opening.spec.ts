@@ -112,7 +112,7 @@ test.describe("While a location is opening", () => {
     const target = uniqueName("Ziel")
     await addRootLocation(page, target)
     await addRootLocation(page, uniqueName("Verschoben"))
-    await page.getByRole("link", { name: "Ort bearbeiten" }).click()
+    await page.getByRole("link", { name: "Bearbeiten", exact: true }).click()
     await page.getByRole("button", { name: "Verschieben" }).click()
     const topLevel = page.getByRole("button", {
       name: "Auf oberster Ebene ablegen",
@@ -135,7 +135,7 @@ test.describe("While a location is opening", () => {
     const target = uniqueName("Ziel")
     await addRootLocation(page, target)
     await addRootLocation(page, uniqueName("Bleibt"))
-    await page.getByRole("link", { name: "Ort bearbeiten" }).click()
+    await page.getByRole("link", { name: "Bearbeiten", exact: true }).click()
     await page.getByRole("button", { name: "Verschieben" }).click()
 
     const tile = page.getByRole("button", { name: target, exact: true })

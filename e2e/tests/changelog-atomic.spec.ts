@@ -108,7 +108,7 @@ test.describe("A change and its changelog entry", () => {
     const name = uniqueName(`Ort bleibt ${FAILS}`)
     const locationId = await addLocation(name)
     await page.goto(`/locations?id=${locationId}`)
-    await page.getByRole("button", { name: "Ort löschen" }).click()
+    await chooseMore(page, "Ort löschen")
     const done = answered(page)
     await page
       .getByRole("dialog")

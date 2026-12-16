@@ -1,5 +1,6 @@
 import { expect, test } from "../fixtures/auth.fixture"
 import { PHONE } from "../fixtures/devices"
+import { chooseMore } from "../fixtures/itemPage"
 import { seededLocation, seededLocationPage } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
 
@@ -15,25 +16,23 @@ test.describe("Location labels", () => {
     ).toBeVisible()
   })
 
-  test("visitors can see and download the QR code, but not print", async ({
-    page,
+  test("members can see and download the QR code from the menu", async ({
+    authenticatedPage: page,
   }) => {
     await page.goto(await seededLocationPage("Werkbank 1"))
+    // Not on the page itself any more (UX-076)
+    await expect(page.getByRole("img", { name: /^QR-Code/ })).toHaveCount(0)
 
-    await expect(page.getByRole("heading", { name: "QR-Code" })).toBeVisible()
+    await chooseMore(page, "QR-Code")
+    const qr = page.getByRole("dialog", { name: "QR-Code" })
     await expect(
-      page.getByRole("img", { name: "QR-Code für Werkbank 1" }),
+      qr.getByRole("img", { name: "QR-Code für Werkbank 1" }),
     ).toBeVisible()
-
     const download = page.waitForEvent("download")
-    await page.getByRole("button", { name: "PNG herunterladen" }).click()
+    await qr.getByRole("button", { name: "PNG herunterladen" }).click()
     expect((await download).suggestedFilename()).toBe(
       "qr-ort-10-Werkbank-1.png",
     )
-
-    await expect(
-      page.getByRole("button", { name: "Etikett drucken" }),
-    ).toHaveCount(0)
   })
 
   test("logged-in users can print a label for the location", async ({
@@ -41,14 +40,10 @@ test.describe("Location labels", () => {
   }) => {
     await page.setViewportSize(PHONE)
     await page.goto(await seededLocationPage("Werkbank 1"))
-    // One more button at the top still fits a phone
-    await expect(
-      page.getByRole("button", { name: "Etikett drucken" }),
-    ).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
 
-    // Its own action at the top, apart from the QR code (UX-060)
-    await page.getByRole("button", { name: "Etikett drucken" }).click()
+    // Its own action, apart from the QR code (UX-060)
+    await chooseMore(page, "Etikett drucken")
 
     const dialog = page.getByRole("dialog", { name: "Etikett drucken?" })
     await expect(dialog).toContainText("„Werkbank 1“")

@@ -2,21 +2,20 @@
 
 Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't edit by hand.
 
-**17 open items**
+**16 open items**
 
-## High (2)
+## High (1)
 
-- [UX-076: Location actions in a bar and a "more" menu](./Backlog.md#L2336)
-- [UX-077: The location photo shows where things are](./Backlog.md#L2351)
+- [UX-077: The location photo shows where things are](./Backlog.md#L2357)
 
 ## Medium (6)
 
 - [BRIEF-001: Items that require a briefing](./Backlog.md#L1553)
 - [INV-001: Inventory check](./Backlog.md#L1572)
 - [STOCK-001: Track stock of consumables](./Backlog.md#L1591)
-- [UX-078: The contents of a place as rows](./Backlog.md#L2367)
-- [UX-079: Put things away from the place you're at](./Backlog.md#L2381)
-- [UX-080: Edit a place in one go](./Backlog.md#L2395)
+- [UX-078: The contents of a place as rows](./Backlog.md#L2373)
+- [UX-079: Put things away from the place you're at](./Backlog.md#L2387)
+- [UX-080: Edit a place in one go](./Backlog.md#L2401)
 
 ## Low (9)
 

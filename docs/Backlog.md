@@ -2333,18 +2333,24 @@ After scanning a box's label, its contents start below the first phone screen. A
 
 ---
 
-### UX-076: Location actions in a bar and a "more" menu
+### UX-076: Location actions in a bar and a "more" menu ✅ COMPLETED 2026-12-16
 **Priority:** High
 
 **Description:**
 A location page shows up to seven small, mostly icon-only buttons of equal weight next to its name, and a large QR block at the end of every page. Deleting disappears without a word when the place isn't empty. The item page has a bar with the main actions and a "more" menu; the location page should match it. (From the location review, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] Members see a bar at the bottom with "Einräumen", "Bearbeiten" and "Mehr"
-- [ ] "Mehr" holds a new sublocation, printing the label, the QR code, changing the photo, the three label-sheet entries and deleting
-- [ ] Deleting is always listed and says why it isn't possible when the place isn't empty
-- [ ] Visitors get no bar and are told what logging in offers
-- [ ] On a computer, the actions sit next to the heading
+- [x] Members see a bar at the bottom with "Einräumen", "Bearbeiten" and "Mehr" ("Einräumen" follows with UX-079, decided 2026-12-16)
+- [x] "Mehr" holds a new sublocation, printing the label, the QR code, changing the photo, the three label-sheet entries and deleting
+- [x] Deleting is always listed and says why it isn't possible when the place isn't empty
+- [x] Visitors get no bar and are told what logging in offers (a bar with only that hint and "Anmelden", as on the item page, decided 2026-12-16)
+- [x] On a computer, the actions sit next to the heading
+
+**Implementation notes:**
+- `LocationActionBar` (phone, `md:hidden`) and `LocationHeadingActions` (computer) in `components/location/LocationActions.tsx`; `LocationsToolbar` is gone
+- Shared with the item page: `ActionBarFrame`/`VisitorBar` (`components/ActionBar.tsx`) and `MoreMenu`/`MenuEntry` (`components/MoreMenu.tsx`); `MenuEntry` takes `blockedBecause`, shown below and linked as its description
+- `whyNotDeletable` in `locationSummary.ts` (unit tested); the QR block left the page, the QR code is in "Mehr" (decided 2026-12-16: visitors no longer see it)
+- The image dialog opens from the menu and says "Bild ersetzen" when there is one; with markers "Bild ersetzen" goes to the three-step page as before
 
 ---
 

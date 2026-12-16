@@ -46,7 +46,7 @@ test.describe("A failed change", () => {
       "the new location",
     )
     await page.goto(`/locations?id=${location.id}`)
-    await page.getByRole("button", { name: "Ort löschen" }).click()
+    await chooseMore(page, "Ort löschen")
     await db.delete(LocationTable).where(eq(LocationTable.id, location.id))
 
     await page

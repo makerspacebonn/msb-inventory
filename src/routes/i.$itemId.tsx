@@ -1,4 +1,5 @@
-import { ItemActionBar, VisitorBar } from "@components/item/ItemActionBar"
+import { VisitorBar } from "@components/ActionBar"
+import { ItemActionBar } from "@components/item/ItemActionBar"
 import { ItemDetail } from "@components/item/ItemDetail"
 import { Button } from "@components/ui/button"
 import { useSaveAndReload } from "@components/useSaveAndReload"
@@ -109,7 +110,9 @@ function RouteComponent() {
           onDeleteLocation={handleDeleteLocation}
         />
       ) : (
-        <VisitorBar />
+        <VisitorBar>
+          Nicht da oder leer? Melde dich an, dann kannst du es melden.
+        </VisitorBar>
       )}
     </div>
   )

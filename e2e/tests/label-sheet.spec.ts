@@ -108,7 +108,7 @@ test.describe("Label sheets", () => {
     ).toBeVisible()
 
     await page.goto(await seededLocationPage("Regal A"))
-    await page.getByRole("button", { name: "Mit Unterorten" }).click()
+    await chooseMore(page, "Mit Unterorten für Etiketten sammeln")
     await expect(page.getByText("3 Orte auf dem Etikettenbogen")).toBeVisible()
 
     await (await openMenu(page))

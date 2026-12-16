@@ -34,8 +34,6 @@ type LocationBrowserProps = {
   showRecentLocations?: boolean
   /** Offers searching all locations; the location page only at the top */
   searchable?: boolean
-  /** "Neuer Ort" next to the sublocations' heading, also when there are none */
-  createNextToHeading?: boolean
 }
 
 export function LocationBrowser({
@@ -52,7 +50,6 @@ export function LocationBrowser({
   onRecentLocationRemove,
   showRecentLocations = false,
   searchable = true,
-  createNextToHeading = false,
 }: LocationBrowserProps) {
   const atRoot = locationPath.length === 0
   const [searchQuery, setSearchQuery] = useState("")
@@ -168,8 +165,7 @@ export function LocationBrowser({
           {/* Location grid. Inside a location, creating a sublocation is
               offered by the page next to its main action; at the top level
               there's no such place, so it sits next to the heading */}
-          {(locations.length > 0 ||
-            ((atRoot || createNextToHeading) && onStartCreate)) && (
+          {(locations.length > 0 || (atRoot && onStartCreate)) && (
             <div className="flex items-center justify-between gap-2 mb-3">
               <h2 className="text-lg font-semibold">
                 {atRoot ? "Alle Orte" : "Unterorte"}
@@ -179,7 +175,7 @@ export function LocationBrowser({
                   </span>
                 )}
               </h2>
-              {(atRoot || createNextToHeading) && onStartCreate && (
+              {atRoot && onStartCreate && (
                 <NewLocationButton
                   onClick={onStartCreate}
                   disabled={isOpening}

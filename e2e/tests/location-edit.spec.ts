@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 import { expect, test } from "../fixtures/auth.fixture"
+import { chooseMore } from "../fixtures/itemPage"
 import { seededLocationPage } from "../fixtures/records"
 
 // Creates a top-level location and opens its page, so tests that change
@@ -14,7 +15,7 @@ async function createRootLocation(page: Page, name: string) {
 }
 
 async function openEditPage(page: Page) {
-  await page.getByRole("link", { name: "Ort bearbeiten" }).click()
+  await page.getByRole("link", { name: "Bearbeiten", exact: true }).click()
   await expect(
     page.getByRole("heading", { name: "Ort bearbeiten" }),
   ).toBeVisible()
@@ -86,7 +87,7 @@ test.describe("Edit a location", () => {
     const inner = `E2E Innen ${stamp}`
     const outerId = await createRootLocation(page, outer)
     // Create the sublocation inside the outer location
-    await page.getByRole("button", { name: "Neuer Ort" }).click()
+    await chooseMore(page, "Neuer Unterort")
     await page.getByLabel("Name").fill(inner)
     await page.getByRole("button", { name: "Erstellen" }).click()
     await expect(
@@ -125,7 +126,7 @@ test.describe("Edit a location", () => {
       page.getByRole("heading", { name: "Büro", exact: true }),
     ).toBeVisible()
     await expect(
-      page.getByRole("link", { name: "Ort bearbeiten" }),
+      page.getByRole("link", { name: "Bearbeiten", exact: true }),
     ).toHaveCount(0)
   })
 })
