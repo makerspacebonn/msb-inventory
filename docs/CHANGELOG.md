@@ -4,6 +4,20 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16 (release 0.19.0)
+
+### Added
+- **UX-074: Collect labels from the item's menu** - Labels for a sheet are added from any item or location menu, without starting a mode first; the main menu shows the count
+- **UX-079: Put things away from the place you're at** - A location page puts an existing item into this place or creates a new one there
+
+### Changed
+- **UX-075: The location page shows the place first** - Name, path and contents come first after scanning a label; an unknown or deleted location says so instead of showing the top level
+- **UX-076: Location actions in a bar and a "more" menu** - As on the item page; deleting a place that isn't empty explains why it can't
+- **UX-077: The location photo shows where things are** - A large photo with numbered, named markers that lead to the sublocation; it can be zoomed
+- **UX-078: The contents of a place as rows** - Sublocations and items as rows with photo and state, with counts that include what nested places hold, and a filter
+- **UX-080: Edit a place in one go** - Name, description, parent, photo and markers on one page, saved from a bar at the bottom; back goes one step and leaving with unsaved changes asks first
+- **UX-081: Word starts rank first** - Searching the start of a word ("multi") lists the items whose name has a word starting with it first, then names with it inside a word
+
 ## 2026-12-16 (release 0.18.0)
 
 ### Added
