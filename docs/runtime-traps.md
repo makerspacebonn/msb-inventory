@@ -83,6 +83,12 @@ const getAuthContext = createServerFn().handler(async () => {
 | cache a location path | compute it at save time: `locationPath.map(l => l.name).join(" → ")` | UX-002 | 2026-02-05 |
 | add a prop to a shared component | make it optional with a default (`showRecentLocations = false`) so existing callers keep working | UX-002 | 2026-02-05 |
 
+## iPhone Safari
+
+| When you… | Check… | Why / source | Version · date |
+|---|---|---|---|
+| open a dialog right after the user typed (a submit button that opens one, e.g. "Ist es eins von diesen?") | `await closeKeyboard()` (`src/lib/closeKeyboard.ts`) before showing it | Safari leaves the visible area shifted after the keyboard closes until the page scrolls; the dialog locks scrolling, so taps on its lower half land nowhere (no click event at all) while the ✕ at the top still works. Safari also takes the focus away on the tap and shrinks `innerHeight` with the keyboard, so neither shows whether it was up: watch `visualViewport` and scroll by its `offsetTop`. Chrome and Playwright WebKit don't show it, only a real iPhone | iOS Safari (version not noted), Radix Dialog · 2026-12-16 (UX-079) |
+
 ## Docker image and uploads
 
 | When you… | Check… | Why / source | Version · date |

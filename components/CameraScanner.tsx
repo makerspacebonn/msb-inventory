@@ -62,6 +62,7 @@ export function CameraScanner({
   missingHint,
   frameWidth = 640,
   guideClassName = "inset-[15%]",
+  frameClassName = "w-full",
 }: {
   onScan: (text: string) => void
   read: CodeReader
@@ -71,6 +72,8 @@ export function CameraScanner({
   frameWidth?: number
   /** Where the code is held: the guide's position in the picture */
   guideClassName?: string
+  /** The picture's size; square, as wide as it may be by default */
+  frameClassName?: string
 }) {
   const video = useRef<HTMLVideoElement>(null)
   const [state, setState] = useState<CameraState>("starting")
@@ -133,7 +136,9 @@ export function CameraScanner({
 
   return (
     <div className="grid gap-2">
-      <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-black">
+      <div
+        className={`relative aspect-square overflow-hidden rounded-2xl bg-black ${frameClassName}`}
+      >
         <video
           ref={video}
           className="size-full object-cover"

@@ -15,6 +15,7 @@ import {
   ListCheckIcon,
   ListTreeIcon,
   PackageIcon,
+  PackagePlusIcon,
   PencilIcon,
   PlusIcon,
   PrinterIcon,
@@ -27,11 +28,14 @@ import { toast } from "sonner"
 import { useLabelSheet } from "@/src/context/LabelSheetContext"
 import { locationLabel } from "@/src/lib/labelContent"
 import { AddLocationImageDialog } from "./AddLocationImageDialog"
+import type { ExistingMarker } from "./LocationMarkers"
+import { PutAwayDialog } from "./PutAwayDialog"
 
 type LocationActionsProps = {
   location: Location
   baseUrl: string
-  hasMarkers: boolean
+  /** What is marked on its photo, to mark a put-away item among them */
+  markers: ExistingMarker[]
   /** Why it can't be deleted yet, or null */
   deleteBlockedBecause: string | null
   onStartCreate: () => void
@@ -46,6 +50,7 @@ type LocationActionsProps = {
 export function LocationActionBar(props: LocationActionsProps) {
   return (
     <ActionBarFrame className="md:hidden">
+      <PutAwayButton {...props} className="h-12 flex-1" />
       <EditButton locationId={props.location.id} className="h-12 flex-1" />
       <LocationMoreMenu {...props} buttonClassName="h-12 w-12" />
     </ActionBarFrame>
@@ -56,6 +61,7 @@ export function LocationActionBar(props: LocationActionsProps) {
 export function LocationHeadingActions(props: LocationActionsProps) {
   return (
     <div className="hidden gap-2 md:flex">
+      <PutAwayButton {...props} className="h-11" />
       <EditButton locationId={props.location.id} className="h-11" />
       <LocationMoreMenu {...props} buttonClassName="size-11" />
     </div>
@@ -91,13 +97,36 @@ function EditButton({
   )
 }
 
+/** "Einräumen": the main action at a place (UX-079) */
+function PutAwayButton({
+  location,
+  markers,
+  className,
+}: LocationActionsProps & { className: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button className={className} onClick={() => setOpen(true)}>
+        <PackagePlusIcon />
+        Einräumen
+      </Button>
+      <PutAwayDialog
+        location={location}
+        markers={markers}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </>
+  )
+}
+
 type Rare = "image" | "print" | "qr" | "delete"
 
 /** The rare actions, each opening its dialog or starting right away */
 function LocationMoreMenu({
   location,
   baseUrl,
-  hasMarkers,
+  markers,
   deleteBlockedBecause,
   onStartCreate,
   onImageSaved,
@@ -124,7 +153,7 @@ function LocationMoreMenu({
   }
   const locationId = location.id
   // With markers on the image, they have to move with it
-  const replacesImage = location.imagePath !== null && hasMarkers
+  const replacesImage = location.imagePath !== null && markers.length > 0
 
   return (
     <>
@@ -136,6 +165,14 @@ function LocationMoreMenu({
       >
         <MenuEntry icon={<PlusIcon />} onClick={run(onStartCreate)}>
           Neuer Unterort
+        </MenuEntry>
+        <MenuEntry
+          icon={<PackagePlusIcon />}
+          onClick={run(() =>
+            navigate({ to: "/items/add", search: { in: locationId } }),
+          )}
+        >
+          Neues Item hier anlegen
         </MenuEntry>
         <MenuEntry
           icon={<ImagePlusIcon />}

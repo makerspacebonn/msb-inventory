@@ -143,7 +143,7 @@ function RouteComponent() {
   const actions = currentLocation && {
     location: currentLocation,
     baseUrl,
-    hasMarkers: markers.length > 0,
+    markers,
     deleteBlockedBecause: whyNotDeletable(childLocations.length, items.length),
     onStartCreate: create.start,
     onImageSaved: () => goToLocation(currentLocation.id),

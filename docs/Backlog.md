@@ -2399,17 +2399,24 @@ Sublocations and items are name-only tiles. A full box of 45 items is eight phon
 
 ---
 
-### UX-079: Put things away from the place you're at
+### UX-079: Put things away from the place you're at ✅ COMPLETED 2026-12-16
 **Priority:** Medium
 
 **Description:**
 Standing at a box, there is no way to put an item into it: one has to open the item and browse back to this place. A new item can't be created here either. (From the location review, 2026-12-16.)
 
 **Acceptance Criteria:**
-- [ ] "Einräumen" lets a member find an item by scanning its label or by searching, and puts it into this place
-- [ ] Optionally its position on the place's photo can be marked
-- [ ] The move can be undone right after
-- [ ] A new item can be created with this place already chosen
+- [x] "Einräumen" lets a member find an item by scanning its label or by searching, and puts it into this place
+- [x] Optionally its position on the place's photo can be marked
+- [x] The move can be undone right after
+- [x] A new item can be created with this place already chosen
+
+**Implementation notes:**
+- `PutAwayDialog` (`components/location/`): full screen on a phone, a small camera (`frameClassName` on `QrScanner`/`CameraScanner`) above a search; the search field isn't focused on opening, and while searching the camera hides so the field sits at the top (decided 2026-12-16)
+- Results say where the item is now; a tap puts it here at once, the dialog stays open with a list "Eingeräumt" (Rückgängig, and Markieren when the place has a photo); saving goes through `useSaveAndReload`
+- Server fns `putItemAway` and `undoPutAway`; undo restores location, marker and missing report from the last changelog entry, only while that entry is the user's move here (`putAwayUndone` in `src/lib/putAway.ts`, unit tested)
+- "Neues Item hier anlegen" (dialog and "Mehr") opens `/items/add?in=<id>`: the button reads "In „Ort“ ablegen", marks on the photo if there is one, and returns to the place; "Anderen Ort wählen" opens the picker (decided 2026-12-16)
+- iPhone Safari: a dialog opened while the keyboard closes took no taps on its lower half; `closeKeyboard()` (`src/lib/closeKeyboard.ts`) runs before the add form goes on (runtime-traps, "iPhone Safari")
 
 ---
 

@@ -21,6 +21,8 @@ export type SubmitMeta = {
   location?: Pick<ItemFormData, "locationId" | "parentLocationMarker">
   /** The user saw the similar items and creates the new item anyway */
   similarChecked?: boolean
+  /** Put it in the place it is added from (UX-079), marked on its photo */
+  inPlace?: boolean
 }
 
 /** What the form shows at first: the item's values, or those of a new item */

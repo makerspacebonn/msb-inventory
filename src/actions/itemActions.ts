@@ -18,6 +18,7 @@ import {
   searchTextSchema,
   TEXT_SEARCH_LIMIT,
 } from "@/src/lib/listLimits"
+import { putAwayUndone } from "@/src/lib/putAway"
 import { wayOuts } from "@/src/lib/searchWayOuts"
 import { serverConfig } from "@/src/lib/serverConfig"
 import { refillUndone } from "@/src/lib/shoppingList"
@@ -277,6 +278,33 @@ export const setItemLocation = createServerFn({ method: "POST" })
       context.userId,
     ),
   )
+
+/**
+ * Puts an item into the place one is at (UX-079). Its old marker belonged
+ * to the old place, so it goes; one can mark the new spot afterwards
+ */
+export const putItemAway = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(z.object({ itemId: idSchema, locationId: idSchema })))
+  .handler(async ({ data, context }) =>
+    updateItemLocation(data.itemId, data.locationId, null, context.userId),
+  )
+
+/** Takes back putting an item away, right after (UX-079) */
+export const undoPutAway = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .validator(input(z.object({ itemId: idSchema, locationId: idSchema })))
+  .handler(async ({ data: { itemId, locationId }, context }) => {
+    const last = await new ChangelogRepository().latestFor("item", itemId)
+    const before = putAwayUndone(last, context.userId, locationId)
+    if (!before) {
+      throw new AppError(
+        "CONFLICT",
+        "Das lässt sich nicht mehr rückgängig machen",
+      )
+    }
+    await tracked("item", context.userId).update(itemId, () => before)
+  })
 
 export const removeItemLocation = createServerFn({ method: "POST" })
   .middleware([authGuardMiddleware])

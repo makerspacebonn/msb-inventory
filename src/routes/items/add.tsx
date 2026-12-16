@@ -16,6 +16,10 @@ import {
 import { ItemUseFields } from "@components/item/add/ItemUseFields"
 import { SimilarItemsDialog } from "@components/item/SimilarItemsDialog"
 import type { LocationView } from "@components/location/ItemLocationPicker"
+import {
+  collectMarkers,
+  MarkerStep,
+} from "@components/location/LocationMarkers"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
@@ -23,7 +27,7 @@ import z from "zod/v4"
 import { FieldGroup } from "@/components/ui/field"
 import { fetchItem, saveItem } from "@/src/actions/itemActions"
 import { fetchLocationView } from "@/src/actions/locationActions"
-import type { Item } from "@/src/app/types"
+import { hasImage, type Item } from "@/src/app/types"
 import { useAiSuggestions } from "@/src/hooks/useAiSuggestions"
 import { useItemFormChoices } from "@/src/hooks/useItemFormChoices"
 import { useOpenLocation } from "@/src/hooks/useOpenLocation"
@@ -31,6 +35,7 @@ import { usePhotoAnalysis } from "@/src/hooks/usePhotoAnalysis"
 import { useSimilarItems } from "@/src/hooks/useSimilarItems"
 import { requireLogin } from "@/src/lib/access"
 import type { ItemSuggestion } from "@/src/lib/aiItemPrompt"
+import { closeKeyboard } from "@/src/lib/closeKeyboard"
 import { itemSchema } from "@/src/lib/itemSchema"
 import {
   chosenLocation,
@@ -50,6 +55,9 @@ const searchSchema = z.object({
   list: z.string().optional(),
   // Or the shopping list, after adding where it is bought (STOCK-002)
   from: z.literal("shopping-list").optional(),
+  // A new item for the place one is at: its location step starts there,
+  // and saving goes back to it (UX-079)
+  in: z.coerce.number().int().positive().optional(),
 })
 
 export const Route = createFileRoute("/items/add")({
@@ -92,13 +100,13 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const navigate = useNavigate()
   const isEditing = !!existingItem
   const { aiAvailable } = Route.useRouteContext()
-  const { list, from } = Route.useSearch()
+  const { list, from, in: placeId } = Route.useSearch()
 
   const { categories, propertyUsage } = useItemFormChoices()
   const suggestions = useAiSuggestions()
   const similar = useSimilarItems()
 
-  const [step, setStep] = useState<"form" | "location">("form")
+  const [step, setStep] = useState<"form" | "location" | "mark">("form")
   // Each step starts at the top; the form's buttons are at its bottom
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs on each change of step
   useEffect(() => {
@@ -109,6 +117,13 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
   const picking = useOpenLocation()
   const openLocation = (id: number | undefined) =>
     picking.open(id, () => fetchLocationView({ data: id }), setLocationView)
+
+  // Added from a place (UX-079): it goes there unless another is chosen
+  const place = placeFrom(locationView, isEditing ? undefined : placeId)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loads once per place
+  useEffect(() => {
+    if (placeId && !isEditing) void openLocation(placeId)
+  }, [placeId])
 
   const formRef = useRef<HTMLFormElement>(null)
 
@@ -144,6 +159,8 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       return
     }
     if (list) await navigate({ to: "/items", search: { q: list } })
+    else if (placeId)
+      await navigate({ to: "/locations", search: { id: placeId } })
     else if (from) await navigate({ to: "/shopping-list" })
     else {
       await navigate({
@@ -167,6 +184,8 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
     },
     onSubmitMeta: {} as SubmitMeta,
     onSubmit: async ({ value, meta }) => {
+      // Before a dialog or the location step shows (iPhone Safari)
+      await closeKeyboard()
       const steps = submitSteps(isEditing, meta)
       if (
         steps.checkSimilar &&
@@ -177,10 +196,15 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       ) {
         return
       }
+      if (steps.chooseLocation && meta.inPlace && place) {
+        if (hasImage(place)) setStep("mark")
+        else form.handleSubmit({ location: chosenLocation(place.id, null) })
+        return
+      }
       if (steps.chooseLocation) {
         setStep("location")
         // Where the user was, if they went back to the form in between
-        void openLocation(locationView?.currentLocation?.id)
+        void openLocation(locationView?.currentLocation?.id ?? placeId)
         return
       }
       await save(saveInput(value, meta))
@@ -196,6 +220,20 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
         onDismiss={() => similar.similar?.onDismiss()}
         onClose={similar.close}
       />
+      {step === "mark" && place && hasImage(place) && locationView && (
+        <MarkerStep
+          location={place}
+          markers={collectMarkers(
+            locationView.childLocations,
+            locationView.items,
+          )}
+          description={`Tippe auf das Bild, um zu markieren, wo „${form.getFieldValue("name")}“ in „${place.name}“ liegt.`}
+          onConfirm={(marker) =>
+            form.handleSubmit({ location: chosenLocation(place.id, marker) })
+          }
+          onCancel={() => setStep("form")}
+        />
+      )}
       {step === "location" && (
         <ItemLocationStep
           view={locationView}
@@ -219,10 +257,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       )}
       <form
         ref={formRef}
-        className={step === "location" ? "hidden" : undefined}
+        className={step === "form" ? undefined : "hidden"}
         onSubmit={(e) => {
           e.preventDefault()
-          form.handleSubmit()
+          form.handleSubmit(place ? { inPlace: true } : {})
         }}
       >
         <FieldGroup>
@@ -276,6 +314,8 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
           />
           <ItemFormButtons
             isEditing={isEditing}
+            placeName={place?.name}
+            onChooseOtherPlace={() => form.handleSubmit()}
             onCreateWithoutLocation={() =>
               form.handleSubmit({ skipLocation: true })
             }
@@ -284,4 +324,10 @@ function ItemForm({ existingItem }: { existingItem: Item | null }) {
       </form>
     </>
   )
+}
+
+/** The place an item is added from, once it is loaded */
+function placeFrom(view: LocationView | null, placeId: number | undefined) {
+  const current = view?.currentLocation
+  return placeId !== undefined && current?.id === placeId ? current : null
 }
