@@ -394,6 +394,9 @@ test.describe("Replacing a location image", () => {
   })
 
   test("explains points it can't use", async ({ adminPage: page }) => {
+    // Eight point pairs to click: a slow CI runner went over the 10 s
+    // (2026-12-16)
+    test.setTimeout(20_000)
     const stamp = Date.now()
     await locationWithMarkers(page, `Linie ${stamp}`, {
       [`Punkt ${stamp}`]: [30, 30],
