@@ -13,7 +13,8 @@ const field = (page: Page) =>
 
 /** An item in a place two levels deep, with a word only it has */
 async function aPlacedItem() {
-  const word = uniqueName("Suchblatt").split(" ")[1] ?? ""
+  // Starts with a letter: a word like "5342e5" reads as a number in the URL
+  const word = `w${uniqueName("Suchblatt").split(" ")[1] ?? ""}`
   const room = await addLocation(uniqueName("Raum"))
   const box = await addLocation("Box 7", room)
   const name = `Lötkolben ${word}`
