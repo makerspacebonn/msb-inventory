@@ -15,7 +15,7 @@ import { showError } from "@/src/lib/showError"
 
 // Collecting labels for a sheet: only logged-in members print labels
 
-function useCollecting() {
+function useMemberLabelSheet() {
   const { isLoggedIn } = useAuth()
   const sheet = useLabelSheet()
   return { sheet, visible: isLoggedIn }
@@ -31,7 +31,7 @@ export function LabelSheetToggle({
   id: number
   name: string
 }) {
-  const { sheet, visible } = useCollecting()
+  const { sheet, visible } = useMemberLabelSheet()
   if (!visible) return null
   const added = sheet.has(kind, id)
   return (
@@ -59,7 +59,7 @@ export function LabelSheetSubtreeButton({
 }: {
   locationId: number
 }) {
-  const { sheet, visible } = useCollecting()
+  const { sheet, visible } = useMemberLabelSheet()
   const [loading, setLoading] = useState(false)
   if (!visible) return null
   return (
@@ -84,7 +84,7 @@ export function LabelSheetSubtreeButton({
 
 /** Adds all items in a location and its sublocations */
 export function LabelSheetItemsButton({ locationId }: { locationId: number }) {
-  const { sheet, visible } = useCollecting()
+  const { sheet, visible } = useMemberLabelSheet()
   const [loading, setLoading] = useState(false)
   if (!visible) return null
   return (
