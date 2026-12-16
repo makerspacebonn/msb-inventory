@@ -27,6 +27,9 @@ test.describe("Lending", () => {
     authenticatedPage: page,
     browser,
   }) => {
+    // A whole story in one test: on CI's slower machines it needs more
+    // than the usual 10 s
+    test.setTimeout(20_000)
     const name = uniqueName("Akkuschrauber")
     const itemId = await addItem(name)
     await page.goto(`/i/${itemId}`)

@@ -478,6 +478,9 @@ test.describe("Replacing a location image by touch", () => {
     adminPage: page,
     context,
   }) => {
+    // A whole story in one test: on CI's slower machines it needs more
+    // than the usual 10 s
+    test.setTimeout(20_000)
     const stamp = Date.now()
     // Names of different lengths: choosing one must not shift the image
     const short = `Kurz ${stamp}`
