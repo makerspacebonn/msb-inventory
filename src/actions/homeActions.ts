@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start"
-import { lendingCounts } from "@/src/lib/homePage"
+import { HELP_HIDDEN_COOKIE, lendingCounts } from "@/src/lib/homePage"
 import {
   authGuardMiddleware,
   authMiddleware,
@@ -28,10 +28,36 @@ export const fetchNewestItems = createServerFn().handler(() =>
   new HomeRepository().newest(NEWEST_SHOWN),
 )
 
-/** Small jobs for logged-in members: items without a photo or location */
+/**
+ * Small jobs for logged-in members: items without a photo or location;
+ * none while the member has hidden them on this device
+ */
 export const fetchHelpWanted = createServerFn()
   .middleware([authGuardMiddleware])
-  .handler(() => new HomeRepository().helpWanted(HELP_SHOWN))
+  .handler(async () => {
+    const { getCookie } = await import("@tanstack/react-start/server")
+    if (getCookie(HELP_HIDDEN_COOKIE) === "1") return []
+    return new HomeRepository().helpWanted(HELP_SHOWN)
+  })
+
+/** How long "Kurz mithelfen" stays hidden on a device: a week */
+const HELP_HIDDEN_SECONDS = 7 * 24 * 60 * 60
+
+/** Hides "Kurz mithelfen" on this device for a week */
+export const hideHelpWanted = createServerFn({ method: "POST" })
+  .middleware([authGuardMiddleware])
+  .handler(async () => {
+    const { getRequestProtocol, setCookie } = await import(
+      "@tanstack/react-start/server"
+    )
+    setCookie(HELP_HIDDEN_COOKIE, "1", {
+      path: "/",
+      maxAge: HELP_HIDDEN_SECONDS,
+      sameSite: "lax",
+      httpOnly: true,
+      secure: getRequestProtocol() === "https",
+    })
+  })
 
 /** Overdue lendings and those due today, as counts only */
 export const fetchLendingCounts = createServerFn()

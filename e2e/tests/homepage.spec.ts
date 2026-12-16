@@ -140,7 +140,7 @@ test.describe("Home page for members", () => {
     await expect(section(page, "Ausleihen verwalten")).toHaveCount(0)
   })
 
-  test("offers small jobs that can be hidden for good", async ({
+  test("offers small jobs that can be hidden for a week", async ({
     page,
     context,
   }) => {
@@ -163,6 +163,16 @@ test.describe("Home page for members", () => {
       page.getByRole("heading", { level: 1, name: "Was suchst du?" }),
     ).toBeVisible()
     await expect(section(page, "Kurz mithelfen")).toHaveCount(0)
+    // Not even for a moment before the page script runs
+    const served = await (await page.request.get("/")).text()
+    expect(served.includes("Was suchst du?")).toBe(true)
+    expect(served.includes("Kurz mithelfen")).toBe(false)
+    const [hidden] = (await context.cookies()).filter(
+      ({ name }) => name === "msb-home-help-hidden",
+    )
+    const days = ((hidden?.expires ?? 0) * 1000 - Date.now()) / 86_400_000
+    expect(days).toBeGreaterThan(6.9)
+    expect(days).toBeLessThanOrEqual(7)
   })
 
   test("lending admins see counts without names", async ({ page, context }) => {

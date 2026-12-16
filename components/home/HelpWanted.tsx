@@ -2,28 +2,13 @@ import { HomeSection } from "@components/home/HomeSection"
 import { ItemRowLink } from "@components/item/ItemRowLink"
 import { Button } from "@components/ui/button"
 import { XIcon } from "lucide-react"
-import { useSyncExternalStore } from "react"
+import { useEffect, useState } from "react"
+import { hideHelpWanted } from "@/src/actions/homeActions"
 import type { HelpReason } from "@/src/lib/homePage"
 import type { HomeItem } from "@/src/repositories/HomeRepository"
 
-const HIDDEN_KEY = "msb-home-help-hidden"
-const listeners = new Set<() => void>()
-
-function subscribe(listener: () => void) {
-  listeners.add(listener)
-  window.addEventListener("storage", listener)
-  return () => {
-    listeners.delete(listener)
-    window.removeEventListener("storage", listener)
-  }
-}
-
-const isHidden = () => localStorage.getItem(HIDDEN_KEY) === "1"
-
-function hide() {
-  localStorage.setItem(HIDDEN_KEY, "1")
-  for (const listener of listeners) listener()
-}
+/** Where hiding was kept before it moved to a cookie */
+const OLD_HIDDEN_KEY = "msb-home-help-hidden"
 
 const NEEDS: Record<HelpReason, string> = {
   photo: "Braucht ein Foto",
@@ -32,16 +17,25 @@ const NEEDS: Record<HelpReason, string> = {
 
 /**
  * A few items that lack a photo or a location, for members with a minute
- * to spare (UX-058). Never a total, and hidden for good on this device
- * once closed
+ * to spare (UX-058). Never a total; once closed, hidden on this device
+ * for a week
  */
 export function HelpWanted({
   items,
 }: {
   items: (HomeItem & { reason: HelpReason })[]
 }) {
-  // Shown until the browser says otherwise: the server can't know
-  const hidden = useSyncExternalStore(subscribe, isHidden, () => false)
+  const [hidden, setHidden] = useState(false)
+  // Hidden before the cookie: move it over once
+  useEffect(() => {
+    if (localStorage.getItem(OLD_HIDDEN_KEY) !== "1") return
+    setHidden(true)
+    hideHelpWanted().then(() => localStorage.removeItem(OLD_HIDDEN_KEY))
+  }, [])
+  const hide = () => {
+    setHidden(true)
+    void hideHelpWanted()
+  }
   if (hidden || items.length === 0) return null
   return (
     <HomeSection

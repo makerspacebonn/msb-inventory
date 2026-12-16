@@ -32,3 +32,10 @@ export function helpReason(item: {
 }): HelpReason {
   return item.imagePath === null ? "photo" : "location"
 }
+
+/**
+ * The cookie that hides "Kurz mithelfen" on this device for a week. A
+ * cookie, so the server leaves the section out instead of showing it
+ * until the page script runs
+ */
+export const HELP_HIDDEN_COOKIE = "msb-home-help-hidden"
