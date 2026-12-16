@@ -4,6 +4,14 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-16 (release 0.18.0)
+
+### Added
+- **LEND-002: Lending rule from Claude** - Claude Code can mark an item as not lendable (and read it), e.g. when it marks consumables
+
+### Fixed
+- A unit test of the image route no longer times out under the full test run
+
 ## 2026-12-16 (release 0.17.0)
 
 ### Added
