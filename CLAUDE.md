@@ -105,7 +105,7 @@ Conventional commits: `type(scope): description`, imperative mood, first line un
 
 **Types:** `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `chore`, `ci`, `revert`
 
-- ONLY COMMIT WHEN REQUESTED BY THE USER OR AFTER ASKING FOR PERMISSION
+- Commit only when the user requests it or after asking for permission
 - No Claude Code mentions, attribution, or "Generated with" footers
 
 **Examples:** `feat(items): add image upload functionality`, `fix(locations): correct sorting order`, `chore(deps): update dependencies`

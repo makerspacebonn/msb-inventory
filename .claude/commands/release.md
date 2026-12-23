@@ -23,6 +23,8 @@ Execute these steps in order. **Stop immediately if any step fails.**
 
 Run `git status` to see what will be committed. If there are no changes and no commits since the last version tag, inform the user and stop.
 
+Then run the full gate, `bun run gate`. If it fails, report the cause and stop: no release on a red gate.
+
 ### Step 2: Determine and Update Version
 
 1. Get the next version and why (pass the argument through, if any):
@@ -86,12 +88,16 @@ git tag -a X.Y.Z -m "Release X.Y.Z"
 git push origin X.Y.Z
 ```
 
-### Step 7: Summary
+### Step 7: Watch CI
+
+Run `gh run watch --exit-status` on the runs for this commit and tag. The release is finished only when CI is green. If it fails, read the logs and report the cause with a proposed fix.
+
+### Step 8: Summary
 
 Report to the user:
 - The commit that was created (hash and message)
 - The new version tag
-- Confirmation that everything was pushed successfully
+- The CI result, with the link to the run
 
 ## Error Handling
 
