@@ -20,6 +20,21 @@
     "schedule": ["at any time"],
     "labels": ["security"]
   },
+  "customManagers": [
+    {
+      "description": "Images named in workflows and scripts, which Renovate doesn't find by itself: Trivy (audit, security:scan) and BuildKit (release)",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.github/workflows/[^/]+\\.ya?ml$/",
+        "/^scripts/security-scan\\.sh$/"
+      ],
+      "matchStrings": [
+        "(?<depName>aquasec/trivy|moby/buildkit):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    }
+  ],
   "packageRules": [
     {
       "description": "One PR for minor and patch updates of packages",

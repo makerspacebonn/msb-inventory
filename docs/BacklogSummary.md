@@ -21,5 +21,5 @@ Generated from [Backlog.md](./Backlog.md) with `bun run backlog:summary`; don't 
 - [LEND-013: Reserve an item for use in the space](./Backlog.md#L1620)
 - [PROMO-001: Promote items](./Backlog.md#L1739)
 - [WISH-001: Submit purchase wishes](./Backlog.md#L1757)
-- [PRIV-007: Names in the changelog](./Backlog.md#L2105)
-- [PRIV-008: Forget external borrowers](./Backlog.md#L2119)
+- [PRIV-007: Names in the changelog](./Backlog.md#L2126)
+- [PRIV-008: Forget external borrowers](./Backlog.md#L2140)

@@ -1,16 +1,16 @@
 name: Security Audit
 
-# Weekly vulnerability report, so new findings are noticed without someone
+# Daily vulnerability report, so new findings are noticed without someone
 # having to look:
 # - bun audit on bun.lock (GitHub's dependency graph only reads package.json,
 #   so this is the only check that covers transitive deps)
 # - Trivy on the published image, i.e. what runs in production
-# A failed run triggers GitHub's failure email. Report only: fixes are
-# applied locally (`bun audit fix`, or a new release, which takes the
-# current Alpine updates).
+# The gate shows the result of the last run (scripts/gateNotes.ts), and a
+# failed one triggers GitHub's failure email. Report only: what to do about
+# findings is in docs/Updates.md.
 on:
   schedule:
-    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+    - cron: "17 4 * * *" # daily 04:17 UTC; full hours are often delayed
   workflow_dispatch:
 
 permissions:

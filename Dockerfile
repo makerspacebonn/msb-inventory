@@ -35,7 +35,7 @@ WORKDIR /app
 COPY --from=production-deps /app/node_modules ./node_modules
 
 # Security fixes newer than the base image: every build takes the current
-# Alpine updates (e.g. openssl), so a new release picks up what the weekly
+# Alpine updates (e.g. openssl), so a new release picks up what the daily
 # image scan (.github/workflows/audit.yml) reports
 # The log has the time of the build in it and would make each layer different
 # su-exec: run.sh hands the app to the user "bun" (SEC-008)

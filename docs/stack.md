@@ -33,5 +33,5 @@ Last reviewed: 2026-11-12
 | e2e | Playwright in Docker (`bun run test:e2e`, `docker-compose.e2e.yml`) | local browsers | hermetic, same as CI | |
 | running the app as a non-root user | `su-exec` (Alpine package) in `run.sh` | `USER` in the Dockerfile, BusyBox `su`/`setpriv` | the container starts as root only to hand the data folder to `bun` (older versions wrote it as root), then execs the app as `bun`; BusyBox `setpriv` can't switch users | 2026-12-12 |
 | security scan | Trivy on the production image + `bun audit` (`bun run security:scan`), results in [SecurityScans.md](SecurityScans.md) | | | |
-| dependency updates | Renovate (`renovate.json`), `audit.yml` workflow | | | |
+| dependency updates | Renovate (`renovate.json`), daily `audit.yml` workflow, notes at the end of the gate; what to do: [Updates.md](Updates.md) | | | |
 | CI / registry | GitHub Actions → GHCR | Docker Hub | see [DECISIONS.md SEC-003](DECISIONS.md) | |

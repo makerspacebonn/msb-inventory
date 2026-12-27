@@ -1,7 +1,8 @@
 /**
  * Runs the whole quality gate in order and stops at the first failure:
  * lint/format, type check, unit tests, build, e2e. Writes a summary with the
- * result and counts of each check to logs/gate.md.
+ * result and counts of each check to logs/gate.md, followed by notes on
+ * vulnerabilities and updates, which never fail the gate.
  *   bun run gate
  */
 import {
@@ -11,6 +12,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs"
+import { collectNotes, formatNotes } from "./gateNotes"
 import {
   biomeCounts,
   formatSummary,
@@ -110,6 +112,8 @@ function revision(): string {
   return git("status", "--porcelain") ? `${sha} + uncommitted changes` : sha
 }
 
+// Next to the checks, so they cost no extra time
+const notes = collectNotes()
 const results: StepResult[] = []
 for (const step of STEPS) {
   const previousFailed = results.some((r) => r.status !== "passed")
@@ -120,11 +124,11 @@ for (const step of STEPS) {
   )
 }
 
-const summary = formatSummary({
-  steps: results,
-  now: new Date(),
-  revision: revision(),
-})
+const now = new Date()
+const summary = [
+  formatSummary({ steps: results, now, revision: revision() }),
+  formatNotes(await notes, now),
+].join("\n")
 mkdirSync("logs", { recursive: true })
 writeFileSync(SUMMARY, summary)
 console.log(`\n${summary}\nSummary written to ${SUMMARY}`)

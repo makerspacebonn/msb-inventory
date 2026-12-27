@@ -2000,6 +2000,27 @@ The base system in the app's image has known, already fixed security issues, and
 - jimp 2.2 and shadcn 4.23.1: `bun audit` reports nothing
 ---
 
+### SEC-013: The gate mentions vulnerabilities and updates ✅ COMPLETED 2026-12-27
+**Priority:** Medium
+
+**Description:**
+The weekly security check found a fixed issue in the published image, and nobody noticed for six days. Whoever works on the app should see vulnerabilities and waiting updates without having to look for them.
+
+**Acceptance Criteria:**
+- [x] At the end of the gate it says whether the published image or the packages have known vulnerabilities
+- [x] It names outdated Docker images and the number of outdated packages
+- [x] These notes never fail the gate; a source that doesn't answer is reported as not checked
+- [x] The published image is checked every day
+- [x] A guide says what to do about each note
+
+**Implementation notes:**
+- `scripts/gateNotes.ts` runs next to the checks: `bun audit`, `bun outdated`, the last `audit.yml` run and Renovate's "Dependency Dashboard" (both over GitHub's public API, no login)
+- No tickets as in msb-homepage: one image and mostly the same fix (a new release) don't need them
+- Renovate also watches Trivy and BuildKit, which are named in workflows and a script (`customManagers`)
+- Guide: [Updates.md](./Updates.md)
+
+---
+
 ## Privacy
 
 What the app stores about people. Background: [Datenschutz.md](./Datenschutz.md)
