@@ -252,6 +252,8 @@ test.describe("Item groups", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: `${group} neu` }),
     ).toBeVisible()
+    // The dialog names the kinds too, and fades out for a moment
+    await expect(edit).toBeHidden()
     await expect(page.getByText("System", { exact: true })).toBeVisible()
 
     await page.getByRole("button", { name: "Gruppe löschen" }).click()

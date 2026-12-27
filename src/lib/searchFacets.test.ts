@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import { matchingFacets, searchFacets, suggestedTags } from "./searchFacets"
 
@@ -58,9 +58,9 @@ describe("searchFacets", () => {
     })
   })
 
-  it("never offers a tag that keeps all results or none", () => {
+  it("never offers a tag that keeps all results or none", async () => {
     const tags = fc.array(fc.constantFrom("a", "B", "b", "c"), { maxLength: 3 })
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(tags, { minLength: 1, maxLength: 8 }), (lists) => {
         const items = lists.map((list) => anItem({ tags: list }))
         for (const { count } of searchFacets(items, noSearch).tags) {

@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import { defined } from "@/src/test/defined"
 import { bonnDay } from "./bonnTime"
@@ -633,8 +633,8 @@ describe("addDays", () => {
     expect(addDays(day, days)).toBe(expected)
   })
 
-  it("adds in steps as at once", () => {
-    fc.assert(
+  it("adds in steps as at once", async () => {
+    await fc.assert(
       fc.property(
         calendarDay,
         fc.integer({ min: -400, max: 400 }),
@@ -646,8 +646,8 @@ describe("addDays", () => {
     )
   })
 
-  it("goes back to where it started", () => {
-    fc.assert(
+  it("goes back to where it started", async () => {
+    await fc.assert(
       fc.property(calendarDay, fc.integer({ min: -400, max: 400 }), (d, n) => {
         expect(addDays(addDays(d, n), -n)).toBe(d)
       }),
@@ -676,8 +676,8 @@ describe("toBonnInput", () => {
     expect(toBonnInput(new Date(utc))).toBe(expected)
   })
 
-  it("comes back from any minute, the repeated autumn hour to one of its two", () => {
-    fc.assert(
+  it("comes back from any minute, the repeated autumn hour to one of its two", async () => {
+    await fc.assert(
       fc.property(minuteMoment, (moment) => {
         const back = fromBonnInput(toBonnInput(moment))
         expect(back && toBonnInput(back)).toBe(toBonnInput(moment))
@@ -720,8 +720,8 @@ describe("latestDue (LEND-002)", () => {
     expect(latestDue(bonn(now), maxDays)?.toISOString()).toBe(utc)
   })
 
-  it("is the last minute of the Bonn day that many days later", () => {
-    fc.assert(
+  it("is the last minute of the Bonn day that many days later", async () => {
+    await fc.assert(
       fc.property(minuteMoment, fc.integer({ min: 0, max: 365 }), (now, n) => {
         const latest = latestDue(now, n)
         expect(latest && toBonnInput(latest)).toBe(
@@ -733,8 +733,8 @@ describe("latestDue (LEND-002)", () => {
 })
 
 describe("checkDue, as a rule (LEND-002)", () => {
-  it("allows only ends after now and within the maximum", () => {
-    fc.assert(
+  it("allows only ends after now and within the maximum", async () => {
+    await fc.assert(
       fc.property(
         minuteMoment,
         minuteMoment,
@@ -818,8 +818,8 @@ describe("checkLending, more cases (LEND-004)", () => {
     })
   })
 
-  it("always ends after it starts, and starts no earlier than now", () => {
-    fc.assert(
+  it("always ends after it starts, and starts no earlier than now", async () => {
+    await fc.assert(
       fc.property(
         fc.option(minuteMoment),
         minuteMoment,
@@ -914,7 +914,7 @@ describe("lendings on the item page (LEND-001, LEND-004)", () => {
 })
 
 describe("byUrgency, as a rule", () => {
-  it("keeps every lending, those under way before those announced", () => {
+  it("keeps every lending, those under way before those announced", async () => {
     const now = bonn("2026-12-13T13:00")
     const lendings = fc
       .array(fc.tuple(minuteMoment, minuteMoment))
@@ -923,7 +923,7 @@ describe("byUrgency, as a rule", () => {
           aLending({ id, startedAt, dueAt }),
         ),
       )
-    fc.assert(
+    await fc.assert(
       fc.property(lendings, (list) => {
         const sorted = byUrgency(list, now)
         expect([...sorted].sort((a, b) => a.id - b.id)).toEqual(
@@ -998,8 +998,8 @@ describe("bookings, more cases (LEND-004)", () => {
     ).toEqual(["2027-03-27", "2027-03-28", "2027-03-29"])
   })
 
-  it("a lending that ends by a booking's start never meets it", () => {
-    fc.assert(
+  it("a lending that ends by a booking's start never meets it", async () => {
+    await fc.assert(
       fc.property(
         minuteMoment,
         minuteMoment,
@@ -1064,8 +1064,8 @@ describe("dueWindow and startWindow, more cases (LEND-002, LEND-004)", () => {
     expect(clampDueTime("2026-12-15", "18:00", window)).toBe("09:00")
   })
 
-  it("dueInWindow always gives a day and time the window allows", () => {
-    fc.assert(
+  it("dueInWindow always gives a day and time the window allows", async () => {
+    await fc.assert(
       fc.property(
         minuteMoment,
         minuteMoment,
@@ -1109,8 +1109,8 @@ describe("borrowers, more cases (LEND-005, LEND-007)", () => {
     expect(contactHref(contact)).toBe(href)
   })
 
-  it("a contact link is always to mail or to call", () => {
-    fc.assert(
+  it("a contact link is always to mail or to call", async () => {
+    await fc.assert(
       fc.property(fc.string(), (contact) => {
         const href = contactHref(contact)
         expect(href === null || /^(mailto|tel):\S+$/.test(href)).toBe(true)
@@ -1126,11 +1126,11 @@ describe("borrowers, more cases (LEND-005, LEND-007)", () => {
 })
 
 describe("groupTogether, as a rule (LEND-006)", () => {
-  it("keeps every lending once, each group in its order", () => {
+  it("keeps every lending once, each group in its order", async () => {
     const lendings = fc
       .array(fc.option(fc.constantFrom("a", "b", "c")))
       .map((keys) => keys.map((together, id) => ({ id, together })))
-    fc.assert(
+    await fc.assert(
       fc.property(lendings, (list) => {
         const groups = groupTogether(list)
         expect(

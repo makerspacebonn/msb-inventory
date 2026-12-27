@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import {
   buildSearchQuery,
@@ -353,7 +353,7 @@ describe("refineSearch (UX-070)", () => {
     )
   })
 
-  it("keeps every active filter and takes the typed text", () => {
+  it("keeps every active filter and takes the typed text", async () => {
     const words = fc.stringMatching(/^[a-zäöü0-9]{1,8}$/)
     const filters = fc.record({
       categories: fc.array(words, { maxLength: 3 }),
@@ -365,7 +365,7 @@ describe("refineSearch (UX-070)", () => {
       withoutPhoto: fc.boolean(),
       consumable: fc.boolean(),
     })
-    fc.assert(
+    await fc.assert(
       fc.property(filters, words, words, (active, oldText, newText) => {
         const refined = parseSearchQuery(
           refineSearch(buildSearchQuery({ ...active, text: oldText }), newText),

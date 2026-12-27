@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import {
   areaPath,
@@ -46,8 +46,8 @@ describe("niceTicks", () => {
 
   // Below 4 the step is a fraction, and rounding repeats ticks (1 gives
   // [0, 1, 1]); known, left as it is in this behaviour-neutral refactor
-  it("start at 0, rise evenly and reach the maximum in at most 6 ticks", () => {
-    fc.assert(
+  it("start at 0, rise evenly and reach the maximum in at most 6 ticks", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 4, max: 10_000_000 }), (max) => {
         const ticks = niceTicks(max)
         expect(ticks[0]).toBe(0)
@@ -74,8 +74,8 @@ describe("xLabelIndexes", () => {
     expect(xLabelIndexes(count, width)).toEqual(indexes)
   })
 
-  it("always label the first and last day, in order, without repeats", () => {
-    fc.assert(
+  it("always label the first and last day, in order, without repeats", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 2, max: 400 }),
         fc.integer({ min: 0, max: 3000 }),
@@ -125,8 +125,8 @@ describe("chartScales", () => {
     expect(chartScales(0, 5, ticks).plotWidth).toBe(0)
   })
 
-  it("keep later days right of earlier ones and larger values higher", () => {
-    fc.assert(
+  it("keep later days right of earlier ones and larger values higher", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 100, max: 4000 }),
         fc.integer({ min: 2, max: 400 }),
@@ -179,8 +179,8 @@ describe("nearestDay", () => {
     },
   )
 
-  it("always pick an existing day", () => {
-    fc.assert(
+  it("always pick an existing day", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -2000, max: 6000 }),
         fc.integer({ min: 0, max: 4000 }),

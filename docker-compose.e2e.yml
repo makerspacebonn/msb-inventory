@@ -1,6 +1,6 @@
 services:
   postgres-e2e:
-    image: postgres:17.12-trixie@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    image: postgres:17.12-trixie@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
     container_name: msb-e2e-db
     environment:
       POSTGRES_USER: e2e_user
@@ -56,7 +56,7 @@ services:
 
   # Fixed AI answers instead of a real provider
   ai-e2e:
-    image: oven/bun:1.4.5-alpine@sha256:da816670775f4c2b4e990b6b1847cf5540dcdc721a42033dd331ce7a88ba6a3b
+    image: oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
     container_name: msb-e2e-ai
     command: ["bun", "/scripts/fake-ai.ts"]
     volumes:
@@ -64,7 +64,7 @@ services:
 
   # Catches the reminder emails, readable over its API (LEND-007)
   mailpit-e2e:
-    image: axllent/mailpit:v1.35.0@sha256:e8e223dffcee725fc0e54371980e4c640a8994bcc38426a381f71988ef0749ec
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     container_name: msb-e2e-mailpit
 
   # Playwright test runner container with Bun

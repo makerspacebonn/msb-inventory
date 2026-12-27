@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import {
   type DiffPart,
@@ -30,24 +30,24 @@ const sentence = fc
   .map((words) => words.join(""))
 
 describe("wordDiff", () => {
-  it("gives back the old text without the added parts", () => {
-    fc.assert(
+  it("gives back the old text without the added parts", async () => {
+    await fc.assert(
       fc.property(sentence, sentence, (before, after) => {
         expect(textOf(wordDiff(before, after), "added")).toBe(before)
       }),
     )
   })
 
-  it("gives back the new text without the removed parts", () => {
-    fc.assert(
+  it("gives back the new text without the removed parts", async () => {
+    await fc.assert(
       fc.property(sentence, sentence, (before, after) => {
         expect(textOf(wordDiff(before, after), "removed")).toBe(after)
       }),
     )
   })
 
-  it("marks nothing as changed when the texts are equal", () => {
-    fc.assert(
+  it("marks nothing as changed when the texts are equal", async () => {
+    await fc.assert(
       fc.property(sentence, (text) => {
         const parts = wordDiff(text, text)
         expect(parts.every((part) => part.type === "unchanged")).toBe(true)
@@ -55,8 +55,8 @@ describe("wordDiff", () => {
     )
   })
 
-  it("never puts two parts of the same type next to each other", () => {
-    fc.assert(
+  it("never puts two parts of the same type next to each other", async () => {
+    await fc.assert(
       fc.property(sentence, sentence, (before, after) => {
         const parts = wordDiff(before, after)
         let previous: (typeof parts)[number] | undefined
@@ -78,9 +78,9 @@ describe("wordDiff", () => {
 })
 
 describe("tokenize", () => {
-  it("splits words from the spaces between them and loses nothing", () => {
+  it("splits words from the spaces between them and loses nothing", async () => {
     expect(tokenize("Regal  A\n3")).toEqual(["Regal", "  ", "A", "\n", "3"])
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string(), (text) => {
         expect(tokenize(text).join("")).toBe(text)
       }),

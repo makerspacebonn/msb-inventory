@@ -1,4 +1,4 @@
-import fc from "fast-check"
+import * as fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import {
   MAX_RECENT_SEARCHES,
@@ -32,8 +32,8 @@ describe("withRecentSearch", () => {
     expect(withRecentSearch(["akku"], "  ")).toEqual(["akku"])
   })
 
-  it("keeps at most five, newest first, without duplicates", () => {
-    fc.assert(
+  it("keeps at most five, newest first, without duplicates", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.string({ minLength: 1 })), (searches) => {
         const list = searches.reduce(withRecentSearch, [] as string[])
         expect(list.length).toBeLessThanOrEqual(MAX_RECENT_SEARCHES)
