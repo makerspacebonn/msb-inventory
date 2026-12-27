@@ -177,6 +177,8 @@ test.describe("Lent together: in one step", () => {
     ).toContainText(`Für diese Zeit schon ausgeliehen: ${names[0]}.`)
     expect(await dues()).toEqual(before)
     await dialog.getByRole("button", { name: "Schließen" }).click()
+    // While it fades out, a click on the page behind it can get lost
+    await expect(dialog).toBeHidden()
 
     const day = bonnDay(4)
     await expect(await moveTo(day)).toBeHidden()
