@@ -4,6 +4,18 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-27 (release 0.22.0)
+
+### Changed
+- **PRINT-009: Readable labels on larger rolls** - Large PM270 labels have a clean font with a bold ID, a larger QR code and the full "MakerSpace Bonn" logo across the bottom; P21 labels and the low strip look as before
+
+### Fixed
+- **UX-084: The logo in the header is one link** - Clicking anywhere on it leads home, and it can no longer be selected as text
+
+### Security
+- **SEC-013: Vulnerabilities and updates are noticed** - A daily check looks for known vulnerabilities, and the quality gate lists available updates
+- **All packages and images updated** - Includes the fix for the `busybox` vulnerability in the published image
+
 ## 2026-12-16 (release 0.21.0)
 
 ### Added
