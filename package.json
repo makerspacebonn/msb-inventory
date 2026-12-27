@@ -75,17 +75,6 @@
     "zxing-wasm": "3.1.9"
   },
   "overrides": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
-    "qs": "^6.17.2",
-    "cookie": "^1.1.1",
-    "hono": "^4.13.26",
-    "undici": "^7.30.5",
-    "diff": "^8.0.4",
-    "ws": "^8.23.2",
-    "defu": "^6.1.7",
-    "ip-address": "^10.7.7",
-    "proxy-addr": "^2.0.8",
-    "seroval": "^1.9.3",
     "esbuild": "^0.28.2"
   },
   "devDependencies": {
