@@ -480,18 +480,24 @@ The label layout (QR code, name, ID) is built into the printer firmware. Changin
 
 ---
 
-### PRINT-009: Readable labels on larger rolls
+### PRINT-009: Readable labels on larger rolls ✅ COMPLETED 2026-12-27
 **Priority:** Low
 
 **Description:**
 Labels use one small pixel font and a small logo on every roll. On larger labels, such as the PM270's 54 × 30 mm, the text looks coarse and blocky and the logo stays small, although there is room for both. Larger labels should use their space: text that looks clean and is easy to read from a distance, and a logo that is clearly visible.
 
 **Acceptance Criteria:**
-- [ ] On larger labels the ID and name use a smoother font that reads well at larger sizes
-- [ ] The logo grows with the label and stays crisp when printed
-- [ ] Small labels (the P21's 14 mm wide rolls) keep their current look
-- [ ] The preview still matches the printed label exactly
-- [ ] German umlauts and ß print correctly in the new font
+- [x] On larger labels the ID and name use a smoother font that reads well at larger sizes
+- [x] The logo grows with the label and stays crisp when printed
+- [x] Small labels (the P21's 14 mm wide rolls) keep their current look
+- [x] The preview still matches the printed label exactly
+- [x] German umlauts and ß print correctly in the new font
+
+**Implementation notes:**
+- Wide labels from 170 px height (`tallLabel.ts`): QR code at 5 dots per module (18 mm on the PM270, was 14.5 mm) with 4 modules of white beside it, ID and name in IBM Plex Sans, the styleguide's line logo across the bottom in the largest of three widths that fits
+- Font and logo are drawn as pixels ahead of time by `scripts/label-assets/generate.py` into `labelAssets.gen.ts`, so preview and print stay the same pixels
+- Characters the font lacks (e.g. emojis) print as "?"; up to 4 name lines on the PM270, then "…"
+- The P21 labels and the PM270's 11 mm strip are unchanged, pixel for pixel (golden files). Tests scan the QR code from the bitmap; not yet checked on paper
 
 ---
 

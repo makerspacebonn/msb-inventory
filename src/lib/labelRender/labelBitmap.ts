@@ -3,9 +3,11 @@
 // significant bit is the leftmost pixel, bit 0 = black, 1 = white.
 // Pure and deterministic, so the browser preview and the printed label are
 // the same pixels. Protocol: LabelPrinter-esp/MQTT_PROTOCOL.md (bitmap job)
-import QRCode, { type QRCodeSegment } from "qrcode"
+import { Bitmap, END_MARGIN } from "./bitmap"
 import { GLYPH_HEIGHT, GLYPH_WIDTH, glyph } from "./font5x7"
+import { drawQr, makeQr, type QrMatrix } from "./labelQr"
 import { MSB_LOGO } from "./msbLogo"
+import { fitsTallLabel, isTallLabel, renderTallLabel } from "./tallLabel"
 
 export type LabelContent = {
   /** The link the QR code opens */
@@ -26,80 +28,8 @@ export type RenderResult =
   | { ok: true; bitmap: LabelBitmap }
   | { ok: false; reason: "unsupported_size" | "link_too_long" }
 
-// The ends of the label (first and last rows) don't print reliably; the
-// firmware keeps 10 px there (LabelPrinter-esp docs/reference, 2026-12-03)
-const END_MARGIN = 10
 const MAX_QR_SCALE = 3
 const ELLIPSIS = ".."
-
-class Bitmap {
-  readonly bytesPerRow: number
-  readonly data: Uint8Array
-
-  constructor(
-    readonly width: number,
-    readonly height: number,
-  ) {
-    this.bytesPerRow = width / 8
-    this.data = new Uint8Array(this.bytesPerRow * height).fill(0xff)
-  }
-
-  setBlack(x: number, y: number) {
-    if (x < 0 || x >= this.width || y < 0 || y >= this.height) return
-    const i = y * this.bytesPerRow + (x >> 3)
-    const byte = this.data[i]
-    if (byte === undefined) return
-    this.data[i] = byte & ~(0x80 >> (x & 7))
-  }
-
-  fillRect(x: number, y: number, w: number, h: number) {
-    for (let dy = 0; dy < h; dy++)
-      for (let dx = 0; dx < w; dx++) this.setBlack(x + dx, y + dy)
-  }
-}
-
-// ---- QR code -------------------------------------------------------------
-
-type QrMatrix = { size: number; isDark: (x: number, y: number) => boolean }
-
-const ALPHANUMERIC = /^[0-9A-Z $%*+\-./:]*$/
-
-// Same choices as the firmware's encoder (ricmoo/qrcode): one segment in the
-// tightest mode for the whole text, ECC level M, the smallest version from 3
-function makeQr(link: string): QrMatrix | null {
-  const segment: QRCodeSegment = /^[0-9]*$/.test(link)
-    ? { data: link, mode: "numeric" }
-    : ALPHANUMERIC.test(link)
-      ? { data: link, mode: "alphanumeric" }
-      : // UTF-8 bytes, like the firmware, which encodes the raw string
-        { data: new TextEncoder().encode(link), mode: "byte" }
-  for (let version = 3; version <= 12; version++) {
-    try {
-      const qr = QRCode.create([segment], {
-        version,
-        errorCorrectionLevel: "M",
-      })
-      const { size, data } = qr.modules
-      return { size, isDark: (x, y) => data[y * size + x] === 1 }
-    } catch {
-      // Doesn't fit this version, try the next one
-    }
-  }
-  return null
-}
-
-function drawQr(
-  bmp: Bitmap,
-  qr: QrMatrix,
-  x: number,
-  y: number,
-  scale: number,
-) {
-  for (let qy = 0; qy < qr.size; qy++)
-    for (let qx = 0; qx < qr.size; qx++)
-      if (qr.isDark(qx, qy))
-        bmp.fillRect(x + qx * scale, y + qy * scale, scale, scale)
-}
 
 // ---- Text ------------------------------------------------------------------
 
@@ -325,77 +255,38 @@ function renderPortrait(bmp: Bitmap, qr: QrMatrix, content: LabelContent) {
   }
 }
 
-// Wide labels (PM270): QR code on the left, ID and name next to it. Sizes
-// follow the label height: a tall label (384 × 240) gets larger text and the
-// logo centred under the QR code; a low strip (384 × 88) has no room there,
-// so its logo sits on the right
+// Low wide labels (the PM270's 11 mm strip): QR code on the left, ID and name
+// next to it, the logo on the right. Taller wide labels: tallLabel.ts
 const SIDE_MARGIN = 8
 const GAP = 12
-const LOGO_GAP = 8
-// Extra gap at the top of tall wide labels, on top of END_MARGIN
-const TALL_TOP_EXTRA = 6
-const TALL_INNER_HEIGHT = 150
+const STRIP_ID_SCALE = 3
+const STRIP_NAME_SCALE = 2
 
-function landscapeScales(innerHeight: number) {
-  const tall = innerHeight >= TALL_INNER_HEIGHT
-  return { tall, id: tall ? 4 : 3, name: tall ? 3 : 2 }
-}
-
-function renderLandscape(bmp: Bitmap, qr: QrMatrix, content: LabelContent) {
+function renderStrip(bmp: Bitmap, qr: QrMatrix, content: LabelContent) {
   const { width, height } = bmp
   const innerHeight = height - 2 * END_MARGIN
-  const scales = landscapeScales(innerHeight)
-  const nameLineHeight = textHeight(scales.name) + 4
-
-  // Logo under the QR code if the QR code still gets 2 px per module. Then
-  // QR code and text start near the top, below a wider gap, since the
-  // PM270's start position varies a little (checked on paper 2026-12-03)
-  const logoUnderQr =
-    innerHeight - TALL_TOP_EXTRA - LOGO_SIZE - LOGO_GAP >= 2 * qr.size
-  const top = logoUnderQr ? END_MARGIN + TALL_TOP_EXTRA : END_MARGIN
-  const qrHeight = logoUnderQr
-    ? height - END_MARGIN - top - LOGO_SIZE - LOGO_GAP
-    : innerHeight
+  const nameLineHeight = textHeight(STRIP_NAME_SCALE) + 4
 
   // As large as the height allows, but at most about a third of the width
   const qrScale = Math.max(
     1,
     Math.min(
-      Math.floor(qrHeight / qr.size),
+      Math.floor(innerHeight / qr.size),
       Math.floor((width * 0.35) / qr.size),
     ),
   )
   const qrPx = qr.size * qrScale
-  const columnWidth = logoUnderQr ? Math.max(qrPx, LOGO_SIZE) : qrPx
+  drawQr(
+    bmp,
+    qr,
+    SIDE_MARGIN,
+    END_MARGIN + Math.trunc((innerHeight - qrPx) / 2),
+    qrScale,
+  )
 
-  if (logoUnderQr) {
-    // QR code at the top, logo at the bottom, both centred in the column
-    drawQr(
-      bmp,
-      qr,
-      SIDE_MARGIN + Math.trunc((columnWidth - qrPx) / 2),
-      top,
-      qrScale,
-    )
-    drawLogo(
-      bmp,
-      SIDE_MARGIN + Math.trunc((columnWidth - LOGO_SIZE) / 2),
-      height - END_MARGIN - LOGO_SIZE,
-    )
-  } else {
-    drawQr(
-      bmp,
-      qr,
-      SIDE_MARGIN,
-      END_MARGIN + Math.trunc((innerHeight - qrPx) / 2),
-      qrScale,
-    )
-  }
-
-  const textX = SIDE_MARGIN + columnWidth + GAP
+  const textX = SIDE_MARGIN + qrPx + GAP
   let textRight = width - SIDE_MARGIN
-  const textBottom = height - END_MARGIN
-  if (!logoUnderQr && innerHeight >= LOGO_SIZE) {
+  if (innerHeight >= LOGO_SIZE) {
     textRight -= LOGO_SIZE + GAP
     drawLogo(
       bmp,
@@ -406,17 +297,18 @@ function renderLandscape(bmp: Bitmap, qr: QrMatrix, content: LabelContent) {
   const charsPerLine = (scale: number) =>
     Math.floor((textRight - textX + scale) / charAdvance(scale))
 
-  const idChars = [...content.id].slice(0, charsPerLine(scales.id))
-  drawText(bmp, idChars, textX, top, scales.id)
+  const idChars = [...content.id].slice(0, charsPerLine(STRIP_ID_SCALE))
+  drawText(bmp, idChars, textX, END_MARGIN, STRIP_ID_SCALE)
 
-  const nameY = top + textHeight(scales.id) + 2 * scales.id
+  const nameY = END_MARGIN + textHeight(STRIP_ID_SCALE) + 2 * STRIP_ID_SCALE
   const roomForLines =
     Math.floor(
-      (textBottom - nameY - textHeight(scales.name)) / nameLineHeight,
+      (height - END_MARGIN - nameY - textHeight(STRIP_NAME_SCALE)) /
+        nameLineHeight,
     ) + 1
-  wrapText(content.name, charsPerLine(scales.name), roomForLines).forEach(
+  wrapText(content.name, charsPerLine(STRIP_NAME_SCALE), roomForLines).forEach(
     (line, i) => {
-      drawText(bmp, line, textX, nameY + i * nameLineHeight, scales.name)
+      drawText(bmp, line, textX, nameY + i * nameLineHeight, STRIP_NAME_SCALE)
     },
   )
 }
@@ -448,17 +340,22 @@ export function renderLabel(
     if (widthPx < qr.size || heightPx < minHeight)
       return { ok: false, reason: "unsupported_size" }
     renderPortrait(bmp, qr, content)
+  } else if (isTallLabel(heightPx)) {
+    if (!fitsTallLabel(qr, widthPx))
+      return { ok: false, reason: "unsupported_size" }
+    renderTallLabel(bmp, qr, content)
   } else {
     // QR at 1 px per module at least, and room for the ID and one name line
-    const scales = landscapeScales(heightPx - 2 * END_MARGIN)
     const minTextHeight =
-      textHeight(scales.id) + 2 * scales.id + textHeight(scales.name)
+      textHeight(STRIP_ID_SCALE) +
+      2 * STRIP_ID_SCALE +
+      textHeight(STRIP_NAME_SCALE)
     if (
       heightPx - 2 * END_MARGIN < Math.max(qr.size, minTextHeight) ||
-      widthPx < qr.size + 2 * SIDE_MARGIN + GAP + textWidth(4, scales.id)
+      widthPx < qr.size + 2 * SIDE_MARGIN + GAP + textWidth(4, STRIP_ID_SCALE)
     )
       return { ok: false, reason: "unsupported_size" }
-    renderLandscape(bmp, qr, content)
+    renderStrip(bmp, qr, content)
   }
   return { ok: true, bitmap: { widthPx, heightPx, data: bmp.data } }
 }

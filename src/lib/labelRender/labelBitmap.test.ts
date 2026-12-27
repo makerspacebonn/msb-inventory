@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import jsQR from "jsqr"
 import { describe, expect, it } from "vitest"
 import { defined } from "@/src/test/defined"
 import { type LabelBitmap, renderLabel, wrapText } from "./labelBitmap"
+import { labelPixels } from "./labelPixels"
+import { makeQr } from "./labelQr"
 
 // Roll sizes the printers report (2026-12-03): P21 14 × 40 mm, and the
 // untagged 14 × 30 mm roll, for which the firmware pads 24 rows in front, so
@@ -103,6 +106,61 @@ describe("renderLabel", () => {
     expect(blackInRows(bmp, 150, 157)).toBeGreaterThan(0)
     expect(blackInRows(bmp, 163, 213)).toBeGreaterThan(0)
     expect(blackInRows(bmp, 213, 216)).toBe(0)
+  })
+
+  // Large labels have less white around a bigger QR code (PRINT-009)
+  it.each([
+    ["an item", reference],
+    [
+      "a place",
+      { id: "Ort 12345", link: "https://zeug.makerspacebonn.de/l/12345" },
+    ],
+  ])(
+    "draws a QR code that can be scanned on a PM270 label of %s",
+    (_, content) => {
+      const { data, widthPx, heightPx } = render(PM270, content)
+      const scanned = jsQR(
+        labelPixels(data, widthPx, heightPx),
+        widthPx,
+        heightPx,
+      )
+      expect(scanned?.data).toBe(content.link)
+    },
+  )
+
+  it("draws each QR module as 5 × 5 dots on the PM270, with white around", () => {
+    const bmp = render(PM270)
+    const qr = defined(makeQr(reference.link) ?? undefined, "QR code")
+    const wrong: string[] = []
+    // 4 modules of white on the right and below; left and top are margins
+    for (let y = 0; y < (qr.size + 4) * 5; y++)
+      for (let x = 0; x < (qr.size + 4) * 5; x++) {
+        const [col, row] = [Math.floor(x / 5), Math.floor(y / 5)]
+        const dark = col < qr.size && row < qr.size && qr.isDark(col, row)
+        if (isBlack(bmp, 8 + x, 16 + y) !== dark) wrong.push(`${x},${y}`)
+      }
+    expect(wrong).toEqual([])
+  })
+
+  it("puts the logo across a large label, clear of a name of any length", () => {
+    const logoTop = 194
+    const long = render(PM270, { name: "Sehr langer Name mit gj ".repeat(10) })
+    const short = render(PM270, { name: "Zange" })
+    expect(blackInRows(long, logoTop - 8, logoTop)).toBe(0)
+    expect(long.data.slice(logoTop * 48)).toEqual(
+      short.data.slice(logoTop * 48),
+    )
+    expect(blackInRows(short, logoTop, 230)).toBeGreaterThan(1000)
+  })
+
+  it.each([
+    [320, 240],
+    [240, 200],
+    [176, 176],
+  ])("fills other large labels, %i × %i", (widthPx, heightPx) => {
+    const bmp = render({ widthPx, heightPx })
+    expect(blackInRows(bmp, 0, 10)).toBe(0)
+    expect(blackInRows(bmp, heightPx - 10, heightPx)).toBe(0)
   })
 
   it("draws the same pixels every time", () => {
