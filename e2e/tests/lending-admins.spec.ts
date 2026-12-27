@@ -5,13 +5,7 @@ import { openMenu } from "../fixtures/app"
 import { expect, loginWithToken, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
 import { PHONE } from "../fixtures/devices"
-import {
-  bonnDay,
-  choosable,
-  dayCell,
-  lendTo,
-  lentNotice,
-} from "../fixtures/lending"
+import { bonnDay, chooseDay, lendTo, lentNotice } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
 import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
@@ -127,8 +121,7 @@ test.describe("Lending admins", () => {
       .click()
     const dialog = admin.getByRole("dialog", { name: "Rückgabe ändern" })
     const later = bonnDay(10)
-    expect(await choosable(dialog, later)).toBe(true)
-    await dayCell(dialog, later).getByRole("button").click()
+    await chooseDay(dialog, later)
     await dialog.getByLabel("Uhrzeit").fill("18:00")
     await dialog.getByRole("button", { name: "Speichern" }).click()
     await expect(dialog).toBeHidden()

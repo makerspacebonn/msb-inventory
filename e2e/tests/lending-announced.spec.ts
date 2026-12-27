@@ -5,7 +5,7 @@ import {
   announceFor,
   bonnDay,
   choosable,
-  dayCell,
+  chooseDay,
   lendTo,
   openLendDialog,
 } from "../fixtures/lending"
@@ -51,7 +51,7 @@ test.describe("Announced lendings", () => {
     await expect(dialog.getByLabel("Uhrzeit der Abholung")).toHaveCount(0)
 
     // The pickup day, and no return day until it's tapped
-    await dayCell(period, bonnDay(3)).getByRole("button").click()
+    await chooseDay(period, bonnDay(3))
     await expect(period).toContainText("Tippe jetzt auf den Tag der Rückgabe.")
     await expect(period.locator('[aria-selected="true"]')).toHaveCount(1)
     await expect(dialog.getByLabel("Uhrzeit der Abholung")).toHaveValue("10:00")
@@ -65,7 +65,7 @@ test.describe("Announced lendings", () => {
     // Back after the pickup, and within the item's week from it
     expect(await choosable(period, bonnDay(2))).toBe(false)
     expect(await choosable(period, bonnDay(11))).toBe(false)
-    await dayCell(period, bonnDay(10)).getByRole("button").click()
+    await chooseDay(period, bonnDay(10))
     await expect(dialog.getByLabel("Uhrzeit der Rückgabe")).toHaveValue("23:59")
     await dialog.getByRole("button", { name: "Ankündigen" }).click()
     await expect(dialog).toBeHidden()
@@ -140,9 +140,9 @@ test.describe("Announced lendings", () => {
     // Tomorrow it's away all day; the day after until it's due
     const period = periodPicker(dialog)
     expect(await choosable(period, bonnDay(1))).toBe(false)
-    await dayCell(period, bonnDay(2)).getByRole("button").click()
+    await chooseDay(period, bonnDay(2))
     await dialog.getByLabel("Uhrzeit der Abholung").fill("00:01")
-    await dayCell(period, bonnDay(4)).getByRole("button").click()
+    await chooseDay(period, bonnDay(4))
     await dialog.getByLabel("Ich bringe es bis dahin zurück").check()
     await dialog.getByRole("button", { name: "Ankündigen" }).click()
     await expect(dialog.getByRole("alert")).toHaveText(
@@ -153,8 +153,8 @@ test.describe("Announced lendings", () => {
     await expect(period).toContainText(
       "Zum Ändern wieder auf den Tag der Abholung tippen.",
     )
-    await dayCell(period, bonnDay(3)).getByRole("button").click()
-    await dayCell(period, bonnDay(4)).getByRole("button").click()
+    await chooseDay(period, bonnDay(3))
+    await chooseDay(period, bonnDay(4))
     await dialog.getByRole("button", { name: "Ankündigen" }).click()
     await expect(dialog).toBeHidden()
     await expect(
@@ -173,13 +173,13 @@ test.describe("Announced lendings", () => {
     const first = await openLendDialog(page)
     const second = await openLendDialog(other.page)
 
-    await dayCell(first, bonnDay(1)).getByRole("button").click()
+    await chooseDay(first, bonnDay(1))
     await first.getByLabel("Ich bringe es bis dahin zurück").check()
     await first.getByRole("button", { name: "Ausleihen" }).click()
     await expect(first).toBeHidden()
 
     // The second dialog was opened while it was free: the server refuses
-    await dayCell(second, bonnDay(1)).getByRole("button").click()
+    await chooseDay(second, bonnDay(1))
     await second.getByLabel("Ich bringe es bis dahin zurück").check()
     await second.getByRole("button", { name: "Ausleihen" }).click()
     await expect(

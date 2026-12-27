@@ -39,6 +39,15 @@ export async function choosable(
   return dayCell(dialog, day).getByRole("button").isEnabled()
 }
 
+/**
+ * Taps a day in the calendar, going to its month first: near the end of a
+ * month, a day this week can be in the next one
+ */
+export async function chooseDay(dialog: Locator, day: string): Promise<void> {
+  expect(await choosable(dialog, day), `${day} can be chosen`).toBe(true)
+  await dayCell(dialog, day).getByRole("button").click()
+}
+
 export const lentNotice = (page: Page) =>
   page.getByRole("region", { name: "Ausgeliehen" })
 

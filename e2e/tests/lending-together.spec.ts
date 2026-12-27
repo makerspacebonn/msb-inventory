@@ -12,7 +12,7 @@ import { openDatabase } from "../fixtures/database"
 import { theOne } from "../fixtures/defined"
 import { PHONE } from "../fixtures/devices"
 import { chooseMore } from "../fixtures/itemPage"
-import { bonnDay, dayCell, lendTo, openLendDialog } from "../fixtures/lending"
+import { bonnDay, chooseDay, lendTo, openLendDialog } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
 import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
@@ -59,9 +59,7 @@ test.describe("Lending together", () => {
 
     await openList(page, 2)
     await expect(listed(page)).toHaveCount(2)
-    await dayCell(page.getByRole("main"), bonnDay(1))
-      .getByRole("button")
-      .click()
+    await chooseDay(page.getByRole("main"), bonnDay(1))
     await page.getByLabel("Ich bringe sie bis dahin zurück").check()
     await page.getByRole("button", { name: "Ausleihen" }).click()
 
@@ -113,9 +111,7 @@ test.describe("Lending together", () => {
     const freeId = await addItem(free)
     const takenId = await addItem(taken)
     await page.goto(`/lend?items=${freeId},${takenId}`)
-    await dayCell(page.getByRole("main"), bonnDay(1))
-      .getByRole("button")
-      .click()
+    await chooseDay(page.getByRole("main"), bonnDay(1))
     await page.getByLabel("Ich bringe sie bis dahin zurück").check()
 
     // Someone else takes one meanwhile

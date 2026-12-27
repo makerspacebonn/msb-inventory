@@ -10,8 +10,7 @@ import { PHONE } from "../fixtures/devices"
 import {
   announceFor,
   bonnDay,
-  choosable,
-  dayCell,
+  chooseDay,
   openLendDialog,
 } from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
@@ -165,8 +164,7 @@ test.describe("Lent together: in one step", () => {
         .click()
       const dialog = admin.getByRole("dialog", { name: "Rückgabe ändern" })
       await expect(dialog).toContainText("Alle 2 Items")
-      expect(await choosable(dialog, day)).toBe(true)
-      await dayCell(dialog, day).getByRole("button").click()
+      await chooseDay(dialog, day)
       await dialog.getByLabel("Uhrzeit").fill("18:00")
       await dialog.getByRole("button", { name: "Speichern" }).click()
       return dialog
@@ -215,9 +213,7 @@ test.describe("Lent together: in one step", () => {
 
     await page.goto(`/lend?items=${ids.join(",")}`)
     await page.getByLabel(/Wofür/).fill(` ${title} `)
-    await dayCell(page.getByRole("main"), bonnDay(1))
-      .getByRole("button")
-      .click()
+    await chooseDay(page.getByRole("main"), bonnDay(1))
     await page.getByLabel("Ich bringe sie bis dahin zurück").check()
     await page.getByRole("button", { name: "Ausleihen" }).click()
     await expect(page).toHaveURL("/lendings")

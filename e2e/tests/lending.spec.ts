@@ -4,7 +4,13 @@ import { expect, loginAs, TEST_USER, test } from "../fixtures/auth.fixture"
 import { openDatabase } from "../fixtures/database"
 import { PHONE } from "../fixtures/devices"
 import { chooseMore } from "../fixtures/itemPage"
-import { bonnDay, choosable, dayCell, lentNotice } from "../fixtures/lending"
+import {
+  bonnDay,
+  choosable,
+  chooseDay,
+  dayCell,
+  lentNotice,
+} from "../fixtures/lending"
 import { uniqueName } from "../fixtures/names"
 import { addItem, aMember } from "../fixtures/records"
 import { tooSmall } from "../fixtures/sizes"
@@ -52,7 +58,7 @@ test.describe("Lending", () => {
       "Bitte den Tag der Rückgabe wählen.",
     )
     // The day it comes back, to its end
-    await dayCell(dialog, bonnDay(7)).getByRole("button").click()
+    await chooseDay(dialog, bonnDay(7))
     await expect(dialog.getByLabel("Uhrzeit")).toHaveValue("23:59")
     await lend.click()
     await expect(dialog).toBeHidden()
@@ -136,7 +142,7 @@ test.describe("Lending", () => {
     await expect(dialog).toBeVisible()
     expect(await tooSmall(page)).toEqual([])
     await page.screenshot({ path: "e2e/test-results/lend-dialog.png" })
-    await dayCell(dialog, bonnDay(1)).getByRole("button").click()
+    await chooseDay(dialog, bonnDay(1))
     await dialog.getByLabel("Ich bringe es bis dahin zurück").check()
     await dialog.getByRole("button", { name: "Ausleihen" }).click()
     await expect(lentNotice(page)).toBeVisible()
@@ -193,7 +199,7 @@ test.describe("Lending", () => {
     }
     expect(offered).toEqual([0, 2])
     // The last day can be chosen to its end
-    await dayCell(dialog, bonnDay(2)).getByRole("button").click()
+    await chooseDay(dialog, bonnDay(2))
     await expect(dialog.getByLabel("Uhrzeit")).toHaveValue("23:59")
     await dialog.getByLabel("Ich bringe es bis dahin zurück").check()
     await dialog.getByRole("button", { name: "Ausleihen" }).click()

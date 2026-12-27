@@ -6,7 +6,7 @@ import { PHONE } from "../fixtures/devices"
 import {
   bonnDay,
   choosable,
-  dayCell,
+  chooseDay,
   lentNotice,
   openLendDialog,
 } from "../fixtures/lending"
@@ -39,7 +39,7 @@ test.describe("Lending to external parties", () => {
     await dialog.getByLabel("Name").fill(borrower)
     await dialog.getByLabel("Telefon oder E-Mail").fill(contact)
     expect(await choosable(dialog, bonnDay(3))).toBe(false)
-    await dayCell(dialog, bonnDay(2)).getByRole("button").click()
+    await chooseDay(dialog, bonnDay(2))
     await dialog.getByLabel("Die Person bringt es bis dahin zurück").check()
     await dialog.getByRole("button", { name: "Ausleihen" }).click()
     await expect(dialog).toBeHidden()
