@@ -27,3 +27,4 @@ Written by `bun run security:scan`, newest last.
 | 2026-12-13 | clean | no vulnerabilities |
 | 2026-12-27 | clean | no vulnerabilities |
 | 2026-12-27 | clean | no vulnerabilities |
+| 2026-12-30 | clean | 1 vulnerability (1 moderate) |

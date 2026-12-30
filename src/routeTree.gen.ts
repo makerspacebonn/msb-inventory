@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AiAccessRouteImport } from './routes/ai-access'
 import { Route as BackupRouteImport } from './routes/backup'
 import { Route as ChangelogRouteImport } from './routes/changelog'
+import { Route as GuidesRouteImport } from './routes/guides'
 import { Route as LabelsRouteImport } from './routes/labels'
 import { Route as LendRouteImport } from './routes/lend'
 import { Route as LendingsRouteImport } from './routes/lendings'
@@ -26,6 +27,7 @@ import { Route as StatsRouteImport } from './routes/stats'
 import { Route as UsersRouteImport } from './routes/users'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as GroupsGroupIdRouteImport } from './routes/groups.$groupId'
+import { Route as GuidesFileRouteImport } from './routes/guides_.$file'
 import { Route as IItemIdRouteImport } from './routes/i.$itemId'
 import { Route as ImgSplatRouteImport } from './routes/img.$'
 import { Route as ItemsIndexRouteImport } from './routes/items/index'
@@ -63,6 +65,11 @@ const BackupRoute = BackupRouteImport.update({
 const ChangelogRoute = ChangelogRouteImport.update({
   id: '/changelog',
   path: '/changelog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesRoute = GuidesRouteImport.update({
+  id: '/guides',
+  path: '/guides',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LabelsRoute = LabelsRouteImport.update({
@@ -128,6 +135,11 @@ const ApiMcpRoute = ApiMcpRouteImport.update({
 const GroupsGroupIdRoute = GroupsGroupIdRouteImport.update({
   id: '/groups/$groupId',
   path: '/groups/$groupId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuidesFileRoute = GuidesFileRouteImport.update({
+  id: '/guides_/$file',
+  path: '/guides/$file',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IItemIdRoute = IItemIdRouteImport.update({
@@ -227,6 +239,7 @@ export interface FileRoutesByFullPath {
   '/ai-access': typeof AiAccessRoute
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
+  '/guides': typeof GuidesRoute
   '/labels': typeof LabelsRoute
   '/lend': typeof LendRoute
   '/lendings': typeof LendingsRoute
@@ -240,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/users': typeof UsersRoute
   '/api/mcp': typeof ApiMcpRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
+  '/guides/$file': typeof GuidesFileRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
   '/items/add': typeof ItemsAddRoute
@@ -264,6 +278,7 @@ export interface FileRoutesByTo {
   '/ai-access': typeof AiAccessRoute
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
+  '/guides': typeof GuidesRoute
   '/labels': typeof LabelsRoute
   '/lend': typeof LendRoute
   '/lendings': typeof LendingsRoute
@@ -277,6 +292,7 @@ export interface FileRoutesByTo {
   '/users': typeof UsersRoute
   '/api/mcp': typeof ApiMcpRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
+  '/guides/$file': typeof GuidesFileRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
   '/items/add': typeof ItemsAddRoute
@@ -302,6 +318,7 @@ export interface FileRoutesById {
   '/ai-access': typeof AiAccessRoute
   '/backup': typeof BackupRouteWithChildren
   '/changelog': typeof ChangelogRoute
+  '/guides': typeof GuidesRoute
   '/labels': typeof LabelsRoute
   '/lend': typeof LendRoute
   '/lendings': typeof LendingsRoute
@@ -315,6 +332,7 @@ export interface FileRoutesById {
   '/users': typeof UsersRoute
   '/api/mcp': typeof ApiMcpRoute
   '/groups/$groupId': typeof GroupsGroupIdRoute
+  '/guides_/$file': typeof GuidesFileRoute
   '/i/$itemId': typeof IItemIdRoute
   '/img/$': typeof ImgSplatRoute
   '/items/add': typeof ItemsAddRoute
@@ -341,6 +359,7 @@ export interface FileRouteTypes {
     | '/ai-access'
     | '/backup'
     | '/changelog'
+    | '/guides'
     | '/labels'
     | '/lend'
     | '/lendings'
@@ -354,6 +373,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/api/mcp'
     | '/groups/$groupId'
+    | '/guides/$file'
     | '/i/$itemId'
     | '/img/$'
     | '/items/add'
@@ -378,6 +398,7 @@ export interface FileRouteTypes {
     | '/ai-access'
     | '/backup'
     | '/changelog'
+    | '/guides'
     | '/labels'
     | '/lend'
     | '/lendings'
@@ -391,6 +412,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/api/mcp'
     | '/groups/$groupId'
+    | '/guides/$file'
     | '/i/$itemId'
     | '/img/$'
     | '/items/add'
@@ -415,6 +437,7 @@ export interface FileRouteTypes {
     | '/ai-access'
     | '/backup'
     | '/changelog'
+    | '/guides'
     | '/labels'
     | '/lend'
     | '/lendings'
@@ -428,6 +451,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/api/mcp'
     | '/groups/$groupId'
+    | '/guides_/$file'
     | '/i/$itemId'
     | '/img/$'
     | '/items/add'
@@ -453,6 +477,7 @@ export interface RootRouteChildren {
   AiAccessRoute: typeof AiAccessRoute
   BackupRoute: typeof BackupRouteWithChildren
   ChangelogRoute: typeof ChangelogRoute
+  GuidesRoute: typeof GuidesRoute
   LabelsRoute: typeof LabelsRoute
   LendRoute: typeof LendRoute
   LendingsRoute: typeof LendingsRoute
@@ -466,6 +491,7 @@ export interface RootRouteChildren {
   UsersRoute: typeof UsersRoute
   ApiMcpRoute: typeof ApiMcpRoute
   GroupsGroupIdRoute: typeof GroupsGroupIdRoute
+  GuidesFileRoute: typeof GuidesFileRoute
   IItemIdRoute: typeof IItemIdRoute
   ImgSplatRoute: typeof ImgSplatRoute
   ItemsAddRoute: typeof ItemsAddRoute
@@ -513,6 +539,13 @@ declare module '@tanstack/react-router' {
       path: '/changelog'
       fullPath: '/changelog'
       preLoaderRoute: typeof ChangelogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides': {
+      id: '/guides'
+      path: '/guides'
+      fullPath: '/guides'
+      preLoaderRoute: typeof GuidesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/labels': {
@@ -604,6 +637,13 @@ declare module '@tanstack/react-router' {
       path: '/groups/$groupId'
       fullPath: '/groups/$groupId'
       preLoaderRoute: typeof GroupsGroupIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/guides_/$file': {
+      id: '/guides_/$file'
+      path: '/guides/$file'
+      fullPath: '/guides/$file'
+      preLoaderRoute: typeof GuidesFileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/i/$itemId': {
@@ -751,6 +791,7 @@ const rootRouteChildren: RootRouteChildren = {
   AiAccessRoute: AiAccessRoute,
   BackupRoute: BackupRouteWithChildren,
   ChangelogRoute: ChangelogRoute,
+  GuidesRoute: GuidesRoute,
   LabelsRoute: LabelsRoute,
   LendRoute: LendRoute,
   LendingsRoute: LendingsRoute,
@@ -764,6 +805,7 @@ const rootRouteChildren: RootRouteChildren = {
   UsersRoute: UsersRoute,
   ApiMcpRoute: ApiMcpRoute,
   GroupsGroupIdRoute: GroupsGroupIdRoute,
+  GuidesFileRoute: GuidesFileRoute,
   IItemIdRoute: IItemIdRoute,
   ImgSplatRoute: ImgSplatRoute,
   ItemsAddRoute: ItemsAddRoute,

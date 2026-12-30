@@ -41,6 +41,7 @@ Fotos zeigen Gegenstände und Orte. Personen sind darauf nicht beabsichtigt, kö
 - **„Kurz mithelfen“ ausgeblendet** (`msb-home-help-hidden`, seit 16.12.2026): nur nach Klick auf „Ausblenden“ auf der Startseite, merkt sich das für 7 Tage auf diesem Gerät. Enthält keine Angaben zu Personen.
 - **Lokaler Speicher des Browsers:** zuletzt benutzte Locations, Bogenart und Druckerkorrektur für den Etikettendruck (je Drucker verschieden, daher pro Gerät) sowie die zum Ausleihen gesammelten Items (nur ihre Nummern, seit 13.12.2026). Bleibt auf dem Gerät, enthält keine Angaben zu Personen. Die Auswahl der Etiketten selbst liegt seit 27.11.2026 auf dem Server (siehe Etikettenbogen in Abschnitt 1).
 - **Kamera beim Zurückgeben per Scan (seit 13.12.2026):** nur nach Erlaubnis im Browser; das Kamerabild wird nur im Browser nach Etiketten durchsucht, nicht gespeichert und nicht verschickt. Zum Server geht nur, welche Items zurückkommen.
+- **Gesehene Anleitungen** (`msb-guides-seen`, seit 28.12.2026): erst wenn ein Anleitungsvideo angesehen oder die Box auf der Startseite ausgeblendet wurde, merkt sich für ein Jahr auf diesem Gerät, welche Videos die Startseite nicht mehr anbietet. Enthält keine Angaben zu Personen.
 - Keine Tracking- oder Werbe-Cookies, keine Analyse-Dienste, keine eingebundenen Inhalte anderer Anbieter (Schriften, Skripte, Karten).
 - Einzige Ausnahme: Das Profilbild angemeldeter Mitglieder lädt der Browser von der Adresse, die der Login-Dienst angibt (normalerweise der Login-Dienst des Vereins selbst).
 
@@ -84,6 +85,6 @@ In Klammern: der passende Eintrag im [Backlog](./Backlog.md).
 >
 > Bei jedem Zugriff, auch ohne Anmeldung, protokolliert der Server Zeitpunkt, IP-Adresse, aufgerufene Adresse (bei Suchen mit dem Suchbegriff) und Browser. Bei Fehlern können die Protokolle in Einzelfällen auch Inhalte aus dem Inventar oder Kontodaten enthalten. Sie dienen nur dem sicheren Betrieb und der Fehlerbehebung und werden nach etwa 14 Tagen gelöscht.
 >
-> Die App setzt nur technisch notwendige Cookies für die Anmeldung und eines, das sich eine ausgeblendete Hinweisbox merkt; keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten. Sie werden nach 90 Tagen gelöscht, bis auf die jeweils neuesten drei.
+> Die App setzt nur technisch notwendige Cookies für die Anmeldung und zwei, die sich ausgeblendete Hinweise und gesehene Anleitungen merken; keine Tracking-Cookies. Zur Sicherung erstellen wir Backups, die auch die genannten Kontodaten enthalten. Sie werden nach 90 Tagen gelöscht, bis auf die jeweils neuesten drei.
 >
 > *[Speicherdauer, Rechtsgrundlage und Ansprechpartner ergänzen, siehe Abschnitt 5.]*

@@ -1267,6 +1267,54 @@ On wider screens the header shows the logo with the text "MakerSpace Bonn". Clic
 
 ---
 
+### UX-085: How-to videos in the inventory ✅ COMPLETED 2026-12-30
+**Priority:** Medium · **Size:** M
+
+**Description:**
+Short videos show how to use the inventory on a phone: adding an item, reordering and lending. Members and visitors should find them in the inventory itself, without having to ask for a link.
+
+**Acceptance Criteria:**
+- [x] A page "Anleitungen", reachable from the menu, lists all videos: Einstellen, Nachbestellen, Ausleihen last
+- [x] The videos are visible to everyone, without login
+- [x] The home page offers the videos and lets people hide them
+- [x] A video that was watched is no longer offered on the home page, but stays on the page "Anleitungen"
+- [x] The pages fit at 375 px
+
+**Implementation notes:**
+- The videos are in `guides/`, listed in `src/lib/guides.ts`; each has its own image layer before the packages, so a release without new videos doesn't ship them again. A new video needs its three files (mp4, jpg, vtt), a list entry and a line in the `Dockerfile`; a unit test checks this
+- Hidden and watched (90 %) videos are remembered in the cookie `msb-guides-seen` for a year, described in `docs/Datenschutz.md`
+- `/guides/<file>` answers range requests, which Safari needs to play videos; not tried on a real iPhone
+- E2E's Chromium can't play H.264, so `guides.spec.ts` reports the end of a video itself; playing was checked by hand in Chrome
+
+---
+
+### UX-086: A how-to video for printing labels
+**Priority:** Medium · **Size:** M
+
+**Description:**
+The how-to videos show the phone's screen only. Printing a label happens at the printer and the shelf, so it needs real footage. The same filming session can add short real scenes to the three existing videos, which makes them easier to connect with the space. Falk films; landscape, 4K at 30 fps, about 10 seconds per shot with 2 seconds of calm before and after, hands only, no faces or names.
+
+**Shots for the label video:**
+- [ ] 1: Tap "Etikett drucken" on the phone, with the printer in view
+- [ ] 2: Close up: the label comes out of the printer
+- [ ] 3: Peel the label off and stick it on a box
+- [ ] 4: Scan the label with the phone until the item opens
+- [ ] 5: Put the box into the Teileregal, then show the whole shelf
+
+**Optional shots for the existing videos:**
+- [ ] 6: Einstellen: photograph the magnifier with the phone
+- [ ] 7: Nachbestellen: reach into the empty Isolierband box
+- [ ] 8: Nachbestellen: put new rolls into the box
+- [ ] 9: Ausleihen: take the multimeter off the wall and hang it back
+
+**Acceptance Criteria:**
+- [ ] A video "Etikett drucken" shows the way from the item to the labelled box on the shelf, with the same voice and look as the others
+- [ ] It is on the page "Anleitungen" and offered on the home page like the others
+- [ ] Optional shots that were filmed are part of the existing videos
+- [ ] No faces or names can be seen
+
+---
+
 ## AI Features
 
 Item recognition and suggestions with generative AI.

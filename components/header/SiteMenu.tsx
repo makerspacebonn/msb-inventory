@@ -94,6 +94,9 @@ export function SiteMenu({
               Drucker
             </Link>
           )}
+          <Link to="/guides" className={linkClass} onClick={close}>
+            Anleitungen
+          </Link>
           <Link
             to="/changelog"
             search={{ page: 1 }}

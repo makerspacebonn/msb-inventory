@@ -1,3 +1,4 @@
+import { GuidesToWatch } from "@components/home/GuidesToWatch"
 import { HelpWanted } from "@components/home/HelpWanted"
 import { HomeSection, MoreLink } from "@components/home/HomeSection"
 import { ItemSearch } from "@components/ItemSearch"
@@ -8,6 +9,7 @@ import { Thumb } from "@components/Thumb"
 import { Button } from "@components/ui/button"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { PackageXIcon, SearchXIcon } from "lucide-react"
+import { fetchUnseenGuides } from "@/src/actions/guideActions"
 import {
   fetchAttention,
   fetchHelpWanted,
@@ -25,10 +27,11 @@ import type { MyLending } from "@/src/repositories/LendingRepository"
 export const Route = createFileRoute("/")({
   head: () => titleHead("Startseite"),
   loader: async ({ context: { isLoggedIn, canManageLendings } }) => {
-    const [attention, newest, lendings, help, lendingCounts] =
+    const [attention, newest, guides, lendings, help, lendingCounts] =
       await Promise.all([
         fetchAttention(),
         fetchNewestItems(),
+        fetchUnseenGuides(),
         isLoggedIn ? fetchMyLendings() : null,
         isLoggedIn ? fetchHelpWanted() : null,
         canManageLendings ? fetchLendingCounts() : null,
@@ -36,6 +39,7 @@ export const Route = createFileRoute("/")({
     return {
       attention,
       newest,
+      guides,
       lendings: lendings && byUrgency(lendings, new Date()),
       help,
       lendingCounts,
@@ -48,7 +52,7 @@ export const Route = createFileRoute("/")({
 const LENDINGS_SHOWN = 3
 
 function HomePage() {
-  const { attention, newest, lendings, help, lendingCounts } =
+  const { attention, newest, guides, lendings, help, lendingCounts } =
     Route.useLoaderData()
   const { isLoggedIn, aiAvailable } = Route.useRouteContext()
   return (
@@ -64,6 +68,7 @@ function HomePage() {
       </div>
       <div className="grid content-start gap-8">
         <MissingOrUsedUp attention={attention} />
+        <GuidesToWatch guides={guides} />
         {help && <HelpWanted items={help} />}
         {!isLoggedIn && <WhyLogIn />}
       </div>

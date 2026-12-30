@@ -32,6 +32,13 @@ RUN bun install --frozen-lockfile --production
 FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645 AS production
 WORKDIR /app
 
+# The how-to videos (UX-085), each in a layer of its own and before all else:
+# they rarely change, and no release or package update makes servers download
+# them again
+COPY guides/ausleihen.* ./guides/
+COPY guides/einstellen.* ./guides/
+COPY guides/nachbestellen.* ./guides/
+
 COPY --from=production-deps /app/node_modules ./node_modules
 
 # Security fixes newer than the base image: every build takes the current
