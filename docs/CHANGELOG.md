@@ -4,6 +4,11 @@ All notable changes to MSB Inventory will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 2026-12-30 (release 0.23.0)
+
+### Added
+- **UX-085: How-to videos** - Three short videos show how to add an item, reorder and lend on a phone; they are on the new page "Anleitungen", without login, and on the home page until watched or hidden
+
 ## 2026-12-27 (release 0.22.0)
 
 ### Changed
